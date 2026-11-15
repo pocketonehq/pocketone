@@ -154,6 +154,7 @@ type appHooks struct {
 	// @todo 2: if exposed consider registering the same for the backup filesystem
 	_onFilesystemNewWriter *hook.Hook[*FilesystemNewWriterEvent]
 	_onFilesystemDelete    *hook.Hook[*FilesystemDeleteEvent]
+	onFilesystemCreate     *hook.Hook[*FilesystemCreateEvent] // PocketOne
 
 	// realtime api event hooks
 	onRealtimeConnectRequest   *hook.Hook[*RealtimeConnectRequestEvent]
@@ -327,6 +328,7 @@ func (app *BaseApp) initHooks() {
 		// filesystem event hooks
 		_onFilesystemNewWriter: &hook.Hook[*FilesystemNewWriterEvent]{},
 		_onFilesystemDelete:    &hook.Hook[*FilesystemDeleteEvent]{},
+		onFilesystemCreate:     &hook.Hook[*FilesystemCreateEvent]{}, // PocketOne
 
 		// realtime API event hooks
 		onRealtimeConnectRequest:   &hook.Hook[*RealtimeConnectRequestEvent]{},
@@ -810,6 +812,49 @@ func (app *BaseApp) NewMailClient() mailer.Mailer {
 // NB! Make sure to call Close() on the returned result
 // after you are done working with it.
 func (app *BaseApp) NewFilesystem() (fsys *filesystem.System, err error) {
+	// PocketOne: OnFilesystemCreate handlers may supply it (createFilesystem); the rest is upstream's NewFilesystem split
+	// into defaultFilesystem and attachFilesystemHooks.
+	fsys, err = app.createFilesystem(FilesystemKindStorage, app.defaultFilesystem)
+	if err != nil {
+		return nil, err
+	}
+
+	fsys.SetContext(app.Context())
+
+	return app.attachFilesystemHooks(fsys), nil
+}
+
+// PocketOne: createFilesystem lets OnFilesystemCreate handlers supply the filesystem, else creates the default one.
+func (app *BaseApp) createFilesystem(kind string, def func() (*filesystem.System, error)) (*filesystem.System, error) {
+	if app.hooks.onFilesystemCreate == nil || app.hooks.onFilesystemCreate.Length() == 0 {
+		return def()
+	}
+
+	event := &FilesystemCreateEvent{App: app, Kind: kind}
+	err := app.hooks.onFilesystemCreate.Trigger(event, func(e *FilesystemCreateEvent) error {
+		if e.Filesystem == nil {
+			fsys, err := def()
+			if err != nil {
+				return err
+			}
+			e.Filesystem = fsys
+		}
+		return e.Next()
+	})
+	if err != nil {
+		if event.Filesystem != nil {
+			event.Filesystem.Close()
+		}
+		return nil, err
+	}
+	if event.Filesystem == nil { // a handler stopped the chain without supplying one
+		return def()
+	}
+
+	return event.Filesystem, nil
+}
+
+func (app *BaseApp) defaultFilesystem() (fsys *filesystem.System, err error) {
 	if app.settings != nil && app.settings.S3.Enabled {
 		// S3
 		fsys, err = filesystem.NewS3(
@@ -824,12 +869,11 @@ func (app *BaseApp) NewFilesystem() (fsys *filesystem.System, err error) {
 		// local filesystem
 		fsys, err = filesystem.NewLocal(filepath.Join(app.DataDir(), LocalStorageDirName))
 	}
-	if err != nil {
-		return nil, err
-	}
 
-	fsys.SetContext(app.Context())
+	return fsys, err
+}
 
+func (app *BaseApp) attachFilesystemHooks(fsys *filesystem.System) *filesystem.System {
 	// attach delete hook
 	if app.hooks._onFilesystemDelete.Length() > 0 {
 		fsys.OnDelete().BindFunc(func(originalEvent *filesystem.DeleteEvent) error {
@@ -856,7 +900,7 @@ func (app *BaseApp) NewFilesystem() (fsys *filesystem.System, err error) {
 		})
 	}
 
-	return fsys, nil
+	return fsys
 }
 
 // NewBackupsFilesystem creates a new local or S3 filesystem instance
@@ -864,7 +908,19 @@ func (app *BaseApp) NewFilesystem() (fsys *filesystem.System, err error) {
 //
 // NB! Make sure to call Close() on the returned result
 // after you are done working with it.
-func (app *BaseApp) NewBackupsFilesystem() (fsys *filesystem.System, err error) {
+func (app *BaseApp) NewBackupsFilesystem() (*filesystem.System, error) {
+	// PocketOne: OnFilesystemCreate handlers may supply it (createFilesystem).
+	fsys, err := app.createFilesystem(FilesystemKindBackups, app.defaultBackupsFilesystem)
+	if err != nil {
+		return nil, err
+	}
+
+	fsys.SetContext(app.Context())
+
+	return fsys, nil
+}
+
+func (app *BaseApp) defaultBackupsFilesystem() (fsys *filesystem.System, err error) {
 	if app.settings != nil && app.settings.Backups.S3.Enabled {
 		fsys, err = filesystem.NewS3(
 			app.settings.Backups.S3.Bucket,
@@ -881,8 +937,6 @@ func (app *BaseApp) NewBackupsFilesystem() (fsys *filesystem.System, err error) 
 	if err != nil {
 		return nil, err
 	}
-
-	fsys.SetContext(app.Context())
 
 	return fsys, nil
 }
@@ -1161,6 +1215,11 @@ func (app *BaseApp) OnMailerRecordAuthAlertSend(tags ...string) *hook.TaggedHook
 // -------------------------------------------------------------------
 // Filesystem event hooks
 // -------------------------------------------------------------------
+
+// PocketOne: see [App.OnFilesystemCreate].
+func (app *BaseApp) OnFilesystemCreate() *hook.Hook[*FilesystemCreateEvent] {
+	return app.hooks.onFilesystemCreate
+}
 
 func (app *BaseApp) onFilesystemNewWriter() *hook.Hook[*FilesystemNewWriterEvent] {
 	return app.hooks._onFilesystemNewWriter
