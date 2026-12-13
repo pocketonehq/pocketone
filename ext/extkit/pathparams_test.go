@@ -18,7 +18,7 @@ type pathIn struct {
 }
 
 // A {name} path segment fills the input field of that name, on the host handler and from the client; a fixed segment
-// wins over it.
+// wins over it. The host handler matches as http.ServeMux does: a GET op answers HEAD, a wrong method gets 405.
 func TestPathParams(t *testing.T) {
 	c := NewContract[pathAPI]("test.path/v1", One).HostProvidable()
 	w := NewWire(c, "test_path", func(inner pathAPI, _ *Guard[pathAPI]) pathAPI { return inner },
@@ -51,5 +51,11 @@ func TestPathParams(t *testing.T) {
 	}
 	if res, err := http.Get(srv.URL + "/api/_c/test.path/v1/lax-1/extra"); err != nil || res.StatusCode != 404 {
 		t.Fatalf("too many segments: %v %v", res.StatusCode, err)
+	}
+	if res, err := http.Head(srv.URL + "/api/_c/test.path/v1/lax-1"); err != nil || res.StatusCode != 200 {
+		t.Fatalf("HEAD of a GET op: %v %v", res.StatusCode, err)
+	}
+	if res, err := http.Post(srv.URL+"/api/_c/test.path/v1/lax-1", "application/json", nil); err != nil || res.StatusCode != 405 {
+		t.Fatalf("wrong method: %v %v", res.StatusCode, err)
 	}
 }

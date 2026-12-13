@@ -760,47 +760,6 @@ func pathParams(path string) []string {
 	return out
 }
 
-// matchPath matches a request's path under the contract's prefix (sub) against an op's path, {name} segments matching
-// any one non-empty segment; it returns those segments' values.
-func matchPath(pattern, sub string) (map[string]string, bool) {
-	if !strings.Contains(pattern, "{") {
-		return nil, pattern == sub
-	}
-	ps, ss := strings.Split(pattern, "/"), strings.Split(sub, "/")
-	if len(ps) != len(ss) {
-		return nil, false
-	}
-	params := map[string]string{}
-	for i, p := range ps {
-		if len(p) > 2 && p[0] == '{' && p[len(p)-1] == '}' {
-			v, err := url.PathUnescape(ss[i])
-			if err != nil || v == "" {
-				return nil, false
-			}
-			params[p[1:len(p)-1]] = v
-		} else if p != ss[i] {
-			return nil, false
-		}
-	}
-	return params, true
-}
-
-// byPath is the ops with fixed paths first, so a fixed segment wins over a {name} one (as in http.ServeMux).
-func (w *Wire[T]) byPath() []Op[T] {
-	out := make([]Op[T], 0, len(w.Ops))
-	for _, op := range w.Ops {
-		if !strings.Contains(op.Path, "{") {
-			out = append(out, op)
-		}
-	}
-	for _, op := range w.Ops {
-		if strings.Contains(op.Path, "{") {
-			out = append(out, op)
-		}
-	}
-	return out
-}
-
 func opPath(id ContractID, op string) string {
 	p := ContractPrefix + string(id)
 	if op != "" {
@@ -922,6 +881,31 @@ func authOf(e *core.RequestEvent) Auth {
 // maps a request to its instance id; auth authenticates it at the host (stock images have no ext/api-tokens).
 func (w *Wire[T]) HostHandler(host *Scope, instance func(*http.Request) (string, bool), auth func(*http.Request) Auth, next http.Handler) http.Handler {
 	root := opPath(w.C.id, "")
+	ops := http.NewServeMux() // the ops' paths, {name} segments included, matched as an app's router would
+	for _, op := range w.Ops {
+		op := op
+		params := pathParams(op.Path)
+		ops.HandleFunc(op.method()+" "+opPath(w.C.id, op.Path), func(rw http.ResponseWriter, r *http.Request) {
+			inst := r.Context().Value(hostInstanceKey{}).(string)
+			impl, _ := w.C.ForInstance(host, inst)
+			guarded := w.C.guardFor(host, impl)
+			a := auth(r)
+			a.Via = "host"
+			a.host = a.Kind != "" // the host's auth accepted it
+			req, err := readOpRequest(r, op.RawIn)
+			for _, name := range params {
+				req.Query.Set(name, r.PathValue(name))
+			}
+			if err == nil {
+				var out any
+				if out, err = op.Invoke(r.Context(), guarded, a, req); err == nil {
+					_ = writeOut(rw, r, op.Name, op.Out, out)
+					return
+				}
+			}
+			_ = writeError(rw, err)
+		})
+	}
 	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		if (r.URL.Path != root && !strings.HasPrefix(r.URL.Path, root+"/")) || !host.HostProvides(w.C.id) {
 			next.ServeHTTP(rw, r)
@@ -932,34 +916,12 @@ func (w *Wire[T]) HostHandler(host *Scope, instance func(*http.Request) (string,
 			next.ServeHTTP(rw, r)
 			return
 		}
-		sub := strings.TrimPrefix(strings.TrimPrefix(r.URL.Path, root), "/")
-		for _, op := range w.byPath() {
-			params, ok := matchPath(op.Path, sub)
-			if !ok || op.method() != r.Method {
-				continue
-			}
-			impl, _ := w.C.ForInstance(host, inst)
-			guarded := w.C.guardFor(host, impl)
-			a := auth(r)
-			a.Via = "host"
-			a.host = a.Kind != "" // the host's auth accepted it
-			req, err := readOpRequest(r, op.RawIn)
-			for name, v := range params {
-				req.Query.Set(name, v)
-			}
-			if err == nil {
-				var out any
-				if out, err = op.Invoke(r.Context(), guarded, a, req); err == nil {
-					_ = writeOut(rw, r, op.Name, op.Out, out)
-					return
-				}
-			}
-			_ = writeError(rw, err)
-			return
-		}
-		http.NotFound(rw, r)
+		ops.ServeHTTP(rw, r.WithContext(context.WithValue(r.Context(), hostInstanceKey{}, inst)))
 	})
 }
+
+// hostInstanceKey carries HostHandler's instance id to the op it matched.
+type hostInstanceKey struct{}
 
 // guardFor wraps v with the guard, owned by a host scope instead of an app.
 func (c *Contract[T]) guardFor(owner any, v T) T {
