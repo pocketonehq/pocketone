@@ -59,7 +59,8 @@ contract that doesn't exist).
 
 Every contract is a Go interface, looked up in the same process (`fallbackv1.Contract.Of(app)`). A method with an
 `//op:` line is also an **operation**: an HTTP endpoint under `/api/_c/<id>/` with its own method and path
-(`//op: POST restart`) and who may call it (see [Access and scopes](#access-and-scopes)), an MCP tool on apps with an
+(`//op: POST restart`; a `{name}` segment in a GET or DELETE path, `//op: GET /{id}`, fills the input field of that
+name) and who may call it (see [Access and scopes](#access-and-scopes)), an MCP tool on apps with an
 MCP server, a `pocketone remote` command, action hooks (`remotev1.OnRestart`, `onRemoteRestart` in `pb_hooks`) and a
 client method. Inputs and results are JSON, uploads (`extkit.RawIn`), downloads (`extkit.RawOut`) or streams
 (`extkit.Stream`, sent as server-sent events: a GET or a POST, pushed as they happen with `Run` or polled with `Poll`).
