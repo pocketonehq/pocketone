@@ -51,6 +51,14 @@ func TestGeneratedFilesAreCurrent(t *testing.T) {
 func TestBadContracts(t *testing.T) {
 	cases := map[string]string{
 		"no id": `type X interface{ A(ctx context.Context) error }`,
+		"a {name} path segment fills a field": `type In struct{ ID string }
+
+//contract:id x/v1
+type X interface{
+	// A does a.
+	//op: POST /{id}
+	A(ctx context.Context, a extkit.Auth, in In) error
+}`,
 		"<name>/v<N>": `//contract:id deploy
 type X interface{ A(ctx context.Context) error }`,
 		"contract:scope is gone": `//contract:id x/v1

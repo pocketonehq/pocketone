@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -141,9 +142,11 @@ type Op[T any] struct {
 	Name   string // operation name: the hook's (OnUpload), the tool's (deploy_upload)
 	Desc   string
 	Method string // default POST
-	Path   string // under the contract's prefix; "" is the prefix itself
-	Perm   string // its permission group: the scope is "<namespace>:<Perm>" ("": the namespace itself)
-	Read   bool   // it only reads, though not a GET; a GET always reads
+	// Path is under the contract's prefix; "" is the prefix itself. A {name} segment is a path parameter: it matches
+	// any one segment and fills the input field name, as a query parameter of that name would (GET and DELETE ops).
+	Path string
+	Perm string // its permission group: the scope is "<namespace>:<Perm>" ("": the namespace itself)
+	Read bool   // it only reads, though not a GET; a GET always reads
 	// Public operations need no caller and no scope: they prove the request themselves (Proof: ProofSignature,
 	// ProofLink, ProofNone). A token holding nothing in the contract's namespace reaches one as anonymous, unless
 	// Identity (discovery: it reports the caller's own identity).
@@ -746,6 +749,58 @@ func (g *Guard[T]) check(ctx context.Context, a Auth, o *Op[T], in any) error {
 // ---------------------------------------------------------------------------------------------------------------
 // HTTP: in an app, and in front of a host's runtime.
 
+// pathParams are the names of path's {name} segments, in order.
+func pathParams(path string) []string {
+	var out []string
+	for _, seg := range strings.Split(path, "/") {
+		if len(seg) > 2 && seg[0] == '{' && seg[len(seg)-1] == '}' {
+			out = append(out, seg[1:len(seg)-1])
+		}
+	}
+	return out
+}
+
+// matchPath matches a request's path under the contract's prefix (sub) against an op's path, {name} segments matching
+// any one non-empty segment; it returns those segments' values.
+func matchPath(pattern, sub string) (map[string]string, bool) {
+	if !strings.Contains(pattern, "{") {
+		return nil, pattern == sub
+	}
+	ps, ss := strings.Split(pattern, "/"), strings.Split(sub, "/")
+	if len(ps) != len(ss) {
+		return nil, false
+	}
+	params := map[string]string{}
+	for i, p := range ps {
+		if len(p) > 2 && p[0] == '{' && p[len(p)-1] == '}' {
+			v, err := url.PathUnescape(ss[i])
+			if err != nil || v == "" {
+				return nil, false
+			}
+			params[p[1:len(p)-1]] = v
+		} else if p != ss[i] {
+			return nil, false
+		}
+	}
+	return params, true
+}
+
+// byPath is the ops with fixed paths first, so a fixed segment wins over a {name} one (as in http.ServeMux).
+func (w *Wire[T]) byPath() []Op[T] {
+	out := make([]Op[T], 0, len(w.Ops))
+	for _, op := range w.Ops {
+		if !strings.Contains(op.Path, "{") {
+			out = append(out, op)
+		}
+	}
+	for _, op := range w.Ops {
+		if strings.Contains(op.Path, "{") {
+			out = append(out, op)
+		}
+	}
+	return out
+}
+
 func opPath(id ContractID, op string) string {
 	p := ContractPrefix + string(id)
 	if op != "" {
@@ -760,8 +815,12 @@ func opPath(id ContractID, op string) string {
 func (w *Wire[T]) Mount(app core.App, se *core.ServeEvent) {
 	for _, op := range w.Ops {
 		op := op
+		params := pathParams(op.Path)
 		route := se.Router.Route(op.method(), opPath(w.C.id, op.Path), func(e *core.RequestEvent) error {
 			req, err := readOpRequest(e.Request, op.RawIn)
+			for _, name := range params {
+				req.Query.Set(name, e.Request.PathValue(name))
+			}
 			if err == nil {
 				var out any
 				out, err = w.call(e.Request.Context(), app, &op, authOf(e), req)
@@ -874,8 +933,9 @@ func (w *Wire[T]) HostHandler(host *Scope, instance func(*http.Request) (string,
 			return
 		}
 		sub := strings.TrimPrefix(strings.TrimPrefix(r.URL.Path, root), "/")
-		for _, op := range w.Ops {
-			if op.Path != sub || op.method() != r.Method {
+		for _, op := range w.byPath() {
+			params, ok := matchPath(op.Path, sub)
+			if !ok || op.method() != r.Method {
 				continue
 			}
 			impl, _ := w.C.ForInstance(host, inst)
@@ -884,6 +944,9 @@ func (w *Wire[T]) HostHandler(host *Scope, instance func(*http.Request) (string,
 			a.Via = "host"
 			a.host = a.Kind != "" // the host's auth accepted it
 			req, err := readOpRequest(r, op.RawIn)
+			for name, v := range params {
+				req.Query.Set(name, v)
+			}
 			if err == nil {
 				var out any
 				if out, err = op.Invoke(r.Context(), guarded, a, req); err == nil {
@@ -1031,6 +1094,13 @@ func (w *Wire[T]) Client(baseURL, token string, hc *http.Client) *Caller {
 }
 
 func (c *Caller) do(ctx context.Context, method, path string, q url.Values, body io.Reader, contentType string) (*http.Response, error) {
+	if params := pathParams(path); len(params) > 0 { // {name} segments take the input's field of that name
+		q = maps.Clone(q)
+		for _, name := range params {
+			path = strings.Replace(path, "{"+name+"}", url.PathEscape(q.Get(name)), 1)
+			q.Del(name)
+		}
+	}
 	u := c.BaseURL + opPath(c.id, path)
 	if len(q) > 0 {
 		u += "?" + q.Encode()

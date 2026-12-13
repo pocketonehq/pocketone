@@ -37,7 +37,8 @@
 // record id, owned= the one holding a thing's id, making it an owned op: a caller acting on another owner needs a grant
 // reaching @all. An interface with owned= ops declares `OwnerOf(ctx context.Context, field, id string)
 // (extkit.Principal, error)`, which reports who owns a thing. public ops need no caller and name how they prove the
-// request; identity keeps a token scoped elsewhere visible to a discovery op. A bare //op: is POST <op name>.
+// request; identity keeps a token scoped elsewhere visible to a discovery op. A bare //op: is POST <op name>. A
+// {name} segment in a GET or DELETE op's path is a path parameter: it fills the input's field name (`GET /{id}`).
 //
 // Methods take ctx first; an operation takes extkit.Auth second; then at most one input value. They return error,
 // or one value and error. The generated files are zz_contract.go and, for a contract pb_hooks can touch (contract:js
@@ -426,6 +427,9 @@ func wireOp(m *method, op string) error {
 		return fmt.Errorf("//op: %q: a public op has no scope or owner: drop perm=, owner=, owned= and read", op)
 	case (m.Owner != "" || m.Owned != "") && (m.In == "" || m.In == "extkit.RawIn"):
 		return fmt.Errorf("//op: %q: owner= and owned= name a field of the op's input; it has none", op)
+	}
+	if strings.Contains(m.Path, "{") && (m.In == "" || m.In == "extkit.RawIn" || (m.HTTPMethod != "GET" && m.HTTPMethod != "DELETE")) {
+		return fmt.Errorf("//op: %q: a {name} path segment fills a field of the op's input from the path: a GET or DELETE op with an input", op)
 	}
 	switch m.In {
 	case "extkit.RawIn":
