@@ -321,6 +321,52 @@ func TestUnknownPriceIgnored(t *testing.T) {
 	}
 }
 
+// a purchase made outside Billing (a migration tool's subscription: no checkout, no owner, a price no SKU sells) is
+// placed by the app's OnUnmatched handler, and its later events update that item
+func TestUnmatchedPlacedByApp(t *testing.T) {
+	e := setup(t)
+	e.proc.subs["mig"] = paymentsv1.Subscription{ID: "mig", Customer: "cus_m", Email: "buyer@example.com", Price: "price_migrated",
+		Quantity: 1, Status: paymentsv1.Active, Metadata: map[string]string{"from": "ls"}}
+	ev := paymentsv1.Event{ID: "m1", Kind: paymentsv1.SubscriptionChanged, About: paymentsv1.Ref{Kind: "subscription", ID: "mig"}}
+
+	// no handler: skipped as before
+	if ack, err := e.webhook(t, "fake", ev); err != nil || ack.Applied != 0 {
+		t.Fatalf("no handler: %+v %v", ack, err)
+	}
+
+	var asked []billingv1.UnmatchedEvent
+	billingv1.OnUnmatched(e.app).BindFunc(func(u *billingv1.UnmatchedEvent) error {
+		asked = append(asked, *u) // as Billing raised it
+		if u.Metadata["from"] == "ls" && u.Email == "buyer@example.com" {
+			u.SKU, u.OwnerCollection, u.Owner = "pro", "users", e.user.Id
+		}
+		return u.Next()
+	})
+	ev.ID = "m2"
+	if ack, err := e.webhook(t, "fake", ev); err != nil || ack.Applied != 1 {
+		t.Fatalf("handler: %+v %v", ack, err)
+	}
+	if len(asked) != 1 || asked[0].SKU != "" || asked[0].Price != "price_migrated" || asked[0].Processor != "fake" {
+		t.Fatalf("event: %+v", asked)
+	}
+	items, _ := e.api.Items(context.Background(), e.auth, billingv1.OwnerRef{})
+	if len(items.Items) != 1 || items.Items[0].SKU != "pro" || items.Items[0].Owner != e.user.Id {
+		t.Fatalf("item: %+v", items.Items)
+	}
+
+	// a later event finds the item: no second ask, the SKU stays
+	e.proc.subs["mig"] = paymentsv1.Subscription{ID: "mig", Customer: "cus_m", Price: "price_migrated", Quantity: 2,
+		Status: paymentsv1.Active}
+	ev.ID = "m3"
+	if _, err := e.webhook(t, "fake", ev); err != nil {
+		t.Fatal(err)
+	}
+	items, _ = e.api.Items(context.Background(), e.auth, billingv1.OwnerRef{})
+	if len(asked) != 1 || items.Items[0].SKU != "pro" || items.Items[0].Quantity != 2 {
+		t.Fatalf("update: %d asks, %+v", len(asked), items.Items)
+	}
+}
+
 // pay first: a signed-out checkout returns a claim; the purchase finds the owner by email, or waits for one until the
 // app's OnOwnerNeeded makes it
 func TestPayFirst(t *testing.T) {

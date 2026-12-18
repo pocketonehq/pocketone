@@ -16,6 +16,7 @@ package billingv1
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -373,6 +374,29 @@ type OwnerEvent struct {
 	Owner      string           // set by the handler: the new owner's id
 }
 
+// UnmatchedEvent is raised inside the purchase's transaction when a processor reports a purchase Billing has no item
+// for and can't place on its own: its price is sold by no SKU, or nothing ties it to an owner (no checkout, no owner
+// metadata). A purchase made outside Billing, such as a subscription a processor's migration tool created, comes this
+// way. A handler that recognizes it sets Owner (with OwnerCollection) and, for an unknown price, SKU; the purchase is
+// then stored as an item like any other, and later events for it update that item. Left unset, the purchase is
+// skipped as before. An error fails the webhook, so the processor sends it again.
+type UnmatchedEvent struct {
+	hook.Event
+	App             core.App          // the purchase's transaction
+	Processor       string            // payments/v1 processor name
+	Kind            string            // KindSubscription or KindOrder
+	ID              string            // the processor's id for the purchase
+	Customer        string            // the processor's customer id
+	Email           string            // the customer's email, when the processor reports one
+	Price           string            // the processor's price id
+	Quantity        int               //
+	Metadata        map[string]string // the processor's metadata on the purchase
+	Raw             json.RawMessage   // the processor's object as read
+	SKU             string            // the SKU the price sells, when one does; a handler may set it
+	OwnerCollection string            // set by the handler with Owner: the owner's collection, by name or id
+	Owner           string            // set by the handler: the owner's id
+}
+
 // GuestEvent is raised when a signed-out purchase found or created its owner, so the app can send its claim email.
 type GuestEvent struct {
 	hook.Event
@@ -384,10 +408,17 @@ type GuestEvent struct {
 }
 
 const (
-	itemHookKey  = "billing/v1.items"
-	guestHookKey = "billing/v1.guests"
-	ownerHookKey = "billing/v1.owners"
+	itemHookKey      = "billing/v1.items"
+	guestHookKey     = "billing/v1.guests"
+	ownerHookKey     = "billing/v1.owners"
+	unmatchedHookKey = "billing/v1.unmatched"
 )
+
+// OnUnmatched is the hook a purchase Billing can't place goes through: the app's chance to name its owner and SKU
+// (UnmatchedEvent).
+func OnUnmatched(app core.App) *hook.Hook[*UnmatchedEvent] {
+	return app.Store().GetOrSet(unmatchedHookKey, func() any { return &hook.Hook[*UnmatchedEvent]{} }).(*hook.Hook[*UnmatchedEvent])
+}
 
 // OnItemChanged is the hook every item change goes through, after it's saved.
 func OnItemChanged(app core.App) *hook.Hook[*ItemEvent] {
