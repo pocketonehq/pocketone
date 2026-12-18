@@ -6,7 +6,7 @@ OciBuilder is the builder for Oracle databases.
 
 **Hierarchy**
 
-- [_sozDbYL](https://pocketbase.io/jsvm/types/dbx._sozDbYL.html)
+- [_sQjeycV](https://pocketbase.io/jsvm/types/dbx._sQjeycV.html)
 
   - OciBuilder
 

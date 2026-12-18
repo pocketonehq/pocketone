@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RecordEnrichEvent.html
 
 **Hierarchy**
 
-- [_sUAEtZV](https://pocketbase.io/jsvm/types/core._sUAEtZV.html)
+- [_ssAsVKK](https://pocketbase.io/jsvm/types/core._ssAsVKK.html)
 
   - RecordEnrichEvent
 

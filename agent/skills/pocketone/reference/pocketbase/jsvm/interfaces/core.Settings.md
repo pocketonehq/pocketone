@@ -6,7 +6,7 @@ Settings defines the PocketBase app settings.
 
 **Hierarchy**
 
-- [_srgkMbJ](https://pocketbase.io/jsvm/types/core._srgkMbJ.html)
+- [_shCvGDp](https://pocketbase.io/jsvm/types/core._shCvGDp.html)
 
   - Settings
 

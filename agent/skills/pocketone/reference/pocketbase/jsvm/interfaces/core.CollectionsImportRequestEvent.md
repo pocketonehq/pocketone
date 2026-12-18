@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.CollectionsImportRequestEvent
 
 **Hierarchy**
 
-- [_sTBOfDZ](https://pocketbase.io/jsvm/types/core._sTBOfDZ.html)
+- [_sUBQhqu](https://pocketbase.io/jsvm/types/core._sUBQhqu.html)
 
   - CollectionsImportRequestEvent
 

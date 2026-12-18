@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RecordAuthRequestEvent.html
 
 **Hierarchy**
 
-- [_sBSWdQI](https://pocketbase.io/jsvm/types/core._sBSWdQI.html)
+- [_sgVXdGX](https://pocketbase.io/jsvm/types/core._sgVXdGX.html)
 
   - RecordAuthRequestEvent
 

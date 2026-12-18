@@ -10,7 +10,7 @@ TaggedHook defines a proxy hook which register handlers that are triggered only 
 
 **Hierarchy**
 
-- [_sLojEfd](https://pocketbase.io/jsvm/types/hook._sLojEfd.html)<T>
+- [_sBDTRrS](https://pocketbase.io/jsvm/types/hook._sBDTRrS.html)<T>
 
   - TaggedHook
 

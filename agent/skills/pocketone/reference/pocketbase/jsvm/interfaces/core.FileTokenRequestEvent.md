@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.FileTokenRequestEvent.html
 
 **Hierarchy**
 
-- [_sCmANWr](https://pocketbase.io/jsvm/types/core._sCmANWr.html)
+- [_sDXhldI](https://pocketbase.io/jsvm/types/core._sDXhldI.html)
 
   - FileTokenRequestEvent
 

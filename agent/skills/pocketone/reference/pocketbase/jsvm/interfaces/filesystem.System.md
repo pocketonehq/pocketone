@@ -180,7 +180,7 @@ If you simply want to copy an existing file to a new location you could check th
 ### isEmptyDir
 
 ```ts
-isEmptyDir(dir): boolean
+isEmptyDir(dirPrefix): boolean
 ```
 
 Checks if the provided dir prefix doesn't have any files.
@@ -191,7 +191,7 @@ Returns "false" in case it has at least one file, otherwise - "true".
 
 **Parameters**
 
-- `dir: string`
+- `dirPrefix: string`
 
 **Returns boolean**
 

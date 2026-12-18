@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RecordRequestEmailChangeReque
 
 **Hierarchy**
 
-- [_sZKCcYN](https://pocketbase.io/jsvm/types/core._sZKCcYN.html)
+- [_shqSVwc](https://pocketbase.io/jsvm/types/core._shqSVwc.html)
 
   - RecordRequestEmailChangeRequestEvent
 

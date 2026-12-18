@@ -6,7 +6,7 @@ RequestEvent defines the PocketBase router handler event.
 
 **Hierarchy**
 
-- [_snbQMKx](https://pocketbase.io/jsvm/types/core._snbQMKx.html)
+- [_sfFINeU](https://pocketbase.io/jsvm/types/core._sfFINeU.html)
 
   - RequestEvent
 

@@ -2,17 +2,13 @@ Source: https://pocketbase.io/jsvm/interfaces/core.contextDBBuilder.html
 
 # Interface contextDBBuilder
 
-### Todo
-
-tests
-
 contextDBBuilder is a [dbx.Builder] wrapper that associates its given context by default to all builder query operations.
 
-Note that this is intented to be used as a lighter version of dbx.DB.WithContext() as the only thing it copies is the pointer to the existing Builder value and the context is attached lazily with each new user created query.
+Note that this is intended to be used as a lighter version of dbx.DB.WithContext() as the only thing it copies is the pointer to the existing Builder value and the context is attached lazily with each new user created query.
 
 **Hierarchy**
 
-- [_srWzEcd](https://pocketbase.io/jsvm/types/core._srWzEcd.html)
+- [_sVECIRq](https://pocketbase.io/jsvm/types/core._sVECIRq.html)
 
   - contextDBBuilder
 

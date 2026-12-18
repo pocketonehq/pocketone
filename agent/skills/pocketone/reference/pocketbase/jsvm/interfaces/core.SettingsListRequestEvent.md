@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.SettingsListRequestEvent.html
 
 **Hierarchy**
 
-- [_sCiHONA](https://pocketbase.io/jsvm/types/core._sCiHONA.html)
+- [_sogafDU](https://pocketbase.io/jsvm/types/core._sogafDU.html)
 
   - SettingsListRequestEvent
 

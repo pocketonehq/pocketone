@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.Record.html
 
 **Hierarchy**
 
-- [_saQxAcN](https://pocketbase.io/jsvm/types/core._saQxAcN.html)
+- [_ssHPBNB](https://pocketbase.io/jsvm/types/core._ssHPBNB.html)
 
   - Record
 

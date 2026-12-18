@@ -6,7 +6,7 @@ BaseRecordProxy implements the [RecordProxy] interface and it is intended to be 
 
 **Hierarchy**
 
-- [_snPbyge](https://pocketbase.io/jsvm/types/core._snPbyge.html)
+- [_suRqHgv](https://pocketbase.io/jsvm/types/core._suRqHgv.html)
 
   - BaseRecordProxy
 

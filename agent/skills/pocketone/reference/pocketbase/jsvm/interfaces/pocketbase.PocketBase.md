@@ -8,7 +8,7 @@ It implements [CoreApp] via embedding and all of the app interface methods could
 
 **Hierarchy**
 
-- [_sxRPtqX](https://pocketbase.io/jsvm/types/pocketbase._sxRPtqX.html)
+- [_sTkQanJ](https://pocketbase.io/jsvm/types/pocketbase._sTkQanJ.html)
 
   - PocketBase
 

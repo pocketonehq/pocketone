@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.ModelErrorEvent.html
 
 **Hierarchy**
 
-- [_sLehWTW](https://pocketbase.io/jsvm/types/core._sLehWTW.html)
+- [_sCqqYJn](https://pocketbase.io/jsvm/types/core._sCqqYJn.html)
 
   - ModelErrorEvent
 

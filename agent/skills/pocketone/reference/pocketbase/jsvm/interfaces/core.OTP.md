@@ -6,7 +6,7 @@ OTP defines a Record proxy for working with the otps collection.
 
 **Hierarchy**
 
-- [_sOQfINS](https://pocketbase.io/jsvm/types/core._sOQfINS.html)
+- [_sigynQK](https://pocketbase.io/jsvm/types/core._sigynQK.html)
 
   - OTP
 

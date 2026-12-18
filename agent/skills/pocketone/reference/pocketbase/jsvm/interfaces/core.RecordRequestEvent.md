@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RecordRequestEvent.html
 
 **Hierarchy**
 
-- [_sZObRhZ](https://pocketbase.io/jsvm/types/core._sZObRhZ.html)
+- [_smXQFis](https://pocketbase.io/jsvm/types/core._smXQFis.html)
 
   - RecordRequestEvent
 

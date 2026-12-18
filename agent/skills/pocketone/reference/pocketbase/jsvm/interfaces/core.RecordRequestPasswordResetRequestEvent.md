@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RecordRequestPasswordResetReq
 
 **Hierarchy**
 
-- [_ssJkwmn](https://pocketbase.io/jsvm/types/core._ssJkwmn.html)
+- [_sxEzKFl](https://pocketbase.io/jsvm/types/core._sxEzKFl.html)
 
   - RecordRequestPasswordResetRequestEvent
 

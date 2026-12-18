@@ -6,7 +6,7 @@ MssqlBuilder is the builder for SQL Server databases.
 
 **Hierarchy**
 
-- [_sCQSzPY](https://pocketbase.io/jsvm/types/dbx._sCQSzPY.html)
+- [_sWWXHkJ](https://pocketbase.io/jsvm/types/dbx._sWWXHkJ.html)
 
   - MssqlBuilder
 

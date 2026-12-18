@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RecordAuthWithOTPRequestEvent
 
 **Hierarchy**
 
-- [_sdoUmVR](https://pocketbase.io/jsvm/types/core._sdoUmVR.html)
+- [_sTNQviD](https://pocketbase.io/jsvm/types/core._sTNQviD.html)
 
   - RecordAuthWithOTPRequestEvent
 

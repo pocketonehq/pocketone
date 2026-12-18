@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/filesystem.NewWriterEvent.html
 
 **Hierarchy**
 
-- [_sxyYFTO](https://pocketbase.io/jsvm/types/filesystem._sxyYFTO.html)
+- [_sYLxVKs](https://pocketbase.io/jsvm/types/filesystem._sYLxVKs.html)
 
   - NewWriterEvent
 

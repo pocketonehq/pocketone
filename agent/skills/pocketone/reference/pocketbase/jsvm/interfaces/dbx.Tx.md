@@ -6,7 +6,7 @@ Tx enhances sql.Tx with additional querying methods.
 
 **Hierarchy**
 
-- [_sMwUWxW](https://pocketbase.io/jsvm/types/dbx._sMwUWxW.html)
+- [_snknJFR](https://pocketbase.io/jsvm/types/dbx._snknJFR.html)
 
   - Tx
 

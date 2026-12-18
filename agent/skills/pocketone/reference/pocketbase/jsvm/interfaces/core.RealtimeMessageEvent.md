@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RealtimeMessageEvent.html
 
 **Hierarchy**
 
-- [_sTJleuq](https://pocketbase.io/jsvm/types/core._sTJleuq.html)
+- [_sARXHlJ](https://pocketbase.io/jsvm/types/core._sARXHlJ.html)
 
   - RealtimeMessageEvent
 

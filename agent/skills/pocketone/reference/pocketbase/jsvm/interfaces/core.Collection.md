@@ -6,7 +6,7 @@ Collection defines the table, fields and various options related to a set of rec
 
 **Hierarchy**
 
-- [_shmkRfW](https://pocketbase.io/jsvm/types/core._shmkRfW.html)
+- [_sIoCpfh](https://pocketbase.io/jsvm/types/core._sIoCpfh.html)
 
   - Collection
 

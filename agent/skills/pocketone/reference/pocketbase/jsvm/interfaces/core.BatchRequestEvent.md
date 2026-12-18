@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.BatchRequestEvent.html
 
 **Hierarchy**
 
-- [_seGkjgd](https://pocketbase.io/jsvm/types/core._seGkjgd.html)
+- [_sbFccQV](https://pocketbase.io/jsvm/types/core._sbFccQV.html)
 
   - BatchRequestEvent
 

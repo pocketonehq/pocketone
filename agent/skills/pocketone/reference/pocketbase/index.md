@@ -10,15 +10,15 @@ The easiest way to get started is to download the prebuilt minimal PocketBase ex
 
 **x64**
 
-- [Download v0.43.1 for Linux x64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.1/pocketbase_0.43.1_linux_amd64.zip) (~12MB zip)
-- [Download v0.43.1 for Windows x64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.1/pocketbase_0.43.1_windows_amd64.zip) (~12MB zip)
-- [Download v0.43.1 for macOS x64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.1/pocketbase_0.43.1_darwin_amd64.zip) (~12MB zip)
+- [Download v0.43.3 for Linux x64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.3/pocketbase_0.43.3_linux_amd64.zip) (~12MB zip)
+- [Download v0.43.3 for Windows x64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.3/pocketbase_0.43.3_windows_amd64.zip) (~12MB zip)
+- [Download v0.43.3 for macOS x64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.3/pocketbase_0.43.3_darwin_amd64.zip) (~12MB zip)
 
 **ARM64**
 
-- [Download v0.43.1 for Linux ARM64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.1/pocketbase_0.43.1_linux_arm64.zip) (~11MB zip)
-- [Download v0.43.1 for Windows ARM64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.1/pocketbase_0.43.1_windows_arm64.zip) (~11MB zip)
-- [Download v0.43.1 for macOS ARM64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.1/pocketbase_0.43.1_darwin_arm64.zip) (~11MB zip)
+- [Download v0.43.3 for Linux ARM64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.3/pocketbase_0.43.3_linux_arm64.zip) (~11MB zip)
+- [Download v0.43.3 for Windows ARM64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.3/pocketbase_0.43.3_windows_arm64.zip) (~11MB zip)
+- [Download v0.43.3 for macOS ARM64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.3/pocketbase_0.43.3_darwin_arm64.zip) (~11MB zip)
 
 See the [Releases page](https://ganigeorgiev.com/pocketbase/pocketbase/releases) for other platforms and more details.
 

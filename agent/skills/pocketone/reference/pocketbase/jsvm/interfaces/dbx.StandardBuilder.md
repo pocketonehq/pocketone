@@ -6,7 +6,7 @@ StandardBuilder is the builder that is used by DB for an unknown driver.
 
 **Hierarchy**
 
-- [_sXJqtfR](https://pocketbase.io/jsvm/types/dbx._sXJqtfR.html)
+- [_svRWnJQ](https://pocketbase.io/jsvm/types/dbx._svRWnJQ.html)
 
   - StandardBuilder
 

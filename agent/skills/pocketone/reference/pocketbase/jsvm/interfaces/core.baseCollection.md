@@ -12,7 +12,7 @@ consider changing the Indexes field to a "getter" for the sqlite_master table?
 
 **Hierarchy**
 
-- [_smXFtjC](https://pocketbase.io/jsvm/types/core._smXFtjC.html)
+- [_sIHPAsB](https://pocketbase.io/jsvm/types/core._sIHPAsB.html)
 
   - baseCollection
 

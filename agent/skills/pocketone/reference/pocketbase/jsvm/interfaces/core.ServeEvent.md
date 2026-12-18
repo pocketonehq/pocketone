@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.ServeEvent.html
 
 **Hierarchy**
 
-- [_smBwulr](https://pocketbase.io/jsvm/types/core._smBwulr.html)
+- [_sLUYeah](https://pocketbase.io/jsvm/types/core._sLUYeah.html)
 
   - ServeEvent
 

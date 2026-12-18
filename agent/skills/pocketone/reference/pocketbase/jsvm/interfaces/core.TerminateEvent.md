@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.TerminateEvent.html
 
 **Hierarchy**
 
-- [_sUJPONe](https://pocketbase.io/jsvm/types/core._sUJPONe.html)
+- [_soxtPBX](https://pocketbase.io/jsvm/types/core._soxtPBX.html)
 
   - TerminateEvent
 

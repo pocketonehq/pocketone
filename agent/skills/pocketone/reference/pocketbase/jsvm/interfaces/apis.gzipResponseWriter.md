@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/apis.gzipResponseWriter.html
 
 **Hierarchy**
 
-- [_sXWraeB](https://pocketbase.io/jsvm/types/apis._sXWraeB.html)
+- [_siEVmrT](https://pocketbase.io/jsvm/types/apis._siEVmrT.html)
 
   - gzipResponseWriter
 

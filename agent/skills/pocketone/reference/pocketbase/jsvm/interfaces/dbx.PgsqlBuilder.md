@@ -6,7 +6,7 @@ PgsqlBuilder is the builder for PostgreSQL databases.
 
 **Hierarchy**
 
-- [_sAEjpZk](https://pocketbase.io/jsvm/types/dbx._sAEjpZk.html)
+- [_sxexazc](https://pocketbase.io/jsvm/types/dbx._sxexazc.html)
 
   - PgsqlBuilder
 

@@ -6,7 +6,7 @@ MysqlBuilder is the builder for MySQL databases.
 
 **Hierarchy**
 
-- [_sGMfRAj](https://pocketbase.io/jsvm/types/dbx._sGMfRAj.html)
+- [_sVkCZOb](https://pocketbase.io/jsvm/types/dbx._sVkCZOb.html)
 
   - MysqlBuilder
 

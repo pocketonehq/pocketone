@@ -9,12 +9,12 @@ ExpandFetchFunc defines the function that is used to fetch the expanded relation
 - ExpandFetchFunc
 
 ```ts
-ExpandFetchFunc(relCollection, relIds): core.Record[]
+ExpandFetchFunc(relField, relIds): core.Record[]
 ```
 
 **Parameters**
 
-- `relCollection: core.Collection`
+- `relField: core.RelationField`
 - `relIds: string[]`
 
 **Returns core.Record[]**
