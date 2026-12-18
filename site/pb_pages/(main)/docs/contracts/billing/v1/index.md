@@ -62,6 +62,9 @@ Implement `billingv1.Billing`, provide it with `billingv1.Contract.ProvideDefaul
 - raises `OnItemChanged` after each item is saved, with the owner's entitlements before and after, and
   `OnGuestPurchase` once a signed-out purchase's owner is known; when no owner has a signed-out purchase's email, it
   raises `OnOwnerNeeded` in the purchase's transaction and takes the owner the handler sets, never making one itself.
+- raises `OnUnmatched` in the purchase's transaction for a new purchase it can't place (a price no SKU sells, or no
+  owner: no checkout and no owner metadata, such as a subscription a processor's migration tool made) and stores it
+  with the owner, SKU and note the handler sets; left unset, the purchase is skipped.
 
 ## Extensions
 
