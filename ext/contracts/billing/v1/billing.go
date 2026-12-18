@@ -395,6 +395,7 @@ type UnmatchedEvent struct {
 	SKU             string            // the SKU the price sells, when one does; a handler may set it
 	OwnerCollection string            // set by the handler with Owner: the owner's collection, by name or id
 	Owner           string            // set by the handler: the owner's id
+	Note            string            // set by the handler: stored as the new item's note (where it came from)
 }
 
 // GuestEvent is raised when a signed-out purchase found or created its owner, so the app can send its claim email.

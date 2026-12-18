@@ -249,7 +249,7 @@ func (b *Billing) write(ctx context.Context, p paymentsv1.Processor, pu purchase
 			checkout, _ = tx.FindRecordById(CheckoutsCollection, pu.Reference)
 		}
 		if rec == nil {
-			var ownerColl, owner string
+			var ownerColl, owner, note string
 			var guest *billingv1.GuestEvent
 			if ok {
 				if ownerColl, owner, guest, err = tb.ownerFor(checkout, pu); err != nil {
@@ -258,7 +258,7 @@ func (b *Billing) write(ctx context.Context, p paymentsv1.Processor, pu purchase
 			}
 			if !ok || owner == "" {
 				// a purchase Billing can't place on its own: the app may know whose it is (OnUnmatched)
-				if sku, ok, ownerColl, owner, err = tb.unmatched(processor, pu, sku, ok, ownerColl, owner); err != nil {
+				if sku, ok, ownerColl, owner, note, err = tb.unmatched(processor, pu, sku, ok, ownerColl, owner); err != nil {
 					return err
 				}
 			}
@@ -280,6 +280,9 @@ func (b *Billing) write(ctx context.Context, p paymentsv1.Processor, pu purchase
 			rec.Set("processor", processor)
 			rec.Set("kind", pu.Kind)
 			rec.Set("external_id", pu.ID)
+			if note != "" {
+				rec.Set("note", note)
+			}
 			w.Guest = guest
 		} else {
 			it := tb.ItemOf(rec)
@@ -360,8 +363,9 @@ func timeOrEmpty(t *time.Time) any {
 }
 
 // unmatched raises OnUnmatched for a new purchase with no SKU or no owner and returns what its handlers decided: the SKU
-// (the price's own, or the one a handler named) and the owner. The owner's collection comes back as its id.
-func (b *Billing) unmatched(processor string, pu purchase, sku SKU, ok bool, ownerColl, owner string) (SKU, bool, string, string, error) {
+// (the price's own, or the one a handler named), the owner and the note to store. The owner's collection comes back as
+// its id.
+func (b *Billing) unmatched(processor string, pu purchase, sku SKU, ok bool, ownerColl, owner string) (SKU, bool, string, string, string, error) {
 	ue := &billingv1.UnmatchedEvent{App: b.app, Processor: processor, Kind: pu.Kind, ID: pu.ID, Customer: pu.Customer,
 		Email: pu.Email, Price: pu.Price, Quantity: pu.Quantity, Metadata: pu.Metadata, Raw: pu.Raw,
 		OwnerCollection: ownerColl, Owner: owner}
@@ -369,19 +373,19 @@ func (b *Billing) unmatched(processor string, pu purchase, sku SKU, ok bool, own
 		ue.SKU = sku.Key
 	}
 	if err := billingv1.OnUnmatched(b.app).Trigger(ue); err != nil {
-		return sku, ok, ownerColl, owner, fmt.Errorf("billing: unmatched %s %s: %w", pu.Kind, pu.ID, err)
+		return sku, ok, ownerColl, owner, "", fmt.Errorf("billing: unmatched %s %s: %w", pu.Kind, pu.ID, err)
 	}
 	if !ok && ue.SKU != "" {
 		sku, ok = b.SKUByKey(ue.SKU)
 	}
 	if ue.Owner == "" || ue.OwnerCollection == "" {
-		return sku, ok, ownerColl, owner, nil
+		return sku, ok, ownerColl, owner, ue.Note, nil
 	}
 	col, err := b.app.FindCachedCollectionByNameOrId(ue.OwnerCollection)
 	if err != nil {
-		return sku, ok, ownerColl, owner, fmt.Errorf("billing: unmatched %s %s: owner collection: %w", pu.Kind, pu.ID, err)
+		return sku, ok, ownerColl, owner, "", fmt.Errorf("billing: unmatched %s %s: owner collection: %w", pu.Kind, pu.ID, err)
 	}
-	return sku, ok, col.Id, ue.Owner, nil
+	return sku, ok, col.Id, ue.Owner, ue.Note, nil
 }
 
 // ownerFor decides who a new item belongs to: its checkout's owner; for a pay-first checkout, the owner with the

@@ -338,7 +338,7 @@ func TestUnmatchedPlacedByApp(t *testing.T) {
 	billingv1.OnUnmatched(e.app).BindFunc(func(u *billingv1.UnmatchedEvent) error {
 		asked = append(asked, *u) // as Billing raised it
 		if u.Metadata["from"] == "ls" && u.Email == "buyer@example.com" {
-			u.SKU, u.OwnerCollection, u.Owner = "pro", "users", e.user.Id
+			u.SKU, u.OwnerCollection, u.Owner, u.Note = "pro", "users", e.user.Id, "moved from ls 42"
 		}
 		return u.Next()
 	})
@@ -350,7 +350,7 @@ func TestUnmatchedPlacedByApp(t *testing.T) {
 		t.Fatalf("event: %+v", asked)
 	}
 	items, _ := e.api.Items(context.Background(), e.auth, billingv1.OwnerRef{})
-	if len(items.Items) != 1 || items.Items[0].SKU != "pro" || items.Items[0].Owner != e.user.Id {
+	if len(items.Items) != 1 || items.Items[0].SKU != "pro" || items.Items[0].Owner != e.user.Id || items.Items[0].Note != "moved from ls 42" {
 		t.Fatalf("item: %+v", items.Items)
 	}
 

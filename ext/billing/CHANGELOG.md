@@ -3,8 +3,8 @@
 Changes to `ext/billing`, newest first. A user-visible change adds its line under `## Unreleased` ### Added
 
 - `billingv1.OnUnmatched`: a purchase Billing can't place on its own (a price no SKU sells, or no checkout and no owner
-  metadata, such as a subscription a processor's migration tool created) goes to the app, which may name its owner and
-  SKU; Billing then stores it and keeps it current like any other item.
+  metadata, such as a subscription a processor's migration tool created) goes to the app, which may name its owner, SKU
+  and a note; Billing then stores it and keeps it current like any other item.
 - `CheckoutServer.FirstChargeAt`: a checkout from the app's Go code can charge nothing today and the full price on a
   given day without calling it a trial, such as moving a customer whose old plan renews then.
 
