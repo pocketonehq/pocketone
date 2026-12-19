@@ -45,7 +45,7 @@ cd site/sync && go run .
   in the extension folder (`CHANGELOG.md` aside) become guides under it; `docs/extensions.md` becomes `/docs/writing-an-extension`.
 - The site stands alone, and every folder that puts pages on it does so the same way, as a **docs tree**
   (`docstree.go`): a folder that `docsTreeGlobs` lists (`ext/*`, `ext/pages/starters`, `ext/pages/starters/*`,
-  `examples`, `examples/*`) and that has a `docs/` folder of pages. Its `docs/` is copied into the site's own docs at
+  `examples/*`; the Example apps hub is `examples/pocketone/docs`) and that has a `docs/` folder of pages. Its `docs/` is copied into the site's own docs at
   the `path:` its `docs/index.md` names (`path: /docs/bulk-mail` puts the folder at `(main)/docs/bulk-mail/`), with
   relative links pointed at site URLs and `source:` added for the edit link. `section:` (and `nav:`) link the landing
   page: in the main nav for a tree at the top, or in the nav of the tree whose path holds it (Stripe at

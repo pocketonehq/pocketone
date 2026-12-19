@@ -44,8 +44,8 @@ var docsTreeGlobs = []string{
 	"ext/*",                // an extension's end-user docs (its README is its technical reference, /docs/extensions/<name>)
 	"ext/pages/starters",   // the Starter kits hub
 	"ext/pages/starters/*", // a page per starter kit
-	"examples",             // the Example apps hub
-	"examples/*",           // a page per example app
+	"examples/*",           // a page per example app; the Example apps hub is examples/pocketone/docs, inside a
+	//                         PocketOne-owned folder so the core audit doesn't count it as a core change
 }
 
 // docsDir is the folder of a docs tree, in its folder (ext/<name>/docs).

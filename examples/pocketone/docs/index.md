@@ -13,5 +13,5 @@ repository, ready to copy.
 
 ## Starter kits
 
-To start an app of your own instead, begin from a [starter kit](../../ext/pages/starters/docs/index.md): `pocketone pages create myapp --starter
+To start an app of your own instead, begin from a [starter kit](../../../ext/pages/starters/docs/index.md): `pocketone pages create myapp --starter
 <kit>`.

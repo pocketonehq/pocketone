@@ -45,10 +45,6 @@ module.exports = {
     "path": "/docs/desktop",
     "nav": true
   },
-  "examples": {
-    "path": "/docs/examples",
-    "nav": false
-  },
   "htmx": {
     "path": "/docs/starters/htmx",
     "nav": false
@@ -95,6 +91,10 @@ module.exports = {
   },
   "pitr": {
     "path": "/docs/restore",
+    "nav": false
+  },
+  "pocketone": {
+    "path": "/docs/examples",
     "nav": false
   },
   "remotes": {
