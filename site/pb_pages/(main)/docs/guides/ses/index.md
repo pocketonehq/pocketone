@@ -34,53 +34,53 @@ To receive emails, you'll need an email provider. I use Google Suite, but you ca
 
 Log in to your Amazon SES account and follow their getting started guide to create a FROM address and sending domain. Make sure you're in the region you prefer. This is important if you have existing domains because AWS frowns upon approving multiple sending regions.
 
-![](/docs/guides/ses/2024-09-08-20-29-10.png)
+![](/docs/guides/ses/2024-09-08-20-29-10.webp)
 
 Start by creating an Identity:
 
-![](/docs/guides/ses/2024-09-08-20-30-52.png)
+![](/docs/guides/ses/2024-09-08-20-30-52.webp)
 
-![](/docs/guides/ses/2024-09-08-20-33-41.png)
+![](/docs/guides/ses/2024-09-08-20-33-41.webp)
 
 ## Add DNS Records
 
 You'll need to add DNS records provided by SES to your DNS provider. Unlike Google Suite, you'll need to enter these values manually. They do not provide integrations with any DNS providers.
 
-![AWS SES DNS Setup](/docs/guides/ses/2024-09-03-06-20-55.png)
+![AWS SES DNS Setup](/docs/guides/ses/2024-09-03-06-20-55.webp)
 
 **Note for Cloudflare users: If you’re using Cloudflare, make sure these records are not proxied.**
 
-![](/docs/guides/ses/2024-09-08-22-28-33.png)
+![](/docs/guides/ses/2024-09-08-22-28-33.webp)
 
 ## Add a custom FROM domain
 
 Deliverability is better if you add a custom FROM domain:
 
-![](/docs/guides/ses/2024-09-08-22-38-12.png)
+![](/docs/guides/ses/2024-09-08-22-38-12.webp)
 
-![](/docs/guides/ses/2024-09-08-22-38-51.png)
+![](/docs/guides/ses/2024-09-08-22-38-51.webp)
 
 It requires a few additional DNS entries. Note that the MX `priority` goes into a separate field, not the MX server field:
 
-![](/docs/guides/ses/2024-09-08-22-41-08.png)
+![](/docs/guides/ses/2024-09-08-22-41-08.webp)
 
-![](/docs/guides/ses/2024-09-08-22-42-35.png)
+![](/docs/guides/ses/2024-09-08-22-42-35.webp)
 
 ## Add DMARC settings
 
-![](/docs/guides/ses/2024-09-08-22-45-05.png)
+![](/docs/guides/ses/2024-09-08-22-45-05.webp)
 
 ## Verifying the Setup
 
 After adding the DNS records, go back to AWS SES and wait for the domain to show as verified. Then, send a verification email. You should receive it if everything is set up correctly.
 
-![](/docs/guides/ses/2024-09-08-22-32-26.png)
+![](/docs/guides/ses/2024-09-08-22-32-26.webp)
 
-![](/docs/guides/ses/2024-09-08-22-35-46.png)
+![](/docs/guides/ses/2024-09-08-22-35-46.webp)
 
 If verification takes too long, go to **Identities > DKIM**, click **Edit**, then **Save** to trigger an immediate re-verification.
 
-![](/docs/guides/ses/2024-09-08-22-33-32.png)
+![](/docs/guides/ses/2024-09-08-22-33-32.webp)
 
 ## Submit for Approval
 
@@ -92,7 +92,7 @@ If you have previously had a domain approved, you may be able to skip this step.
 
 Create SMTP credentials in the AWS SES console. These credentials will be used in your app's dashboard for sending emails.
 
-![](/docs/guides/ses/2024-09-08-22-48-53.png)
+![](/docs/guides/ses/2024-09-08-22-48-53.webp)
 
 ## Configure SMTP in the dashboard
 
@@ -100,4 +100,4 @@ Once you have your SMTP credentials, head over to the dashboard (Settings → Ma
 
 Enter the SMTP credentials in the dashboard, and ensure the **SENDER** address is correctly set. If SES hasn't verified your email yet, you can test it by sending an email to `test@<yourdomain>`, which should go through if the domain is the same.
 
-![](/docs/guides/ses/2024-09-08-22-53-02.png)
+![](/docs/guides/ses/2024-09-08-22-53-02.webp)

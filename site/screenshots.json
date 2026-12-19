@@ -1,116 +1,116 @@
 {
-  "about": "Every product screenshot in the docs: what it shows, the pages that use it, the feature it depends on, and how to take it again. When a feature changes, check its screenshots here. site/sync checks that each file exists, each page uses it, and every image under docs/screenshots is listed.",
+  "about": "Every product screenshot in the docs: what it shows, the pages that use it, the feature it depends on, and how to take it again. When a feature changes, check its screenshots here. Each one is a lossless WebP taken with node site/screenshot.mjs (headless Chrome, 1280x800, light theme; --steps to sign in and click through), never saved from a browser pane or an agent's screenshot, which come out as scaled-down JPEGs. site/sync checks that each file exists and is a lossless WebP, each page uses it, and every image under docs/screenshots is listed.",
   "screenshots": [
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/starter-ask.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/starter-ask.webp",
       "shows": "The ask kit: a question box over the docs",
       "pages": [
         "/docs/starters/ask"
       ],
       "feature": "starter kit ask (ext/pages/starters/ask)",
-      "retake": "pocketone pages create /tmp/ask --starter ask, serve it, screenshot at 1280x800"
+      "retake": "pocketone pages create /tmp/ask --starter ask, serve it, then node site/screenshot.mjs --url <its page> --out <file>"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/starter-ask-docs.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/starter-ask-docs.webp",
       "shows": "A sample docs page in the ask kit",
       "pages": [
         "/docs/starters/ask"
       ],
       "feature": "starter kit ask (ext/pages/starters/ask)",
-      "retake": "pocketone pages create /tmp/ask --starter ask, serve it, screenshot at 1280x800"
+      "retake": "pocketone pages create /tmp/ask --starter ask, serve it, then node site/screenshot.mjs --url <its page> --out <file>"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/starter-auth.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/starter-auth.webp",
       "shows": "The auth kit's home page, with Login and Register links",
       "pages": [
         "/docs/starters/auth"
       ],
       "feature": "starter kit auth (ext/pages/starters/auth)",
-      "retake": "pocketone pages create /tmp/auth --starter auth, serve it, screenshot at 1280x800"
+      "retake": "pocketone pages create /tmp/auth --starter auth, serve it, then node site/screenshot.mjs --url <its page> --out <file>"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/starter-auth-login.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/starter-auth-login.webp",
       "shows": "The auth kit's sign-in page: anonymous and password sign-in",
       "pages": [
         "/docs/starters/auth"
       ],
       "feature": "starter kit auth (ext/pages/starters/auth)",
-      "retake": "pocketone pages create /tmp/auth --starter auth, serve it, screenshot at 1280x800"
+      "retake": "pocketone pages create /tmp/auth --starter auth, serve it, then node site/screenshot.mjs --url <its page> --out <file>"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/starter-daisyui.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/starter-daisyui.webp",
       "shows": "The DaisyUI kit: a navbar over a centered intro",
       "pages": [
         "/docs/starters/daisyui"
       ],
       "feature": "starter kit daisyui (ext/pages/starters/daisyui)",
-      "retake": "pocketone pages create /tmp/daisyui --starter daisyui, serve it, screenshot at 1280x800"
+      "retake": "pocketone pages create /tmp/daisyui --starter daisyui, serve it, then node site/screenshot.mjs --url <its page> --out <file>"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/starter-daisyui-docs.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/starter-daisyui-docs.webp",
       "shows": "The DaisyUI docs kit's splash page",
       "pages": [
         "/docs/starters/daisyui-docs"
       ],
       "feature": "starter kit daisyui-docs (ext/pages/starters/daisyui-docs)",
-      "retake": "pocketone pages create /tmp/daisyui-docs --starter daisyui-docs, serve it, screenshot at 1280x800"
+      "retake": "pocketone pages create /tmp/daisyui-docs --starter daisyui-docs, serve it, then node site/screenshot.mjs --url <its page> --out <file>"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/starter-daisyui-docs-page.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/starter-daisyui-docs-page.webp",
       "shows": "A docs page in the DaisyUI docs kit, with its sidebar",
       "pages": [
         "/docs/starters/daisyui-docs"
       ],
       "feature": "starter kit daisyui-docs (ext/pages/starters/daisyui-docs)",
-      "retake": "pocketone pages create /tmp/daisyui-docs --starter daisyui-docs, serve it, screenshot at 1280x800"
+      "retake": "pocketone pages create /tmp/daisyui-docs --starter daisyui-docs, serve it, then node site/screenshot.mjs --url <its page> --out <file>"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/starter-datastar.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/starter-datastar.webp",
       "shows": "The Datastar kit: chat rooms with a message sent, and a live counter",
       "pages": [
         "/docs/starters/datastar"
       ],
       "feature": "starter kit datastar (ext/pages/starters/datastar)",
-      "retake": "pocketone pages create /tmp/datastar --starter datastar, serve it, screenshot at 1280x800"
+      "retake": "pocketone pages create /tmp/datastar --starter datastar, serve it, then node site/screenshot.mjs --url <its page> --out <file>"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/starter-htmx.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/starter-htmx.webp",
       "shows": "The htmx kit: one message shown on both chat connections, and a live counter",
       "pages": [
         "/docs/starters/htmx"
       ],
       "feature": "starter kit htmx (ext/pages/starters/htmx)",
-      "retake": "pocketone pages create /tmp/htmx --starter htmx, serve it, screenshot at 1280x800"
+      "retake": "pocketone pages create /tmp/htmx --starter htmx, serve it, then node site/screenshot.mjs --url <its page> --out <file>"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/starter-minimal.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/starter-minimal.webp",
       "shows": "The minimal kit's single splash page",
       "pages": [
         "/docs/starters/minimal"
       ],
       "feature": "starter kit minimal (ext/pages/starters/minimal)",
-      "retake": "pocketone pages create /tmp/minimal --starter minimal, serve it, screenshot at 1280x800"
+      "retake": "pocketone pages create /tmp/minimal --starter minimal, serve it, then node site/screenshot.mjs --url <its page> --out <file>"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/starter-mvp.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/starter-mvp.webp",
       "shows": "The MVP.css kit's one page",
       "pages": [
         "/docs/starters/mvp"
       ],
       "feature": "starter kit mvp (ext/pages/starters/mvp)",
-      "retake": "pocketone pages create /tmp/mvp --starter mvp, serve it, screenshot at 1280x800"
+      "retake": "pocketone pages create /tmp/mvp --starter mvp, serve it, then node site/screenshot.mjs --url <its page> --out <file>"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/starter-tsx.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/starter-tsx.webp",
       "shows": "The TSX kit: a page built from components",
       "pages": [
         "/docs/starters/tsx"
       ],
       "feature": "starter kit tsx (ext/pages/starters/tsx)",
-      "retake": "pocketone pages create /tmp/tsx --starter tsx, serve it, screenshot at 1280x800"
+      "retake": "pocketone pages create /tmp/tsx --starter tsx, serve it, then node site/screenshot.mjs --url <its page> --out <file>"
     },
     {
-      "file": "ext/llm/docs/guides/limits-settings.png",
+      "file": "ext/llm/docs/guides/limits-settings.webp",
       "shows": "Settings → LLM: four limits under today's and this month's spend",
       "pages": [
         "/docs/ai/guides/limits"
@@ -119,7 +119,7 @@
       "retake": "dashboard /_/, Settings → LLM, with four limits set"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-superuser-login.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-superuser-login.webp",
       "shows": "The dashboard's superuser sign-in",
       "pages": [
         "/docs/running"
@@ -128,7 +128,7 @@
       "retake": "open /_/ signed out, light theme, 1280x800"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-collection-records.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-collection-records.webp",
       "shows": "The dashboard: collections in the sidebar, and the posts collection's records",
       "pages": [
         "/docs/collections"
@@ -137,7 +137,7 @@
       "retake": "Collections → posts; a scratch app with the collections from the Collections and fields, API rules and Authentication pages' migrations and a few posts; dashboard /_/ signed in as a superuser, light theme, 1280x800"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-collection-fields.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-collection-fields.webp",
       "shows": "Editing the posts collection: its fields, each with its type and options",
       "pages": [
         "/docs/collections"
@@ -146,7 +146,7 @@
       "retake": "posts → gear → Fields; a scratch app with the collections from the Collections and fields, API rules and Authentication pages' migrations and a few posts; dashboard /_/ signed in as a superuser, light theme, 1280x800"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-api-rules.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-api-rules.webp",
       "shows": "The posts collection's API rules in the dashboard",
       "pages": [
         "/docs/api-rules"
@@ -155,7 +155,7 @@
       "retake": "posts → gear → API rules; a scratch app with the collections from the Collections and fields, API rules and Authentication pages' migrations and a few posts; dashboard /_/ signed in as a superuser, light theme, 1280x800"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-record-edit.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-record-edit.webp",
       "shows": "Editing a posts record in the dashboard, with the slug a hook filled in",
       "pages": [
         "/docs/records"
@@ -164,7 +164,7 @@
       "retake": "posts → a record; a scratch app with the collections from the Collections and fields, API rules and Authentication pages' migrations and a few posts; dashboard /_/ signed in as a superuser, light theme, 1280x800"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-users.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-users.webp",
       "shows": "The users collection: your app's accounts",
       "pages": [
         "/docs/running"
@@ -173,7 +173,7 @@
       "retake": "Collections → users, with one user; a scratch app with the collections from the Collections and fields, API rules and Authentication pages' migrations and a few posts; dashboard /_/ signed in as a superuser, light theme, 1280x800"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-auth-options.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-auth-options.webp",
       "shows": "The users collection's Options: sign-in methods and mail templates",
       "pages": [
         "/docs/authentication"
@@ -182,7 +182,7 @@
       "retake": "users → gear → Options; a scratch app with the collections from the Collections and fields, API rules and Authentication pages' migrations and a few posts; dashboard /_/ signed in as a superuser, light theme, 1280x800"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-superusers.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-superusers.webp",
       "shows": "The _superusers collection, under System with the tables extensions keep",
       "pages": [
         "/docs/running"
@@ -191,7 +191,7 @@
       "retake": "Collections → System → _superusers; a scratch app with the collections from the Collections and fields, API rules and Authentication pages' migrations and a few posts; dashboard /_/ signed in as a superuser, light theme, 1280x800"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-logs.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-logs.webp",
       "shows": "The Logs screen: requests by hour, and each entry",
       "pages": [
         "/docs/rest/logs"
@@ -200,7 +200,7 @@
       "retake": "top nav → Logs, after some requests; a scratch app with the collections from the Collections and fields, API rules and Authentication pages' migrations and a few posts; dashboard /_/ signed in as a superuser, light theme, 1280x800"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-settings.jpg",
+      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-settings.webp",
       "shows": "Settings in the dashboard: application, mail, files storage, backups, crons, LLM, SQL console and API tokens",
       "pages": [
         "/docs/running"

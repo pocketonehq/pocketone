@@ -10,9 +10,9 @@ nav: "DaisyUI docs"
 
 Its files are in [`ext/pages/starters/daisyui-docs`](https://github.com/pocketonehq/pocketone/tree/main/ext/pages/starters/daisyui-docs). See every [starter kit](../../docs/index.md).
 
-![The DaisyUI docs kit's splash page](/docs/screenshots/starter-daisyui-docs.jpg)
+![The DaisyUI docs kit's splash page](/docs/screenshots/starter-daisyui-docs.webp)
 
-![A docs page in the DaisyUI docs kit, with its sidebar](/docs/screenshots/starter-daisyui-docs-page.jpg)
+![A docs page in the DaisyUI docs kit, with its sidebar](/docs/screenshots/starter-daisyui-docs-page.webp)
 
 A docs site built from Markdown pages, styled with [Tailwind CSS](https://tailwindcss.com/) and [DaisyUI](https://daisyui.com/). It shows layout groups (`(splash)` for the home page, `(main)` for the docs), nested layouts, and a Markdown partial (`docs/_private/toc.md`) as the table of contents. Add a page by dropping a `.md` file in `pb_pages/(main)/docs/`. The compiled `pb_pages/assets/app.css` is included; npm is only for rebuilding the CSS.
 

@@ -10,7 +10,7 @@ nav: "MVP.css"
 
 Its files are in [`ext/pages/starters/mvp`](https://github.com/pocketonehq/pocketone/tree/main/ext/pages/starters/mvp). See every [starter kit](../../docs/index.md).
 
-![The MVP.css kit's one page](/docs/screenshots/starter-mvp.jpg)
+![The MVP.css kit's one page](/docs/screenshots/starter-mvp.webp)
 
 One page styled with [MVP.css](https://andybrewer.github.io/mvp/): classless CSS that makes plain semantic HTML look good, for a minimal, responsive, mobile-friendly site with no build step.
 

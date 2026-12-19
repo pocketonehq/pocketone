@@ -10,7 +10,7 @@ nav: "TSX"
 
 Its files are in [`ext/pages/starters/tsx`](https://github.com/pocketonehq/pocketone/tree/main/ext/pages/starters/tsx). See every [starter kit](../../docs/index.md).
 
-![The TSX kit: a page built from components](/docs/screenshots/starter-tsx.jpg)
+![The TSX kit: a page built from components](/docs/screenshots/starter-tsx.webp)
 
 Server-rendered components: a `+layout.tsx`, an `index.tsx` page built from a `_private/Feature.tsx` component, and `index.ts` beside it, which loads the page's data. TSX renders straight to HTML on the server (no React, no client runtime, no hydration), and Pages strips the types when it loads each file, so there is no build step. Pick one template style per app: TSX here, or `.ets` in the other kits.
 

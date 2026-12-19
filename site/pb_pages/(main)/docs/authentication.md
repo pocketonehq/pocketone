@@ -15,7 +15,7 @@ request, and the request then knows who it's from: `@request.auth` in [API rules
 
 Turn them on per collection, in the dashboard (the collection's **Options**) or in code:
 
-![The users collection's Options: password, OAuth2 and one-time password on, multi-factor off, and its mail templates](/docs/screenshots/dashboard-auth-options.jpg)
+![The users collection's Options: password, OAuth2 and one-time password on, multi-factor off, and its mail templates](/docs/screenshots/dashboard-auth-options.webp)
 
 | Method | The user | Turn on |
 |---|---|---|

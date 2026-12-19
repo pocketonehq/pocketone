@@ -10,7 +10,7 @@ nav: "htmx"
 
 Its files are in [`ext/pages/starters/htmx`](https://github.com/pocketonehq/pocketone/tree/main/ext/pages/starters/htmx). See every [starter kit](../../docs/index.md).
 
-![The htmx kit: one message shown on both chat connections, and a live counter](/docs/screenshots/starter-htmx.jpg)
+![The htmx kit: one message shown on both chat connections, and a live counter](/docs/screenshots/starter-htmx.webp)
 
 A realtime demo with [htmx](https://htmx.org/) and the built-in `realtime` plugin. The chat form posts to `/fragments/chat`, which renders the message with a private partial and broadcasts it on the `chat` topic; two connections on the page receive it over PocketBase realtime (`pocketbase-htmx-ext-sse`). The counter button swaps in the HTML fragment from `/fragments/count`. Fragment routes live in `pb_pages/fragments/`, outside the `(site)` group, so no layout wraps them (`/api/*` belongs to PocketBase).
 

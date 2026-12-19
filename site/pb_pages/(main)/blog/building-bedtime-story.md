@@ -12,11 +12,11 @@ Vultr even has voice cloning, where you give it a sample of a real voice, but I 
 
 Give it a topic, or leave it empty and let it pick one: the universe, the mind, a moment in history. A minute later it plays the story. One narrator reading, pictures that slowly pan and zoom, the words lighting up as they're said, quiet music underneath. Every story is saved, so you can replay it and share the link.
 
-![The player mid-story: a galaxy through a window, and the caption "everything we see is matter" with the word being spoken lit up](/blog/img/bedtime-player-galaxy.jpg)
+![The player mid-story: a galaxy through a window, and the caption "everything we see is matter" with the word being spoken lit up](/blog/img/bedtime-player-galaxy.webp)
 
 It's still a plain PocketOne app with no Go. Source is at [`ext/llm/examples/bedtime`](https://github.com/pocketonehq/pocketone/tree/be02e3b3a47d5525235d0eb352d59774baccbdae/ext/llm/examples/bedtime) (as of this post; the example has since left the repository).
 
-![The front page: a box for the topic, minutes and pictures, Tell me a story and Inspire me, then the stories told so far](/blog/img/bedtime-home.jpg)
+![The front page: a box for the topic, minutes and pictures, Tell me a story and Inspire me, then the stories told so far](/blog/img/bedtime-home.webp)
 
 ```
 pb_migrations/         stories, listens, each call's cost, the saved tuning, audio samples
@@ -94,13 +94,13 @@ The voiceover, pictures and music land on the record as ordinary PocketBase file
 
 There's no video file and no canvas. The browser does all of it.
 
-![A Good Day's Work at 0:15: a desk lamp, tea and an open notebook, with the caption reading along](/blog/img/bedtime-player.jpg)
+![A Good Day's Work at 0:15: a desk lamp, tea and an open notebook, with the caption reading along](/blog/img/bedtime-player.webp)
 
-![The same story at 0:54, a later picture: the lamp and a candle lit beside the tea and notebook](/blog/img/bedtime-player-later.jpg)
+![The same story at 0:54, a later picture: the lamp and a candle lit beside the tea and notebook](/blog/img/bedtime-player-later.webp)
 
 It works the same on a phone. The picture fills the screen and the caption sits above the controls.
 
-<p style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap"><img src="/blog/img/bedtime-phone-home.jpg" alt="The front page on a phone" width="260"> <img src="/blog/img/bedtime-phone-player.jpg" alt="The player on a phone: a candle beside an open book, the caption about Aquinas" width="260"></p>
+<p style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap"><img src="/blog/img/bedtime-phone-home.webp" alt="The front page on a phone" width="260"> <img src="/blog/img/bedtime-phone-player.webp" alt="The player on a phone: a candle beside an open book, the caption about Aquinas" width="260"></p>
 
 ### Inspire me and listens
 
@@ -147,7 +147,7 @@ When I first wrote that hook, it didn't work. In QuickJS, `$os.dirFS` turned int
 
 Saved tuning goes in a `settings` record that only superusers can read. It's merged over the defaults in `_private/story.ts` each time a story starts. Samples merge the unsaved values on top of that, so trying something never changes what listeners get. Each story also remembers how it was made: the time it took, the cost, and the models and voice. The story's splash shows them.
 
-![A story's splash: the title over its first picture, Play the story, then "Made Nov 22, 2026 in 18 s for $0.057" and the model behind each step](/blog/img/bedtime-splash.jpg)
+![A story's splash: the title over its first picture, Play the story, then "Made Nov 22, 2026 in 18 s for $0.057" and the model behind each step](/blog/img/bedtime-splash.webp)
 
 ### Run it yourself
 

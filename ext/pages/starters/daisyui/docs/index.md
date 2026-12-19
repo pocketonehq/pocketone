@@ -10,7 +10,7 @@ nav: "DaisyUI"
 
 Its files are in [`ext/pages/starters/daisyui`](https://github.com/pocketonehq/pocketone/tree/main/ext/pages/starters/daisyui). See every [starter kit](../../docs/index.md).
 
-![The DaisyUI kit: a navbar over a centered intro](/docs/screenshots/starter-daisyui.jpg)
+![The DaisyUI kit: a navbar over a centered intro](/docs/screenshots/starter-daisyui.webp)
 
 A layout with a responsive navbar and drawer, built with [Tailwind CSS](https://tailwindcss.com/) and [DaisyUI](https://daisyui.com/) (cupcake theme). The compiled `pb_pages/app.css` is included and linked through `asset()`, so the app runs as-is; npm is only for rebuilding the CSS.
 

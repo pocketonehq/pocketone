@@ -14,7 +14,7 @@ It ran for a little while at learn.pocketone.dev, and I've since retired it. poc
 pocketone pages create mydocs --starter ask
 ```
 
-![The ask starter kit: a question box over the docs](/docs/screenshots/starter-ask.jpg)
+![The ask starter kit: a question box over the docs](/docs/screenshots/starter-ask.webp)
 
 ### What's in it
 
