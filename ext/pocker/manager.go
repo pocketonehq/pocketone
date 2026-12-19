@@ -570,26 +570,34 @@ func (m *Manager) WithInstanceStopped(ctx context.Context, id string, fn func(di
 		m.mu.Unlock()
 		return fmt.Errorf("instance %q is already being updated", id)
 	}
-	release := make(chan struct{})
-	m.held[id] = release
+	held := make(chan struct{})
+	m.held[id] = held
 	slot := m.apps[id]
 	delete(m.apps, id)
 	m.mu.Unlock()
 
-	defer func() {
+	release := func() {
 		m.mu.Lock()
 		delete(m.held, id)
 		m.mu.Unlock()
-		close(release)
-	}()
+		close(held)
+	}
 	if slot != nil {
 		select {
 		case <-slot.done:
 		case <-ctx.Done():
+			// the app is still starting and nothing tracks it any more: stop it once it has started, and keep the
+			// instance held until then, so no second app opens its folder meanwhile
+			go func() {
+				defer extkit.Recover(nil, "pocker: Manager.WithInstanceStopped")
+				defer release()
+				slot.stop()
+			}()
 			return ctx.Err()
 		}
 		slot.stop()
 	}
+	defer release()
 	return fn(instanceDir(m.opts, inst))
 }
 
@@ -646,7 +654,7 @@ func (m *Manager) waitHeld(ctx context.Context, id string) error {
 
 // catchRestart makes app.Restart() (PocketBase's backup restore, extensions) restart this one app instead of
 // re-executing the whole process, which would restart every instance. Two handlers: the innermost one replaces the
-// re-exec (close the databases, drop the slot); the outermost one starts a fresh app once every other OnTerminate
+// re-exec (stop the slot and close the databases, then drop the slot and announce the restart); the outermost one starts a fresh app once every other OnTerminate
 // handler has finished (e.g. an extension that detaches from the database after PocketBase closes it), so a start error
 // is reported right away and the restored data is served next.
 func (m *Manager) catchRestart(id string, slot *appSlot) {
@@ -673,6 +681,21 @@ func (m *Manager) catchRestart(id string, slot *appSlot) {
 			if !e.IsRestart {
 				return e.Next()
 			}
+			// this is the slot's one stop: new requests are turned away and the databases close before the slot is
+			// dropped and the restart announced, so nothing starts a second app on the folder while this one has it
+			// open. Requests in flight are not waited for (one of them may be the caller), as a re-exec cuts them off.
+			var err error
+			stopped := false
+			slot.stopOnce.Do(func() {
+				stopped = true
+				slot.mu.Lock()
+				slot.stopping = true
+				slot.mu.Unlock()
+				err = e.App.ResetBootstrapState()
+			})
+			if !stopped { // stopped for another reason meanwhile (blocked, removed, maintenance): don't start it again
+				return nil
+			}
 			caught = true
 			m.mu.Lock()
 			if m.apps[id] == slot {
@@ -682,7 +705,7 @@ func (m *Manager) catchRestart(id string, slot *appSlot) {
 			m.log.Info("pocker: instance restarting (app.Restart)", "id", id)
 			m.emit(Event{Kind: EventRestarted, InstanceID: id, Reason: "app restart"})
 			m.exit(runtimev1.Exit{InstanceID: id, Restarting: true})
-			return e.App.ResetBootstrapState()
+			return err
 		},
 	})
 }
