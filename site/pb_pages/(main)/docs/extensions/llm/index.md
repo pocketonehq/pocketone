@@ -298,6 +298,7 @@ func main() {
 	}
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
 		go func() {
+			defer extkit.Recover(nil, "example: main")
 			res, err := textv1.Contract.Must(app).Complete(context.Background(), extkit.Internal, textv1.CompleteInput{
 				Model: "vultr/glm-5.3", Prompt: "In one sentence: what is PocketBase?", MaxTokens: 200, Reasoning: "off"})
 			app.Logger().Info("llm: answer", "text", res.Text, "model", res.Model, "error", err)

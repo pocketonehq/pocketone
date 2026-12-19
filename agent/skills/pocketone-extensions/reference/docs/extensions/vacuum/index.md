@@ -106,6 +106,7 @@ func main() {
 	}
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
 		go func() {
+			defer extkit.Recover(nil, "example: main")
 			run := vacuum.App(app)
 			app.Logger().Info("vacuum: once", "saved_bytes", run.Saved, "skipped", run.Skipped, "error", run.Error)
 		}()
