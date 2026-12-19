@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -128,7 +129,12 @@ func startApp(opts appOptions, inst Instance) (r *runningApp, err error) {
 		}
 	}
 
+	var self atomic.Value // the app's handler, once built: $http.send to http://localhost:8090 is served by it
 	sb := &sandbox.Sandbox{
+		Self: func() http.Handler {
+			h, _ := self.Load().(http.Handler)
+			return h
+		},
 		Dir:                dir,
 		Env:                env,
 		MaxExecution:       lim.MaxJSExecution,
@@ -218,6 +224,7 @@ func startApp(opts appOptions, inst Instance) (r *runningApp, err error) {
 	if err != nil {
 		return nil, err
 	}
+	self.Store(handler)
 	return &runningApp{app: app, handler: handler, started: time.Now()}, nil
 }
 

@@ -72,20 +72,36 @@ func (m *moduleState) tryFile(p string, esm bool) (string, []byte, bool) {
 			Main    string `json:"main"`
 		}
 		if json.Unmarshal(pkg, &meta) == nil {
-			entries := []string{}
-			if e := pickExport(meta.Exports, esm); e != "" {
-				entries = append(entries, e)
-			}
-			if meta.Main != "" {
-				entries = append(entries, meta.Main)
-			}
-			for _, e := range entries {
+			entry := func(e string) (string, []byte, bool) {
 				main := filepath.Join(p, e)
 				for _, cand := range []string{main, main + ".js", main + ".mjs", main + ".cjs", main + ".ts", filepath.Join(main, "index.js")} {
 					if b, ok := m.read(cand); ok {
 						return cand, b, true
 					}
 				}
+				return "", nil, false
+			}
+			var exp, mainFile string
+			var expSrc, mainSrc []byte
+			var hasExp, hasMain bool
+			if e := pickExport(meta.Exports, esm); e != "" {
+				exp, expSrc, hasExp = entry(e)
+			}
+			if meta.Main != "" {
+				mainFile, mainSrc, hasMain = entry(meta.Main)
+			}
+			// require() of a package whose "exports" names only an ES module, while "main" is a CommonJS build: take
+			// "main", as PocketBase's goja require() did (it never read "exports"). Bundled CommonJS calls such a
+			// package as `new (__toESM(require(pkg)).default)()`, which breaks on an ES namespace without
+			// __esModule (pocketbase-js-sdk-jsvm under the PocketPages 0.x js-sdk and auth plugins).
+			if hasExp && hasMain && !esm && m.isESM(exp) && !m.isESM(mainFile) {
+				return mainFile, mainSrc, true
+			}
+			if hasExp {
+				return exp, expSrc, true
+			}
+			if hasMain {
+				return mainFile, mainSrc, true
 			}
 		}
 	}

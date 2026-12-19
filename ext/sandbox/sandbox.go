@@ -61,6 +61,12 @@ type Sandbox struct {
 	// instead of the process's stdout/stderr, so each app's output stays its own.
 	Console func(stream, message string)
 
+	// Self, when set, returns the app's own HTTP handler (nil until it's built). $http.send to the address an app
+	// reached itself at in a one-app container, http://localhost:8090 (or 127.0.0.1, [::1], 0.0.0.0 on port 8090),
+	// is then served by the app in-process instead of being dialed: there's no port per app here, and the egress
+	// policy refuses loopback. Older code depends on it, such as the PocketPages 0.x js-sdk and auth plugins.
+	Self func() http.Handler
+
 	// HTTPSendMaxTimeout (seconds) and HTTPSendMaxBody (bytes) cap $http.send for this app; 0 = no cap
 	// (upstream: the caller's timeout, default 120 s, and any body size).
 	HTTPSendMaxTimeout int

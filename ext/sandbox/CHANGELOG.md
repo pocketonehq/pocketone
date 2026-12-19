@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Added
+
+- `Sandbox.Self`: when set, `$http.send` to `http://localhost:8090` (or `127.0.0.1`, `[::1]`, `0.0.0.0` on port 8090), where an app in a one-app container reached its own API, is served by the app's own handler in-process instead of being dialed.
+
 ## 0.0.4 (2026-11-24)
 
 ### Fixed
