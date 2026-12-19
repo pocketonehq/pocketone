@@ -3,7 +3,7 @@
 
 Its files are in [`ext/pages/starters/minimal`](https://github.com/pocketonehq/pocketone/tree/main/ext/pages/starters/minimal). See every [starter kit](https://pocketone.dev/docs/starters).
 
-![The minimal kit's single splash page](https://pocketone.dev/docs/screenshots/starter-minimal.jpg)
+![The minimal kit's single splash page](https://pocketone.dev/docs/screenshots/starter-minimal.webp)
 
 A single `index.ets` page: a Tailwind (CDN) splash screen with no layout, no config and no build step. The smallest possible PocketOne app.
 

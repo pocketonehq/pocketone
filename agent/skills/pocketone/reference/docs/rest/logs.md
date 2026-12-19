@@ -6,7 +6,7 @@ Every request and every `$app.logger()` line is kept in the app's logs database 
 
 The dashboard's **Logs** screen shows the same entries, with a chart by hour:
 
-![The Logs screen: requests by hour, and each entry with its level, message and data](https://pocketone.dev/docs/screenshots/dashboard-logs.jpg)
+![The Logs screen: requests by hour, and each entry with its level, message and data](https://pocketone.dev/docs/screenshots/dashboard-logs.webp)
 
 ## List logs
 

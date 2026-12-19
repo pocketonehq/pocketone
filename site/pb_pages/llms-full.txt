@@ -322,7 +322,7 @@ of an instance never carry it.
 The dashboard at `/_/` is where you manage the app: collections and records, settings, logs, backups, and the
 screens extensions add (AI models, search, tokens, bulk mail).
 
-![Settings in the dashboard: application, mail, files storage, backups, crons, LLM, SQL console and API tokens](https://pocketone.dev/docs/screenshots/dashboard-settings.jpg)
+![Settings in the dashboard: application, mail, files storage, backups, crons, LLM, SQL console and API tokens](https://pocketone.dev/docs/screenshots/dashboard-settings.webp)
 
 **Superusers** are the people who can open it. They're records of a built-in collection, `_superusers`, and they can do
 everything: see and change every record, past every [API rule](https://pocketone.dev/docs/api-rules), and call the admin endpoints. Keep
@@ -337,9 +337,9 @@ pocketone superuser otp admin@example.com --dir ./pb_data                       
 Create the first one before the first `serve`. Without any superuser, the app prints a link (and opens it in a
 browser, on your own machine) to a page that creates one.
 
-![The dashboard's superuser sign-in](https://pocketone.dev/docs/screenshots/dashboard-superuser-login.jpg)
+![The dashboard's superuser sign-in](https://pocketone.dev/docs/screenshots/dashboard-superuser-login.webp)
 
-![The _superusers collection, under System with the tables extensions keep](https://pocketone.dev/docs/screenshots/dashboard-superusers.jpg)
+![The _superusers collection, under System with the tables extensions keep](https://pocketone.dev/docs/screenshots/dashboard-superusers.webp)
 
 ## Your app's users
 
@@ -348,7 +348,7 @@ one, `users`, and you can add more (`customers`, `staff`). Users sign in through
 or your [pages](https://pocketone.dev/docs/pages/authentication), never the dashboard, and what each may do is decided by your
 collections' [API rules](https://pocketone.dev/docs/api-rules).
 
-![The users collection: your app's accounts, with email, verified and name](https://pocketone.dev/docs/screenshots/dashboard-users.jpg)
+![The users collection: your app's accounts, with email, verified and name](https://pocketone.dev/docs/screenshots/dashboard-users.webp)
 
 | | Superusers | Users |
 |---|---|---|
@@ -557,11 +557,11 @@ Open the dashboard (`/_/`), choose **New collection**, name it, add fields, and 
 default for `pocketone serve`), saving writes a migration file to `pb_migrations`, so the change goes with your code
 when you [deploy](https://pocketone.dev/docs/deploy) it. See [Migrations](https://pocketone.dev/docs/migrations).
 
-![The dashboard: collections in the sidebar, and the posts collection's records](https://pocketone.dev/docs/screenshots/dashboard-collection-records.jpg)
+![The dashboard: collections in the sidebar, and the posts collection's records](https://pocketone.dev/docs/screenshots/dashboard-collection-records.webp)
 
 The gear next to a collection's name opens its settings: its fields, its API rules and, for an auth collection, its sign-in options.
 
-![Editing the posts collection: its fields, each with its type and options](https://pocketone.dev/docs/screenshots/dashboard-collection-fields.jpg)
+![Editing the posts collection: its fields, each with its type and options](https://pocketone.dev/docs/screenshots/dashboard-collection-fields.webp)
 
 ## Create one from code
 
@@ -757,7 +757,7 @@ transaction); in Go it's your `app`.
 
 In the dashboard, a collection's records are a table you can search and filter; open one to edit it. Saving there runs the same validation and hooks as your code.
 
-![Editing a posts record in the dashboard, with the slug a hook filled in](https://pocketone.dev/docs/screenshots/dashboard-record-edit.jpg)
+![Editing a posts record in the dashboard, with the slug a hook filled in](https://pocketone.dev/docs/screenshots/dashboard-record-edit.webp)
 
 ## Find records
 
@@ -1038,7 +1038,7 @@ isn't checked against them either.
 | empty string `""` | anyone, signed in or not |
 | a filter, like `author = @request.auth.id` | whoever the filter matches |
 
-![The posts collection's API rules in the dashboard: list, view, create and update rules, and delete for superusers only](https://pocketone.dev/docs/screenshots/dashboard-api-rules.jpg)
+![The posts collection's API rules in the dashboard: list, view, create and update rules, and delete for superusers only](https://pocketone.dev/docs/screenshots/dashboard-api-rules.webp)
 
 Set them in the dashboard (the collection's **API rules** tab) or in a migration:
 
@@ -1506,7 +1506,7 @@ request, and the request then knows who it's from: `@request.auth` in [API rules
 
 Turn them on per collection, in the dashboard (the collection's **Options**) or in code:
 
-![The users collection's Options: password, OAuth2 and one-time password on, multi-factor off, and its mail templates](https://pocketone.dev/docs/screenshots/dashboard-auth-options.jpg)
+![The users collection's Options: password, OAuth2 and one-time password on, multi-factor off, and its mail templates](https://pocketone.dev/docs/screenshots/dashboard-auth-options.webp)
 
 | Method | The user | Turn on |
 |---|---|---|
@@ -4803,17 +4803,17 @@ This guide walks you through setting up Google OAuth2 sign-in for your PocketOne
 2. Either select an existing project or create a new one
 3. If creating new, provide a project name when prompted
 
-![Creating a new Google Cloud project](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-54-56.png)
-![Naming the new project](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-56-00.png)
-![Selecting the project](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-56-28.png)
+![Creating a new Google Cloud project](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-54-56.webp)
+![Naming the new project](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-56-00.webp)
+![Selecting the project](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-56-28.webp)
 
 ## 2. Configure OAuth Credentials
 
 1. Navigate to "Credentials" in the left sidebar
 2. Click "Create Credentials" and select "OAuth client ID"
 
-![Navigating to credentials](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-56-56.png)
-![Creating OAuth credentials](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-57-07.png)
+![Navigating to credentials](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-56-56.webp)
+![Creating OAuth credentials](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-57-07.webp)
 
 ### Configure Application Type
 
@@ -4822,8 +4822,8 @@ This guide walks you through setting up Google OAuth2 sign-in for your PocketOne
    - **Authorized JavaScript origins**: Your application domain (e.g., `http://localhost:8090`)
    - **Authorized redirect URIs**: Your auth callback URL (e.g., `http://localhost:8090/auth/oauth/confirm`)
 
-![Selecting web application](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-57-57.png)
-![Configuring URIs](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-07-00-42.png)
+![Selecting web application](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-57-57.webp)
+![Configuring URIs](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-07-00-42.webp)
 
 ### Configure Consent Screen (if needed)
 
@@ -4832,16 +4832,16 @@ If you haven't set up a consent screen before, you'll need to configure it:
 1. Choose External/Internal user type
 2. Fill in the required application information
 
-![Consent screen setup](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-57-19.png)
-![Consent screen details](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-57-27.png)
+![Consent screen setup](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-57-19.webp)
+![Consent screen details](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-57-27.webp)
 
 ### Download Credentials
 
 1. After creating the OAuth client, download the JSON credentials file
 2. Store this file securely - it contains sensitive information
 
-![Downloading credentials](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-58-27.png)
-![Credentials JSON format](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-58-37.png)
+![Downloading credentials](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-58-27.webp)
+![Credentials JSON format](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-58-37.webp)
 
 ## 3. Configure OAuth2 in the dashboard
 
@@ -4852,10 +4852,10 @@ OAuth2 providers belong to an auth collection, usually `users`:
 3. Under **OAuth2**, turn it on.
 4. Click **Add provider** and pick **Google**.
 
-![OAuth2 settings for the users collection](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-59-00.png)
-![OAuth2 providers section](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-59-09.png)
-![Adding new provider](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-59-17.png)
-![Selecting Google provider](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-59-24.png)
+![OAuth2 settings for the users collection](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-59-00.webp)
+![OAuth2 providers section](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-59-09.webp)
+![Adding new provider](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-59-17.webp)
+![Selecting Google provider](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-59-24.webp)
 
 There's no site URL to set for this. The `auth` plugin builds the redirect URL from the address the request came in
 on: the scheme and host the browser used, plus `/auth/oauth/confirm`. So the redirect URI in Google must match that
@@ -4869,8 +4869,8 @@ browser asked for, and HTTPS is detected from `X-Forwarded-Proto`.
 2. Configure any additional auth options as needed
 3. Save your changes
 
-![Configuring Google provider](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-59-32.png)
-![Saving changes](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-59-59.png)
+![Configuring Google provider](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-59-32.webp)
+![Saving changes](https://pocketone.dev/docs/guides/google-oauth2/2025-02-08-06-59-59.webp)
 
 ## Customizing the Return URL
 
@@ -5048,53 +5048,53 @@ To receive emails, you'll need an email provider. I use Google Suite, but you ca
 
 Log in to your Amazon SES account and follow their getting started guide to create a FROM address and sending domain. Make sure you're in the region you prefer. This is important if you have existing domains because AWS frowns upon approving multiple sending regions.
 
-![](https://pocketone.dev/docs/guides/ses/2024-09-08-20-29-10.png)
+![](https://pocketone.dev/docs/guides/ses/2024-09-08-20-29-10.webp)
 
 Start by creating an Identity:
 
-![](https://pocketone.dev/docs/guides/ses/2024-09-08-20-30-52.png)
+![](https://pocketone.dev/docs/guides/ses/2024-09-08-20-30-52.webp)
 
-![](https://pocketone.dev/docs/guides/ses/2024-09-08-20-33-41.png)
+![](https://pocketone.dev/docs/guides/ses/2024-09-08-20-33-41.webp)
 
 ## Add DNS Records
 
 You'll need to add DNS records provided by SES to your DNS provider. Unlike Google Suite, you'll need to enter these values manually. They do not provide integrations with any DNS providers.
 
-![AWS SES DNS Setup](https://pocketone.dev/docs/guides/ses/2024-09-03-06-20-55.png)
+![AWS SES DNS Setup](https://pocketone.dev/docs/guides/ses/2024-09-03-06-20-55.webp)
 
 **Note for Cloudflare users: If you’re using Cloudflare, make sure these records are not proxied.**
 
-![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-28-33.png)
+![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-28-33.webp)
 
 ## Add a custom FROM domain
 
 Deliverability is better if you add a custom FROM domain:
 
-![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-38-12.png)
+![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-38-12.webp)
 
-![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-38-51.png)
+![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-38-51.webp)
 
 It requires a few additional DNS entries. Note that the MX `priority` goes into a separate field, not the MX server field:
 
-![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-41-08.png)
+![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-41-08.webp)
 
-![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-42-35.png)
+![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-42-35.webp)
 
 ## Add DMARC settings
 
-![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-45-05.png)
+![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-45-05.webp)
 
 ## Verifying the Setup
 
 After adding the DNS records, go back to AWS SES and wait for the domain to show as verified. Then, send a verification email. You should receive it if everything is set up correctly.
 
-![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-32-26.png)
+![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-32-26.webp)
 
-![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-35-46.png)
+![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-35-46.webp)
 
 If verification takes too long, go to **Identities > DKIM**, click **Edit**, then **Save** to trigger an immediate re-verification.
 
-![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-33-32.png)
+![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-33-32.webp)
 
 ## Submit for Approval
 
@@ -5106,7 +5106,7 @@ If you have previously had a domain approved, you may be able to skip this step.
 
 Create SMTP credentials in the AWS SES console. These credentials will be used in your app's dashboard for sending emails.
 
-![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-48-53.png)
+![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-48-53.webp)
 
 ## Configure SMTP in the dashboard
 
@@ -5114,7 +5114,7 @@ Once you have your SMTP credentials, head over to the dashboard (Settings → Ma
 
 Enter the SMTP credentials in the dashboard, and ensure the **SENDER** address is correctly set. If SES hasn't verified your email yet, you can test it by sending an email to `test@<yourdomain>`, which should go through if the domain is the same.
 
-![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-53-02.png)
+![](https://pocketone.dev/docs/guides/ses/2024-09-08-22-53-02.webp)
 
 
 ---
@@ -5274,35 +5274,35 @@ The process of setting up a new email domain in Google Suite involves several st
 
 Go to the [domains admin](https://admin.google.com/ac/domains/manage) and add a new domain.
 
-![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-12-14.png)
+![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-12-14.webp)
 
 Set up an "alias domain," which involves a verification step where you need to update your DNS records. Otherwise, you may have to do the following steps manually.
 
-![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-04-47.png)
+![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-04-47.webp)
 
 ## Domain Verification
 
 If you're using Cloudflare as your DNS manager, Google will automatically recognize it and add the necessary DNS records.
 
-![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-06-15.png)
+![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-06-15.webp)
 
-![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-07-10.png)
+![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-07-10.webp)
 
 Then, wait for domain verification to complete. It should be fast.
 
-![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-07-35.png)
+![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-07-35.webp)
 
 ## Activating Gmail
 
-![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-11-38.png)
+![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-11-38.webp)
 
-![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-12-59.png)
+![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-12-59.webp)
 
 Once again, Cloudflare makes it easy and automatic. Otherwise, this may involve manual steps if Google is not integrated with your DNS provider.
 
-![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-14-04.png)
+![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-14-04.webp)
 
-![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-15-06.png)
+![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-15-06.webp)
 
 ## Adding a Catch-All Email
 
@@ -5312,21 +5312,21 @@ I set up a catch-all email so that any email sent to `<anything>@pocodex.dev` is
 
 I like to go to [Default Routing](https://admin.google.com/ac/apps/gmail/defaultrouting) and add a rule:
 
-![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-21-45.png)
+![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-21-45.webp)
 
 Use a regex to match the entire domain like `@pocodex\.dev$`. I also like to prepend `[CATCHALL] - ` to the subject so I know that it wasn't sent to my "real" address.
 
-![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-25-59.png)
+![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-25-59.webp)
 
 Redirect the emails to your "real" email address:
 
-![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-25-14.png)
+![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-25-14.webp)
 
 Finally, make sure you only perform this on unrecognized email addresses.
 
-![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-24-55.png)
+![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-24-55.webp)
 
-![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-51-48.png)
+![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-51-48.webp)
 
 ## Test Your Email Setup
 
@@ -5334,7 +5334,7 @@ Send an email to yourself using the new domain to ensure that everything is work
 
 You may need to wait a bit for the MX records to propagate. Just because Google says everything is verified doesn't mean the Internet at large has received the memo.
 
-![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-39-27.png)
+![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-39-27.webp)
 
 If you want to be extra sure, try sending from a completely different email provider like Proton or AOL.
 
@@ -5344,9 +5344,9 @@ Once you receive messages, you're all set!
 
 Sometimes you might want to send email FROM your domain, such as replies or customer messages. To do that, go to your user settings in Gmail and add an account:
 
-![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-56-56.png)
+![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-56-56.webp)
 
-![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-57-35.png)
+![](https://pocketone.dev/docs/guides/gs-gmail/2024-09-08-19-57-35.webp)
 
 
 ---
@@ -45459,7 +45459,7 @@ left.
 Open the dashboard, go to **Settings → LLM**, and scroll past the providers to **Limits**. Press **New limit**, fill
 in the row, and press **Save changes**. Limits apply from the next call, with no restart.
 
-![Settings → LLM: four limits (all guests together $1 a day, each guest $0.10 a day, the whole app $25 a month, and 20 video calls a month) under today's and this month's spend](https://pocketone.dev/docs/ai/guides/limits-settings.png)
+![Settings → LLM: four limits (all guests together $1 a day, each guest $0.10 a day, the whole app $25 a month, and 20 video calls a month) under today's and this month's spend](https://pocketone.dev/docs/ai/guides/limits-settings.webp)
 
 Each limit reads as a sentence: **who** may use **at most** so much of **what**, **per** day or month.
 
@@ -50592,9 +50592,9 @@ Source: https://pocketone.dev/docs/starters/ask
 
 Its files are in [`ext/pages/starters/ask`](https://github.com/pocketonehq/pocketone/tree/main/ext/pages/starters/ask). See every [starter kit](https://pocketone.dev/docs/starters).
 
-![The ask kit: a question box over the docs](https://pocketone.dev/docs/screenshots/starter-ask.jpg)
+![The ask kit: a question box over the docs](https://pocketone.dev/docs/screenshots/starter-ask.webp)
 
-![A sample docs page in the ask kit](https://pocketone.dev/docs/screenshots/starter-ask-docs.jpg)
+![A sample docs page in the ask kit](https://pocketone.dev/docs/screenshots/starter-ask-docs.webp)
 
 Ask your docs a question and get a short answer with links to the pages it came from. The docs are Markdown files in
 `pb_pages/docs/`, served as pages and kept in an [LLM Search](https://pocketone.dev/docs/extensions/llm/guides/search)
@@ -50641,9 +50641,9 @@ Source: https://pocketone.dev/docs/starters/auth
 
 Its files are in [`ext/pages/starters/auth`](https://github.com/pocketonehq/pocketone/tree/main/ext/pages/starters/auth). See every [starter kit](https://pocketone.dev/docs/starters).
 
-![The auth kit's home page, with Login and Register links](https://pocketone.dev/docs/screenshots/starter-auth.jpg)
+![The auth kit's home page, with Login and Register links](https://pocketone.dev/docs/screenshots/starter-auth.webp)
 
-![The auth kit's sign-in page: anonymous and password sign-in](https://pocketone.dev/docs/screenshots/starter-auth-login.jpg)
+![The auth kit's sign-in page: anonymous and password sign-in](https://pocketone.dev/docs/screenshots/starter-auth-login.webp)
 
 Multi-page app (MPA) auth with the built-in `auth` plugin: register, password, anonymous, OTP and OAuth2 login, logout, email verification (with a resend page), password reset by email, email change with confirmation, and a protected `/account` section (`account/+middleware.ts`). Sessions are a `pb_auth` cookie managed through `ctx.session.*`; the logged-in user is `ctx.auth`. The included migrations point PocketBase's mail at a local maildev and its email templates at this app's `/auth/confirm/{TOKEN}/...` pages.
 
@@ -50694,7 +50694,7 @@ Source: https://pocketone.dev/docs/starters/daisyui
 
 Its files are in [`ext/pages/starters/daisyui`](https://github.com/pocketonehq/pocketone/tree/main/ext/pages/starters/daisyui). See every [starter kit](https://pocketone.dev/docs/starters).
 
-![The DaisyUI kit: a navbar over a centered intro](https://pocketone.dev/docs/screenshots/starter-daisyui.jpg)
+![The DaisyUI kit: a navbar over a centered intro](https://pocketone.dev/docs/screenshots/starter-daisyui.webp)
 
 A layout with a responsive navbar and drawer, built with [Tailwind CSS](https://tailwindcss.com/) and [DaisyUI](https://daisyui.com/) (cupcake theme). The compiled `pb_pages/app.css` is included and linked through `asset()`, so the app runs as-is; npm is only for rebuilding the CSS.
 
@@ -50736,9 +50736,9 @@ Source: https://pocketone.dev/docs/starters/daisyui-docs
 
 Its files are in [`ext/pages/starters/daisyui-docs`](https://github.com/pocketonehq/pocketone/tree/main/ext/pages/starters/daisyui-docs). See every [starter kit](https://pocketone.dev/docs/starters).
 
-![The DaisyUI docs kit's splash page](https://pocketone.dev/docs/screenshots/starter-daisyui-docs.jpg)
+![The DaisyUI docs kit's splash page](https://pocketone.dev/docs/screenshots/starter-daisyui-docs.webp)
 
-![A docs page in the DaisyUI docs kit, with its sidebar](https://pocketone.dev/docs/screenshots/starter-daisyui-docs-page.jpg)
+![A docs page in the DaisyUI docs kit, with its sidebar](https://pocketone.dev/docs/screenshots/starter-daisyui-docs-page.webp)
 
 A docs site built from Markdown pages, styled with [Tailwind CSS](https://tailwindcss.com/) and [DaisyUI](https://daisyui.com/). It shows layout groups (`(splash)` for the home page, `(main)` for the docs), nested layouts, and a Markdown partial (`docs/_private/toc.md`) as the table of contents. Add a page by dropping a `.md` file in `pb_pages/(main)/docs/`. The compiled `pb_pages/assets/app.css` is included; npm is only for rebuilding the CSS.
 
@@ -50783,7 +50783,7 @@ Source: https://pocketone.dev/docs/starters/datastar
 
 Its files are in [`ext/pages/starters/datastar`](https://github.com/pocketonehq/pocketone/tree/main/ext/pages/starters/datastar). See every [starter kit](https://pocketone.dev/docs/starters).
 
-![The Datastar kit: chat rooms with a message sent, and a live counter](https://pocketone.dev/docs/screenshots/starter-datastar.jpg)
+![The Datastar kit: chat rooms with a message sent, and a live counter](https://pocketone.dev/docs/screenshots/starter-datastar.webp)
 
 A realtime chat with rooms and a live counter, built with [Datastar](https://data-star.dev/) and the Datastar add-on (`_private/datastar.js`, listed as `'datastar'`) and the built-in `realtime` plugin. Datastar's `@post` calls (the button, or Enter in the message box) hit `/fragments/chat` and `/fragments/count`, sending the page's signals as the JSON body that `ctx.datastar.signals()` reads. `/fragments/count` has a template: because the request carries `Datastar-Request: true`, the rendered page comes back as a `patchElements` event. `/fragments/chat` is an endpoint (`fragments/chat.ts`, no template), so its `post()` builds the response itself. A chat message is also broadcast to every tab in the same room with `ctx.datastar.realtime.patchElements`, and `ctx.datastar.patchSignals` clears the input. Open two tabs to watch it update.
 
@@ -50821,7 +50821,7 @@ Source: https://pocketone.dev/docs/starters/htmx
 
 Its files are in [`ext/pages/starters/htmx`](https://github.com/pocketonehq/pocketone/tree/main/ext/pages/starters/htmx). See every [starter kit](https://pocketone.dev/docs/starters).
 
-![The htmx kit: one message shown on both chat connections, and a live counter](https://pocketone.dev/docs/screenshots/starter-htmx.jpg)
+![The htmx kit: one message shown on both chat connections, and a live counter](https://pocketone.dev/docs/screenshots/starter-htmx.webp)
 
 A realtime demo with [htmx](https://htmx.org/) and the built-in `realtime` plugin. The chat form posts to `/fragments/chat`, which renders the message with a private partial and broadcasts it on the `chat` topic; two connections on the page receive it over PocketBase realtime (`pocketbase-htmx-ext-sse`). The counter button swaps in the HTML fragment from `/fragments/count`. Fragment routes live in `pb_pages/fragments/`, outside the `(site)` group, so no layout wraps them (`/api/*` belongs to PocketBase).
 
@@ -50858,7 +50858,7 @@ Source: https://pocketone.dev/docs/starters/minimal
 
 Its files are in [`ext/pages/starters/minimal`](https://github.com/pocketonehq/pocketone/tree/main/ext/pages/starters/minimal). See every [starter kit](https://pocketone.dev/docs/starters).
 
-![The minimal kit's single splash page](https://pocketone.dev/docs/screenshots/starter-minimal.jpg)
+![The minimal kit's single splash page](https://pocketone.dev/docs/screenshots/starter-minimal.webp)
 
 A single `index.ets` page: a Tailwind (CDN) splash screen with no layout, no config and no build step. The smallest possible PocketOne app.
 
@@ -50891,7 +50891,7 @@ Source: https://pocketone.dev/docs/starters/mvp
 
 Its files are in [`ext/pages/starters/mvp`](https://github.com/pocketonehq/pocketone/tree/main/ext/pages/starters/mvp). See every [starter kit](https://pocketone.dev/docs/starters).
 
-![The MVP.css kit's one page](https://pocketone.dev/docs/screenshots/starter-mvp.jpg)
+![The MVP.css kit's one page](https://pocketone.dev/docs/screenshots/starter-mvp.webp)
 
 One page styled with [MVP.css](https://andybrewer.github.io/mvp/): classless CSS that makes plain semantic HTML look good, for a minimal, responsive, mobile-friendly site with no build step.
 
@@ -50924,7 +50924,7 @@ Source: https://pocketone.dev/docs/starters/tsx
 
 Its files are in [`ext/pages/starters/tsx`](https://github.com/pocketonehq/pocketone/tree/main/ext/pages/starters/tsx). See every [starter kit](https://pocketone.dev/docs/starters).
 
-![The TSX kit: a page built from components](https://pocketone.dev/docs/screenshots/starter-tsx.jpg)
+![The TSX kit: a page built from components](https://pocketone.dev/docs/screenshots/starter-tsx.webp)
 
 Server-rendered components: a `+layout.tsx`, an `index.tsx` page built from a `_private/Feature.tsx` component, and `index.ts` beside it, which loads the page's data. TSX renders straight to HTML on the server (no React, no client runtime, no hydration), and Pages strips the types when it loads each file, so there is no build step. Pick one template style per app: TSX here, or `.ets` in the other kits.
 
@@ -53015,7 +53015,7 @@ Every request and every `$app.logger()` line is kept in the app's logs database 
 
 The dashboard's **Logs** screen shows the same entries, with a chart by hour:
 
-![The Logs screen: requests by hour, and each entry with its level, message and data](https://pocketone.dev/docs/screenshots/dashboard-logs.jpg)
+![The Logs screen: requests by hour, and each entry with its level, message and data](https://pocketone.dev/docs/screenshots/dashboard-logs.webp)
 
 ## List logs
 

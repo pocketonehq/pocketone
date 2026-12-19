@@ -25,7 +25,7 @@ left.
 Open the dashboard, go to **Settings → LLM**, and scroll past the providers to **Limits**. Press **New limit**, fill
 in the row, and press **Save changes**. Limits apply from the next call, with no restart.
 
-![Settings → LLM: four limits (all guests together $1 a day, each guest $0.10 a day, the whole app $25 a month, and 20 video calls a month) under today's and this month's spend](/docs/ai/guides/limits-settings.png)
+![Settings → LLM: four limits (all guests together $1 a day, each guest $0.10 a day, the whole app $25 a month, and 20 video calls a month) under today's and this month's spend](/docs/ai/guides/limits-settings.webp)
 
 Each limit reads as a sentence: **who** may use **at most** so much of **what**, **per** day or month.
 

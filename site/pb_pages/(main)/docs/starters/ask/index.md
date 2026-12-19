@@ -12,9 +12,9 @@ source: "ext/pages/starters/ask/docs/index.md"
 
 Its files are in [`ext/pages/starters/ask`](https://github.com/pocketonehq/pocketone/tree/main/ext/pages/starters/ask). See every [starter kit](/docs/starters).
 
-![The ask kit: a question box over the docs](/docs/screenshots/starter-ask.jpg)
+![The ask kit: a question box over the docs](/docs/screenshots/starter-ask.webp)
 
-![A sample docs page in the ask kit](/docs/screenshots/starter-ask-docs.jpg)
+![A sample docs page in the ask kit](/docs/screenshots/starter-ask-docs.webp)
 
 Ask your docs a question and get a short answer with links to the pages it came from. The docs are Markdown files in
 `pb_pages/docs/`, served as pages and kept in an [LLM Search](https://pocketone.dev/docs/extensions/llm/guides/search)

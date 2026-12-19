@@ -8,7 +8,7 @@ transaction); in Go it's your `app`.
 
 In the dashboard, a collection's records are a table you can search and filter; open one to edit it. Saving there runs the same validation and hooks as your code.
 
-![Editing a posts record in the dashboard, with the slug a hook filled in](https://pocketone.dev/docs/screenshots/dashboard-record-edit.jpg)
+![Editing a posts record in the dashboard, with the slug a hook filled in](https://pocketone.dev/docs/screenshots/dashboard-record-edit.webp)
 
 ## Find records
 

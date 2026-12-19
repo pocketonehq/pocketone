@@ -3,9 +3,9 @@
 
 Its files are in [`ext/pages/starters/auth`](https://github.com/pocketonehq/pocketone/tree/main/ext/pages/starters/auth). See every [starter kit](https://pocketone.dev/docs/starters).
 
-![The auth kit's home page, with Login and Register links](https://pocketone.dev/docs/screenshots/starter-auth.jpg)
+![The auth kit's home page, with Login and Register links](https://pocketone.dev/docs/screenshots/starter-auth.webp)
 
-![The auth kit's sign-in page: anonymous and password sign-in](https://pocketone.dev/docs/screenshots/starter-auth-login.jpg)
+![The auth kit's sign-in page: anonymous and password sign-in](https://pocketone.dev/docs/screenshots/starter-auth-login.webp)
 
 Multi-page app (MPA) auth with the built-in `auth` plugin: register, password, anonymous, OTP and OAuth2 login, logout, email verification (with a resend page), password reset by email, email change with confirmation, and a protected `/account` section (`account/+middleware.ts`). Sessions are a `pb_auth` cookie managed through `ctx.session.*`; the logged-in user is `ctx.auth`. The included migrations point PocketBase's mail at a local maildev and its email templates at this app's `/auth/confirm/{TOKEN}/...` pages.
 

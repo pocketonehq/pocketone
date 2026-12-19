@@ -3,9 +3,9 @@
 
 Its files are in [`ext/pages/starters/ask`](https://github.com/pocketonehq/pocketone/tree/main/ext/pages/starters/ask). See every [starter kit](https://pocketone.dev/docs/starters).
 
-![The ask kit: a question box over the docs](https://pocketone.dev/docs/screenshots/starter-ask.jpg)
+![The ask kit: a question box over the docs](https://pocketone.dev/docs/screenshots/starter-ask.webp)
 
-![A sample docs page in the ask kit](https://pocketone.dev/docs/screenshots/starter-ask-docs.jpg)
+![A sample docs page in the ask kit](https://pocketone.dev/docs/screenshots/starter-ask-docs.webp)
 
 Ask your docs a question and get a short answer with links to the pages it came from. The docs are Markdown files in
 `pb_pages/docs/`, served as pages and kept in an [LLM Search](https://pocketone.dev/docs/extensions/llm/guides/search)
