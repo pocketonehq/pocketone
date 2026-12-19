@@ -5,3 +5,7 @@ commit. Each PocketOne release raises this extension's `version:` when there's s
 renames the section to that version ([Changelogs](../../docs/extensions.md#changelogs)).
 
 ## Unreleased
+
+### Fixed
+
+- A panic while measuring one instance's disk use skips that instance instead of stopping the host.

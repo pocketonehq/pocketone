@@ -8,6 +8,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - Its token scopes are `llm_search` and `llm_search:read` (were `search` and `search:read`); `llm_search` also covers the reads.
 
+### Fixed
+
+- Stopping or restarting an app while it embedded documents could read its closed database and crash the process (every instance on a multisite host). The embedding worker and source reads now stop with the app, and the app waits for them before closing its databases.
+
 ## 0.1.0 (2026-11-24)
 
 ### Added

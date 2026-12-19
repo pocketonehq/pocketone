@@ -1,6 +1,7 @@
 package bulkmail
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -16,6 +17,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/mailer"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
+
+	"pocketone.dev/ext/extkit"
 )
 
 const (
@@ -626,7 +629,8 @@ func (bm *BulkMail) StartSender() {
 	}
 	bm.stop = make(chan struct{})
 	bm.stopped = make(chan struct{})
-	go bm.loop(bm.stop, bm.stopped)
+	stop, stopped := bm.stop, bm.stopped
+	extkit.Go(bm.app, "bulkmail sender", func(ctx context.Context) { bm.loop(ctx, stop, stopped) })
 }
 
 // StopSender ends the background sender and waits for the message in flight.
@@ -648,9 +652,12 @@ func (bm *BulkMail) poke() {
 	}
 }
 
-func (bm *BulkMail) loop(stop, stopped chan struct{}) {
+func (bm *BulkMail) loop(ctx context.Context, stop, stopped chan struct{}) {
 	defer close(stopped)
 	for {
+		if ctx.Err() != nil {
+			return // the app is stopping: its databases close once this returns
+		}
 		wait, err := bm.Step()
 		if err != nil {
 			bm.app.Logger().Error("bulkmail: sender", "error", err)
@@ -659,6 +666,9 @@ func (bm *BulkMail) loop(stop, stopped chan struct{}) {
 		t := time.NewTimer(wait)
 		select {
 		case <-stop:
+			t.Stop()
+			return
+		case <-ctx.Done():
 			t.Stop()
 			return
 		case <-bm.wake:

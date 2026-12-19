@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- A panic during a restore's restart is logged instead of stopping the process.
+
 ## PocketOne v0.0.1-alpha.1 (2026-11-16)
 
 ### Added

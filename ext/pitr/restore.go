@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/benbjohnson/litestream"
+
+	"pocketone.dev/ext/extkit"
 )
 
 // File names in pb_data/litestream/.
@@ -163,7 +165,7 @@ func (a *appPITR) Restore(ctx context.Context, at time.Time) error {
 		a.mu.Unlock()
 		return err
 	}
-	go func() {
+	extkit.GoDetached(a.app, "pitr restore", func() { // it restarts the app, so the stop can't wait for it
 		time.Sleep(300 * time.Millisecond)
 		a.logger().Info("pitr: restarting to restore", "at", at)
 		if err := a.app.Restart(); err != nil {
@@ -172,7 +174,7 @@ func (a *appPITR) Restore(ctx context.Context, at time.Time) error {
 		a.mu.Lock()
 		a.restoring = false
 		a.mu.Unlock()
-	}()
+	})
 	return nil
 }
 

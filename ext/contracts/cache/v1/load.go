@@ -2,7 +2,10 @@ package cachev1
 
 import (
 	"context"
+	"fmt"
+	"log/slog"
 	"reflect"
+	"runtime/debug"
 	"sync"
 )
 
@@ -82,6 +85,14 @@ func load(ctx context.Context, owner any, key string,
 				delete(flights, k)
 				flightsMu.Unlock()
 				close(f.done)
+			}()
+			// a panicking compute fails this load (and its joiners), on its own goroutine it would end the process
+			defer func() {
+				if r := recover(); r != nil {
+					f.val, f.err = nil, fmt.Errorf("cache/v1: computing %q panicked: %v", key, r)
+					slog.Default().Error("background panic recovered", "work", "cache/v1 load", "key", key,
+						"panic", fmt.Sprint(r), "stack", string(debug.Stack()))
+				}
 			}()
 			// stored by a flight that ended between this caller's miss and now: no need to compute it again
 			if v, ok, err := get(wctx); err == nil && ok {

@@ -643,15 +643,18 @@ func (s *service) read(b, src *core.Record, force bool) {
 		// the read still runs; finish saves its outcome
 		s.app.Logger().Warn("llm-search: mark source reading", "source", src.Id, "error", err)
 	}
-	run := func() {
+	if !background {
 		state, err := s.readNow(b, src, force)
 		s.finish(src, err, state)
-	}
-	if !background {
-		run()
 		return
 	}
-	go run()
+	extkit.Go(s.app, "llm-search read", func(ctx context.Context) {
+		state, err := s.readNow(b, src, force)
+		if ctx.Err() != nil {
+			return // the app is stopping: resumeReads reads it again on the next start
+		}
+		s.finish(src, err, state)
+	})
 }
 
 // readNow does a source's reading and returns what it read (a page's ETag, a repository's commit).

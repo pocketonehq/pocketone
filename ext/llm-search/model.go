@@ -44,6 +44,9 @@ func (s *service) currentModel(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	if err := kvv1.Set(s.app, modelKey, m); err != nil {
 		return "", err
 	}

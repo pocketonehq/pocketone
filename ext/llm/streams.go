@@ -98,6 +98,14 @@ func streamStart(app core.App, kind, opts string) (string, error) {
 	streamsMu.Unlock()
 	go func() {
 		defer cancel()
+		defer extkit.Recover(app, "llm stream") // a provider's panic ends this stream, not the process
+		closed := false
+		defer func() {
+			if !closed { // panicking: the reader gets an error instead of waiting forever
+				js.err = errors.New("the stream failed")
+				close(js.ch)
+			}
+		}()
 		if s.Close != nil {
 			defer s.Close()
 		}
@@ -111,6 +119,7 @@ func streamStart(app core.App, kind, opts string) (string, error) {
 			}
 		})
 		close(js.ch)
+		closed = true
 	}()
 	return id, nil
 }

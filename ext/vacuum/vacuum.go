@@ -199,12 +199,14 @@ func (v *appVacuum) reschedule() {
 	next := time.Now().Add(every)
 	v.next = &next
 	v.mu.Unlock()
-	go func() {
+	extkit.Go(v.app, "vacuum schedule", func(appCtx context.Context) {
 		t := time.NewTicker(every)
 		defer t.Stop()
 		for {
 			select {
 			case <-ctx.Done():
+				return
+			case <-appCtx.Done(): // the app is stopping
 				return
 			case <-t.C:
 				v.runOnce()
@@ -214,7 +216,7 @@ func (v *appVacuum) reschedule() {
 				v.mu.Unlock()
 			}
 		}
-	}()
+	})
 }
 
 func (v *appVacuum) runOnce() {

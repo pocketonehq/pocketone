@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/multisite"
 )
 
@@ -247,16 +248,19 @@ func (l *Lifecycle) measure(ctx context.Context, ids []string, concurrency int) 
 		go func() {
 			defer wg.Done()
 			for id := range jobs {
-				inst, found := l.Directory.Get(id)
-				if !found {
-					results <- result{id: id}
-					continue
-				}
-				bytes, err := DirBytes(ctx, l.Folder(inst))
-				if err != nil {
-					l.log().Warn("lifecycle: measuring", "instance", id, "error", err)
-				}
-				results <- result{id: id, bytes: bytes, ok: err == nil}
+				func() {
+					defer extkit.Recover(nil, "stats: measuring "+id) // one instance's panic skips only it
+					inst, found := l.Directory.Get(id)
+					if !found {
+						results <- result{id: id}
+						return
+					}
+					bytes, err := DirBytes(ctx, l.Folder(inst))
+					if err != nil {
+						l.log().Warn("lifecycle: measuring", "instance", id, "error", err)
+					}
+					results <- result{id: id, bytes: bytes, ok: err == nil}
+				}()
 			}
 		}()
 	}

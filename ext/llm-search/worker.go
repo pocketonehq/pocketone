@@ -30,32 +30,40 @@ var (
 	background = true
 )
 
-// kickWorker starts the worker if it isn't running and tells it there's work.
+// kickWorker starts the worker if it isn't running and tells it there's work. The worker is the app's background
+// work (extkit.Go): when the app stops, its context ends and the app's databases close only after it has returned.
 func (s *service) kickWorker() {
 	if !background {
 		return
 	}
-	s.workerOnce.Do(func() { go s.worker() })
+	s.mu.Lock()
+	if !s.workerRunning {
+		s.workerRunning = true
+		extkit.Go(s.app, "llm-search worker", s.worker)
+	}
+	s.mu.Unlock()
 	select {
 	case s.kick <- struct{}{}:
 	default:
 	}
 }
 
-func (s *service) stopWorker() { s.stopOnce.Do(func() { close(s.stop) }) }
-
-func (s *service) worker() {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go func() { <-s.stop; cancel() }()
+func (s *service) worker(ctx context.Context) {
+	defer func() {
+		s.mu.Lock()
+		s.workerRunning = false
+		s.mu.Unlock()
+	}()
 	for {
 		select {
-		case <-s.stop:
+		case <-ctx.Done():
 			return
 		case <-s.kick:
 		case <-time.After(time.Minute):
 		}
-		_ = s.drain(ctx)
+		if err := s.drain(ctx); err != nil && ctx.Err() == nil {
+			s.app.Logger().Warn("llm-search: embedding", "error", err)
+		}
 	}
 }
 
@@ -91,6 +99,11 @@ type pendingChunk struct {
 func (s *service) embedNext(ctx context.Context) (bool, error) {
 	s.drainMu.Lock()
 	defer s.drainMu.Unlock()
+	// the app may be stopping: its databases close once ctx has ended and this has returned, so every database or kv
+	// call below checks ctx first
+	if ctx.Err() != nil {
+		return false, ctx.Err()
+	}
 	model, err := s.currentModel(ctx)
 	if err != nil {
 		return false, nil // no embedding model yet: documents wait, and Status says why
@@ -98,6 +111,9 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 	embed, ok := embedv1.Contract.Of(s.app)
 	if !ok {
 		return false, nil
+	}
+	if ctx.Err() != nil {
+		return false, ctx.Err()
 	}
 	stale := dbx.Or(dbx.HashExp{"c.vector": ""}, dbx.Not(dbx.HashExp{"c.model": model}))
 	var rows []pendingChunk
@@ -109,7 +125,7 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	if len(rows) == 0 {
-		return false, s.markDone(model)
+		return false, s.markDone(ctx, model)
 	}
 
 	// content embedded meanwhile (the same file added elsewhere) is reused; the rest is split into requests, a repeat
@@ -117,6 +133,9 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 	hashes := make([]string, len(rows))
 	for i, c := range rows {
 		hashes[i] = c.Hash
+	}
+	if ctx.Err() != nil {
+		return false, ctx.Err()
 	}
 	vecs := s.vectorsByHash(model, hashes)
 	type request struct {
@@ -158,6 +177,9 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 	docs := map[string]int{} // document -> its chunks this round
 	for _, c := range batch {
 		docs[c.Document]++
+		if ctx.Err() != nil {
+			return false, ctx.Err()
+		}
 		if _, err := s.app.DB().Update(DocumentsCollection, dbx.Params{"status": StatusEmbedding}, dbx.HashExp{"id": c.Document, "status": StatusQueued}).Execute(); err != nil {
 			return true, err
 		}
@@ -194,7 +216,11 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 	}
 	if len(reqs) > 0 {
 		if wait := time.Duration(len(reqs))*RequestInterval - time.Since(s.lastRequest); wait > 0 {
-			time.Sleep(wait)
+			select {
+			case <-ctx.Done():
+				return false, ctx.Err()
+			case <-time.After(wait):
+			}
 		}
 		s.lastRequest = time.Now()
 	}
@@ -213,6 +239,9 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 		cost += answers[i].cost
 	}
 
+	if ctx.Err() != nil {
+		return false, ctx.Err() // the vectors are lost; the chunks stay queued
+	}
 	s.work.Lock()
 	err = s.tx(func(tx core.App) error {
 		for _, c := range batch {
@@ -239,6 +268,9 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 		return true, err
 	}
 	for id, why := range failed {
+		if ctx.Err() != nil {
+			return false, ctx.Err()
+		}
 		if d, err := s.app.FindRecordById(DocumentsCollection, id); err == nil {
 			_ = s.fail(d, why)
 		}
@@ -250,11 +282,14 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 	for b := range buckets {
 		s.bump(b)
 	}
-	return true, s.markDone(model)
+	return true, s.markDone(ctx, model)
 }
 
 // markDone marks ready every waiting document whose chunks all have the model's vectors.
-func (s *service) markDone(model string) error {
+func (s *service) markDone(ctx context.Context, model string) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
 	s.work.Lock()
 	defer s.work.Unlock()
 	_, err := s.app.DB().NewQuery("UPDATE " + DocumentsCollection + " SET status = 'ready', error = '' " +

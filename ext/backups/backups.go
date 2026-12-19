@@ -104,7 +104,8 @@ func (r *restorer) RestoreTo(_ context.Context, _ extkit.Auth, in restorev1.Rest
 			}
 		}
 	}
-	go restore(pick.Name)
+	name := pick.Name
+	extkit.GoDetached(r.app, "backups restore", func() { restore(name) })
 	return restorev1.RestoreResult{Restoring: true, Point: pick.At, Name: pick.Name,
 		Message: "restoring the backup " + pick.Name + "; the app restarts to apply it"}, nil
 }

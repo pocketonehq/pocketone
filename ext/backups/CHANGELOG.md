@@ -5,3 +5,7 @@ commit. Each PocketOne release raises this extension's `version:` when there's s
 renames the section to that version ([Changelogs](../../docs/extensions.md#changelogs)).
 
 ## Unreleased
+
+### Fixed
+
+- A panic during a restore is logged instead of stopping the process.

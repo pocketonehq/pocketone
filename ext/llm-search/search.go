@@ -78,10 +78,6 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 		app.Cron().MustAdd("__pocketoneLlmSearchRefresh__", "*/5 * * * *", func() { s.refreshDue() })
 		return e.Next()
 	})
-	app.OnTerminate().BindFunc(func(e *core.TerminateEvent) error {
-		s.stopWorker()
-		return e.Next()
-	})
 	return nil
 }
 
@@ -99,18 +95,16 @@ type service struct {
 	followers       map[string][]follower // collection name -> the buckets that follow it
 	followersLoaded bool
 
-	work        sync.Mutex // writes to a document's chunks, one at a time
-	drainMu     sync.Mutex // one document is embedded at a time
-	workerOnce  sync.Once
-	kick        chan struct{}
-	stop        chan struct{}
-	stopOnce    sync.Once
-	lastRequest time.Time // the last embedding request, for pacing (under drainMu)
+	work          sync.Mutex // writes to a document's chunks, one at a time
+	drainMu       sync.Mutex // one document is embedded at a time
+	kick          chan struct{}
+	workerRunning bool      // under mu
+	lastRequest   time.Time // the last embedding request, for pacing (under drainMu)
 }
 
 func newService(app core.App) *service {
 	return &service{app: app, versions: map[string]int64{}, vecs: map[string]*vecCache{}, queries: map[string][]float32{},
-		followers: map[string][]follower{}, kick: make(chan struct{}, 1), stop: make(chan struct{})}
+		followers: map[string][]follower{}, kick: make(chan struct{}, 1)}
 }
 
 func (s *service) bump(bucketID string) {

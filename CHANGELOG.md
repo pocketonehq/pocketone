@@ -76,6 +76,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ### Fixed
 
+- A panic in an extension's background work (an embedding worker, a schedule, a restore) no longer stops the process, which on a multisite host stopped every instance: it's logged as `background panic recovered` with the instance id. Stopping or restarting an app now waits (up to 10 s) for its background work to return before closing its databases. Extension authors: start background goroutines with `extkit.Go(app, name, fn)` (or `extkit.GoDetached` for work that restarts the app).
 - Bulk Mail: a campaign with an SQL audience now renders every column (`{{record.<column>}}`, `{{if record.<column>}}`) in real sends, as Preview and Send test already did; sends used to get only `email` and `id`. Campaigns queued before upgrading keep the old blank columns.
 - Docker hosts: powering off (or suspending) an instance stops its container at once, open connections included. It used to keep running until its last connection closed and the idle timeout passed.
 

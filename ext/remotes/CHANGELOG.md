@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- A panic during a remote/v1 restart is logged instead of stopping the process.
+
 ## 0.1.0 (2026-11-24)
 
 ### Upgrading

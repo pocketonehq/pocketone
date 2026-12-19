@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Fixed
+
+- The vacuum schedule stops with the app, which waits for a vacuum in progress before closing its databases; a panic in it is logged instead of stopping the process.
+
 ## 0.0.2 (2026-11-17)
 
 ### Added

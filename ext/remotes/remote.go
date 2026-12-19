@@ -59,12 +59,12 @@ func (r *remote) Restart(context.Context, extkit.Auth) (remotev1.RestartResult, 
 	if restart == nil {
 		restart = func(app core.App) error { return app.Restart() } // an isolate (Pocker): only this one
 	}
-	go func() {
+	extkit.GoDetached(r.app, "remote restart", func() { // it restarts the app, so the stop can't wait for it
 		time.Sleep(200 * time.Millisecond) // let the answer go out first
 		if err := restart(r.app); err != nil {
 			r.app.Logger().Error("remote/v1: restart failed", "error", err)
 		}
-	}()
+	})
 	return remotev1.RestartResult{Restarting: true, Message: "restarting; requests in flight finish first"}, nil
 }
 

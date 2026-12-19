@@ -12,6 +12,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Fixed
 
+- A provider that panics during a `$llm` stream ends that stream with an error instead of stopping the process.
 - `llm.ledger/v1` `remaining` and `spent` need the `llm:usage` scope and answer a caller about anyone else only with `llm:usage@all`. Before, over MCP, a superuser token scoped to anything else could read any subject's usage.
 
 ## 0.1.0 (2026-12-03)
