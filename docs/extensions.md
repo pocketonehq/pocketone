@@ -447,8 +447,9 @@ ext/<name>/
     what differs by runtime (isolates, which share the host's process; sleeping instances; and today per-instance settings and the
     host's extras, which only Pocker applies), never as the stand-in for "a multisite host".
   - `## Example`: the code that uses it. A sentence on what your `example/main.go` runs, then the whole file in a
-    ```` ```go ```` block, exactly as it is; `go run ./.github/extensions examples` copies it in, and CI fails when the two
-    differ. Without an example (an extension built into `pocketone`), say where to see it used.
+    ```` ```go ```` block, exactly as it is. It is a generated copy: edit `example/main.go`, never the README's copy.
+    `go run ./.github/extensions examples` copies it in; `.github/regenerate.sh` runs it, so on `main` the pre-commit
+    hook refuses a commit that leaves the two apart and the regenerate job copies it in after a push. Without an example (an extension built into `pocketone`), say where to see it used.
 
   Write the first three for someone running one PocketOne app, not for a Go developer. Anything else (how it works,
   limits) goes in sections after these, and extra guides can sit next to the README as other `.md` files.

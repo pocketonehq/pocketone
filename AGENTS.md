@@ -165,8 +165,9 @@ waits for (not published on pocketone.dev). `site/extensions.json` holds
   only the catalogue groups and the few folders without a page (`links`). A change to an extension touches only its
   folder.
 - **Generated files land on `main` with the change that produces them.** pocketone.dev's pages (`site/`), nav,
-  search index, both sites' `llms.txt` / `llms-full.txt`, the Agent Skills' `reference/` folders and the contract
-  indexes are built by `.github/regenerate.sh`. Every clone turns on the repo's hooks once with
+  search index, both sites' `llms.txt` / `llms-full.txt`, the Agent Skills' `reference/` folders, the contract
+  indexes and each extension README's `## Example` (a copy of its `example/main.go`; edit the example, never the
+  copy) are built by `.github/regenerate.sh`. Every clone turns on the repo's hooks once with
   `git config core.hooksPath .github/hooks`: on `main` only, the `pre-commit` and `pre-merge-commit` hooks run
   `regenerate.sh` on the staged files and refuse a commit that would leave any generated file stale (about 3 s). When
   one is refused, run `.github/regenerate.sh`, `git add` the files it lists and commit again. So `main` never carries
