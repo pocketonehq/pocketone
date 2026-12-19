@@ -344,7 +344,7 @@ If you simply want to copy an existing file to a new location you could check th
 ### System.IsEmptyDir
 
 ```go
-func (s *System) IsEmptyDir(dir string) bool
+func (s *System) IsEmptyDir(dirPrefix string) bool
 ```
 
 Checks if the provided dir prefix doesn't have any files.

@@ -95,8 +95,6 @@ directly, and review it before it lands:
 Bug fixes to upstream behavior, each tested and meant for upstream; drop each one once upstream has it:
 
 - `apis/middlewares.go` `logRequest`: logs the status the client actually got for a plain error, not 0.
-- `apis/realtime.go` `realtimeCanAccessRecord`: a superuser's subscription filter may use hidden fields, as in the
-  list API (`TestRealtimeSuperuserFilterOnHiddenField`).
 - `core/notify_watcher.go`: keeps the notify file until the next write, so macOS (kqueue) sees the change.
 - `core/notify_watcher.go`: stops the watcher goroutine (and waits for it) before `ClearBootstrap`, which it raced
   (`TestNotifyWatcher_StoppedBeforeClearBootstrap`, `TestNotifyWatcher_QueuedReloadAfterClearBootstrap`).

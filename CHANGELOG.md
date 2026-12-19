@@ -82,7 +82,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ### PocketBase
 
-- Built on PocketBase v0.43.1: the API no longer expands a hidden `relation` field for anyone but superusers, the dashboard's logs "Load more" no longer overlaps under heavy logging, and `modernc.org/sqlite` 1.64.0 and `golang.org/x/*` updates ([CHANGELOG.pocketbase.md](CHANGELOG.pocketbase.md)).
+- Built on PocketBase v0.43.3: a security fix for file handling on new records (#8384), the `__pbDBOptimize__` cron runs twice a day and analyzes every table (main and auxiliary DB), a superuser's realtime subscription filter may use hidden fields (PocketOne already allowed it; that fix of ours is now upstream's), `record.GetUnsavedFiles()` always returns a list, and `golang.org/x/*` updates ([CHANGELOG.pocketbase.md](CHANGELOG.pocketbase.md)). Earlier in this release: v0.43.1, where the API no longer expands a hidden `relation` field for anyone but superusers, the dashboard's logs "Load more" no longer overlaps under heavy logging, and `modernc.org/sqlite` 1.64.0.
 
 ## v0.0.1-alpha.15 (2026-12-03)
 
