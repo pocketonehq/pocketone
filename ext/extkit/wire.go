@@ -1177,6 +1177,7 @@ func (c *Caller) CallStreamMethod(ctx context.Context, method, path string, in a
 	var serverErr error
 	done := make(chan struct{})
 	go func() {
+		defer Recover(nil, "extkit: Caller.CallStreamMethod")
 		defer close(done)
 		sc := bufio.NewScanner(res.Body)
 		sc.Buffer(make([]byte, 64*1024), 4*1024*1024)

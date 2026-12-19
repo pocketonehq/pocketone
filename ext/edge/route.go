@@ -22,6 +22,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"pocketone.dev/ext/extkit"
 )
 
 // RouterConfig configures a [Router].
@@ -175,6 +177,7 @@ func (rt *Router) cachedProbe(ctx context.Context, e Edge) bool {
 		p = &probeEntry{at: rt.now(), done: make(chan struct{})}
 		rt.probes[e.ID] = p
 		go func(url string) {
+			defer extkit.Recover(nil, "edge: Router.cachedProbe")
 			p.ok = rt.probe(context.Background(), url, staleProbeTimeout)
 			close(p.done)
 		}(e.InternalURL)

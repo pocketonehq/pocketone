@@ -37,16 +37,6 @@ func Go(app core.App, name string, fn func(ctx context.Context)) {
 	}()
 }
 
-// GoDetached runs fn on its own goroutine with only the panic guard of [Go]: nothing waits for it and nothing ends it.
-// It's for work that stops or restarts the app itself (a restore, app.Restart), which the app's shutdown can't wait
-// for.
-func GoDetached(app core.App, name string, fn func()) {
-	go func() {
-		defer Recover(app, name)
-		fn()
-	}()
-}
-
 // Recover, deferred directly (defer extkit.Recover(app, "name")), recovers a panic on the current goroutine and logs it
 // with its stack, the app's id and name. app may be nil (process-wide work): it logs to slog's default logger, as it
 // does for an app that has stopped (its logger writes to its closed databases).
@@ -148,6 +138,7 @@ func (g *group) stop(wait time.Duration) {
 
 	finished := make(chan struct{})
 	go func() {
+		defer Recover(nil, "extkit: group.stop")
 		g.mu.Lock()
 		for len(g.running) > 0 {
 			g.idle.Wait()

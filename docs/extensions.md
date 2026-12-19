@@ -330,11 +330,13 @@ full power, outside the JS sandbox:
 - **Outbound calls follow the egress policy.** Go's default HTTP client already refuses private addresses. If your
   extension must reach a private service, give it its own `http.Client` and transport, and never let instance input pick
   the address.
-- **Start background goroutines with `extkit.Go(app, name, fn)`.** Every instance shares the host's process, so a
-  panic on a bare goroutine stops all of them. `extkit.Go` recovers and logs the panic with the instance id, ends `fn`'s
-  context when the app stops or restarts, and waits (up to `extkit.StopWait`) for `fn` to return before the app's
-  databases close. Check `ctx.Err()` before each database call. Work that restarts the app itself (a restore) uses
-  `extkit.GoDetached`, which only recovers.
+- **Start every goroutine guarded.** Every instance shares the host's process, and Go stops the process on a panic
+  that nothing recovers on its own goroutine; nothing above the goroutine can catch it. Per-app background work starts
+  with `extkit.Go(app, name, fn)`: it recovers and logs the panic with the instance id, ends `fn`'s context when the
+  app stops or restarts, and waits (up to `extkit.StopWait`) for `fn` to return before the app's databases close, so
+  check `ctx.Err()` before each database call. Other goroutines use `routine.FireAndForget(fn)`, or make
+  `defer extkit.Recover(app, name)` their first statement. extkit's `TestNoBareGoroutines` fails on any other `go`
+  statement in `ext/`.
 
 ## Contributing an extension
 

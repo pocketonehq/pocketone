@@ -224,11 +224,17 @@ func devCommand() *cobra.Command {
 				}
 			}
 			if !noLogs {
-				go followLogs(ctx, c, 0, out)
+				go func() {
+					defer extkit.Recover(nil, "deploy: devCommand")
+					followLogs(ctx, c, 0, out)
+				}()
 			}
 			hint := "type r and Enter to restart the app and apply them."
 			if pushOnly {
-				go restartKey(ctx, c, log)
+				go func() {
+					defer extkit.Recover(nil, "deploy: devCommand")
+					restartKey(ctx, c, log)
+				}()
 				return Watch(ctx, opts, 500*time.Millisecond, log, func() {
 					if _, err := Deploy(ctx, c, DeployOptions{CollectOptions: opts, Verbose: f.verbose, Log: log, RestartHint: hint, Force: true}); err != nil && ctx.Err() == nil { // one-way by choice: overwrite
 						log("Deploy failed: " + err.Error())
@@ -244,8 +250,12 @@ func devCommand() *cobra.Command {
 			if err := s.Sync(ctx); err != nil {
 				return err
 			}
-			go restartKey(ctx, c, log)
 			go func() {
+				defer extkit.Recover(nil, "deploy: devCommand")
+				restartKey(ctx, c, log)
+			}()
+			go func() {
+				defer extkit.Recover(nil, "deploy: devCommand")
 				t := time.NewTicker(poll)
 				defer t.Stop()
 				for {

@@ -18,6 +18,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Fixed
 
+- A panic on one of its background goroutines is logged (`background panic recovered`) instead of stopping the process.
 - Editing a module in `pb_pages` (a `_private/*.ts` file a page loads with `require()`) reaches every page without a
   restart. Pages and modules that had already required it kept its old exports until the server restarted; now any
   change in `pb_pages` drops each VM's module cache.

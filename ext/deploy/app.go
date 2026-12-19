@@ -73,6 +73,7 @@ func Register(app core.App, cfg Config) (*API, error) {
 	if cfg.Restart == nil {
 		cfg.Restart = func(app core.App) error {
 			go func() {
+				defer extkit.Recover(nil, "deploy: Register")
 				time.Sleep(time.Second) // let the commit response reach the client
 				if err := app.Restart(); err != nil {
 					app.Logger().Error("deploy: restart", "error", err)
@@ -86,8 +87,8 @@ func Register(app core.App, cfg Config) (*API, error) {
 	api := New(Options{
 		Prefix:  cfg.Prefix,
 		Backend: &AppBackend{App: app},
-		Files: func() fsv1.Files { return fsv1.Contract.Must(app) },
-		Logger: slog.New(slogHandler{app}),
+		Files:   func() fsv1.Files { return fsv1.Contract.Must(app) },
+		Logger:  slog.New(slogHandler{app}),
 	})
 	// deploy/v1: the contracts' seal mounts its routes under /api/_c/deploy/v1/ (a multisite host provides its own)
 	deployv1.Contract.ProvideDefault(app, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -494,9 +494,15 @@ func (c *Client) Snapshot(ctx context.Context) ([]sourcev1.Instance, error) {
 	}
 	c.runOnce.Do(func() {
 		c.done = ctx.Done()
-		go c.run(ctx)
+		go func() {
+			defer extkit.Recover(nil, "client: Client.Snapshot")
+			c.run(ctx)
+		}()
 		if c.cfg.Heartbeat >= 0 {
-			go c.heartbeatLoop(ctx)
+			go func() {
+				defer extkit.Recover(nil, "client: Client.Snapshot")
+				c.heartbeatLoop(ctx)
+			}()
 		}
 	})
 	select {
@@ -837,6 +843,7 @@ func (c *Client) hostEvent(ctx context.Context, ev watchv1.Event) {
 	if _, ok, _ := items.Get(ctx, k); !ok {
 		// the cache dropped it (or never stored it): stop the changes
 		go func() {
+			defer extkit.Recover(nil, "client: Client.hostEvent")
 			uctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
 			_ = c.call(uctx, "unwatch", watchv1.UnwatchInput{Conn: conn, Host: ev.Host}, nil)

@@ -61,6 +61,7 @@ func (s *Source) Watch(ctx context.Context) (<-chan sourcev1.Change, error) {
 	s.watchers = append(s.watchers, ch)
 	s.mu.Unlock()
 	go func() {
+		defer extkit.Recover(nil, "sourcetest: Source.Watch")
 		<-ctx.Done()
 		s.mu.Lock()
 		defer s.mu.Unlock()

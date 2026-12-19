@@ -18,6 +18,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"pocketone.dev/ext/extkit"
 )
 
 // OAuthClientId is the built-in public client of the OAuth server in ext/api-tokens.
@@ -192,7 +194,10 @@ func loopbackFlow(ctx context.Context, c *Client, md *OAuthMetadata, opts Browse
 		default:
 		}
 	})}
-	go srv.Serve(ln)
+	go func() {
+		defer extkit.Recover(nil, "remoteclient: loopbackFlow")
+		srv.Serve(ln)
+	}()
 	defer srv.Close()
 
 	fmt.Fprintf(out, "Opening the browser to sign in to %s.\nIf it doesn't open, visit:\n  %s\n", c.Remote.URL, authURL)

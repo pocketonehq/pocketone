@@ -137,20 +137,26 @@ func (t *Trap) Start(ctx context.Context) error {
 	}
 	hs := &http.Server{Handler: t.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
+		defer extkit.Recover(nil, "mailtrap: Trap.Start")
 		<-ctx.Done()
 		sl.Close()
 		hs.Close()
 	}()
 	go func() {
+		defer extkit.Recover(nil, "mailtrap: Trap.Start")
 		for {
 			c, err := sl.Accept()
 			if err != nil {
 				return
 			}
-			go t.serveSMTP(c)
+			go func() {
+				defer extkit.Recover(nil, "mailtrap: Trap.Start")
+				t.serveSMTP(c)
+			}()
 		}
 	}()
 	go func() {
+		defer extkit.Recover(nil, "mailtrap: Trap.Start")
 		if err := hs.Serve(hl); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			fmt.Fprintf(os.Stderr, "Mail trap inbox: %v\n", err)
 		}

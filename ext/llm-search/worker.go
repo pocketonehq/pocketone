@@ -195,6 +195,7 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 	for i, r := range reqs {
 		wg.Add(1)
 		go func(i int, r *request) {
+			defer extkit.Recover(nil, "llm-search: service.embedNext")
 			defer wg.Done()
 			// spaced out, to stay under the provider's request rate
 			select {

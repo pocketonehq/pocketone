@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/fsnotify/fsnotify"
+
+	"pocketone.dev/ext/extkit"
 )
 
 // scriptDebounce groups the burst of events one save or upload makes into a single restart.
@@ -38,7 +40,10 @@ func NewScriptWatcher(log *slog.Logger, restart func(id string)) *ScriptWatcher 
 		return nil
 	}
 	h := &ScriptWatcher{w: w, log: log, restart: restart, dirs: map[string]string{}, byID: map[string][]string{}, timers: map[string]*time.Timer{}}
-	go h.run()
+	go func() {
+		defer extkit.Recover(nil, "multisite: NewScriptWatcher")
+		h.run()
+	}()
 	return h
 }
 

@@ -148,7 +148,11 @@ func (m MultiProvider) Run(ctx context.Context) {
 	for _, s := range m {
 		if r, ok := s.(Runner); ok {
 			n++
-			go func() { r.Run(ctx); done <- struct{}{} }()
+			go func() {
+				defer extkit.Recover(nil, "edge: MultiProvider.Run")
+				r.Run(ctx)
+				done <- struct{}{}
+			}()
 		}
 	}
 	for ; n > 0; n-- {

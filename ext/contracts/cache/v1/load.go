@@ -7,6 +7,8 @@ import (
 	"reflect"
 	"runtime/debug"
 	"sync"
+
+	"pocketone.dev/ext/extkit"
 )
 
 // Load returns key's value from b, or on a miss computes it with fn and stores it. Callers asking for the same key of
@@ -79,6 +81,7 @@ func load(ctx context.Context, owner any, key string,
 	flightsMu.Unlock()
 	if !joined {
 		go func() {
+			defer extkit.Recover(nil, "v1: load")
 			wctx := context.WithoutCancel(ctx)
 			defer func() {
 				flightsMu.Lock()

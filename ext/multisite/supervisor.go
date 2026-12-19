@@ -10,6 +10,8 @@ import (
 
 	statusv1 "pocketone.dev/ext/contracts/instance/status/v1"
 	runtimev1 "pocketone.dev/ext/contracts/runtime/v1"
+
+	"pocketone.dev/ext/extkit"
 )
 
 // Supervisor decides each instance's state for the host and provides instance.status/v1. It doesn't take over the
@@ -71,7 +73,10 @@ func (s *Supervisor) init() {
 		s.entries = map[string]*supEntry{}
 		s.subs = map[int]func(statusv1.Status){}
 		s.events = make(chan statusv1.Status, 4096)
-		go s.dispatch()
+		go func() {
+			defer extkit.Recover(nil, "multisite: Supervisor.init")
+			s.dispatch()
+		}()
 	})
 }
 
@@ -120,7 +125,10 @@ func (s *Supervisor) Observe(inst Instance) {
 	}
 	gen := s.set(e, statusv1.Starting, "")
 	s.mu.Unlock()
-	go s.probe(inst, gen)
+	go func() {
+		defer extkit.Recover(nil, "multisite: Supervisor.Observe")
+		s.probe(inst, gen)
+	}()
 }
 
 // probe asks the instance's health endpoint until it answers, the start timeout passes, or its generation is gone
@@ -202,7 +210,10 @@ func (s *Supervisor) Exited(x runtimev1.Exit) {
 		gen := s.set(e, statusv1.Starting, "")
 		inst := e.inst
 		s.mu.Unlock()
-		go s.probe(inst, gen)
+		go func() {
+			defer extkit.Recover(nil, "multisite: Supervisor.Exited")
+			s.probe(inst, gen)
+		}()
 		return
 	case x.Err != nil:
 		s.set(e, statusv1.Failed, x.Err.Error())

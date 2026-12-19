@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+
+	"pocketone.dev/ext/extkit"
 )
 
 const preludeJS = `
@@ -307,6 +309,7 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 		}))
 	}
 	go func() {
+		defer extkit.Recover(nil, "jsvm: nativeAsync")
 		var out []reflect.Value
 		var perr error
 		func() {

@@ -179,7 +179,10 @@ func newWatchServer(app core.App, log *slog.Logger, n int) *watchServer {
 		sh := &shard{w: w, pending: map[target]bool{}, signal: make(chan struct{}, 1)}
 		w.shards = append(w.shards, sh)
 		w.wg.Add(1)
-		go sh.run()
+		go func() {
+			defer extkit.Recover(nil, "mothership: newWatchServer")
+			sh.run()
+		}()
 	}
 	return w
 }
@@ -196,6 +199,7 @@ func (w *watchServer) close() {
 	})
 	done := make(chan struct{})
 	go func() {
+		defer extkit.Recover(nil, "mothership: watchServer.close")
 		w.wg.Wait()
 		close(done)
 	}()

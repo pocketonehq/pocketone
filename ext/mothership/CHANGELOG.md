@@ -18,6 +18,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - instance.watch/v1 calls need the `instance_watch` scope (was `fleet`); edges signing in as superusers with full rights are unaffected.
 
+### Fixed
+
+- A panic on one of its background goroutines is logged (`background panic recovered`) instead of stopping the process, which on a multisite host stopped every instance.
+
 ## 0.0.1 (2026-12-03)
 
 ### Fixed

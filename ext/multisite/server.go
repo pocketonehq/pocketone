@@ -9,6 +9,8 @@ import (
 	"net"
 	"net/http"
 	"time"
+
+	"pocketone.dev/ext/extkit"
 )
 
 // Listeners are where an edge accepts requests.
@@ -56,6 +58,7 @@ func Serve(ctx context.Context, base context.Context, l Listeners, handler http.
 		}
 		redirect = &http.Server{Addr: l.TLS.HTTPListen, Handler: h, ReadHeaderTimeout: time.Minute}
 		go func() {
+			defer extkit.Recover(nil, "multisite: Serve")
 			if err := redirect.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 				log.Error("edge: http listener", "error", err)
 			}
@@ -75,7 +78,10 @@ func Serve(ctx context.Context, base context.Context, l Listeners, handler http.
 	switch {
 	case tlsCfg != nil:
 		srv.TLSConfig = tlsCfg
-		go func() { serveErr <- srv.ServeTLS(ln, "", "") }()
+		go func() {
+			defer extkit.Recover(nil, "multisite: Serve")
+			serveErr <- srv.ServeTLS(ln, "", "")
+		}()
 		h := httpsRedirect(handler, healthPath)
 		if wrapHTTP != nil {
 			h = wrapHTTP(h)
@@ -88,10 +94,16 @@ func Serve(ctx context.Context, base context.Context, l Listeners, handler http.
 			return err
 		}
 		srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12, GetCertificate: certs.GetCertificate}
-		go func() { serveErr <- srv.ServeTLS(ln, "", "") }()
+		go func() {
+			defer extkit.Recover(nil, "multisite: Serve")
+			serveErr <- srv.ServeTLS(ln, "", "")
+		}()
 		startRedirect(httpsRedirect(handler, healthPath))
 	default:
-		go func() { serveErr <- srv.Serve(ln) }()
+		go func() {
+			defer extkit.Recover(nil, "multisite: Serve")
+			serveErr <- srv.Serve(ln)
+		}()
 	}
 	if onListen != nil {
 		onListen(ln.Addr().String())
@@ -112,6 +124,7 @@ func Serve(ctx context.Context, base context.Context, l Listeners, handler http.
 		}
 		plain = append(plain, p)
 		go func() {
+			defer extkit.Recover(nil, "multisite: Serve")
 			if err := p.Serve(pln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 				serveErr <- err
 			}

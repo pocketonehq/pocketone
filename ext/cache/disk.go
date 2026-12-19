@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"pocketone.dev/ext/extkit"
 )
 
 func (s *store) blobPath(h sum) string {
@@ -217,7 +219,10 @@ func (q *ioQueue) push(s *store, op ioOp) {
 	q.ops = append(q.ops, op)
 	if !q.running {
 		q.running = true
-		go q.run(s)
+		go func() {
+			defer extkit.Recover(nil, "cache: ioQueue.push")
+			q.run(s)
+		}()
 	}
 }
 

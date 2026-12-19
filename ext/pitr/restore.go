@@ -11,7 +11,7 @@ import (
 
 	"github.com/benbjohnson/litestream"
 
-	"pocketone.dev/ext/extkit"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/routine"
 )
 
 // File names in pb_data/litestream/.
@@ -165,7 +165,7 @@ func (a *appPITR) Restore(ctx context.Context, at time.Time) error {
 		a.mu.Unlock()
 		return err
 	}
-	extkit.GoDetached(a.app, "pitr restore", func() { // it restarts the app, so the stop can't wait for it
+	routine.FireAndForget(func() { // it restarts the app, so the stop can't wait for it
 		time.Sleep(300 * time.Millisecond)
 		a.logger().Info("pitr: restarting to restore", "at", at)
 		if err := a.app.Restart(); err != nil {

@@ -102,6 +102,7 @@ func (r *instanceRemote) Restart(context.Context, extkit.Auth) (remotev1.Restart
 		return remotev1.RestartResult{Message: "not running; it starts with the new code on its next request"}, nil
 	}
 	go func() {
+		defer extkit.Recover(nil, "pocker: instanceRemote.Restart")
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
 		if err := r.m.WithInstanceStopped(ctx, r.id, func(string) error { return nil }); err != nil {

@@ -20,6 +20,8 @@ import (
 	"reflect"
 	"sync/atomic"
 	"time"
+
+	"pocketone.dev/ext/extkit"
 )
 
 var (
@@ -89,7 +91,6 @@ type VM struct {
 
 	timers   map[int64]*jsTimer // setTimeout/setInterval, by id
 	timerSeq int64
-
 
 	settleSeq   uint64
 	settles     map[uint64]chan settled
@@ -244,7 +245,10 @@ func New(cfg VMConfig, setup func(vm *VM) error) (*VM, error) {
 	vm.base, vm.stopBase = context.WithCancelCause(context.Background())
 	vm.self = registerVM(vm)
 	ready := make(chan error, 1)
-	go vm.loop(setup, ready)
+	go func() {
+		defer extkit.Recover(nil, "jsvm: New")
+		vm.loop(setup, ready)
+	}()
 	if err := <-ready; err != nil {
 		vm.Close()
 		return nil, err

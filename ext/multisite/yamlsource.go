@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
+
+	"pocketone.dev/ext/extkit"
 )
 
 // YAMLSource reads instances from a YAML file and reloads it when it changes.
@@ -93,6 +95,7 @@ func (s *YAMLSource) Watch(ctx context.Context) (<-chan Change, error) {
 
 	ch := make(chan Change)
 	go func() {
+		defer extkit.Recover(nil, "multisite: YAMLSource.Watch")
 		defer close(ch)
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()

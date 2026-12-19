@@ -8,6 +8,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/routine"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 	remotev1 "pocketone.dev/ext/contracts/remote/v1"
 	"pocketone.dev/ext/extkit"
@@ -59,7 +60,7 @@ func (r *remote) Restart(context.Context, extkit.Auth) (remotev1.RestartResult, 
 	if restart == nil {
 		restart = func(app core.App) error { return app.Restart() } // an isolate (Pocker): only this one
 	}
-	extkit.GoDetached(r.app, "remote restart", func() { // it restarts the app, so the stop can't wait for it
+	routine.FireAndForget(func() { // it restarts the app, so the stop can't wait for it
 		time.Sleep(200 * time.Millisecond) // let the answer go out first
 		if err := restart(r.app); err != nil {
 			r.app.Logger().Error("remote/v1: restart failed", "error", err)

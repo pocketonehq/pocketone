@@ -287,6 +287,7 @@ func CheckManyApps(t TB, p extkit.Extension, o Options) {
 		more[i] = newApp(t, o)
 		wg.Add(1)
 		go func(i int) {
+			defer extkit.Recover(nil, "conformance: CheckManyApps")
 			defer wg.Done()
 			errs[i] = p.Register(more[i], o.Layers)
 		}(i)

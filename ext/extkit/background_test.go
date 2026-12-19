@@ -81,18 +81,15 @@ func TestGoRecoversReadAfterClose(t *testing.T) {
 	}
 }
 
-func TestGoDetachedRecovers(t *testing.T) {
+func TestRecoverWithoutApp(t *testing.T) {
 	before := RecoveredPanics()
 	done := make(chan struct{})
-	GoDetached(nil, "boom", func() {
+	go func() {
 		defer close(done)
+		defer Recover(nil, "boom")
 		panic("boom")
-	})
+	}()
 	<-done
-	deadline := time.Now().Add(2 * time.Second)
-	for RecoveredPanics() == before && time.Now().Before(deadline) {
-		time.Sleep(5 * time.Millisecond)
-	}
 	if RecoveredPanics() != before+1 {
 		t.Fatal("panic not recovered")
 	}

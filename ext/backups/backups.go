@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/routine"
 	restorev1 "pocketone.dev/ext/contracts/restore/v1"
 	"pocketone.dev/ext/extkit"
 )
@@ -105,7 +106,7 @@ func (r *restorer) RestoreTo(_ context.Context, _ extkit.Auth, in restorev1.Rest
 		}
 	}
 	name := pick.Name
-	extkit.GoDetached(r.app, "backups restore", func() { restore(name) })
+	routine.FireAndForget(func() { restore(name) })
 	return restorev1.RestoreResult{Restoring: true, Point: pick.At, Name: pick.Name,
 		Message: "restoring the backup " + pick.Name + "; the app restarts to apply it"}, nil
 }

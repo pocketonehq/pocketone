@@ -39,6 +39,7 @@ var (
 
 func init() {
 	go func() {
+		defer extkit.Recover(nil, "llm: init")
 		for range time.Tick(30 * time.Second) {
 			streamsMu.Lock()
 			for id, s := range streams {

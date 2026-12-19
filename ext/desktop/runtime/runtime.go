@@ -23,6 +23,8 @@ import (
 	"pocketone.dev/ext/bundle"
 	"pocketone.dev/ext/jsvm"
 	"pocketone.dev/ext/standard"
+
+	"pocketone.dev/ext/extkit"
 )
 
 // App is a desktop app.
@@ -91,6 +93,7 @@ func run(a App) error {
 	}
 	serveErr := make(chan error, 1)
 	go func() {
+		defer extkit.Recover(nil, "runtime: run")
 		serveErr <- apis.Serve(app, apis.ServeConfig{HttpAddr: addr})
 	}()
 	base := "http://" + addr

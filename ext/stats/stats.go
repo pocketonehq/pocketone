@@ -246,6 +246,7 @@ func (l *Lifecycle) measure(ctx context.Context, ids []string, concurrency int) 
 	for range concurrency {
 		wg.Add(1)
 		go func() {
+			defer extkit.Recover(nil, "stats: Lifecycle.measure")
 			defer wg.Done()
 			for id := range jobs {
 				func() {
@@ -265,6 +266,7 @@ func (l *Lifecycle) measure(ctx context.Context, ids []string, concurrency int) 
 		}()
 	}
 	go func() {
+		defer extkit.Recover(nil, "stats: Lifecycle.measure")
 		for _, id := range ids {
 			if ctx.Err() != nil {
 				break

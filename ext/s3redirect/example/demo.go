@@ -24,6 +24,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
+
+	"pocketone.dev/ext/extkit"
 )
 
 // The demo bucket's fixed credentials. Local only: the listener is bound to the address you give (loopback by default).
@@ -101,6 +103,7 @@ func startBucket(app core.App, addr string) error {
 	}
 	srv := &http.Server{Handler: guard(faker.Server()), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
+		defer extkit.Recover(nil, "example: startBucket")
 		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Printf("s3redirect demo bucket: %v", err)
 		}

@@ -23,6 +23,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/subscriptions"
 	"pocketone.dev/ext/extkit/js"
+
+	"pocketone.dev/ext/extkit"
 )
 
 // ---- ctx.res.sse() ----
@@ -56,6 +58,7 @@ func (r *request) sse(opts map[string]any) (js.Object, error) {
 	if every := toSeconds(opts["keepAlive"]); every > 0 {
 		stop, stopped := make(chan struct{}), make(chan struct{})
 		go func() {
+			defer extkit.Recover(nil, "pages: request.sse")
 			defer close(stopped)
 			t := time.NewTicker(every)
 			defer t.Stop()
@@ -250,6 +253,7 @@ func (r *request) realtimeSubscribe(topic string, opts map[string]any) (js.Objec
 	s.broker.Register(client)
 	// The broker's senders block until the client's channel is read, so it's read at once into the queue.
 	go func() {
+		defer extkit.Recover(nil, "pages: request.realtimeSubscribe")
 		for m := range client.Channel() { // closed when the client is unregistered
 			select {
 			case s.queue <- m:
@@ -259,6 +263,7 @@ func (r *request) realtimeSubscribe(topic string, opts map[string]any) (js.Objec
 		}
 	}()
 	go func() {
+		defer extkit.Recover(nil, "pages: request.realtimeSubscribe")
 		select {
 		case <-s.ctx.Done():
 			s.end(nil)

@@ -13,6 +13,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - Clearing over the API, the CLI or MCP needs the `cache_clear` scope (was `cache`); the MCP tool is `cache_clear` (was `cache_clear_clear`).
 
+### Fixed
+
+- A panic on one of its background goroutines is logged (`background panic recovered`) instead of stopping the process.
+
 ## 0.1.0 (2026-11-18)
 
 ### Upgrading

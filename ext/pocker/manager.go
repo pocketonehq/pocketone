@@ -142,7 +142,11 @@ func (s *appSlot) stop() {
 		s.stopping = true
 		s.mu.Unlock()
 		drained := make(chan struct{})
-		go func() { s.inflight.Wait(); close(drained) }()
+		go func() {
+			defer extkit.Recover(nil, "pocker: appSlot.stop")
+			s.inflight.Wait()
+			close(drained)
+		}()
 		select {
 		case <-drained:
 		case <-time.After(10 * time.Second):
@@ -268,7 +272,10 @@ func (m *Manager) Sync(c Change, prev *Instance) {
 				m.emit(Event{Kind: EventStopped, InstanceID: c.Instance.ID, Reason: c.Instance.Blocked.Message})
 			}
 		case !sameRuntime(*prev, c.Instance):
-			go m.recycle(c.Instance.ID, "settings changed")
+			go func() {
+				defer extkit.Recover(nil, "pocker: Manager.Sync")
+				m.recycle(c.Instance.ID, "settings changed")
+			}()
 		}
 		m.log.Info("pocker: instance updated", "id", c.Instance.ID)
 	case Delete:
@@ -279,6 +286,7 @@ func (m *Manager) Sync(c Change, prev *Instance) {
 		m.log.Info("pocker: instance removed", "id", c.Instance.ID)
 		if slot != nil {
 			go func() {
+				defer extkit.Recover(nil, "pocker: Manager.Sync")
 				slot.stop()
 			}()
 		}
@@ -437,7 +445,12 @@ func (m *Manager) watchHooks(inst Instance, slot *appSlot) {
 // hooksChanged recycles the instance after its pb_hooks change, as PocketBase's watcher restarts its process. A hook
 // file that fails to load is skipped in dev mode; otherwise the instance doesn't start: the error goes to its log,
 // requests get 502, and the next request after a fix starts it.
-func (m *Manager) hooksChanged(id string) { go m.recycle(id, "pb_hooks changed") }
+func (m *Manager) hooksChanged(id string) {
+	go func() {
+		defer extkit.Recover(nil, "pocker: Manager.hooksChanged")
+		m.recycle(id, "pb_hooks changed")
+	}()
+}
 
 // recycle restarts the instance if its app is running, as PocketBase restarts its process: the app stops, then a
 // fresh one starts with the current files and settings. An instance that isn't running is left alone. Requests that
@@ -490,6 +503,7 @@ func (m *Manager) Shutdown() {
 	for _, s := range slots {
 		wg.Add(1)
 		go func() {
+			defer extkit.Recover(nil, "pocker: Manager.Shutdown")
 			defer wg.Done()
 			s.stop()
 		}()
@@ -644,6 +658,7 @@ func (m *Manager) catchRestart(id string, slot *appSlot) {
 			if caught {
 				caught = false
 				go func() {
+					defer extkit.Recover(nil, "pocker: Manager.catchRestart")
 					if err := m.StartInstance(context.Background(), id); err != nil {
 						m.log.Error("pocker: instance failed to restart", "id", id, "error", err)
 					}

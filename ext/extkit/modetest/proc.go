@@ -12,6 +12,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"pocketone.dev/ext/extkit"
 )
 
 // Proc is one running `pocketone serve`: a single app, or a multisite host.
@@ -75,7 +77,10 @@ func (p *Proc) start(args ...string) {
 	}
 	exited := make(chan error, 1)
 	p.exited = exited
-	go func() { exited <- p.cmd.Wait() }()
+	go func() {
+		defer extkit.Recover(nil, "modetest: Proc.start")
+		exited <- p.cmd.Wait()
+	}()
 	p.t.Cleanup(func() {
 		if !p.stopped {
 			_ = p.cmd.Process.Kill()

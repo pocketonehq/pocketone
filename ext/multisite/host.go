@@ -130,14 +130,21 @@ func (h *Host) Run(ctx context.Context) error {
 		sup.Adopted(rl.RunningIDs())
 	}
 	sourceErr := make(chan error, 1)
-	go func() { sourceErr <- dir.Run(runCtx, h.Source, h.First) }()
+	go func() {
+		defer extkit.Recover(nil, "multisite: Host.Run")
+		sourceErr <- dir.Run(runCtx, h.Source, h.First)
+	}()
 	for _, bg := range h.Background {
-		go bg(runCtx)
+		go func() {
+			defer extkit.Recover(nil, "multisite: Host.Run")
+			bg(runCtx)
+		}()
 	}
 
 	serveCtx, stopServe := context.WithCancel(ctx)
 	defer stopServe()
 	go func() {
+		defer extkit.Recover(nil, "multisite: Host.Run")
 		select {
 		case <-serveCtx.Done():
 		case err := <-sourceErr:

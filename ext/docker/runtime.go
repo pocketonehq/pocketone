@@ -34,6 +34,8 @@ import (
 	remotev1 "pocketone.dev/ext/contracts/remote/v1"
 	runtimev1 "pocketone.dev/ext/contracts/runtime/v1"
 	"pocketone.dev/ext/multisite"
+
+	"pocketone.dev/ext/extkit"
 )
 
 // Labels on every container this runtime creates.
@@ -357,8 +359,14 @@ func (rt *Runtime) Start(ctx context.Context) error {
 	if err := rt.loadReleases(ctx); err != nil {
 		return err
 	}
-	go rt.reap()
-	go rt.followReleases()
+	go func() {
+		defer extkit.Recover(nil, "docker: Runtime.Start")
+		rt.reap()
+	}()
+	go func() {
+		defer extkit.Recover(nil, "docker: Runtime.Start")
+		rt.followReleases()
+	}()
 	rt.ready.Store(true)
 	return nil
 }
@@ -387,7 +395,10 @@ func (rt *Runtime) loadReleases(ctx context.Context) error {
 		rt.log.Warn("docker: no releases listed; instances can't start (docker.versions, then docker update)")
 	}
 	if len(missing) > 0 {
-		go rt.seed(missing)
+		go func() {
+			defer extkit.Recover(nil, "docker: Runtime.loadReleases")
+			rt.seed(missing)
+		}()
 	}
 	return nil
 }
@@ -464,7 +475,10 @@ func (rt *Runtime) adopt(ctx context.Context) error {
 		c.running.Store(true)
 		c.lastUsed.Store(time.Now().UnixNano())
 		c.health.Store(&healthHint{anyStatus: true})
-		go rt.follow(c.inst, s.ID, time.Now())
+		go func() {
+			defer extkit.Recover(nil, "docker: Runtime.adopt")
+			rt.follow(c.inst, s.ID, time.Now())
+		}()
 		rt.watchScripts(id, filepath.Join(rt.cfg.DataRoot, id))
 		n++
 	}
@@ -722,7 +736,10 @@ func (rt *Runtime) containerConfig(ctx context.Context, inst multisite.Instance)
 		return containerConfig{}, "", err
 	}
 	if !rt.cfg.Binaries.Has(rel) {
-		go rt.seed([]Release{rel})
+		go func() {
+			defer extkit.Recover(nil, "docker: Runtime.containerConfig")
+			rt.seed([]Release{rel})
+		}()
 		return containerConfig{}, "", fmt.Errorf("%s is still downloading on this host; retry shortly", rel.Key())
 	}
 	bin := rt.cfg.Binaries.Path(rel.Line, rel.Version)
@@ -833,6 +850,7 @@ func (rt *Runtime) startLocked(ctx context.Context, c *ctr, inst multisite.Insta
 	if aerr == nil {
 		piped = make(chan struct{})
 		go func() {
+			defer extkit.Recover(nil, "docker: Runtime.startLocked")
 			defer close(piped)
 			defer out.Close()
 			readMux(out, rt.output(inst.ID))
@@ -856,7 +874,10 @@ func (rt *Runtime) startLocked(ctx context.Context, c *ctr, inst multisite.Insta
 		return 0, fmt.Errorf("start: %w", err)
 	}
 	if piped == nil {
-		go rt.follow(inst.ID, id, since.Add(-time.Second))
+		go func() {
+			defer extkit.Recover(nil, "docker: Runtime.startLocked")
+			rt.follow(inst.ID, id, since.Add(-time.Second))
+		}()
 	}
 	info, err := rt.e.inspect(ctx, id)
 	if err != nil || info.hostPort() == 0 {
@@ -980,7 +1001,10 @@ func (rt *Runtime) Sync(ch multisite.Change, prev *multisite.Instance) {
 		return
 	}
 	if ch.Kind == multisite.Delete || ch.Instance.Remote != "" || ch.Instance.Blocked != nil {
-		go rt.Stop(context.Background(), ch.Instance.ID)
+		go func() {
+			defer extkit.Recover(nil, "docker: Runtime.Sync")
+			rt.Stop(context.Background(), ch.Instance.ID)
+		}()
 		return
 	}
 	if prev == nil || !reflect.DeepEqual(*prev, ch.Instance) {
