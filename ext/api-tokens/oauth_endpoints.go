@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
@@ -619,12 +620,32 @@ func (s *OAuthServer) findCode(kind, secret string) (*core.Record, error) {
 	return rec, nil
 }
 
+// claim deletes a single-use codes row, also matching where, and reports whether this call removed it. Of two
+// requests redeeming one row at once, only one gets true.
+func (s *OAuthServer) claim(rec *core.Record, where dbx.HashExp) (bool, error) {
+	cond := dbx.HashExp{"id": rec.Id}
+	for k, v := range where {
+		cond[k] = v
+	}
+	res, err := s.app.NonconcurrentDB().Delete(CodesCollection, cond).Execute()
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n == 1, err
+}
+
 func (s *OAuthServer) grantCode(e *core.RequestEvent, c *Client) error {
 	rec, err := s.findCode(KindCode, e.Request.PostFormValue("code"))
 	if err != nil {
 		return oauthError(e, http.StatusBadRequest, "invalid_grant", "unknown or used code")
 	}
-	_ = s.app.Delete(rec) // single use, whatever happens next
+	// single use, whatever happens next: only the request whose delete removed the row goes on
+	if ok, err := s.claim(rec, nil); err != nil {
+		return err
+	} else if !ok {
+		return oauthError(e, http.StatusBadRequest, "invalid_grant", "unknown or used code")
+	}
 	if !rec.GetDateTime("expires").Time().After(s.cfg.Now()) {
 		return oauthError(e, http.StatusBadRequest, "invalid_grant", "the code expired")
 	}
@@ -675,7 +696,11 @@ func (s *OAuthServer) grantDevice(e *core.RequestEvent, c *Client) error {
 		_ = s.app.Delete(rec)
 		return oauthError(e, http.StatusBadRequest, "access_denied", "")
 	case StatusApproved:
-		_ = s.app.Delete(rec)
+		if ok, err := s.claim(rec, dbx.HashExp{"status": StatusApproved}); err != nil {
+			return err
+		} else if !ok {
+			return oauthError(e, http.StatusBadRequest, "invalid_grant", "unknown device code")
+		}
 		return s.issue(e, c, rec)
 	}
 	last := rec.GetDateTime("last_poll")
@@ -766,25 +791,20 @@ func (s *OAuthServer) revoke(e *core.RequestEvent) error {
 	switch {
 	case s.tokens().prefixOf(tok) != "":
 		if info, err := s.tokens().Verify(tok); err == nil && info.Token.GetString("client_id") == c.Id {
-			if err := s.tokens().Revoke(info.Token.Id); err != nil {
+			if err := s.tokens().Revoke(info.Token.Id); err != nil { // takes its refresh token with it
 				return failed(err)
-			}
-			if r, err := s.app.FindFirstRecordByData(CodesCollectionId, "token_id", info.Token.Id); err == nil {
-				if err := s.app.Delete(r); err != nil {
-					return failed(err)
-				}
 			}
 		}
 	default:
 		if r, err := s.findCode(KindRefresh, tok); err == nil && r.GetString("client_id") == c.Id {
+			if err := s.app.Delete(r); err != nil {
+				return failed(err)
+			}
 			if id := r.GetString("token_id"); id != "" {
 				// the access token may be gone already (revoked on its own, or expired and cleaned up)
 				if err := s.tokens().Revoke(id); err != nil && !errors.Is(err, sql.ErrNoRows) {
 					return failed(err)
 				}
-			}
-			if err := s.app.Delete(r); err != nil {
-				return failed(err)
 			}
 		}
 	}

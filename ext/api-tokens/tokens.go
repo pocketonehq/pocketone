@@ -74,6 +74,8 @@ type Tokens struct {
 
 	mu       sync.RWMutex
 	prefixes []string // token prefixes this app accepts: Prefix, then RegisterPrefix's
+
+	expiring sync.Map // ids DeleteExpired is deleting right now (an OAuth access token's refresh token outlives it)
 }
 
 //go:embed ui
@@ -423,10 +425,18 @@ func (t *Tokens) RevokeAll(owner *core.Record) (int, error) {
 // DeleteExpired deletes tokens past their expiry and returns how many.
 func (t *Tokens) DeleteExpired() (int, error) {
 	dt, _ := types.ParseDateTime(t.cfg.Now().UTC())
-	return t.revokeWhere(dbx.And(dbx.NewExp("expires != ''"), dbx.NewExp("expires <= {:now}", dbx.Params{"now": dt.String()})))
+	return t.deleteWhere(dbx.And(dbx.NewExp("expires != ''"), dbx.NewExp("expires <= {:now}", dbx.Params{"now": dt.String()})), true)
 }
 
-func (t *Tokens) revokeWhere(where dbx.Expression) (int, error) {
+// deletingExpired reports whether DeleteExpired is deleting the token id: it expired, it wasn't revoked.
+func (t *Tokens) deletingExpired(id string) bool {
+	_, ok := t.expiring.Load(id)
+	return ok
+}
+
+func (t *Tokens) revokeWhere(where dbx.Expression) (int, error) { return t.deleteWhere(where, false) }
+
+func (t *Tokens) deleteWhere(where dbx.Expression, expired bool) (int, error) {
 	var recs []*core.Record
 	err := t.app.RecordQuery(CollectionId).AndWhere(where).All(&recs)
 	if err != nil {
@@ -435,7 +445,12 @@ func (t *Tokens) revokeWhere(where dbx.Expression) (int, error) {
 	n := 0
 	err = t.app.RunInTransaction(func(tx core.App) error {
 		for _, r := range recs {
-			if err := tx.Delete(r); err != nil {
+			if expired {
+				t.expiring.Store(r.Id, struct{}{})
+			}
+			err := tx.Delete(r)
+			t.expiring.Delete(r.Id)
+			if err != nil {
 				return err
 			}
 			n++

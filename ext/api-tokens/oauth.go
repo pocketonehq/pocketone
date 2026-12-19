@@ -28,6 +28,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
@@ -177,6 +178,24 @@ func registerOAuth(app core.App, cfg OAuthConfig) (*OAuthServer, error) {
 			return err
 		}
 		return EnsureOAuthSchema(e.App)
+	})
+	// a revoked access token takes its refresh token with it (every way of deleting one: Revoke, RevokeAll, the
+	// records API, the superuser UI, its owner's deletion), in the same transaction; one that DeleteExpired removes
+	// keeps it, since refreshing after the access token expires is what a refresh token is for
+	app.OnRecordDelete(CollectionId).BindFunc(func(e *core.RecordEvent) error {
+		orig := e.App
+		defer func() { e.App = orig }()
+		return e.App.RunInTransaction(func(tx core.App) error {
+			e.App = tx
+			if err := e.Next(); err != nil {
+				return err
+			}
+			if t := s.tokens(); t != nil && t.deletingExpired(e.Record.Id) {
+				return nil
+			}
+			_, err := tx.NonconcurrentDB().Delete(CodesCollection, dbx.HashExp{"kind": KindRefresh, "token_id": e.Record.Id}).Execute()
+			return err
+		})
 	})
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		s.router = se.Router

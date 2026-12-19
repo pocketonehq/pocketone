@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+- Revoking an OAuth access token now also ends its refresh token, however it's revoked: Settings → API tokens, `DELETE /api/_c/api-tokens/v1/{id}`, revoke-all, `pocketone token revoke`, `Revoke`/`RevokeAll`, a record delete, or the owner's deletion. Before, only `POST /api/_c/oauth/v1/revoke` did, and a client whose access was revoked anywhere else refreshed and kept its access. A token removed because it expired still keeps its refresh token.
+- An authorization code or an approved device code gives one token pair, even when two `/token` requests redeem it at the same moment; before, both could get one.
 - Contract scopes are named for their contract (`llm_chat`, `llm_search`, `cache_clear`, `mail_suppression`, `instance_watch`; `remote`, `kv` and the rest unchanged), and a contract scope also reaches its read operations, so `<name>` covers what `<name>:read` does.
 - `Reaches` asks a scope's `Match` guard about the method and route instead of counting it as reaching everything, so ext/mcp no longer lists every tool on a connection limited to a guarded scope.
 - The consent page leaves out requested scopes the signed-in account can't hold (a scope's `Collections`) instead of sending the client back with `invalid_scope`. A superuser connecting a client that asks for users-only scopes got bounced on every try while signed in; when nothing is left, the consent page offers full access.
