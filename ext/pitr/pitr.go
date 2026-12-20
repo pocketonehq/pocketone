@@ -241,9 +241,14 @@ func (a *appPITR) stateDir() string { return filepath.Join(a.dataDir(), DirName)
 func (a *appPITR) logger() *slog.Logger { return a.p.log.With("dataDir", a.dataDir()) }
 
 func (a *appPITR) onBootstrap(e *core.BootstrapEvent) error {
-	swapped, err := applyPending(a.dataDir())
+	swapped, owner, err := applyIfOwner(a.dataDir())
 	if err != nil {
 		a.logger().Error("pitr: applying the staged restore failed", "error", err)
+	}
+	if !owner {
+		if _, perr := readPending(a.dataDir()); perr == nil {
+			a.logger().Info("pitr: another process (the server) has this data folder open; the staged restore applies when it starts")
+		}
 	}
 	if err := e.Next(); err != nil {
 		if swapped {
@@ -262,6 +267,7 @@ func (a *appPITR) onBootstrap(e *core.BootstrapEvent) error {
 func (a *appPITR) onTerminate(e *core.TerminateEvent) error {
 	err := e.Next() // PocketBase closes its connections first (POSIX locks are per process)
 	a.detach()
+	releaseOwner(a.dataDir())
 	a.p.mu.Lock()
 	delete(a.p.apps, a.app)
 	a.p.mu.Unlock()

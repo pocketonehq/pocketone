@@ -109,8 +109,10 @@ pocketone pitr restore --at 2026-11-11T14:05:00Z                     # in place
 ```
 
 `--at` takes an RFC 3339 time. With `--to`, you get a copy of the database as it was, to inspect or pull records
-from; the app keeps running. Without `--to`, run it while the server is stopped: the restore is swapped in when it
-next starts. A staged restore is dropped, not swapped in, if the database was written more than five minutes after it
+from; the app keeps running. Without `--to`, run it while the server is stopped (it refuses while a server has the
+data folder open): the restore is swapped in when the server next starts. Only the process that opened the data
+folder first swaps a restore in (it holds `pb_data/litestream/owner.lock`), so other commands run beside a server
+leave the database alone. A staged restore is dropped, not swapped in, if the database was written more than five minutes after it
 was staged (the section's last restore says so): applying it then would lose those writes.
 
 ### What it costs

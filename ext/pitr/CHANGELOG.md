@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- A `pocketone` command run while the server is up (any command, including `pitr restore`) no longer swaps a staged restore in under the running server. Only the process holding the data folder (`pb_data/litestream/owner.lock`) applies it, and `pitr restore` without `--to` refuses while a server is running.
+
 ## 0.0.2 (2026-12-20)
 
 ### Fixed

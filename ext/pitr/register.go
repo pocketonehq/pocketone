@@ -2,6 +2,7 @@ package pitr
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -86,6 +87,11 @@ func (p *Extension) Command(app core.App) *cobra.Command {
 			}
 			if to != "" {
 				return restoreTo(c.Context(), a(), t, to)
+			}
+			// in place: only with the server stopped, or it swaps data.db under a server that has it open (or, when
+			// the server is the one to apply it later, drops it as stale once the server writes)
+			if owner, err := claimOwner(app.DataDir()); err == nil && !owner {
+				return errors.New("the server is running on this data folder: stop it first, restore from the dashboard, or use --to")
 			}
 			if err := a().Stage(c.Context(), t); err != nil {
 				return err
