@@ -69,6 +69,10 @@ func newCampaign(t *testing.T, app core.App, fields map[string]any) *core.Record
 	c.Set("html", "<p>Hello {{record.name}}{{if record.verified}}, verified{{end}}. {{greeting}}</p>")
 	c.Set("audience", map[string]any{"collection": "users", "filter": "verified = true"})
 	c.Set("vars", map[string]any{"greeting": "Cheers"})
+	// every campaign that isn't transactional needs a topic to send
+	if _, ok := fields["topic"]; !ok {
+		c.Set("topic", testTopic(t, app).Id)
+	}
 	for k, v := range fields {
 		c.Set(k, v)
 	}
@@ -76,6 +80,24 @@ func newCampaign(t *testing.T, app core.App, fields map[string]any) *core.Record
 		t.Fatal(err)
 	}
 	return c
+}
+
+// testTopic returns the "News" topic, creating it the first time.
+func testTopic(t *testing.T, app core.App) *core.Record {
+	t.Helper()
+	if tp, err := app.FindFirstRecordByData(TopicsId, "name", "News"); err == nil {
+		return tp
+	}
+	col, err := app.FindCollectionByNameOrId(TopicsId)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tp := core.NewRecord(col)
+	tp.Set("name", "News")
+	if err := app.Save(tp); err != nil {
+		t.Fatal(err)
+	}
+	return tp
 }
 
 // newTestRun gives c a run (its next number) with this status, as the engine would.

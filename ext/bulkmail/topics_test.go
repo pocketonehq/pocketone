@@ -123,8 +123,8 @@ func TestTopicFooterAndHeaders(t *testing.T) {
 		t.Errorf("List-Id %q", got)
 	}
 
-	// no topic: the same two links, no List-Id
-	plain := newCampaign(t, app, nil)
+	// no topic (a preview still works; sending is refused): the same two links, no List-Id
+	plain := newCampaign(t, app, map[string]any{"topic": ""})
 	msg, _ = bm.Preview(plain.Id, "")
 	if !strings.Contains(msg.HTML, ">Settings</a>") || msg.Headers["List-Id"] != "" {
 		t.Errorf("topicless: %s %v", msg.HTML, msg.Headers)
@@ -402,4 +402,35 @@ func TestPreviewFooterRoute(t *testing.T) {
 		t.Fatalf("settings: %s %v", got, err)
 	}
 	bm.StopSender()
+}
+
+// A campaign or mail template that isn't transactional needs a topic to send, so its unsubscribe link never
+// unsubscribes from everything. A transactional one needs none.
+func TestTopicRequiredToSend(t *testing.T) {
+	app, bm := newApp(t, Config{Rate: 1000})
+
+	c := newCampaign(t, app, map[string]any{"topic": ""})
+	if _, err := bm.Start(c.Id); !errors.Is(err, errNoTopic) {
+		t.Fatalf("started without a topic: %v", err)
+	}
+	if err := bm.Test(c.Id, "me@example.test"); !errors.Is(err, errNoTopic) {
+		t.Fatalf("test-sent without a topic: %v", err)
+	}
+	if app.TestMailer.TotalSend() != 0 {
+		t.Fatalf("sent %d messages", app.TestMailer.TotalSend())
+	}
+
+	tc := newCampaign(t, app, map[string]any{"topic": "", "transactional": true})
+	if _, err := bm.Start(tc.Id); err != nil {
+		t.Fatalf("transactional without a topic: %v", err)
+	}
+	drain(t, bm)
+
+	newMailTemplate(t, app, map[string]any{"name": "news", "transactional": false})
+	if _, err := bm.Send("news", SendInput{To: "a@example.test"}); !errors.Is(err, errNoTopic) {
+		t.Fatalf("template sent without a topic: %v", err)
+	}
+	if err := bm.TestTemplate("news", "me@example.test", nil); !errors.Is(err, errNoTopic) {
+		t.Fatalf("template test-sent without a topic: %v", err)
+	}
 }

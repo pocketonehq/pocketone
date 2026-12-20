@@ -184,7 +184,7 @@ func (bm *BulkMail) validateTemplate(t *core.Record) error {
 	if bm.templateFrom().Address == "" {
 		return errors.New("set a sender address in Settings → Mail settings")
 	}
-	return bm.checkPostal(t)
+	return bm.checkMarketing(t)
 }
 
 // skipFor returns why an address doesn't get the template now ("" if it does): suppressed, or unsubscribed from its
@@ -407,7 +407,7 @@ func (bm *BulkMail) TestTemplate(template, to string, about any) error {
 	if err != nil {
 		return err
 	}
-	if err := bm.checkPostal(t); err != nil {
+	if err := bm.checkMarketing(t); err != nil {
 		return err
 	}
 	msg, err := bm.PreviewTemplate(t.Id, about, nil)

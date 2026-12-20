@@ -79,7 +79,7 @@ func TestModes(t *testing.T) {
 		s.MustJSON(http.MethodPost, "/api/_c/bulkmail/v1/test", tok, map[string]any{"campaign": campaign, "to": "qa@example.test"}, 200, nil)
 		trap.To(trap.Wait(3), "qa@example.test")
 
-		// the one-click unsubscribe from bob's message suppresses bob, on this instance only
+		// the one-click unsubscribe from bob's message unsubscribes bob from the campaign's topic, on this instance only
 		unsub := listUnsubscribeURL(t, trap.Raw(trap.To(msgs, "bob@example.test")))
 		if !strings.HasPrefix(unsub, s.URL) {
 			t.Fatalf("List-Unsubscribe %q doesn't point at the app (%s)", unsub, s.URL)
@@ -94,11 +94,14 @@ func TestModes(t *testing.T) {
 		if res.StatusCode >= 300 {
 			t.Fatalf("one-click unsubscribe: %d", res.StatusCode)
 		}
-		if !suppressed(t, s, tok, "bob@example.test") {
-			t.Fatal("bob isn't suppressed after the one-click unsubscribe")
+		if !unsubscribed(t, s, "bob@example.test") {
+			t.Fatal("bob isn't unsubscribed after the one-click unsubscribe")
 		}
-		if suppressed(t, other, other.Token(), "bob@example.test") {
-			t.Fatal("bob's unsubscribe from news suppressed him on another instance")
+		if suppressed(t, s, tok, "bob@example.test") {
+			t.Fatal("bob's one-click unsubscribe from one topic suppressed him from all mail")
+		}
+		if unsubscribed(t, other, "bob@example.test") || suppressed(t, other, other.Token(), "bob@example.test") {
+			t.Fatal("bob's unsubscribe from news reached another instance")
 		}
 
 		// a second campaign now reaches only ann
@@ -133,9 +136,24 @@ func newCampaign(t *testing.T, s *modetest.Site, subject, html string, audience 
 	var rec struct {
 		Id string `json:"id"`
 	}
+	// every campaign on a site shares one topic, so an unsubscribe from one reaches the next
+	var topics struct {
+		Items []struct {
+			Id string `json:"id"`
+		} `json:"items"`
+	}
+	s.MustJSON(http.MethodGet, "/api/collections/_bulkmail_topics/records?filter="+url.QueryEscape("name='News'"), s.JWT(), nil, 200, &topics)
+	var topic struct {
+		Id string `json:"id"`
+	}
+	if len(topics.Items) > 0 {
+		topic.Id = topics.Items[0].Id
+	} else {
+		s.MustJSON(http.MethodPost, "/api/collections/_bulkmail_topics/records", s.JWT(), map[string]any{"name": "News"}, 200, &topic)
+	}
 	s.MustJSON(http.MethodPost, "/api/collections/_bulkmail_campaigns/records", s.JWT(), map[string]any{
 		"name": subject, "subject": subject, "html": html, "audience": audience, "status": "draft",
-		"from_name": "Mode test", "from_address": "news@example.test",
+		"from_name": "Mode test", "from_address": "news@example.test", "topic": topic.Id,
 	}, 200, &rec)
 	return rec.Id
 }
@@ -161,6 +179,16 @@ func suppressed(t *testing.T, s *modetest.Site, tok, email string) bool {
 	}
 	s.MustJSON(http.MethodGet, "/api/_c/mail.suppression/v1/check?email="+url.QueryEscape(email), tok, nil, 200, &check)
 	return check.Suppressed
+}
+
+// unsubscribed reports whether email unsubscribed from any topic on s.
+func unsubscribed(t *testing.T, s *modetest.Site, email string) bool {
+	t.Helper()
+	var list struct {
+		TotalItems int `json:"totalItems"`
+	}
+	s.MustJSON(http.MethodGet, "/api/collections/_bulkmail_unsubscribes/records?filter="+url.QueryEscape("email='"+email+"'"), s.JWT(), nil, 200, &list)
+	return list.TotalItems > 0
 }
 
 var listUnsubRE = regexp.MustCompile(`(?mi)^List-Unsubscribe:\s*(?:.*?)<(https?://[^>]+)>`)

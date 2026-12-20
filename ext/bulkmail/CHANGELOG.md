@@ -6,6 +6,13 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+- **A campaign or mail template that isn't transactional needs a topic to send.** Starting, sending and test-sending
+  one without a topic are refused ("choose a topic, or mark it transactional"), and a run that loses its topic
+  mid-send pauses. Before, such a campaign sent, and its unsubscribe link unsubscribed the reader from everything.
+
+  **Upgrading:** give a topic to every campaign and mail template that isn't transactional, or mark it
+  transactional. A repeating campaign without one pauses at its next run until you do.
+
 - **Suppressions shows both levels**: an **All mail** tab (addresses that get no campaign mail) and a **By topic**
   tab (people unsubscribed from one topic), each with a count. Rows show the campaign, run or mail template that
   caused them by name, linked to its page, and how they got there in words. Search by email, filter by reason or

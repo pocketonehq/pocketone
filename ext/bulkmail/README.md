@@ -207,8 +207,10 @@ campaign uses. Campaigns and unsubscribes point at a topic's id, so renaming it 
 with an app, create them in a migration with fixed ids; after that they're edited here.
 
 Unsubscribes from a topic are rows in `_bulkmail_unsubscribes` (`email`, `topic`, `source`, `campaign`). An
-`unsubscribed` suppression means every topic. A campaign without a topic (made over the API without one) works as
-before: its link unsubscribes from everything.
+`unsubscribed` suppression means every topic. A campaign or mail template that isn't transactional must have a
+topic: starting it, sending it and test-sending it are refused without one, and a run that loses its topic mid-send
+pauses. So a campaign's unsubscribe link only ever removes the reader from one topic. (A link in mail sent before
+this rule, from a campaign without a topic, still unsubscribes from everything.)
 
 ### Mail templates
 

@@ -269,7 +269,7 @@ func (bm *BulkMail) testCampaign(id, to, fallback string) error {
 	if len(addrs) == 0 {
 		return errors.New("set a test address (test_to)")
 	}
-	if err := bm.checkPostal(c); err != nil {
+	if err := bm.checkMarketing(c); err != nil {
 		return err
 	}
 	bm.forgetVars(c.Id)
@@ -343,10 +343,18 @@ func (bm *BulkMail) validateCampaign(c *core.Record) error {
 // sender rules), so nothing sends without one.
 var errNoPostal = errors.New("set a postal address in Mail → Settings first: every campaign that isn't transactional shows it")
 
-// checkPostal refuses a campaign or mail template that isn't transactional while the postal address is empty.
-func (bm *BulkMail) checkPostal(c *core.Record) error {
+// errNoTopic: an unsubscribe link removes the reader from its campaign's topic only. Without a topic it would have
+// to remove them from everything, so nothing that isn't transactional sends without one.
+var errNoTopic = errors.New("choose a topic, or mark it transactional: its unsubscribe link removes the reader from that topic only")
+
+// checkMarketing refuses a campaign or mail template that isn't transactional while it has no topic or the postal
+// address is empty.
+func (bm *BulkMail) checkMarketing(c *core.Record) error {
 	if c.GetBool("transactional") {
 		return nil
+	}
+	if bm.topicFor(c) == nil {
+		return errNoTopic
 	}
 	return bm.postalGate()
 }
@@ -365,7 +373,7 @@ func (bm *BulkMail) postalGate() error {
 
 // checkSend is what a campaign needs before it sends (not for a test send): the postal address, and bounce reporting.
 func (bm *BulkMail) checkSend(c *core.Record) error {
-	if err := bm.checkPostal(c); err != nil {
+	if err := bm.checkMarketing(c); err != nil {
 		return err
 	}
 	return bm.checkReporting(c)
