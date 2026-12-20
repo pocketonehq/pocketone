@@ -69,7 +69,8 @@ stop it, click **Cancel**.
 
 Every campaign has a topic, such as "New speakers" or "Announcements", so people can stop one kind of email and keep
 the rest. Its footer has two links: **Unsubscribe**, which stops that topic only, and **Settings**, a page where they
-tick the topics they want or unsubscribe from everything.
+tick the topics they want, or click **Unsubscribe from everything**, which also covers topics you add later.
+**Subscribe again** on the same page brings back the topics they had picked.
 
 **Mail → Topics** lists your topics. Rename or describe one (the description shows on the preferences page), move it up
 or down to set the order people see, or delete one no campaign uses.
@@ -145,9 +146,11 @@ campaigns.
 - **Unsubscribe:** every message ends with a footer holding an **Unsubscribe** link (for its topic), a **Settings**
   link (every topic) and your postal address. It also carries the one-click unsubscribe headers that Gmail and Yahoo require from
   bulk senders. Opening the link shows a confirm button, so link scanners can't unsubscribe anyone.
-- **Suppressions:** **Mail → Suppressions** lists the addresses that never get campaign mail, whatever the audience
-  says. Unsubscribes are added automatically. Click **Add address** to add one by hand, or **Export CSV** to download
-  the list.
+- **Suppressions:** **Mail → Suppressions** has two tabs. **All mail** lists the addresses that never get campaign
+  mail, whatever the audience says: unsubscribes from everything, bounces and complaints are added automatically.
+  **By topic** lists the people who unsubscribed from one topic and still get the others. Each row links to the
+  campaign that caused it. Search, filter by reason or topic, click **Add address** to add one by hand, or **Export
+  CSV** to download what the tab shows. Each topic's count on **Topics** opens its list.
 - **Bounces and complaints:** your mail provider reports them; permanent bounces and complaints are suppressed and
   credited to the campaign that sent the message. For Amazon SES, set it up and send a test bounce on **Settings →
   Mail settings** ([Amazon SES](/docs/ses)).

@@ -220,8 +220,10 @@ campaign uses. Campaigns and unsubscribes point at a topic's id, so renaming it 
 with an app, create them in a migration with fixed ids; after that they're edited here.
 
 Unsubscribes from a topic are rows in `_bulkmail_unsubscribes` (`email`, `topic`, `source`, `campaign`). An
-`unsubscribed` suppression means every topic. A campaign without a topic (made over the API without one) works as
-before: its link unsubscribes from everything.
+`unsubscribed` suppression means every topic. A campaign or mail template that isn't transactional must have a
+topic: starting it, sending it and test-sending it are refused without one, and a run that loses its topic mid-send
+pauses. So a campaign's unsubscribe link only ever removes the reader from one topic. (A link in mail sent before
+this rule, from a campaign without a topic, still unsubscribes from everything.)
 
 ### Mail templates
 
@@ -281,9 +283,19 @@ to carry an unsubscribe link. **Count recipients** counts the way the campaign w
 
 ### Suppressions
 
-**Mail → Suppressions** lists the addresses that never receive campaign mail, whatever the audience says.
-Unsubscribes, permanent bounces and complaints are added automatically. Click **Add address** to add one by hand, a
-row to edit or delete it, or **Export CSV** to download the list.
+**Mail → Suppressions** has two tabs, one per level:
+
+- **All mail** (`_bulkmail_suppressions`): addresses that never receive campaign mail, whatever the audience says.
+  Unsubscribes from everything, permanent bounces and complaints are added automatically. Bounced, complained and
+  hand-added addresses don't get [transactional](#transactional) mail either; unsubscribed ones still do.
+- **By topic** (`_bulkmail_unsubscribes`): addresses that unsubscribed from one [topic](#topics) and still get the
+  others.
+
+Each row shows its reason or topic, how it got there (unsubscribe link, one-click, preferences page, provider
+feedback, code), and the campaign, run or mail template that caused it, linked to its page. Search by email, filter
+by reason or topic, and click **Add address** (or **Unsubscribe from a topic**) to add one by hand, a row to edit
+it, the trash icon to remove it, or **Export CSV** to download what the tab shows. The tab, filters and search are in
+the address, and each topic's count on **Topics** links to its unsubscribes.
 
 ### Unsubscribing
 
@@ -292,6 +304,10 @@ Every message that isn't [transactional](#transactional) has a signed unsubscrib
 headers that Gmail and Yahoo require for bulk senders. The link unsubscribes from the campaign's [topic](#topics)
 only. Opening it shows a confirm button, so link scanners can't unsubscribe anyone. The one-click request from a mail
 provider unsubscribes directly. The preferences page (`{{settings_url}}`) changes nothing until **Save**.
+It lists the topics with **Save**, and a small **Unsubscribe from everything** link beside it. The link puts the
+address on the **All mail** list, so topics added later don't reach it either, and keeps the topic choices: the
+page then shows them greyed out with a **Subscribe again** link, which brings them back as they were. Saving with
+every topic off counts as everything too. An address that already bounced or complained keeps that reason.
 
 ### Try it locally
 
