@@ -220,7 +220,17 @@ func (c *chats) save(ctx context.Context, p *prepared, question, answer string) 
 				return err
 			}
 		}
-		return tx.Save(p.chat) // updated
+		// bump updated on the chat as it is now: p.chat was read before the model call, and saving it would undo a
+		// rename or a fold made meanwhile
+		chat, err := tx.FindRecordById(ChatsCollection, p.chat.Id)
+		if err != nil {
+			return err
+		}
+		if err := tx.Save(chat); err != nil {
+			return err
+		}
+		p.chat = chat
+		return nil
 	})
 	if err != nil {
 		return false, err
@@ -269,9 +279,19 @@ func (c *chats) fold(ctx context.Context, chat *core.Record, n int, model string
 	if strings.TrimSpace(res.Text) == "" {
 		return fmt.Errorf("llm-chat: %s wrote an empty summary (stop reason %q); the messages stay unfolded until the next send", res.Model, res.StopReason)
 	}
-	chat.Set("summary", strings.TrimSpace(res.Text))
-	chat.Set("folded", folded+n)
-	return c.app.Save(chat)
+	// write the summary into the chat as it is now, unless another send folded it meanwhile
+	return c.app.RunInTransaction(func(tx core.App) error {
+		now, err := tx.FindRecordById(ChatsCollection, chat.Id)
+		if err != nil {
+			return err
+		}
+		if now.GetInt("folded") != folded {
+			return nil
+		}
+		now.Set("summary", strings.TrimSpace(res.Text))
+		now.Set("folded", folded+n)
+		return tx.Save(now)
+	})
 }
 
 // Send implements llm.chat/v1.

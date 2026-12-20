@@ -27,7 +27,8 @@ import (
 type fakeText struct {
 	mu        sync.Mutex
 	inputs    []textv1.CompleteInput
-	cancelled chan struct{} // a "stall" question waits for its context and sends here when it's cancelled
+	cancelled chan struct{}      // a "stall" question waits for its context and sends here when it's cancelled
+	during    func(summary bool) // runs (unlocked) before each answer, as if the model took a while
 }
 
 // stall reports whether in asks "stall" and, if so, waits until ctx is cancelled.
@@ -41,6 +42,12 @@ func (f *fakeText) stall(ctx context.Context, in textv1.CompleteInput) bool {
 }
 
 func (f *fakeText) answer(in textv1.CompleteInput) textv1.CompleteResult {
+	f.mu.Lock()
+	during := f.during
+	f.mu.Unlock()
+	if during != nil {
+		during(strings.HasPrefix(in.System, "Update the summary"))
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.inputs = append(f.inputs, in)
@@ -364,4 +371,43 @@ func mustCollection(t *testing.T, app core.App, name string) *core.Collection {
 		t.Fatal(err)
 	}
 	return c
+}
+
+// A rename made while the model writes the answer, or the summary, survives the send.
+func TestSendKeepsConcurrentUpdate(t *testing.T) {
+	_, fa, c := setup(t)
+	ctx := context.Background()
+	chat, _ := c.New(ctx, extkit.Internal, chatv1.NewInput{Title: "Old"})
+	rename := func(title string) {
+		if _, err := c.Update(ctx, extkit.Internal, chatv1.UpdateInput{ID: chat.ID, Title: &title}); err != nil {
+			t.Error(err)
+		}
+	}
+	send := func(text string) {
+		t.Helper()
+		if _, err := c.Send(ctx, extkit.Internal, chatv1.SendInput{ID: chat.ID, Text: text, Window: 2, SummarizeEvery: 2, Model: "p/m"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fa.during = func(summary bool) {
+		if !summary {
+			rename("During the answer")
+		}
+	}
+	send("q1")
+	if got, _ := c.Get(ctx, extkit.Internal, chatv1.Ref{ID: chat.ID}); got.Title != "During the answer" {
+		t.Fatalf("the rename during the answer was lost: %+v", got)
+	}
+	fa.mu.Lock()
+	fa.during = func(summary bool) {
+		if summary {
+			rename("During the summary")
+		}
+	}
+	fa.mu.Unlock()
+	send("q2") // folds
+	got, _ := c.Get(ctx, extkit.Internal, chatv1.Ref{ID: chat.ID})
+	if got.Title != "During the summary" || got.Summary != "SUMMARY" {
+		t.Fatalf("the rename during the summary was lost, or the fold: %+v", got)
+	}
 }
