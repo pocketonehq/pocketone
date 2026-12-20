@@ -297,6 +297,11 @@ With `task_time: 1s`, `/spin` stopped after 1.0 s instead of 5. A custom Go buil
 `jsvm.Config.VM` ([JSVM](/docs/extensions/jsvm#configure)). On a multisite host each app has its own VM and its own
 limits, so one app's runaway script doesn't stop the others.
 
+Migrations get a higher memory limit, 512 MiB, while they run, so a large one-off data import fits; the app's limit
+goes back to 64 MiB before it serves requests. Each migration file is read only when it runs and freed afterwards, so
+applied migrations take no memory ([Migrations](/docs/migrations#files-load-only-when-they-run)). A custom Go build
+sets this with `jsvm.Config.MigrationMemoryLimit`.
+
 ### Jobs that take minutes
 
 Await time allows a long request, but the network in front of your app usually doesn't. Cloudflare closes a proxied

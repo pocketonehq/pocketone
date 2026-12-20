@@ -27,6 +27,9 @@ PocketOne's JS engine for `pb_hooks` and `pb_migrations`. It runs the same JS AP
   `fn.async(ctx, ...args)` rejects as soon as `ctx` ends.
 - **Hard limits per app.** A memory cap (JS heap plus Go objects JS holds), a CPU and a wall-clock budget per task, and
   caps on queued tasks and async calls. A runaway script stops with an error; other apps in the process keep running.
+- **Migrations load when they run.** A migration file is read only when it runs, up or down, and freed afterwards;
+  applied files are never read again, so memory doesn't grow with migration history. While one runs, the memory cap
+  is raised to `MigrationMemoryLimit` (512 MiB), so a large data import fits.
 - **Real error positions.** Stack traces name `pb_hooks/<file>:<line>`.
 
 Every PocketOne app runs on it: a standalone app or an instance on a multisite host, whatever the runtime. PocketBase's
