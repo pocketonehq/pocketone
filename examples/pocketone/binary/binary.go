@@ -25,6 +25,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 	"pocketone.dev/ext/autotls"
+	"pocketone.dev/ext/check"
 	"pocketone.dev/ext/config"
 	"pocketone.dev/ext/desktop"
 	"pocketone.dev/ext/docker"
@@ -105,6 +106,8 @@ func Main(o Options) {
 	app.RootCmd.PersistentFlags().StringVar(&cfgPath, "config", "", "the config file (default ./pocketone.yaml, else next to the executable)")
 	app.RootCmd.PersistentFlags().StringVar(&envPath, "env-file", "", "secrets for $VAR references in the config file (default .env beside it); never passed to the app")
 	app.RootCmd.AddCommand(config.NewCommand(func() config.Options { return cfgOpts }))
+	// `check [folder]`: what won't work when an app moves to PocketOne and the newest PocketBase
+	app.RootCmd.AddCommand(check.NewCommand(app.RootCmd.Name() + " " + o.Version))
 	app.RootCmd.AddCommand(docker.NewCommand(func() (docker.SectionConfig, func(string) string) {
 		sc, _ := docker.Section.Get()
 		return sc, cfg.ResolvePath
