@@ -495,16 +495,16 @@ func (vm *VM) pumped(call func() []reflect.Value, exclusive, only bool) ([]refle
 	}
 	ch := make(chan res, 1)
 	go func() {
-		if exclusive {
-			id := curGoroutineID()
-			vm.markExclusive(id, 1)
-			defer vm.markExclusive(id, -1)
-		}
 		defer func() {
 			if r := recover(); r != nil {
 				ch <- res{err: fmt.Errorf("%v", r)}
 			}
 		}()
+		if exclusive {
+			id := curGoroutineID()
+			vm.markExclusive(id, 1)
+			defer vm.markExclusive(id, -1)
+		}
 		ch <- res{out: call()}
 	}()
 	if only {

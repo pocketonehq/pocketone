@@ -5,18 +5,21 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 )
 
-// lazyApp registers a test app on the given folder's pb_migrations, with the default 64 MB VM limit.
+// lazyApp registers a test app on the given folder's pb_migrations, with the default 64 MB VM limit. Its wait and
+// wall limits are 5 minutes, not 30 s: QuickJS is Go code here, so under -race parsing the 12 MB import takes
+// about 30 s (1 s without it).
 func lazyApp(t *testing.T, dir string, app *tests.TestApp) *VM {
 	t.Helper()
 	saved := core.AppMigrations
 	t.Cleanup(func() { core.AppMigrations = saved })
 	core.AppMigrations = core.MigrationsList{}
-	if err := Register(app, Config{HooksDir: filepath.Join(dir, "pb_hooks"), MigrationsDir: filepath.Join(dir, "pb_migrations"), TypesDir: dir}); err != nil {
+	if err := Register(app, Config{HooksDir: filepath.Join(dir, "pb_hooks"), MigrationsDir: filepath.Join(dir, "pb_migrations"), TypesDir: dir, VM: VMConfig{WaitTimeout: 5 * time.Minute, TaskWall: 5 * time.Minute}}); err != nil {
 		t.Fatal(err)
 	}
 	return app.Store().Get("__pocketone_js_runner").(*VM)
