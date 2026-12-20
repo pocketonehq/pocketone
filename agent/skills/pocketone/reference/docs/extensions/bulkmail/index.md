@@ -169,6 +169,9 @@ times and progress. Click a run to open it: its own page lists its **Recipients*
 While it runs you can **Pause**, **Resume** or **Cancel** it. Pause and Cancel take effect at once: at most the one message already going
 out is sent, and the sender's own updates (progress counters, finishing the run) never undo them.
 
+To delete a campaign, click its trash icon in the campaign list, or the one on its page. Its runs and their ledgers go
+with it. A campaign that's sending can't be deleted (through the API too): pause or cancel it first.
+
 - Every address is queued once per run. Sending a finished campaign again sends its last run to new matches only.
 - Just before its message goes out, each recipient of a collection or view audience is looked up again: one deleted
   since it was queued, or no longer matching the filter or view, is skipped, not failed. A view's rows are matched by

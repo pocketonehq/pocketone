@@ -33,6 +33,8 @@ This is on for every PocketOne app. Nothing is sent until a superuser starts a c
 The campaign page shows its progress, and the **Runs** tab lists each time it sent. Click a run to see who it went
 to. While it runs, you can **Pause**, **Resume** or **Cancel** it.
 
+To delete a campaign, click its trash icon in the campaign list. Pause or cancel it first if it's sending.
+
 To send later, set **Schedule (UTC)** on **Schedule** before you save. The button then says **Schedule**. To send
 slower than your app's limit, set **Max per second** on **General**.
 
