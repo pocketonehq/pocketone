@@ -306,6 +306,16 @@ func planDeploy(m Manifest, current map[string]currentFile) plan {
 // Partial makes a commit change only the files it names, for two-way sync: Delete lists code-set paths to remove.
 type Partial struct {
 	Delete []string
+	// Base: what the client last saw on the server for the paths it writes or deletes (hash; "" = absent). A path
+	// that changed since fails the commit with *StaleBaseError, so a server edit isn't overwritten unseen.
+	Base map[string]string
+}
+
+// StaleBaseError: files changed on the server since the client's base (409 {changed}).
+type StaleBaseError struct{ Changed []string }
+
+func (e *StaleBaseError) Error() string {
+	return fmt.Sprintf("%d file(s) changed on the server since this sync looked: %s", len(e.Changed), strings.Join(first(e.Changed, 5), ", "))
 }
 
 // planPartial: write the manifest's files that differ, delete the named paths that exist. When the deploy manages
@@ -387,6 +397,18 @@ func (s *Store) stage(m Manifest, nodeModules bool, partial *Partial) (*staged, 
 	onDisk, replaceNM, err := s.scan(managesNodeModules(m, nodeModules))
 	if err != nil {
 		return nil, err
+	}
+	if partial != nil && len(partial.Base) > 0 {
+		var changed []string
+		for path, want := range partial.Base {
+			if onDisk[path].hash != want {
+				changed = append(changed, path)
+			}
+		}
+		if len(changed) > 0 {
+			sort.Strings(changed)
+			return nil, &StaleBaseError{Changed: changed}
+		}
 	}
 	// when node_modules is replaced wholesale, every file in it is written fresh and nothing in it is deleted one by one
 	current := onDisk

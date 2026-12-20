@@ -282,7 +282,7 @@ and logs are remote/v1's (`/api/_c/remote/v1`), which deploy requires.
 |---|---|
 | `POST /check` | Takes a manifest, returns the hashes the server is missing. |
 | `POST /blobs` | Gzipped `PHB1` bundles: `[sha256][uint32 length][bytes]`…, every hash verified, 64 MB per request. |
-| `POST /commit` | Stage, swap in, record. `"restartNeeded": true` in the answer when migrations or packages wait for a restart; `"restart": true` in the request restarts after the swap. With `"partial": true` only the listed files (and `"delete"`) change. |
+| `POST /commit` | Stage, swap in, record. `"restartNeeded": true` in the answer when migrations or packages wait for a restart; `"restart": true` in the request restarts after the swap. With `"partial": true` only the listed files (and `"delete"`) change; `"base"` (`{ path: hash, or "" for absent }`, what the client last saw for each) makes it refuse files changed on the server since, with 409 `{"changed": [paths]}`. |
 | `GET`/`DELETE /files` | List or delete files (the code set, `node_modules`, `patches/`; never `pb_data` or `.git*`). |
 | `GET`/`PUT /files/raw` | Download or upload one file (same reach). |
 | `POST /files/bundle` | Download many files at once: `{"paths": [...]}` answers their contents as one gzipped bundle (the upload's format, each entry its sha256; at most 256 MB together). Paths it can't send are left out. |

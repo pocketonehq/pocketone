@@ -126,6 +126,7 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 		ce *ConflictError
 		ae *AuthError
 		mx *http.MaxBytesError
+		sb *StaleBaseError
 	)
 	switch {
 	case errors.As(err, &he):
@@ -141,6 +142,10 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 	case errors.As(err, &mb):
 		b := body(409, mb.Error())
 		b["missing"] = mb.Missing
+		writeJSON(w, 409, b)
+	case errors.As(err, &sb):
+		b := body(409, sb.Error())
+		b["changed"] = sb.Changed
 		writeJSON(w, 409, b)
 	case errors.As(err, &ce):
 		writeJSON(w, 409, body(409, ce.Error()))
@@ -449,6 +454,20 @@ func parsePartial(body map[string]any) (*Partial, error) {
 			return nil, &ManifestError{fmt.Sprintf("delete: %q is outside the deployable set", path)}
 		}
 		p.Delete = append(p.Delete, path)
+	}
+	if b, ok := body["base"]; ok && b != nil {
+		obj, ok := b.(map[string]any)
+		if !ok || len(obj) > maxManifestFiles {
+			return nil, &ManifestError{"base must be an object of { path: sha256 or \"\" }, one per written or deleted file"}
+		}
+		p.Base = make(map[string]string, len(obj))
+		for path, v := range obj {
+			h, ok := v.(string)
+			if !ok || !fsv1.IsCodePath(path) || isNodeModulesPath(path) {
+				return nil, &ManifestError{fmt.Sprintf("base: %q is not a deployable path with a hash", path)}
+			}
+			p.Base[path] = h
+		}
 	}
 	return p, nil
 }

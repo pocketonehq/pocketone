@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- `dev` no longer overwrites or deletes a file that changed on the server between its check and its upload: the upload says what it was based on, the server refuses changed files, and `dev` syncs again, saving the server's copy aside as a conflict (or pulling it, when the file was deleted here).
+
 ## 0.2.2 (2026-12-20)
 
 ### Fixed

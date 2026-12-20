@@ -101,6 +101,7 @@ type Syncer struct {
 	nodes      map[string]*TreeNode // remote folders by path, as last fetched
 	remote     map[string]string    // remote files: path -> hash
 	remoteSize map[string]int64     // remote files: path -> size (batches bundled downloads)
+	beforePush func()               // tests: runs between the plan and the push (a server edit landing meanwhile)
 	remoteTop  string
 	noBundle   bool // the remote has no /files/bundle (an older server): download file by file
 }
@@ -352,10 +353,28 @@ func planSync(local, remote, base map[string]string) syncPlan {
 	return p
 }
 
-// Sync brings both sides in step once.
+// serverChanged: the server refused a push because files changed there since this sync's fetch.
+type serverChanged struct{ err error }
+
+func (e *serverChanged) Error() string { return e.err.Error() }
+func (e *serverChanged) Unwrap() error { return e.err }
+
+// Sync brings both sides in step once. When the server changed a file between this sync's fetch and its push, it
+// looks again (a few times at most), so the server's edit is pulled or saved aside as a conflict, never overwritten.
 func (s *Syncer) Sync(ctx context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	for attempt := 1; ; attempt++ {
+		err := s.syncOnce(ctx)
+		var sc *serverChanged
+		if !errors.As(err, &sc) || attempt == 3 {
+			return err
+		}
+		s.opts.Log("! The server changed files while syncing; syncing again.")
+	}
+}
+
+func (s *Syncer) syncOnce(ctx context.Context) error {
 	log := s.opts.Log
 
 	if err := s.fetchRemote(ctx); err != nil {
@@ -429,6 +448,9 @@ func (s *Syncer) Sync(ctx context.Context) error {
 		log("↓ deleted " + p)
 	}
 	if len(plan.push) > 0 || len(plan.pushDelete) > 0 || shipNodeModules {
+		if s.beforePush != nil {
+			s.beforePush()
+		}
 		if err := s.push(ctx, plan.push, plan.pushDelete, localFiles, shipNodeModules); err != nil {
 			return err
 		}
@@ -605,9 +627,19 @@ func (s *Syncer) push(ctx context.Context, paths, deletes []string, localFiles m
 	if deletes == nil {
 		deletes = []string{}
 	}
+	// what this sync last saw on the server for each file it writes or deletes: the server refuses files changed
+	// since, instead of overwriting an edit nobody has seen
+	base := map[string]string{}
+	for _, p := range append(append([]string{}, paths...), deletes...) {
+		base[p] = s.remote[p] // "" when it isn't there
+	}
 	res, err := up.commit(ctx, map[string]any{
-		"files": manifest, "partial": true, "delete": deletes, "nodeModules": nodeModules,
+		"files": manifest, "partial": true, "delete": deletes, "nodeModules": nodeModules, "base": base,
 	})
+	var ae *remoteclient.APIError
+	if errors.As(err, &ae) && ae.Status == http.StatusConflict && ae.Body["changed"] != nil {
+		return &serverChanged{err: err}
+	}
 	if err != nil {
 		return err
 	}
