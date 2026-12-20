@@ -104,7 +104,8 @@ pocketone pitr restore --at 2026-11-11T14:05:00Z                     # in place
 
 `--at` takes an RFC 3339 time. With `--to`, you get a copy of the database as it was, to inspect or pull records
 from; the app keeps running. Without `--to`, run it while the server is stopped: the restore is swapped in when it
-next starts.
+next starts. A staged restore is dropped, not swapped in, if the database was written more than five minutes after it
+was staged (the section's last restore says so): applying it then would lose those writes.
 
 ### What it costs
 
@@ -201,7 +202,8 @@ func main() {
 - Replication runs only while the app serves (`OnServe`), never for CLI commands. On terminate it's flushed and
   detached, so under pocker a sleeping instance costs nothing.
 - A restore is built into a side file while the app keeps serving, then swapped in by `app.Restart()`. The replaced
-  database is kept as `pb_data/litestream/before-restore.db`.
+  database is kept as `pb_data/litestream/before-restore.db`. The swap is marked in `pending.json` before its first
+  rename, so a crash mid-swap is finished on the next start without deleting that copy.
 - Apps with different retention get separate Litestream stores, since Litestream applies retention per store.
 - Cost per serving app: about 176 KiB of memory, 4 goroutines, 5 file descriptors. Binary: about +4 MiB.
 

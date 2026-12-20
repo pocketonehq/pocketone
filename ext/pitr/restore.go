@@ -32,6 +32,7 @@ type LastRestore struct {
 type pending struct {
 	At       time.Time `json:"at"`
 	StagedAt time.Time `json:"stagedAt"`
+	Swapping bool      `json:"swapping,omitempty"`
 }
 
 // Window is the range of moments a restore can go back to.
@@ -178,28 +179,65 @@ func (a *appPITR) Restore(ctx context.Context, at time.Time) error {
 	return nil
 }
 
+// staleAfter is how long after staging the live database may still change (the app finishing its requests and
+// closing after a restore asks it to restart) before a staged restore counts as stale.
+const staleAfter = 5 * time.Minute
+
 // applyPending swaps a staged restore in, before the app opens its database. It keeps the current database as
 // before-restore.db (only the latest one).
+//
+// The swap is two renames (data.db to before-restore.db, then pending.db to data.db), marked in pending.json
+// (Swapping) before the first. A start that finds the mark finishes what a crash interrupted: it never deletes
+// before-restore.db then, as it's the only copy of the database from before the restore.
+//
+// A restore whose live database was written well after it was staged (the restart that should have applied it
+// failed, and the app kept running) is dropped: swapping it in would lose everything written since.
 func applyPending(dataDir string) (swapped bool, err error) {
 	dir := filepath.Join(dataDir, DirName)
+	marker := filepath.Join(dir, pendingName)
 	p, err := readPending(dataDir)
 	if errors.Is(err, os.ErrNotExist) {
 		return false, nil
 	} else if err != nil {
-		_ = os.Remove(filepath.Join(dir, pendingName))
+		_ = os.Remove(marker)
 		return false, err
 	}
 	staged := filepath.Join(dir, pendingDBName)
-	if _, err := os.Stat(staged); err != nil {
-		_ = os.Remove(filepath.Join(dir, pendingName))
-		_ = writeJSON(filepath.Join(dir, lastRestoreName), LastRestore{At: p.At, RestoredAt: time.Now(), Error: "staged database missing"})
-		return false, err
-	}
 	db := filepath.Join(dataDir, "data.db")
 	before := filepath.Join(dir, beforeName)
-	for _, f := range []string{before, before + "-wal", before + "-shm"} {
-		_ = os.Remove(f)
+	done := func() (bool, error) {
+		for _, f := range []string{staged + "-wal", staged + "-shm", staged + "-txid", marker} {
+			_ = os.Remove(f)
+		}
+		return true, writeJSON(filepath.Join(dir, lastRestoreName), LastRestore{At: p.At, RestoredAt: time.Now()})
 	}
+	_, stagedErr := os.Stat(staged)
+	if p.Swapping && errors.Is(stagedErr, os.ErrNotExist) {
+		return done() // the staged database is data.db already: only the cleanup was cut off
+	}
+	if stagedErr != nil {
+		_ = os.Remove(marker)
+		_ = writeJSON(filepath.Join(dir, lastRestoreName), LastRestore{At: p.At, RestoredAt: time.Now(), Error: "staged database missing"})
+		return false, stagedErr
+	}
+	if !p.Swapping {
+		if changed := lastWrite(db); changed.After(p.StagedAt.Add(staleAfter)) {
+			for _, f := range []string{staged, staged + "-wal", staged + "-shm", staged + "-txid", marker} {
+				_ = os.Remove(f)
+			}
+			msg := fmt.Sprintf("the restore staged at %s was not applied: the database changed after it was staged (last at %s)",
+				p.StagedAt.UTC().Format(time.RFC3339), changed.UTC().Format(time.RFC3339))
+			return false, writeJSON(filepath.Join(dir, lastRestoreName), LastRestore{At: p.At, RestoredAt: time.Now(), Error: msg})
+		}
+		for _, f := range []string{before, before + "-wal", before + "-shm"} {
+			_ = os.Remove(f)
+		}
+		p.Swapping = true
+		if err := writeJSON(marker, p); err != nil {
+			return false, err
+		}
+	}
+	// data.db and its WAL are still in place unless a crash already moved them
 	if err := os.Rename(db, before); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return false, err
 	}
@@ -210,12 +248,22 @@ func applyPending(dataDir string) (swapped bool, err error) {
 	if err := os.Rename(staged, db); err != nil {
 		_ = os.Rename(before, db)
 		_ = os.Rename(before+"-wal", db+"-wal")
+		p.Swapping = false
+		_ = writeJSON(marker, p)
 		return false, err
 	}
-	for _, f := range []string{staged + "-wal", staged + "-shm", staged + "-txid", filepath.Join(dir, pendingName)} {
-		_ = os.Remove(f)
+	return done()
+}
+
+// lastWrite is when the database at path (or its WAL) was last written; zero if neither exists.
+func lastWrite(path string) time.Time {
+	var t time.Time
+	for _, f := range []string{path, path + "-wal"} {
+		if fi, err := os.Stat(f); err == nil && fi.ModTime().After(t) {
+			t = fi.ModTime()
+		}
 	}
-	return true, writeJSON(filepath.Join(dir, lastRestoreName), LastRestore{At: p.At, RestoredAt: time.Now()})
+	return t
 }
 
 // rollback puts before-restore.db back after a restored database failed to open.
