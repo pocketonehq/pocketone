@@ -6,6 +6,7 @@ package backups
 import (
 	"context"
 	"sort"
+	"sync/atomic"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -41,8 +42,16 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 
 type restorer struct {
 	app core.App
-	// restart runs after a restore is accepted (tests replace it; the default restores and restarts the app)
+	// restore runs after a restore is accepted (tests replace it; the default restores and restarts the app)
 	restore func(name string)
+	// busy is claimed by an accepted restore until it returns: PocketBase marks its own restore only once it
+	// starts, after the answer has gone out
+	busy atomic.Bool
+}
+
+// restoring reports whether a restore was accepted or is under way.
+func (r *restorer) restoring() bool {
+	return r.busy.Load() || r.app.Store().Has(core.StoreKeyActiveBackup)
 }
 
 // snapshots lists the app's backups, newest first.
@@ -70,16 +79,22 @@ func (r *restorer) Points(context.Context, extkit.Auth) (restorev1.Points, error
 		return restorev1.Points{}, err
 	}
 	return restorev1.Points{Provider: Name, Kind: restorev1.Snapshots, Snapshots: snaps,
-		Restoring: r.app.Store().Has(core.StoreKeyActiveBackup)}, nil
+		Restoring: r.restoring()}, nil
 }
 
 func (r *restorer) RestoreTo(_ context.Context, _ extkit.Auth, in restorev1.RestoreInput) (restorev1.RestoreResult, error) {
 	if in.At.IsZero() {
 		return restorev1.RestoreResult{}, &extkit.Error{Code: "bad_request", Message: "a moment to restore to is required", Status: 400}
 	}
-	if r.app.Store().Has(core.StoreKeyActiveBackup) {
+	if r.app.Store().Has(core.StoreKeyActiveBackup) || !r.busy.CompareAndSwap(false, true) {
 		return restorev1.RestoreResult{}, restorev1.ErrBusy
 	}
+	claimed := true
+	defer func() {
+		if claimed { // refused below: let the next one try
+			r.busy.Store(false)
+		}
+	}()
 	snaps, err := r.snapshots()
 	if err != nil {
 		return restorev1.RestoreResult{}, err
@@ -106,7 +121,11 @@ func (r *restorer) RestoreTo(_ context.Context, _ extkit.Auth, in restorev1.Rest
 		}
 	}
 	name := pick.Name
-	routine.FireAndForget(func() { restore(name) })
+	claimed = false // the restore owns the claim now
+	routine.FireAndForget(func() {
+		defer r.busy.Store(false)
+		restore(name)
+	})
 	return restorev1.RestoreResult{Restoring: true, Point: pick.At, Name: pick.Name,
 		Message: "restoring the backup " + pick.Name + "; the app restarts to apply it"}, nil
 }

@@ -47,3 +47,43 @@ func TestRestoreToPicksLatestBackupBefore(t *testing.T) {
 		t.Fatalf("before every backup: %v", err)
 	}
 }
+
+// Two restores asked for at once: the second is refused while the first is under way, not told it's restoring too.
+func TestRestoreToClaimsTheRestore(t *testing.T) {
+	app, err := tests.NewTestApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer app.Cleanup()
+	ctx := context.Background()
+	if err := app.WithContext(ctx).CreateBackup("a.zip"); err != nil {
+		t.Fatal(err)
+	}
+	started, finish := make(chan string, 2), make(chan struct{})
+	r := &restorer{app: app, restore: func(name string) { started <- name; <-finish }}
+	su := extkit.Auth{Kind: "superuser"}
+	at := time.Now().Add(time.Hour)
+	if res, err := r.RestoreTo(ctx, su, restorev1.RestoreInput{At: at}); err != nil || !res.Restoring {
+		t.Fatalf("first restore: %+v %v", res, err)
+	}
+	<-started
+	if _, err := r.RestoreTo(ctx, su, restorev1.RestoreInput{At: at}); !errors.Is(err, restorev1.ErrBusy) {
+		t.Fatalf("second restore while the first runs: %v, want ErrBusy", err)
+	}
+	if p, _ := r.Points(ctx, su); !p.Restoring {
+		t.Fatal("points don't say a restore is under way")
+	}
+	close(finish) // the first one ended (it failed, or the app didn't restart): a new one may start
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		_, err := r.RestoreTo(ctx, su, restorev1.RestoreInput{At: at})
+		if err == nil {
+			break
+		}
+		if !errors.Is(err, restorev1.ErrBusy) || time.Now().After(deadline) {
+			t.Fatalf("restore after the first ended: %v", err)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	<-started
+}
