@@ -21,7 +21,7 @@ A wire contract ([suppression.go](https://github.com/pocketonehq/pocketone/blob/
 With a `topic`, check, suppress and unsuppress are about that topic only: suppress records an unsubscribe from it
 (reason `unsubscribed`), check reports the address suppressed if it unsubscribed from it or from everything, and every
 status lists the `topics` the address unsubscribed from. A message's unsubscribe link removes the reader from its
-campaign's topic only; the preferences page lists every topic to tick on or off, or unsubscribe from everything.
+campaign's topic only; the preferences page lists the topics the address has had mail about (and never any other) to tick on or off, or unsubscribe from everything.
 
 Reasons: `unsubscribed`, `bounced`, `complained`, `manual`. The page never unsubscribes on a `GET` (link scanners
 open every URL in a message); one-click unsubscribes follow RFC 8058 (`List-Unsubscribe=One-Click`). The token is
@@ -114,7 +114,7 @@ Confirms the page's form, or a mail provider's one-click POST (List-Unsubscribe=
 
 ### manage_page
 
-Is the address's email preferences (?t=&lt;signed token&gt;): every topic, ticked unless it unsubscribed. Opening it changes nothing.
+Is the address's email preferences (?t=&lt;signed token&gt;): the topics it has had mail about, ticked unless it unsubscribed. It names no other topic. Opening it changes nothing.
 
 | | |
 |---|---|

@@ -234,7 +234,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 | `POST /api/_c/mail.suppression/v1/unsuppress` | Removes an address, so it receives bulk mail again. | `mail_suppression` | `email` (string), `topic` (string) |
 | `GET /api/_c/mail.suppression/v1/unsubscribe` | Is the page an unsubscribe link opens (?t=&lt;signed token&gt;). | public | `t` (string) |
 | `POST /api/_c/mail.suppression/v1/unsubscribe` | Confirms the page's form, or a mail provider's one-click POST (List-Unsubscribe=One-Click). | public | raw body |
-| `GET /api/_c/mail.suppression/v1/manage` | Is the address's email preferences (?t=&lt;signed token&gt;): every topic, ticked unless it unsubscribed. | public | `t` (string) |
+| `GET /api/_c/mail.suppression/v1/manage` | Is the address's email preferences (?t=&lt;signed token&gt;): the topics it has had mail about, ticked unless it unsubscribed. | public | `t` (string) |
 | `POST /api/_c/mail.suppression/v1/manage` | Saves the preferences page's form: the topics kept, or unsubscribe from everything. | public | raw body |
 
 ## oauth/v1

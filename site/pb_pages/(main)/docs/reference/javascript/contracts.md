@@ -1117,7 +1117,8 @@ refuse.
 onMailSuppressionManagePage(handler: (e: contracts.CallEvent<contracts.mail.suppression.v1.Link>) => void): void
 ```
 
-ManagePage is the address's email preferences (?t=<signed token>): every topic, ticked unless it unsubscribed.
+ManagePage is the address's email preferences (?t=<signed token>): the topics it has had mail about, ticked
+unless it unsubscribed. It names no other topic.
 Opening it changes nothing.
 
 Runs on every manage_page call to mail.suppression/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to

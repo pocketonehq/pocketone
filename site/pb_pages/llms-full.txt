@@ -3262,7 +3262,7 @@ stop it, click **Cancel**.
 
 Every campaign has a topic, such as "New speakers" or "Announcements", so people can stop one kind of email and keep
 the rest. Its footer has two links: **Unsubscribe**, which stops that topic only, and **Settings**, a page where they
-tick the topics they want, or click **Unsubscribe from everything**, which also covers topics you add later.
+tick the topics they want (only those they've had mail about: one audience never sees another's topics), or click **Unsubscribe from everything**, which also covers topics you add later.
 **Subscribe again** on the same page brings back the topics they had picked.
 
 **Mail → Topics** lists your topics. Rename or describe one (the description shows on the preferences page), move it up
@@ -3337,7 +3337,7 @@ campaigns.
 ## Unsubscribes, bounces and complaints
 
 - **Unsubscribe:** every message ends with a footer holding an **Unsubscribe** link (for its topic), a **Settings**
-  link (every topic) and your postal address. It also carries the one-click unsubscribe headers that Gmail and Yahoo require from
+  link (their topics) and your postal address. It also carries the one-click unsubscribe headers that Gmail and Yahoo require from
   bulk senders. Opening the link shows a confirm button, so link scanners can't unsubscribe anyone.
 - **Suppressions:** **Mail → Suppressions** has two tabs. **All mail** lists the addresses that never get campaign
   mail, whatever the audience says: unsubscribes from everything, bounces and complaints are added automatically.
@@ -14233,7 +14233,7 @@ A wire contract ([suppression.go](https://github.com/pocketonehq/pocketone/blob/
 With a `topic`, check, suppress and unsuppress are about that topic only: suppress records an unsubscribe from it
 (reason `unsubscribed`), check reports the address suppressed if it unsubscribed from it or from everything, and every
 status lists the `topics` the address unsubscribed from. A message's unsubscribe link removes the reader from its
-campaign's topic only; the preferences page lists every topic to tick on or off, or unsubscribe from everything.
+campaign's topic only; the preferences page lists the topics the address has had mail about (and never any other) to tick on or off, or unsubscribe from everything.
 
 Reasons: `unsubscribed`, `bounced`, `complained`, `manual`. The page never unsubscribes on a `GET` (link scanners
 open every URL in a message); one-click unsubscribes follow RFC 8058 (`List-Unsubscribe=One-Click`). The token is
@@ -14326,7 +14326,7 @@ Confirms the page's form, or a mail provider's one-click POST (List-Unsubscribe=
 
 ### manage_page
 
-Is the address's email preferences (?t=&lt;signed token&gt;): every topic, ticked unless it unsubscribed. Opening it changes nothing.
+Is the address's email preferences (?t=&lt;signed token&gt;): the topics it has had mail about, ticked unless it unsubscribed. It names no other topic. Opening it changes nothing.
 
 | | |
 |---|---|
@@ -15948,7 +15948,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | `POST /api/_c/mail.suppression/v1/unsuppress` | Removes an address, so it receives bulk mail again. | `mail_suppression` | `email` (string), `topic` (string) |
 | `GET /api/_c/mail.suppression/v1/unsubscribe` | Is the page an unsubscribe link opens (?t=&lt;signed token&gt;). | public | `t` (string) |
 | `POST /api/_c/mail.suppression/v1/unsubscribe` | Confirms the page's form, or a mail provider's one-click POST (List-Unsubscribe=One-Click). | public | raw body |
-| `GET /api/_c/mail.suppression/v1/manage` | Is the address's email preferences (?t=&lt;signed token&gt;): every topic, ticked unless it unsubscribed. | public | `t` (string) |
+| `GET /api/_c/mail.suppression/v1/manage` | Is the address's email preferences (?t=&lt;signed token&gt;): the topics it has had mail about, ticked unless it unsubscribed. | public | `t` (string) |
 | `POST /api/_c/mail.suppression/v1/manage` | Saves the preferences page's form: the topics kept, or unsubscribe from everything. | public | raw body |
 
 ## oauth/v1
@@ -18198,7 +18198,7 @@ In the subject and body:
 
 - `{{record.field}}`: a field or column of the recipient's row, for example `{{record.name}}`.
 - `{{email}}`, `{{campaign.name}}`, `{{topic}}` (the topic's name), `{{unsubscribe_url}}` (that topic only) and
-  `{{settings_url}}` (every topic).
+  `{{settings_url}}` (the reader's topics).
 - Campaign vars, added on **Variables** with **New var**: a name, a type (Text, Number, SQL or JSON) and its value. A
   var `promo` is `{{promo}}`. An SQL var is a read-only `SELECT` run once when sending starts; its first row's `value`
   column is the var, for example `SELECT COUNT(*) AS value FROM users`. The query runs as written: other vars aren't
@@ -18250,8 +18250,8 @@ Every campaign that isn't transactional has a topic (`topic`), such as "New spea
 unsubscribe per topic:
 
 - The footer has two links: **Unsubscribe** (also the `List-Unsubscribe` header), which removes the reader from that
-  topic only, and **Settings**, a page listing every topic with a checkbox each, **Save**, and **Unsubscribe from
-  everything**. Your postal address follows, when set. Messages also carry `List-Id: "<topic>" <slug.host>`.
+  topic only, and **Settings**, a page listing the reader's topics with a checkbox each, **Save**, and **Unsubscribe
+  from everything**. Your postal address follows, when set. Messages also carry `List-Id: "<topic>" <slug.host>`.
 - Before queueing and before each send, an address unsubscribed from the campaign's topic is skipped (ledger reason
   `unsubscribed from this topic`). **Count recipients** counts it as suppressed.
 - Everyone gets every topic until they unsubscribe from it.
@@ -18346,7 +18346,10 @@ Every message that isn't [transactional](#transactional) has a signed unsubscrib
 headers that Gmail and Yahoo require for bulk senders. The link unsubscribes from the campaign's [topic](#topics)
 only. Opening it shows a confirm button, so link scanners can't unsubscribe anyone. The one-click request from a mail
 provider unsubscribes directly. The preferences page (`{{settings_url}}`) changes nothing until **Save**.
-It lists the topics with **Save**, and a small **Unsubscribe from everything** link beside it. The link puts the
+It lists only the topics the address has received mail about (a campaign or mail template about it was sent to it),
+plus any it unsubscribed from so it can opt back in; other topics belong to other audiences, so the page never names
+them, and saving never changes them (`TopicsFor` is that list). An address with no such mail gets just an
+**Unsubscribe from everything** button. The page lists those topics with **Save**, and a small **Unsubscribe from everything** link beside it. The link puts the
 address on the **All mail** list, so topics added later don't reach it either, and keeps the topic choices: the
 page then shows them greyed out with a **Subscribe again** link, which brings them back as they were. Saving with
 every topic off counts as everything too. An address that already bounced or complained keeps that reason.
@@ -18420,7 +18423,7 @@ instances:
 
 `bulkmail.For(app)` returns the app's service: `Start`, `StartLimit`, `Pause`, `Resume`, `Cancel`, `Preview`, `Test`,
 `CountAudience`, `Suppress`, `Unsuppress`, `IsSuppressed`, `Unsubscribe`, `UnsubscribeURL`, `SettingsURL`, `Topics`,
-`CreateTopic`, `UnsubscribeFromTopic`, `ResubscribeToTopic`, `IsUnsubscribedFrom`, `UnsubscribedTopics`,
+`CreateTopic`, `UnsubscribeFromTopic`, `ResubscribeToTopic`, `IsUnsubscribedFrom`, `UnsubscribedTopics`, `TopicsFor`,
 `SetPreferences`, `Send`, `PreviewTemplate`, `TestTemplate`, `CancelTemplateSend`, `SetTemplatePaused`, `Limits`,
 and the hooks:
 
@@ -38179,7 +38182,7 @@ var W = extkit.NewWire(Contract, "mail_suppression", func(inner List, g *extkit.
 	},
 	extkit.Op[List]{
 		Name:   "manage_page",
-		Desc:   "Is the address's email preferences (?t=<signed token>): every topic, ticked unless it unsubscribed. Opening it changes nothing.",
+		Desc:   "Is the address's email preferences (?t=<signed token>): the topics it has had mail about, ticked unless it unsubscribed. It names no other topic. Opening it changes nothing.",
 		Method: "GET",
 		Path:   "manage",
 		Public: true,
@@ -38384,7 +38387,8 @@ type List interface {
 	//op: POST unsubscribe public proof=link
 	Unsubscribe(ctx context.Context, a extkit.Auth, in extkit.RawIn) (extkit.RawOut, error)
 
-	// ManagePage is the address's email preferences (?t=<signed token>): every topic, ticked unless it unsubscribed.
+	// ManagePage is the address's email preferences (?t=<signed token>): the topics it has had mail about, ticked
+	// unless it unsubscribed. It names no other topic.
 	// Opening it changes nothing.
 	//
 	//op: GET manage public proof=link
@@ -44779,7 +44783,8 @@ refuse.
 onMailSuppressionManagePage(handler: (e: contracts.CallEvent<contracts.mail.suppression.v1.Link>) => void): void
 ```
 
-ManagePage is the address's email preferences (?t=<signed token>): every topic, ticked unless it unsubscribed.
+ManagePage is the address's email preferences (?t=<signed token>): the topics it has had mail about, ticked
+unless it unsubscribed. It names no other topic.
 Opening it changes nothing.
 
 Runs on every manage_page call to mail.suppression/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
