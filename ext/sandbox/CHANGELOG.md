@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- Closing a database connection no longer removes the SQL guard's entry for a newer connection that got the same SQLite handle address, which denied every statement on that connection (the app's database calls failed until it restarted).
+
 ## 0.0.5 (2026-12-20)
 
 ### Added

@@ -301,12 +301,14 @@ func namedToValues(args []driver.NamedValue) []driver.Value {
 	return out
 }
 
+// Close drops the authorizer entry before the driver frees the sqlite3* handle: once it is freed, a new connection
+// can get the same address and register its own entry, which a later delete would remove (denying all its SQL).
+// Nothing runs on this connection after Close, so dropping the entry first changes nothing for it.
 func (c *guardConn) Close() error {
-	err := c.inner.Close()
 	authorizers.Lock()
 	delete(authorizers.m, c.handle)
 	authorizers.Unlock()
-	return err
+	return c.inner.Close()
 }
 
 func (c *guardConn) Begin() (driver.Tx, error) {
