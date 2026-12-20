@@ -41,6 +41,24 @@ pocketone cache clear [extension...]
 
 From [Standard Set](/docs/extensions/standard).
 
+## pocketone check
+
+Checks an app folder for what won't work on PocketOne and the newest PocketBase
+
+```
+pocketone check [folder]
+```
+
+Reads the app's pb\_hooks, pb\_migrations and pb\_pages (and with --db, pb\_data/data.db, read-only) and lists what to change: code for PocketBase 0.22, PocketPages 0.9 and older, calls a shared host turns off, requests to private addresses, JSON values over 1 MB, and the Authorization header change in 0.42. Each finding links its section of https://pocketone.dev/docs/guides/move-checks. Exits 1 when a finding blocks.
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--db` | bool | – | also read pb\_data/data.db (read-only; use a copy or a stopped app) |
+| `--from` | string | – | the PocketBase version the app runs on today ("0.22.10"); empty runs every check |
+| `--json` | bool | – | print the report as JSON |
+
+From [Check](/docs/extensions/check).
+
 ## pocketone clone
 
 Starts a local project from a running app: makes the folder, links and signs in, and pulls its code

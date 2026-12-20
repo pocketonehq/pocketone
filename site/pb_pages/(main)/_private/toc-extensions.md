@@ -23,6 +23,7 @@
 - [Backups](/docs/extensions/backups)
 - [Bulk Mail](/docs/extensions/bulkmail)
 - [Cache](/docs/extensions/cache)
+- [Check](/docs/extensions/check)
 - [Config](/docs/extensions/config)
 - [Deploy](/docs/extensions/deploy)
 - [Desktop](/docs/extensions/desktop)
