@@ -7,12 +7,6 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
-### Fixed
-
-- A pb_hooks change saved just before the app stops no longer restarts the app after it has begun shutting down, and the hooks watcher's restart timer no longer races between the watcher and shutdown.
-- Two `Close` calls on one VM at the same time no longer panic with "close of closed channel" (which took down the whole process); every caller returns once the VM has stopped.
-- A call that times out waiting for the JS engine stops only its own task. Before, the timeout set the engine's single interrupt flag, which stopped whatever task was running then: one slow queue failed healthy hooks and requests with "interrupted".
-
 ## 0.2.1 (2026-12-20)
 
 ### Fixed
@@ -21,6 +15,9 @@ Sections named after a PocketOne release are from before extensions had versions
 - Concurrent requests that call the sync `$app.runInTransaction` no longer lock up the app until `asyncvm: timed out waiting for JS`. A transaction's callback now runs without serving other requests in the middle of it, so none can stack on top of it and wait for its write lock. Other requests wait for the callback to finish. New `VMConfig.Exclusive` (default `PBExclusive`) marks such calls.
 - `require()` of a package whose `exports` names only an ES module takes the package's CommonJS `main` when it has one, as PocketBase's goja `require()` did. Bundled CommonJS that does `new (require(pkg)).default()` through an interop helper works again, such as the PocketPages 0.x `js-sdk` and `auth` plugins with `pocketbase-js-sdk-jsvm` (they failed with "not a constructor"). `import` still gets the ES module.
 - A panic on one of its background goroutines is logged (`background panic recovered`) instead of stopping the process.
+- A pb_hooks change saved just before the app stops no longer restarts the app after it has begun shutting down, and the hooks watcher's restart timer no longer races between the watcher and shutdown.
+- Two `Close` calls on one VM at the same time no longer panic with "close of closed channel" (which took down the whole process); every caller returns once the VM has stopped.
+- A call that times out waiting for the JS engine stops only its own task. Before, the timeout set the engine's single interrupt flag, which stopped whatever task was running then: one slow queue failed healthy hooks and requests with "interrupted".
 
 ## 0.2.0 (2026-12-03)
 

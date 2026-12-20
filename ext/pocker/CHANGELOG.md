@@ -7,10 +7,6 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
-### Fixed
-
-- An instance under maintenance (a restore or deploy changing its files) or blocked (powered off, suspended) is never started by a request that got past the maintenance check, by `StartInstance` or by the supervisor's probe: they get 503 (or the block's status) and the app opens only once maintenance ends. Before, such a request could open an app on the folder being changed.
-
 ## 0.1.5 (2026-12-20)
 
 ### Fixed
@@ -19,6 +15,7 @@ Sections named after a PocketOne release are from before extensions had versions
 - A panic on one of its background goroutines is logged (`background panic recovered`) instead of stopping the process, which on a multisite host stopped every instance.
 - `app.Restart()` (a backup restore, a point-in-time restore, `pocketone deploy --restart`) closes the old app and turns away its new requests before the restart is announced. Before, the runtime heard of the restart first and could start a second app on the same folder while the old one still had its databases open.
 - `WithInstanceStopped` given up (its context ended) while the instance's app was still starting now stops that app once it has started, and keeps the instance held until then. Before, the app kept running with nothing tracking it, and the next request started a second one on the same folder.
+- An instance under maintenance (a restore or deploy changing its files) or blocked (powered off, suspended) is never started by a request that got past the maintenance check, by `StartInstance` or by the supervisor's probe: they get 503 (or the block's status) and the app opens only once maintenance ends. Before, such a request could open an app on the folder being changed.
 
 ## 0.1.4 (2026-11-27)
 
