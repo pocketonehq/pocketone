@@ -3,7 +3,7 @@ owners: ["@benallfree"]
 version: 0.0.5
 title: "Sandbox"
 group: many
-summary: "Confines untrusted JS hooks, SQL and outbound network."
+summary: "Limits what one tenant can reach on a shared host: other tenants, the host's network and files, memory and CPU time."
 ---
 
 # Sandbox

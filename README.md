@@ -115,7 +115,7 @@ listed in its README, and all are MIT.
 
 | Extension | Description |
 |---|---|
-| **[Sandbox](ext/sandbox/README.md)** | Confines untrusted JS hooks, SQL and outbound network ([how is this safe?](ext/sandbox/README.md#how-is-this-safe)). Required for Multitenant. |
+| **[Sandbox](ext/sandbox/README.md)** | Limits what one tenant can reach on a shared host: other tenants, the host's network and files, memory and CPU time ([how is this safe?](ext/sandbox/README.md#how-is-this-safe)). Required for Multitenant. |
 | **[Schedules](ext/schedules/README.md)** | Planned. Scheduled webhooks that wake sleeping instances (headed into Pocker). |
 
 **Services for your instances**

@@ -14,7 +14,7 @@ description: >-
 
 # PocketOne
 
-PocketOne is a community fork of PocketBase, based on upstream v0.41.1, maintained by Ben Allfree and contributors
+PocketOne is a community fork of PocketBase, based on upstream v0.43.3, maintained by Ben Allfree and contributors
 (Ben also created PocketHost, which runs it in production). It is not affiliated with or endorsed by the PocketBase
 project. Its changes to PocketBase's own code ("core") are kept to hooks and a few
 bug fixes; every feature is an **extension** in `ext/<name>/`, each its own Go module. The stock binary is
@@ -184,41 +184,60 @@ no code yet (version 0.0.0).
 
 | Extension | In `pocketone` | What it's for | Reference |
 |---|---|---|---|
-| **Standard extensions** | | | |
-| PITR | yes | Point-in-time restore of your database with Litestream. On by default. | [pitr](reference/docs/extensions/pitr/index.md) |
-| Settings | yes | One API for the settings an app's admins change for its extensions. | [settings](reference/docs/extensions/settings/index.md) |
-| Backups | yes | Restore an app to a moment from its own backups: the latest one before it. | [backups](reference/docs/extensions/backups/index.md) |
+| **Standard extensions** |  |  |  |
+| Access | yes | The app's policy: which auth collections, and which of their records, hold which contract scopes. | [access](reference/docs/extensions/access/index.md) |
 | Auto TLS | yes (`--autotls`) | Certificates on demand and wildcards through ACME. | [autotls](reference/docs/extensions/autotls/index.md) |
+| Backups | yes | Restore an app to a moment from its own backups: the latest one before it. | [backups](reference/docs/extensions/backups/index.md) |
 | Bulk Mail | yes | Campaigns to your app's own users, with audiences from a collection, a view or SQL. | [bulkmail](reference/docs/extensions/bulkmail/index.md) |
-| Pages | yes | Server-rendered pages from a pb_pages folder (formerly PocketPages). | [pages.md](pages.md) |
-| Vacuum | planned | Scheduled SQLite VACUUM. | [vacuum](reference/docs/extensions/vacuum/index.md) |
-| MCP | yes | An MCP endpoint at /mcp so agents can manage your app and call its tools. | [mcp](reference/docs/extensions/mcp/index.md) |
-| S3 Redirect | yes | File downloads as short-lived signed S3 redirects. | [s3redirect](reference/docs/extensions/s3redirect/index.md) |
-| S3 Fallback | yes | A default bucket for uploads and backups when an app has no S3 of its own; off until the `storage` section mounts one. | [s3-fallback](reference/docs/extensions/s3-fallback/index.md) |
-| Tokens | yes | Long-lived API tokens with scopes (and the OAuth server). | [tokens](reference/docs/extensions/api-tokens/index.md), [OAuth](reference/docs/extensions/api-tokens/oauth.md) |
-| Deploy | yes | pocketone deploy, dev, pull and logs, and the deploy API. | [deploy](reference/docs/extensions/deploy/index.md) |
-| Remotes | yes | Named remotes and saved logins for the pocketone command. | [remotes](reference/docs/extensions/remotes/index.md) |
-| Upgrade | yes | pocketone upgrade to the latest release, keeping the old executable. | [upgrade](reference/docs/extensions/upgrade/index.md) |
+| Cache | yes | Cache buckets for every app in the process from one shared store, with a budget per bucket and TTLs. | [cache](reference/docs/extensions/cache/index.md) |
+| Check | yes (`pocketone check`) | Lists what to change before an app runs on PocketOne and the newest PocketBase. | [check](reference/docs/extensions/check/index.md) |
 | Config | yes | The pocketone.yaml config file, with secrets in a .env beside it. | [config](reference/docs/extensions/config/index.md) |
+| Deploy | yes | pocketone deploy, dev, pull and logs, and the deploy API. | [deploy](reference/docs/extensions/deploy/index.md) |
+| Desktop | yes | Build your app into a native desktop app for macOS, Windows and Linux. | [desktop](reference/docs/extensions/desktop/index.md) |
 | JSVM | yes | The JS engine for pb_hooks and pb_migrations: one QuickJS VM per app, real globals, async handlers, hard limits. | [jsvm](reference/docs/extensions/jsvm/index.md) |
-| **Run many instances** | | | |
+| Key-Value Store | yes | Named JSON values for an app's settings and state (`$kv`), with no collection or migration. | [kv](reference/docs/extensions/kv/index.md) |
+| LLM | yes | Cloud models for your app: text, pictures, speech, transcription, music, video and embeddings. | [llm](reference/docs/extensions/llm/index.md) |
+| LLM Chat | yes | Stored conversations with a language model, with history and summaries. | [llm-chat](reference/docs/extensions/llm-chat/index.md) |
+| LLM Search | yes | RAG and hybrid search over knowledge bases of files, web pages, Git repositories and collections. | [llm-search](reference/docs/extensions/llm-search/index.md) |
+| llms.txt | yes | A generated /llms.txt that tells AI agents what your app is and how to reach it. | [llms-txt](reference/docs/extensions/llms-txt/index.md) |
+| MCP | yes | An MCP endpoint at /mcp so agents can manage your app and call its tools. | [mcp](reference/docs/extensions/mcp/index.md) |
+| Pages | yes | Server-rendered pages from a pb_pages folder. | [pages.md](pages.md) |
+| PITR | yes | Point-in-time restore of your database with Litestream. On by default. | [pitr](reference/docs/extensions/pitr/index.md) |
+| Remotes | yes | Named remotes and saved logins for the pocketone command. | [remotes](reference/docs/extensions/remotes/index.md) |
+| robots.txt | yes | A generated /robots.txt that keeps crawlers out of the admin, private paths and staging apps. | [robots-txt](reference/docs/extensions/robots-txt/index.md) |
+| S3 Fallback | yes | A default bucket for uploads and backups when an app has no S3 of its own; off until the `storage` section mounts one. | [s3-fallback](reference/docs/extensions/s3-fallback/index.md) |
+| S3 Redirect | yes | File downloads as short-lived signed S3 redirects. | [s3redirect](reference/docs/extensions/s3redirect/index.md) |
+| Amazon SES | yes | SES bounces and complaints, received through SNS and raised as mail feedback events. | [ses](reference/docs/extensions/ses/index.md) |
+| Settings | yes | One API for the settings an app's admins change for its extensions. | [settings](reference/docs/extensions/settings/index.md) |
+| sitemap.xml | yes | A generated /sitemap.xml listing your app's pages for search engines. | [sitemap-xml](reference/docs/extensions/sitemap-xml/index.md) |
+| Templates | yes | Theme an extension's own pages (the OAuth sign-in screens): eject its templates to pb_templates and edit them. | [templates](reference/docs/extensions/templates/index.md) |
+| Tokens | yes | Long-lived API tokens with scopes (and the OAuth server). | [tokens](reference/docs/extensions/api-tokens/index.md), [OAuth](reference/docs/extensions/api-tokens/oauth.md) |
+| UI Cache | yes | Dashboard cache headers that let updates through browsers and CDNs. | [uicache](reference/docs/extensions/uicache/index.md) |
+| Upgrade | yes | pocketone upgrade to the latest release, keeping the old executable. | [upgrade](reference/docs/extensions/upgrade/index.md) |
+| Vacuum | yes | Compacts the app's SQLite databases on a schedule. | [vacuum](reference/docs/extensions/vacuum/index.md) |
+| WASM | yes | Go, Rust or Zig WASM modules called from page code and pb_hooks (`$wasm`), each a closed box. | [wasm](reference/docs/extensions/wasm/index.md) |
+| **Run many instances** |  |  |  |
 | Pocker | host | Hundreds of PocketBase instances in one Go process, routed by hostname. | [pocker](reference/docs/extensions/pocker/index.md), [guide](reference/docs/extensions/pocker/pocker.md) |
 | Multisite | host | Many instances behind one listener, routed by hostname, run by one provider. | [multisite](reference/docs/extensions/multisite/index.md) |
 | Docker | host | A host provider that runs each instance in its own container. | [docker](reference/docs/extensions/docker/index.md) |
-| Sandbox | host (via Pocker) | Confines untrusted JS hooks, SQL and outbound network. | [sandbox](reference/docs/extensions/sandbox/index.md) |
+| Sandbox | host (via Pocker) | Limits what one tenant can reach on a shared host: other tenants, the host's network and files, memory and CPU time. It guards the host and other tenants, not an app from its own hooks. | [sandbox](reference/docs/extensions/sandbox/index.md) |
 | Firewall | host | Peer allow-lists, trusted proxies and rate limits for a host. | [firewall](reference/docs/extensions/firewall/index.md) |
 | Edge | host | Forwards each request to the edge that owns the instance. | [edge](reference/docs/extensions/edge/index.md) |
 | Mothership | host | A control plane and its edges, across regions. | [mothership](reference/docs/extensions/mothership/index.md) |
 | Schedules | planned | Scheduled webhooks that wake sleeping instances. | [schedules](reference/docs/extensions/schedules/index.md) |
 | Stats | host | Measures disk use and last request for each instance a host serves. | [stats](reference/docs/extensions/stats/index.md) |
-| **Services for your instances** | | | |
+| **Services for your instances** |  |  |  |
 | Mail Relay | Go build | Outgoing mail for instances without SMTP, through your relay, with limits. | [mailrelay](reference/docs/extensions/mailrelay/index.md) |
 | Server Timing | host | Server-Timing headers for each step of a request. | [servertiming](reference/docs/extensions/servertiming/index.md) |
-| **Sell it as a service** | | | |
+| **Sell it as a service** |  |  |  |
+| Billing | Go build | Subscriptions and one-time purchases through any payment processor: SKUs, checkout, webhooks, entitlements. | [billing](reference/docs/extensions/billing/index.md) |
+| Stripe | Go build | Stripe Checkout for Billing, with Stripe Managed Payments on by default. | [stripe](reference/docs/extensions/stripe/index.md) |
+| Paddle | Go build | Paddle Billing for Billing, with Paddle as merchant of record. | [paddle](reference/docs/extensions/paddle/index.md) |
+| Creem | Go build | Creem for Billing, with Creem as merchant of record. | [creem](reference/docs/extensions/creem/index.md) |
 | Multitenant | planned | Accounts that own instances: quotas, owner logins, tokens and an API. | [tenants](reference/docs/extensions/tenants/index.md) |
 | Multitenant Billing | planned | Plans, quotas and the billing provider hook for Multitenant. | [tenant-billing](reference/docs/extensions/tenant-billing/index.md) |
 | Lemon Squeezy Adapter | planned | Lemon Squeezy as the billing provider. | [tenant-billing-ls](reference/docs/extensions/tenant-billing-ls/index.md) |
-| **For extension authors** | | | |
+| **For extension authors** |  |  |  |
 | Extension Kit | Go library | The extension contract: one extension works on every app, standalone or hosted. | `ext/extkit/extkit.go` (no page) |
 | Standard Set | yes | The extensions every PocketOne app has, as one set a host configures. | [standard](reference/docs/extensions/standard/index.md) |
 | Contracts | Go library | The versioned interfaces extensions use to work together, and their generator. | [contracts](reference/docs/contracts/index.md) |

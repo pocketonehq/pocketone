@@ -5,7 +5,7 @@ file, `.ets` templates with `.ts` code beside them (or their `.ejs`/`.js` twins)
 handlers, middleware, layouts and slots, partials, the `ctx` API, plugins (auth, realtime, the Datastar add-on), JSVM
 limits, and running and deploying.
 
-Pages (formerly PocketPages) is the `pages` extension built into PocketOne. Files in a `pb_pages/` folder next to `pb_data/` become
+Pages is the `pages` extension built into PocketOne. Files in a `pb_pages/` folder next to `pb_data/` become
 routes, like PHP. Pages are ETS templates (EJS tags holding TypeScript), Markdown or TSX components rendered on the server, with PocketBase's JSVM API
 (`$app`, `Record`, `$dbx`, `$security`, ...) available. No npm install, no boot file, no build step, no Node server.
 
