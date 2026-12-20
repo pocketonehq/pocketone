@@ -67,8 +67,8 @@ stop it, click **Cancel**.
 
 Every campaign has a topic, such as "New speakers" or "Announcements", so people can stop one kind of email and keep
 the rest. Its footer has two links: **Unsubscribe**, which stops that topic only, and **Settings**, a page where they
-tick the topics they want, or tick **Unsubscribe from everything**, which also covers topics you add later. Unticking
-it later brings back the topics they had picked.
+tick the topics they want, or click **Unsubscribe from everything**, which also covers topics you add later.
+**Subscribe again** on the same page brings back the topics they had picked.
 
 **Mail → Topics** lists your topics. Rename or describe one (the description shows on the preferences page), move it up
 or down to set the order people see, or delete one no campaign uses.

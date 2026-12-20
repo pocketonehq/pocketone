@@ -6,9 +6,9 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
-- **The preferences page has an "Unsubscribe from everything" checkbox** under the topics, in place of the button.
-  Ticking it greys out the topics without changing them; unticking it brings them back as they were, and one
-  **Save** stores both. Everything covers topics added later, and so does saving with every topic off (before, that
+- **Unsubscribing from everything keeps the topic choices.** On the preferences page it's now a small link beside
+  **Save**; afterwards the page shows the topics greyed out with a **Subscribe again** link that brings them back as
+  they were. Everything covers topics added later, and so does saving with every topic off (before, that
   unsubscribed only from the topics that existed then). An address that already bounced or complained keeps that
   reason instead of becoming "unsubscribed" (which would let transactional mail reach it again).
 

@@ -520,3 +520,31 @@ func TestSaveWithNoTopicsKeepsMail(t *testing.T) {
 		t.Fatalf("saved with no topics: %q", reason)
 	}
 }
+
+// "Subscribe again" lifts an unsubscribe from everything and keeps the topic choices; it never lifts a bounce.
+func TestResubscribeToAllKeepsTopics(t *testing.T) {
+	_, bm := newApp(t, Config{})
+	news, tips := newTopic(t, bm, "News"), newTopic(t, bm, "Tips")
+	const ann, bob = "ann@example.test", "bob@example.test"
+	if err := bm.SetPreferences(ann, []string{tips.Id}, true, "manage"); err != nil {
+		t.Fatal(err)
+	}
+	if err := bm.resubscribeToAll(ann); err != nil {
+		t.Fatal(err)
+	}
+	if reason, _ := bm.suppressionReason(ann); reason != "" {
+		t.Fatalf("after subscribe again: %q", reason)
+	}
+	if out, _ := bm.UnsubscribedTopics(ann); len(out) != 1 || out[0] != news.Id {
+		t.Fatalf("topic choices after subscribe again: %v", out)
+	}
+	if _, err := bm.Suppress(bob, ReasonBounced, "ses", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := bm.resubscribeToAll(bob); err != nil {
+		t.Fatal(err)
+	}
+	if reason, _ := bm.suppressionReason(bob); reason != ReasonBounced {
+		t.Fatalf("subscribe again lifted a bounce: %q", reason)
+	}
+}

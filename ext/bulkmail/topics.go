@@ -232,6 +232,15 @@ func (bm *BulkMail) unsubscribeFromAll(email, source string) error {
 	return bm.Unsubscribe(email, "", source)
 }
 
+// resubscribeToAll lifts an unsubscribe from everything, leaving the topic choices as they were. A bounce, complaint
+// or manual suppression stays.
+func (bm *BulkMail) resubscribeToAll(email string) error {
+	if reason, err := bm.suppressionReason(email); err != nil || reason != ReasonUnsubscribed {
+		return err
+	}
+	return bm.Unsuppress(email)
+}
+
 // SettingsURL is the link to email's preferences page (every topic).
 func (bm *BulkMail) SettingsURL(email string) string {
 	return bm.publicURL() + managePath + "?t=" + url.QueryEscape(bm.UnsubscribeToken(email, ""))
