@@ -524,6 +524,11 @@ func (rt *Runtime) ServeInstance(w http.ResponseWriter, r *http.Request, inst mu
 // again until *deadline, which the first drop sets.
 func (rt *Runtime) proxy(w http.ResponseWriter, r *http.Request, c *ctr, inst multisite.Instance, deadline *time.Time) (again bool) {
 	port, container, err := rt.ensureServing(r.Context(), c, inst)
+	if errors.Is(err, errHeld) {
+		w.Header().Set("Retry-After", "5")
+		http.Error(w, err.Error(), http.StatusServiceUnavailable)
+		return false
+	}
 	if err != nil {
 		rt.log.Warn("docker: instance failed to start", "instance", inst.ID, "error", err)
 		http.Error(w, "instance failed to start: "+err.Error(), http.StatusServiceUnavailable)
@@ -662,6 +667,14 @@ func (rt *Runtime) ensure(ctx context.Context, c *ctr, inst multisite.Instance) 
 func (rt *Runtime) ensureServing(ctx context.Context, c *ctr, inst multisite.Instance) (int, string, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	// checked under c.mu, which WithInstanceStopped's stop takes after it holds the instance: a request that got past
+	// Precheck earlier (or goes again after the stop) never starts a container on the files being changed
+	rt.mu.Lock()
+	_, held := rt.held[inst.ID]
+	rt.mu.Unlock()
+	if held {
+		return 0, "", errHeld
+	}
 	port, err := rt.ensureLocked(ctx, c, inst)
 	return port, c.container, err
 }

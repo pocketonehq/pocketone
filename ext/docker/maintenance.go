@@ -2,6 +2,7 @@ package docker
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"path/filepath"
@@ -46,6 +47,9 @@ func (rt *Runtime) WithInstanceStopped(ctx context.Context, id string, fn func(d
 	}
 	return fn(rt.InstanceDir(id))
 }
+
+// errHeld: the instance is under maintenance (WithInstanceStopped), so its container isn't started.
+var errHeld = errors.New("this instance is being updated; retry shortly")
 
 // StartInstance starts an instance's container now (e.g. after maintenance), instead of on its next request.
 func (rt *Runtime) StartInstance(ctx context.Context, inst multisite.Instance) error {

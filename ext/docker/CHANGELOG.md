@@ -9,6 +9,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Fixed
 
+- A request already past the maintenance check (or trying again after its container stopped) no longer starts the container while a deploy or restore is changing the instance's files; it gets a 503 with Retry-After.
 - A container the daemon couldn't stop or remove is no longer recorded as stopped: it stays tracked, and maintenance (deploys, restores) refuses to run on its folder while it may still have files open.
 - A request that reached an old container no longer wipes the record of a new container that got the same port.
 - A container that fails to start is reported at once, not after a 2 s wait for its output.

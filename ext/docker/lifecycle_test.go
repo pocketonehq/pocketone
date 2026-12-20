@@ -2,6 +2,8 @@ package docker
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
@@ -111,5 +113,42 @@ func TestInstanceDirHonoursDir(t *testing.T) {
 	}
 	if got := rt.InstanceDir("b"); got != "/data/b" {
 		t.Fatalf("InstanceDir(b) = %q", got)
+	}
+}
+
+// While an instance is under maintenance, nothing starts its container: a request that got past Precheck before the
+// hold (and goes again after the container was stopped) is refused, not given a fresh container on the files being
+// changed.
+func TestNoStartDuringMaintenance(t *testing.T) {
+	calls := 0
+	rt := quietRuntime(fakeDocker(t, func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		http.Error(w, `{"message":"no"}`, http.StatusInternalServerError)
+	}))
+	inst := multisite.Instance{ID: "a", Version: "0.36.9"}
+	inside := make(chan struct{})
+	done := make(chan error, 1)
+	go func() {
+		done <- rt.WithInstanceStopped(context.Background(), "a", func(string) error {
+			close(inside)
+			_, err := func() (port int, err error) {
+				defer func() {
+					if p := recover(); p != nil {
+						err = fmt.Errorf("tried to start it: %v", p)
+					}
+				}()
+				return rt.ensure(context.Background(), rt.get("a"), inst)
+			}()
+			return err
+		})
+	}()
+	<-inside
+	err := <-done
+	if !errors.Is(err, errHeld) || calls != 0 {
+		t.Fatalf("ensure during maintenance: %v (%d daemon calls), want errHeld and no calls", err, calls)
+	}
+	// after maintenance it starts again as usual (here the version lookup fails, which is past the hold)
+	if _, err := rt.ensure(context.Background(), rt.get("a"), inst); errors.Is(err, errHeld) {
+		t.Fatal("still held after maintenance")
 	}
 }
