@@ -4,6 +4,8 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"sync"
 	"testing"
 	"time"
@@ -116,5 +118,67 @@ func TestWithInstanceStoppedCanceledDuringStart(t *testing.T) {
 	}
 	if started.IsBootstrapped() {
 		t.Fatal("the abandoned app's databases are still open")
+	}
+}
+
+// A request already past Precheck (or a start racing maintenance) doesn't open an app while WithInstanceStopped
+// holds the instance: it's turned away with a 503, and nothing starts until maintenance ends.
+func TestNoStartDuringMaintenance(t *testing.T) {
+	a := Instance{ID: "a", Hosts: []string{"a.test"}}
+	_, scope := sourcetest.Scope(a)
+	m := NewManager(scope, ManagerOptions{Standard: testStandard, PBRoot: t.TempDir(),
+		Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	runManager(t, m)
+	defer m.Shutdown()
+	var code int
+	var running bool
+	err := m.WithInstanceStopped(context.Background(), "a", func(string) error {
+		w := httptest.NewRecorder()
+		m.ServeInstance(w, httptest.NewRequest("GET", "http://a.test/api/health", nil), a)
+		code, running = w.Code, m.Running("a")
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if running {
+		t.Fatal("an app started on the folder while the instance was under maintenance")
+	}
+	if code != http.StatusServiceUnavailable {
+		t.Fatalf("status %d, want 503", code)
+	}
+	// after maintenance the next request starts it
+	w := httptest.NewRecorder()
+	m.ServeInstance(w, httptest.NewRequest("GET", "http://a.test/api/health", nil), a)
+	if w.Code != 200 || !m.Running("a") {
+		t.Fatalf("after maintenance: %d, running %v", w.Code, m.Running("a"))
+	}
+}
+
+// A request that resolved the instance before it was blocked (powered off, suspended) doesn't start it.
+func TestNoStartWhenBlocked(t *testing.T) {
+	a := Instance{ID: "a", Hosts: []string{"a.test"}}
+	src, scope := sourcetest.Scope(a)
+	m := NewManager(scope, ManagerOptions{Standard: testStandard, PBRoot: t.TempDir(),
+		Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	runManager(t, m)
+	defer m.Shutdown()
+	blocked := a
+	blocked.Blocked = &Blocked{Status: 409, Message: "instance is powered off"}
+	src.Set(blocked)
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		if cur, _ := m.dir.Get("a"); cur.Blocked != nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the block never reached the directory")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	w := httptest.NewRecorder()
+	m.ServeInstance(w, httptest.NewRequest("GET", "http://a.test/api/health", nil), a) // a: resolved before the block
+	if m.Running("a") || w.Code != 409 {
+		t.Fatalf("status %d, running %v: a blocked instance was started", w.Code, m.Running("a"))
 	}
 }

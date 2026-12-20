@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- An instance under maintenance (a restore or deploy changing its files) or blocked (powered off, suspended) is never started by a request that got past the maintenance check, by `StartInstance` or by the supervisor's probe: they get 503 (or the block's status) and the app opens only once maintenance ends. Before, such a request could open an app on the folder being changed.
+
 ## 0.1.5 (2026-12-20)
 
 ### Fixed

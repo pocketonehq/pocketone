@@ -311,10 +311,22 @@ func (m *Manager) app(inst Instance) (*runningApp, error) {
 
 // slot returns the instance's app slot once its start has finished, starting the app (once, shared by concurrent
 // callers) if needed.
+//
+// It never starts one while WithInstanceStopped holds the instance or while the instance is blocked, whatever got
+// the caller here (a request past Precheck, StartInstance, the supervisor's probe): the check and the start's slot
+// are under m.mu, which WithInstanceStopped also takes. Such a call gets a slot with a *refusedError.
 func (m *Manager) slot(inst Instance) *appSlot {
 	m.mu.Lock()
 	slot, ok := m.apps[inst.ID]
 	if !ok {
+		if _, busy := m.held[inst.ID]; busy {
+			m.mu.Unlock()
+			return refusedSlot(http.StatusServiceUnavailable, "this instance is being updated; retry shortly")
+		}
+		if cur, known := m.dir.Get(inst.ID); known && cur.Blocked != nil {
+			m.mu.Unlock()
+			return refusedSlot(cur.Blocked.Status, cur.Blocked.Message)
+		}
 		id := inst.ID
 		slot = &appSlot{done: make(chan struct{}), onStopped: func() { m.stopped(id) }}
 		m.apps[inst.ID] = slot
@@ -346,6 +358,24 @@ func (m *Manager) slot(inst Instance) *appSlot {
 	return slot
 }
 
+// refusedError is why slot didn't start an app: the instance is under maintenance or blocked.
+type refusedError struct {
+	status  int
+	message string
+}
+
+func (e *refusedError) Error() string { return e.message }
+
+// refusedSlot is a finished slot that holds a refusal (never stored in m.apps).
+func refusedSlot(status int, message string) *appSlot {
+	if status == 0 {
+		status = http.StatusServiceUnavailable
+	}
+	done := make(chan struct{})
+	close(done)
+	return &appSlot{done: done, err: &refusedError{status: status, message: message}}
+}
+
 // ServeHTTP serves the edge pipeline (resolve by Host, gates, forwarding) with the Manager as the only runtime.
 func (m *Manager) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	m.lookupOnce.Do(func() {
@@ -374,6 +404,12 @@ func (m *Manager) Precheck(w http.ResponseWriter, r *http.Request, inst Instance
 func (m *Manager) ServeInstance(w http.ResponseWriter, r *http.Request, inst Instance) {
 	wakeStart := time.Now()
 	slot := m.slot(inst)
+	var refused *refusedError
+	if errors.As(slot.err, &refused) {
+		w.Header().Set("Retry-After", "5")
+		http.Error(w, refused.message, refused.status)
+		return
+	}
 	if slot.err != nil {
 		http.Error(w, "instance failed to start: "+slot.err.Error(), http.StatusBadGateway)
 		return
