@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.0.2
+version: 0.0.3
 title: "MCP"
 group: binary
 summary: "An MCP endpoint at /mcp so agents can manage your app and call its tools."

@@ -6,9 +6,12 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.1 (2026-12-20)
+
 ### Added
 
 - A generated `/sitemap.xml`: Pages' pages, `pb_public`'s HTML files, extra URLs from Settings, and URLs extensions
   and `pb_hooks` add (`$sitemapXml.add(...)`), private paths left out, empty in dev mode and on apps kept out of
   search. Past 50,000 URLs it becomes a sitemap index. Your own `sitemap.xml` answers instead. Off with
   `sitemap-xml: {enabled: false}`.
+

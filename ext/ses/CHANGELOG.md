@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.1 (2026-12-20)
+
 ### Added
 
 - **Bounce reporting setup**: a checklist on Settings → Mail settings (Amazon SES bounce reporting) with each step's
@@ -17,3 +19,4 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 - New extension: Amazon SES bounces and complaints, received through SNS at `mail.feedback.ses/v1` and raised as
   mail.feedback/v1 events (soft bounces too, marked not permanent), with the original message's headers. Takes over
   the SES endpoint Bulk Mail used to have.
+

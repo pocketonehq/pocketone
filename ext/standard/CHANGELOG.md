@@ -10,6 +10,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.1.4 (2026-12-20)
+
 ### Added
 
 - [llms.txt](../llms-txt/README.md) (`llms-txt`) joins the set, on by default: a generated `/llms.txt` for AI agents, with

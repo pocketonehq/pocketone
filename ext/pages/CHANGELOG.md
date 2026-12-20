@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.2.2 (2026-12-20)
+
 ### Added
 
 - Pages feeds the app's [sitemap.xml](../sitemap-xml/README.md) and [llms.txt](../llms-txt/README.md): every page is

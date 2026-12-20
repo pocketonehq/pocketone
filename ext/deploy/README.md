@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.2.1
+version: 0.2.2
 title: "Deploy"
 group: binary
 summary: "pocketone deploy, dev, pull and logs, and the deploy API."

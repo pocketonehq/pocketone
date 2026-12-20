@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.1 (2026-12-20)
+
 ### Added
 
 - A generated `/robots.txt`: the dashboard (`/_/`) closed, rules from extensions and `pb_hooks`
@@ -17,3 +19,4 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
   Set each signal and the user agents in Settings, or under `robots-txt: content_signal:` in `pocketone.yaml`; a
   value saved in Settings is used over the file's. `search=no` while the app is kept out of search, `ai-train=no`
   while AI training crawlers are blocked.
+

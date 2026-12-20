@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.2 (2026-12-20)
+
 ### Fixed
 
 - Sections in the `mail` group (Amazon SES) show on Settings → Mail settings, under the mail server form. They didn't

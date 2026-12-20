@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.1.1 (2026-12-20)
+
 - Its token scopes are `llm_chat` and `llm_chat:read` (were `chat` and `chat:read`); `llm_chat` also covers the reads.
 
 ## 0.1.0 (2026-11-24)

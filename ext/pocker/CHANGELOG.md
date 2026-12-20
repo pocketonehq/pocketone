@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.1.5 (2026-12-20)
+
 ### Fixed
 
 - An instance's `$http.send` to `http://localhost:8090` reaches the instance itself, in-process, as it did in a one-app PocketBase container. Apps moved from a container that call their own API at that address work again, such as PocketPages 0.x sites using the `js-sdk` or `auth` plugin. Before, the call was refused (loopback is outside the egress policy, and no instance has a port of its own).

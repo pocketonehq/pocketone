@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.3 (2026-12-20)
+
 - **Campaigns wait for bounce reporting**: those that aren't transactional send only once a mail.feedback/v1 provider
   carrying the app's mail has verified its reports arrive (for SES, a test bounce on Settings → Mail settings); one
   already sending pauses if that stops. Mail → Settings shows the status with a link to the setup, and **Send without

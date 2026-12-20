@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.1 (2026-12-20)
+
 ### Added
 
 - `pocketone check [folder]`: lists what to change before an app runs on PocketOne and the newest PocketBase (PocketBase
@@ -15,3 +17,4 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
   links Moving from PocketPages 0.x (0.9 and older still block as `pocketpages-0.9`).
 - The move checks guide (pocketone.dev/docs/move-checks): a section per check with before and after code; each
   finding's `doc` links its section, and a PocketPages finding links Moving from PocketPages 0.x.
+

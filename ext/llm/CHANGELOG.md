@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.1.1 (2026-12-20)
+
 ### Added
 
 - A default Access row: every account holds `llm:usage`, so it can read its own usage and what's left of its limits. A superuser may switch it off in Settings → Access.

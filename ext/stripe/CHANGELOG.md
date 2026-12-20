@@ -11,6 +11,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.2 (2026-12-20)
+
 ### Added
 
 - The price id (`price_...`) for each of Billing's SKUs lives in `_stripe_skus` (`sku`, `price_id`, `sells`),
