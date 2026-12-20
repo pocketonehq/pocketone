@@ -14,6 +14,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 	"unsafe"
 
@@ -513,6 +514,50 @@ func (p *plugin) normalizeServeExceptions(e *core.RequestEvent) error {
 	return err
 }
 
+// debouncer runs the last function given to after once things go quiet for its delay. The watcher goroutine feeds
+// it and OnTerminate stops it, from another goroutine: stop is final, so nothing given to it starts after stop has
+// returned (a hooks restart after terminate would reopen the app being shut down). A call already running when stop
+// is called isn't waited for: it is app.Restart, whose OnTerminate handlers call stop.
+type debouncer struct {
+	mu      sync.Mutex
+	t       *time.Timer
+	stopped bool
+}
+
+func (d *debouncer) after(delay time.Duration, f func()) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.stopped {
+		return
+	}
+	if d.t != nil {
+		d.t.Stop()
+	}
+	var t *time.Timer
+	t = time.AfterFunc(delay, func() {
+		d.mu.Lock()
+		run := !d.stopped && d.t == t
+		if run {
+			d.t = nil
+		}
+		d.mu.Unlock()
+		if run {
+			f()
+		}
+	})
+	d.t = t
+}
+
+func (d *debouncer) stop() {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.stopped = true
+	if d.t != nil {
+		d.t.Stop()
+		d.t = nil
+	}
+}
+
 // watchHooks restarts the app when a file in HooksDir changes (not on Windows).
 func (p *plugin) watchHooks() error {
 	watchDir := p.config.HooksDir
@@ -532,28 +577,21 @@ func (p *plugin) watchHooks() error {
 	if err != nil {
 		return err
 	}
-	var debounce *time.Timer
-	stop := func() {
-		if debounce != nil {
-			debounce.Stop()
-			debounce = nil
-		}
-	}
+	var debounce debouncer
 	p.app.OnTerminate().BindFunc(func(e *core.TerminateEvent) error {
 		watcher.Close()
-		stop()
+		debounce.stop()
 		return e.Next()
 	})
 	routine.FireAndForget(func() {
-		defer stop()
+		defer debounce.stop()
 		for {
 			select {
 			case event, ok := <-watcher.Events:
 				if !ok {
 					return
 				}
-				stop()
-				debounce = time.AfterFunc(50*time.Millisecond, func() {
+				debounce.after(50*time.Millisecond, func() {
 					if runtime.GOOS == "windows" {
 						color.Yellow("File %s changed, please restart the app manually", event.Name)
 					} else {

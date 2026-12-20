@@ -9,6 +9,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Fixed
 
+- A pb_hooks change saved just before the app stops no longer restarts the app after it has begun shutting down, and the hooks watcher's restart timer no longer races between the watcher and shutdown.
 - Two `Close` calls on one VM at the same time no longer panic with "close of closed channel" (which took down the whole process); every caller returns once the VM has stopped.
 - A call that times out waiting for the JS engine stops only its own task. Before, the timeout set the engine's single interrupt flag, which stopped whatever task was running then: one slow queue failed healthy hooks and requests with "interrupted".
 
