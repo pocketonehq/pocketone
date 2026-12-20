@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.2.1 (2026-12-20)
+
 ### Fixed
 
 - A migration that carries a lot of data inline no longer stops the app with `InternalError: out of memory`. Migration files are now evaluated only when they run: one already applied is never parsed again at start, and one that runs gets `Config.MigrationMemoryLimit` (default 512 MiB) instead of the 64 MiB `VM.MemoryLimit`, then is freed. A 14 MB data import needed 83 MiB to parse and failed on every start. A file with no `migrate()` call, and an ES module migration, is still evaluated at start.

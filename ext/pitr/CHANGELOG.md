@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.0.2 (2026-12-20)
+
 ### Fixed
 
 - A panic during a restore's restart is logged instead of stopping the process.

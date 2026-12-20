@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.0.3 (2026-12-20)
+
 - Contract tools are named by MCP (`mcpv1.ToolName`): `<contract>_<op>` without a repeated last word, so `cache_clear`, `api_tokens_verify`, `llm_search_add_url`. A connection limited to a scope's `:read` half sees that contract's read-only tools; contract operations open to signed-in users are listed for them, not only for superusers.
 - Go: `Call.As(user)` and `Call.Run(name, args)` let a superuser's tool run another tool as an app user (support tools); `As` is superuser-only, `Run` only runs tools that account sees, and each run is logged with both records. `mcp.Result` passes a whole tool result through ([Tools from Go](README.md#tools-from-go)).
 - Tools have **roles**: `Roles` on an endpoint (`roles` in `$mcp.addEndpoint`, and on `mcpv1.Tool`) lists who sees it in `tools/list`, and every auth collection is a role of the same name, so a tool for `users` isn't listed for superusers and one for `_superusers` isn't listed for users. `$mcp.addEndpoint` also takes `superuserOnly`. Listing only: the endpoint still decides ([Roles](README.md#roles)).

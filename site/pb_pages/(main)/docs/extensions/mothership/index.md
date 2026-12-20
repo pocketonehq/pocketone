@@ -7,7 +7,7 @@ source: "ext/mothership/README.md"
 
 # Mothership
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 A control plane for a fleet of edges. The mothership is a PocketOne app that records which edges exist and which
 instances run where. Each edge asks it about a hostname the first time a request names one, follows changes to that

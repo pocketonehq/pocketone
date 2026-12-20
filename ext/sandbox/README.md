@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.0.4
+version: 0.0.5
 title: "Sandbox"
 group: many
 summary: "Confines untrusted JS hooks, SQL and outbound network."

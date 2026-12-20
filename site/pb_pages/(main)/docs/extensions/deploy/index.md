@@ -7,7 +7,7 @@ source: "ext/deploy/README.md"
 
 # Deploy
 
-Version 0.2.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.2.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [Deploy and live sync](/docs/deploy). This page is the technical reference.
 

@@ -6,6 +6,9 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.1 (2026-12-20)
+
 ### Fixed
 
 - A panic while measuring one instance's disk use skips that instance instead of stopping the host.
+

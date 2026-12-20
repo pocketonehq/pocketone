@@ -7,7 +7,7 @@ source: "ext/mcp/README.md"
 
 # MCP
 
-Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.3 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [MCP for AI agents](/docs/mcp). This page is the technical reference.
 

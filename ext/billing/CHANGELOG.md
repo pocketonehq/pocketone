@@ -14,6 +14,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.1.0 (2026-12-20)
+
 ### Upgrading
 
 1. The first start renames `_billing_products` to `_billing_skus` (and `product` on items and checkouts to `sku`),

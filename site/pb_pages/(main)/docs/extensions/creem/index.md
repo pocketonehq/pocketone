@@ -7,7 +7,7 @@ source: "ext/creem/README.md"
 
 # Creem
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 Creem is a payment processor for [Billing](/docs/extensions/billing). Buyers pay on Creem's hosted checkout page,
 Creem's webhooks keep Billing's items current, and owners manage cards and receipts in Creem's customer portal.

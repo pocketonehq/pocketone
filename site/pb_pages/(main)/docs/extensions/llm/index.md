@@ -7,7 +7,7 @@ source: "ext/llm/README.md"
 
 # LLM
 
-Version 0.1.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.1 · Owners: [@benallfree](https://github.com/benallfree)
 
 LLM gives your app cloud models to call, one kind at a time: text, pictures, speech, transcription, music, video and
 embeddings. You add providers in Settings → LLM, each with your own key, and every call names its model as

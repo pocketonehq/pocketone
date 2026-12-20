@@ -7,7 +7,7 @@ source: "ext/settings/README.md"
 
 # Settings
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 One API for the settings an app's admins change for its extensions: PITR's S3 bucket, Bulk Mail's sending settings,
 and any extension that registers a section. The dashboard screens, the CLI and agents all use it.

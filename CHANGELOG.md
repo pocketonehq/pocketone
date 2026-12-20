@@ -43,6 +43,16 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+## v0.0.1-alpha.16 (2026-12-20)
+
+### Highlights
+
+- **Mail templates.** Emails your code sends when something happens, such as a welcome email: write them under Mail → Templates and send with `$bulkmail.send("welcome", { to: user, key: user.id })`. The `key` sends it once per user, and each template previews, tests, pauses and lists its sends. ([Bulk mail](https://pocketone.dev/docs/bulk-mail)).
+- **Fix: MCP tool calls could exceed the auth token's scopes.** Every operation is now checked against the token's scopes before its extension runs.
+- **`//op:` operations.** Any contract method marked `//op:` is served over HTTP, as an MCP tool, on the CLI and in hooks, and the rest of the contract stays Go-only. GET and DELETE ops take path parameters (`//op: GET /{id}`) ([Adding a contract](https://pocketone.dev/docs/contracts/adding)).
+- **`pocketone check` (new).** Run `pocketone check [folder]` before moving an app to PocketOne or the newest PocketBase. It lists what to change (PocketBase 0.22 hooks, PocketPages 0.x, calls a shared host refuses, JSON values over 1 MB), each with a fix and a link to its section of the [move checks guide](https://pocketone.dev/docs/move-checks). `--json` for tools.
+- **Crawler files and Amazon SES (new).** Every app now generates its own `/robots.txt`, `/sitemap.xml` and `/llms.txt` from its pages and settings (your own files still win), and Amazon SES bounces and complaints reach Bulk Mail through SNS, with a setup checklist in Settings → Mail settings.
+
 ### Upgrading
 
 - Billing sells **SKUs**: `_billing_skus` replaces `_billing_products`, billing/v1 says `sku` where it said `product`,
@@ -59,7 +69,8 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ### Added
 
-- **Mail templates** in [Bulk Mail](ext/bulkmail/CHANGELOG.md): emails your code sends when something happens, such as a welcome email, with `$bulkmail.send("welcome", { to: user, key: user.id })`, `Send` in Go and bulkmail/v1 `send`. Mail → Templates writes, previews, tests, pauses them and lists their sends. They replace triggered campaigns (`$bulkmail.trigger`).
+- **Mail templates** in [Bulk Mail](ext/bulkmail/CHANGELOG.md): emails your code sends when something happens, such as a welcome email, with `$bulkmail.send("welcome", { to: user, key: user.id })`, `Send` in Go and bulkmail/v1 `send`. Mail → Templates writes, previews, tests, pauses them and lists their sends.
+- [Check](ext/check/README.md), a standard extension: `pocketone check [folder]` lists what to change before an app runs on PocketOne and the newest PocketBase ([move checks](https://pocketone.dev/docs/move-checks)).
 - [Access](ext/access/README.md), a standard extension: the app's policy of who holds which contract scopes. Rows name an auth collection, an optional filter on the caller's record and the grants; extensions ship defaults, `pocketone.yaml` adds rows under `access: rows:`, and a superuser switches defaults off and adds rows in Settings → Access. The superusers row is fixed.
 - Any contract method marked `//op:` is an operation (HTTP, MCP tool, CLI, hooks); the rest stay in Go, so one contract can have both. Operations on a contract with many providers answer one entry per provider. `//contract:kind` is gone ([Operations](ext/contracts/ADDING.md#operations)).
 - mail.feedback/v1 `status` (`GET /api/_c/mail.feedback/v1/status`, MCP `mail_feedback_status`): whether each mail provider's bounces and complaints reach the app.
@@ -79,6 +90,44 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - A panic in an extension's background work (an embedding worker, a schedule, a restore) no longer stops the process, which on a multisite host stopped every instance: it's logged as `background panic recovered` with the instance id. Stopping or restarting an app now waits (up to 10 s) for its background work to return before closing its databases. Every goroutine in `ext/` now starts with a deferred recover, and a test (`TestNoBareGoroutines` in extkit) fails on a new one that doesn't. Extension authors: start per-app background work with `extkit.Go(app, name, fn)`, other goroutines with `routine.FireAndForget` or `defer extkit.Recover(app, name)` as their first statement.
 - Bulk Mail: a campaign with an SQL audience now renders every column (`{{record.<column>}}`, `{{if record.<column>}}`) in real sends, as Preview and Send test already did; sends used to get only `email` and `id`. Campaigns queued before upgrading keep the old blank columns.
 - Docker hosts: powering off (or suspending) an instance stops its container at once, open connections included. It used to keep running until its last connection closed and the idle timeout passed.
+
+### Extensions
+
+- [Access](ext/access/CHANGELOG.md#001-2026-12-20) 0.0.1 (new)
+- [API Tokens](ext/api-tokens/CHANGELOG.md#031-2026-12-20) 0.3.0 → 0.3.1
+- [Backups](ext/backups/CHANGELOG.md#001-2026-12-20) 0.0.1
+- [Billing](ext/billing/CHANGELOG.md#010-2026-12-20) 0.0.1 → 0.1.0 (has upgrade steps)
+- [Bulk Mail](ext/bulkmail/CHANGELOG.md#003-2026-12-20) 0.0.2 → 0.0.3
+- [Cache](ext/cache/CHANGELOG.md#011-2026-12-20) 0.1.0 → 0.1.1
+- [Check](ext/check/CHANGELOG.md#001-2026-12-20) 0.0.1 (new)
+- [Creem](ext/creem/CHANGELOG.md#002-2026-12-20) 0.0.1 → 0.0.2
+- [Deploy](ext/deploy/CHANGELOG.md#022-2026-12-20) 0.2.1 → 0.2.2
+- [Desktop](ext/desktop/CHANGELOG.md#003-2026-12-20) 0.0.2 → 0.0.3
+- [Docker](ext/docker/CHANGELOG.md#006-2026-12-20) 0.0.5 → 0.0.6
+- [Edge](ext/edge/CHANGELOG.md#003-2026-12-20) 0.0.2 → 0.0.3
+- [JSVM](ext/jsvm/CHANGELOG.md#021-2026-12-20) 0.2.0 → 0.2.1
+- [LLM](ext/llm/CHANGELOG.md#011-2026-12-20) 0.1.0 → 0.1.1
+- [LLM Chat](ext/llm-chat/CHANGELOG.md#011-2026-12-20) 0.1.0 → 0.1.1
+- [LLM Search](ext/llm-search/CHANGELOG.md#011-2026-12-20) 0.1.0 → 0.1.1
+- [llms.txt](ext/llms-txt/CHANGELOG.md#001-2026-12-20) 0.0.1 (new)
+- [Mail Trap](ext/mailtrap/CHANGELOG.md#001-2026-12-20) 0.0.1
+- [MCP](ext/mcp/CHANGELOG.md#003-2026-12-20) 0.0.2 → 0.0.3
+- [Mothership](ext/mothership/CHANGELOG.md#002-2026-12-20) 0.0.1 → 0.0.2
+- [Multisite](ext/multisite/CHANGELOG.md#013-2026-12-20) 0.1.2 → 0.1.3
+- [Paddle](ext/paddle/CHANGELOG.md#002-2026-12-20) 0.0.1 → 0.0.2
+- [Pages](ext/pages/CHANGELOG.md#022-2026-12-20) 0.2.1 → 0.2.2
+- [PITR](ext/pitr/CHANGELOG.md#002-2026-12-20) 0.0.1 → 0.0.2
+- [Pocker](ext/pocker/CHANGELOG.md#015-2026-12-20) 0.1.4 → 0.1.5
+- [Remotes](ext/remotes/CHANGELOG.md#011-2026-12-20) 0.1.0 → 0.1.1
+- [robots.txt](ext/robots-txt/CHANGELOG.md#001-2026-12-20) 0.0.1 (new)
+- [Sandbox](ext/sandbox/CHANGELOG.md#005-2026-12-20) 0.0.4 → 0.0.5
+- [Amazon SES](ext/ses/CHANGELOG.md#001-2026-12-20) 0.0.1 (new)
+- [Settings](ext/settings/CHANGELOG.md#002-2026-12-20) 0.0.1 → 0.0.2
+- [sitemap.xml](ext/sitemap-xml/CHANGELOG.md#001-2026-12-20) 0.0.1 (new)
+- [Standard Set](ext/standard/CHANGELOG.md#014-2026-12-20) 0.1.3 → 0.1.4
+- [Stats](ext/stats/CHANGELOG.md#001-2026-12-20) 0.0.1
+- [Stripe](ext/stripe/CHANGELOG.md#002-2026-12-20) 0.0.1 → 0.0.2
+- [Vacuum](ext/vacuum/CHANGELOG.md#003-2026-12-20) 0.0.2 → 0.0.3
 
 ### PocketBase
 

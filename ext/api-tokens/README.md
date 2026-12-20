@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.3.0
+version: 0.3.1
 title: "API Tokens"
 group: binary
 summary: "Long-lived API tokens with scopes."

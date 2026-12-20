@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.0.1
+version: 0.0.2
 title: "Creem"
 group: saas
 summary: "Sell through Creem with Billing, with Creem as merchant of record."

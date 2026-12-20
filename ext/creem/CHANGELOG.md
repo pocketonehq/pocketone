@@ -10,6 +10,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.2 (2026-12-20)
+
 ### Added
 
 - The product id (`prod_...`) for each of Billing's SKUs lives in `_creem_skus` (`sku`, `product_id`, `sells`),

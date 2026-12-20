@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.0.1
+version: 0.0.2
 title: "PITR"
 group: binary
 summary: "Point-in-time restore of your database with Litestream. On by default."
