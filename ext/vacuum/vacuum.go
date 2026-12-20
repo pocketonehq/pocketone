@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -153,6 +154,7 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 type appVacuum struct {
 	app core.App
 
+	sched  sync.Mutex // one reschedule at a time, so the last settings read is the loop left running
 	mu     sync.Mutex
 	cancel context.CancelFunc
 	last   *vacuumv1.Run
@@ -181,25 +183,39 @@ func (v *appVacuum) stop() {
 	}
 }
 
+// scheduleLoops counts the schedule loops running, in every app (for tests).
+var scheduleLoops atomic.Int32
+
 // reschedule (re)starts the schedule from the current settings.
+//
+// Reschedules run one at a time (two settings saves at once): each reads the settings, cancels the loop before it
+// and starts its own, so exactly one loop keeps running, built from the settings read last.
 func (v *appVacuum) reschedule() {
-	v.stop()
+	v.sched.Lock()
+	defer v.sched.Unlock()
 	s, err := LoadSettings(v.app)
 	if err != nil {
 		v.app.Logger().Warn("vacuum: settings", "error", err)
+		v.stop()
 		return
 	}
 	every, err := s.every()
 	if !s.Enabled || err != nil {
+		v.stop()
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	v.mu.Lock()
+	if v.cancel != nil {
+		v.cancel()
+	}
 	v.cancel = cancel
 	next := time.Now().Add(every)
 	v.next = &next
 	v.mu.Unlock()
 	extkit.Go(v.app, "vacuum schedule", func(appCtx context.Context) {
+		scheduleLoops.Add(1)
+		defer scheduleLoops.Add(-1)
 		t := time.NewTicker(every)
 		defer t.Stop()
 		for {
