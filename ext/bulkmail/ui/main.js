@@ -242,6 +242,16 @@
             data.loading = false;
         }
 
+        const remove = (c) => app.modals.confirm(`Delete the campaign "${c.name}"? Its runs and their recipient lists go with it.`, async () => {
+            try {
+                await app.pb.collection(C).delete(c.id);
+                app.toasts.success("Deleted.");
+            } catch (err) {
+                fail(err);
+            }
+            await load();
+        });
+
         async function create() {
             try {
                 const c = await app.pb.collection(C).create({
@@ -272,7 +282,7 @@
                 t.table({ className: "responsive-table" },
                     t.thead({ className: "sticky" }, t.tr(null,
                         t.th(null, "Name"), t.th(null, "Topic"), t.th(null, "Status"), t.th(null, "Schedule"), t.th(null, "Runs"),
-                        t.th(null, "Sent so far"), t.th(null, "Updated"))),
+                        t.th(null, "Sent so far"), t.th(null, "Updated"), t.th({ className: "col-type-action min-width" }))),
                     t.tbody(null, () => {
                         if (!data.items.length) {
                             return data.loading
@@ -290,6 +300,13 @@
                                 t.td(null, String(data.runs[c.id] || 0)),
                                 t.td(null, progress(c)),
                                 t.td(null, date(c.updated)),
+                                t.td({ className: "col-type-action min-width" }, t.button({
+                                    type: "button", className: "btn sm circle transparent danger",
+                                    disabled: c.status === "sending",
+                                    title: c.status === "sending" ? "Pause or cancel it to delete it" : "Delete",
+                                    onclick: (e) => { e.stopPropagation(); remove(c); },
+                                    onkeypress: (e) => e.stopPropagation(),
+                                }, t.i({ className: "ri-delete-bin-line", ariaHidden: true }))),
                             );
                         });
                     }),
@@ -543,6 +560,16 @@
         return t.div({ className: "page-bulkmail-campaign", onunmount: () => { unsubscribe?.(); unsubscribeRuns?.(); } },
             layout({
                 crumbs: [t.a({ href: "#/bulkmail" }, "Mail"), () => app.store.title],
+                secondary: [
+                    t.button({ type: "button", className: "btn sm circle transparent danger",
+                        disabled: () => data.c?.status === "sending",
+                        title: () => data.c?.status === "sending" ? "Pause or cancel it to delete it" : "Delete",
+                        onclick: () => app.modals.confirm("Delete this campaign? Its runs and their recipient lists go with it.", () => run("delete", async () => {
+                            await app.pb.collection(C).delete(id);
+                            window.location.hash = "#/bulkmail";
+                        })) },
+                        t.i({ className: "ri-delete-bin-line", ariaHidden: true })),
+                ],
                 primary: [
                     () => !data.c ? null : (["draft", "done"].includes(data.c.status)
                                 ? t.button({ type: "button", className: "btn success", onclick: action("start", data.c.status === "done"

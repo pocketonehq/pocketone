@@ -1,9 +1,11 @@
 package bulkmail
 
 import (
+	"strings"
 	"testing"
 	"time"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -154,5 +156,41 @@ func TestEnsureSchemaAddsNewFields(t *testing.T) {
 	col, _ = app.FindCollectionByNameOrId(CampaignsId)
 	if f := col.Fields.GetById("bmc_repeat_days"); f == nil || f.Type() != core.FieldTypeNumber {
 		t.Fatal("repeat_days wasn't added back")
+	}
+}
+
+func TestDeleteCampaign(t *testing.T) {
+	app, bm := newApp(t, Config{Rate: 1000})
+	c := newCampaign(t, app, nil)
+	run := newTestRun(t, app, c, StatusSending)
+	if err := app.Delete(c); err == nil || !strings.Contains(err.Error(), "pause or cancel it first") {
+		t.Fatalf("deleting a sending campaign: %v, want refused", err)
+	}
+	if err := bm.updateRun(run, nil, func(_ core.App, r *core.Record) error {
+		r.Set("status", StatusDone)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	sends, err := app.FindCollectionByNameOrId(SendsCollection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	send := core.NewRecord(sends)
+	send.Set("campaign", c.Id)
+	send.Set("run", run.Id)
+	send.Set("email", "a@example.com")
+	send.Set("status", "sent")
+	if err := app.Save(send); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.Delete(c); err != nil {
+		t.Fatalf("deleting a finished campaign: %v", err)
+	}
+	for _, table := range []string{RunsCollection, SendsCollection} {
+		var n int
+		if err := app.DB().Select("COUNT(*)").From(table).Where(dbx.HashExp{"campaign": c.Id}).Row(&n); err != nil || n != 0 {
+			t.Fatalf("%s left: %d (%v)", table, n, err)
+		}
 	}
 }

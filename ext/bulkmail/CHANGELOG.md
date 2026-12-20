@@ -6,6 +6,9 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+- **Delete a campaign** from the campaign list or its page. Its runs and their recipient lists go with it. A campaign
+  that's sending can't be deleted; pause or cancel it first.
+
 - **Campaigns have runs**: each time a campaign sends is a run (new `_bulkmail_runs`) with its own ledger, status and
   progress. A repeating campaign stays one campaign and gets a run each time it repeats, instead of a new campaign per
   send. The campaign list shows one row per campaign with its schedule (**Every week · next** and the time), its

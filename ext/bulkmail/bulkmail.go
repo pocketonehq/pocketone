@@ -18,6 +18,7 @@ import (
 	"sync"
 	"time"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/mailer"
@@ -201,6 +202,18 @@ func Register(app core.App, cfg Config) (*BulkMail, error) {
 	// sender look again now
 	app.OnRecordAfterUpdateSuccess(CampaignsCollection, TemplatesCollection).BindFunc(func(e *core.RecordEvent) error {
 		bm.poke()
+		return e.Next()
+	})
+	// a campaign that's sending can't go: its sender is working through its ledger
+	app.OnRecordDelete(CampaignsCollection).BindFunc(func(e *core.RecordEvent) error {
+		var n int
+		if err := e.App.DB().Select("COUNT(*)").From(RunsCollection).
+			Where(dbx.HashExp{"campaign": e.Record.Id, "status": StatusSending}).Row(&n); err != nil {
+			return err
+		}
+		if n > 0 {
+			return fmt.Errorf("the campaign %q is sending; pause or cancel it first", e.Record.GetString("name"))
+		}
 		return e.Next()
 	})
 	// a new scheduled_at moves the run that's waiting for its time
