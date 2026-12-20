@@ -60,6 +60,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - A payments/v1 processor of your own implements `PriceFor`, `SKUFor`, `SKUs` and `SetSKU`: embed
   `paymentsv1.SKUTable` and create its collection with `paymentsv1.CreateSKUTable` in a migration
   ([payments/v1](ext/contracts/payments/v1/README.md#provide)).
+- **Bulk Mail campaigns have runs.** Migration `0002_runs` runs on start: each repeat series (one campaign per send, linked by `repeat_next`) becomes one campaign with a run per send, and `repeat_next` is dropped. Code that read `repeat_next`, or a campaign's ledger as one send, reads `_bulkmail_runs` instead ([Bulk Mail](ext/bulkmail/CHANGELOG.md)).
 - **Contract token scopes are named for their contract.** Re-create API tokens that hold `chat`, `search`, `cache`, `suppression` or `fleet` (or their `:read` halves) with `llm_chat`, `llm_search`, `cache_clear`, `mail_suppression` or `instance_watch`. Unchanged: `remote`, `kv`, `bulkmail`, `restore`, `settings`, `vacuum`, `billing`, `llm`, `api_tokens_verify` ([Access and scopes](ext/contracts/ADDING.md#access-and-scopes)).
 - A contract of your own: `//contract:scope` and `//op: ... scope=` are gone. Write `perm=<group>`, `read`, `owner=<field>` or `owned=<field>`, or `public proof=...` on the `//op:` line, then `go generate ./...` ([Access and scopes](ext/contracts/ADDING.md#access-and-scopes)).
 - **Who may call a contract operation is the app's policy, in Settings → Access.** Superusers hold everything, as before. Anyone else holds what the policy's rows grant: Billing's default lets the owners collection manage their own billing, LLM's lets every account read its own usage. Billing's admin operations need `billing:admin` (refund: `billing:refunds`), LLM usage `llm:usage`; give them to a role with a row such as `users where role = 'billing_admin' => billing:refunds` ([Access](ext/access/README.md)).
@@ -70,6 +71,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 ### Added
 
 - **Mail templates** in [Bulk Mail](ext/bulkmail/CHANGELOG.md): emails your code sends when something happens, such as a welcome email, with `$bulkmail.send("welcome", { to: user, key: user.id })`, `Send` in Go and bulkmail/v1 `send`. Mail → Templates writes, previews, tests, pauses them and lists their sends.
+- **Campaign runs** in [Bulk Mail](ext/bulkmail/CHANGELOG.md): each send of a campaign is a run with its own recipients and progress, so a repeating campaign stays one campaign. The campaign page has tabs, and a campaign can be deleted.
 - [Check](ext/check/README.md), a standard extension: `pocketone check [folder]` lists what to change before an app runs on PocketOne and the newest PocketBase ([move checks](https://pocketone.dev/docs/move-checks)).
 - [Access](ext/access/README.md), a standard extension: the app's policy of who holds which contract scopes. Rows name an auth collection, an optional filter on the caller's record and the grants; extensions ship defaults, `pocketone.yaml` adds rows under `access: rows:`, and a superuser switches defaults off and adds rows in Settings → Access. The superusers row is fixed.
 - Any contract method marked `//op:` is an operation (HTTP, MCP tool, CLI, hooks); the rest stay in Go, so one contract can have both. Operations on a contract with many providers answer one entry per provider. `//contract:kind` is gone ([Operations](ext/contracts/ADDING.md#operations)).
@@ -97,7 +99,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - [API Tokens](ext/api-tokens/CHANGELOG.md#031-2026-12-20) 0.3.0 → 0.3.1
 - [Backups](ext/backups/CHANGELOG.md#001-2026-12-20) 0.0.1
 - [Billing](ext/billing/CHANGELOG.md#010-2026-12-20) 0.0.1 → 0.1.0 (has upgrade steps)
-- [Bulk Mail](ext/bulkmail/CHANGELOG.md#003-2026-12-20) 0.0.2 → 0.0.3
+- [Bulk Mail](ext/bulkmail/CHANGELOG.md#010-2026-12-20) 0.0.2 → 0.1.0 (has upgrade steps)
 - [Cache](ext/cache/CHANGELOG.md#011-2026-12-20) 0.1.0 → 0.1.1
 - [Check](ext/check/CHANGELOG.md#001-2026-12-20) 0.0.1 (new)
 - [Creem](ext/creem/CHANGELOG.md#002-2026-12-20) 0.0.1 → 0.0.2

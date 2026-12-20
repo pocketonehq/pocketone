@@ -6,10 +6,6 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
-### Fixed
-
-- A text call that ends early still counts against limits: a stream whose reader stops, or whose caller goes away mid-answer, gets a ledger row with its tokens estimated from the request and the text streamed (about four characters a token), since the provider reports usage last. Before, a stopped stream was recorded as 0 tokens and a disconnected one not at all, so a client that cut every answer short was never counted.
-
 ## 0.1.1 (2026-12-20)
 
 ### Added
@@ -20,6 +16,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - A provider that panics during a `$llm` stream ends that stream with an error instead of stopping the process.
 - `llm.ledger/v1` `remaining` and `spent` need the `llm:usage` scope and answer a caller about anyone else only with `llm:usage@all`. Before, over MCP, a superuser token scoped to anything else could read any subject's usage.
+- A text call that ends early still counts against limits: a stream whose reader stops, or whose caller goes away mid-answer, gets a ledger row with its tokens estimated from the request and the text streamed (about four characters a token), since the provider reports usage last. Before, a stopped stream was recorded as 0 tokens and a disconnected one not at all, so a client that cut every answer short was never counted.
 
 ## 0.1.0 (2026-12-03)
 

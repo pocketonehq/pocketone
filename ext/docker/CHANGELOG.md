@@ -7,16 +7,13 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
-### Fixed
-
-- A pb_hooks change restarts the container with the instance's latest settings. Before, it restarted with the settings the container started with, and a secrets or settings change made since was dropped until the next change.
-
 ## 0.0.6 (2026-12-20)
 
 ### Fixed
 
 - A panic on one of its background goroutines is logged (`background panic recovered`) instead of stopping the process, which on a multisite host stopped every instance.
 - A blocked instance (powered off, suspended, unpaid) stops at once, open connections included. It used to keep running until its last connection closed and the idle timeout passed, so powering off could take many minutes.
+- A pb_hooks change restarts the container with the instance's latest settings. Before, it restarted with the settings the container started with, and a secrets or settings change made since was dropped until the next change.
 
 ## 0.0.5 (2026-11-27)
 

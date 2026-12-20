@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.1.0 (2026-12-20)
+
 - **Delete a campaign** from the campaign list or its page. Its runs and their recipient lists go with it. A campaign
   that's sending can't be deleted; pause or cancel it first.
 
@@ -21,21 +23,19 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
   template test with no address, go to the signed-in user's own email (the dashboard's superuser, or the owner of the
   API token or MCP connection). The campaign's Test address field shows your email as its placeholder.
 
-### Upgrading
-
-- Migration `0002_runs` runs on start: every campaign that has sent becomes a campaign with runs, and each old repeat
-  series (one campaign per send, linked by `repeat_next`) becomes one campaign with the series' latest content. The
-  ledger (`_bulkmail_sends`) gains `run` and is unique per run and address; `repeat_next` is dropped. Code that read
-  `repeat_next`, or a campaign's ledger as one send, reads `_bulkmail_runs` instead.
-
-## 0.0.3 (2026-12-20)
-
 - **Campaigns wait for bounce reporting**: those that aren't transactional send only once a mail.feedback/v1 provider
   carrying the app's mail has verified its reports arrive (for SES, a test bounce on Settings → Mail settings); one
   already sending pauses if that stops. Mail → Settings shows the status with a link to the setup, and **Send without
   bounce reporting** (`sendWithoutReporting`) overrides it. Dev mode with SMTP off is exempt.
 
 - The suppression list (mail.suppression/v1) needs `mail_suppression` / `mail_suppression:read` (were `suppression` / `suppression:read`); `bulkmail` now also covers `bulkmail_count` and `bulkmail_preview`.
+
+### Upgrading
+
+- Migration `0002_runs` runs on start: every campaign that has sent becomes a campaign with runs, and each old repeat
+  series (one campaign per send, linked by `repeat_next`) becomes one campaign with the series' latest content. The
+  ledger (`_bulkmail_sends`) gains `run` and is unique per run and address; `repeat_next` is dropped. Code that read
+  `repeat_next`, or a campaign's ledger as one send, reads `_bulkmail_runs` instead.
 
 ### Added
 

@@ -7,16 +7,13 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
-### Fixed
-
-- A crash in the middle of swapping in a restore no longer loses the database from before the restore: the next start finishes the swap and keeps it as `before-restore.db`.
-- A staged restore is dropped instead of applied when the database was written more than five minutes after it was staged (for example, the restart that should have applied it failed and the app kept running). Before, it applied at the next start, whenever that was, and lost everything written since.
-
 ## 0.0.2 (2026-12-20)
 
 ### Fixed
 
 - A panic during a restore's restart is logged instead of stopping the process.
+- A crash in the middle of swapping in a restore no longer loses the database from before the restore: the next start finishes the swap and keeps it as `before-restore.db`.
+- A staged restore is dropped instead of applied when the database was written more than five minutes after it was staged (for example, the restart that should have applied it failed and the app kept running). Before, it applied at the next start, whenever that was, and lost everything written since.
 
 ## PocketOne v0.0.1-alpha.1 (2026-11-16)
 
