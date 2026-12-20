@@ -1320,7 +1320,7 @@
             wide: true,
             total: () => data.items.length,
         },
-            t.p({ className: "txt-hint m-b-sm" }, "Each campaign and mail template that isn't transactional has a topic. Its unsubscribe link removes the reader from that topic only; the footer's Settings link shows them every topic, in this order. Renaming a topic keeps its campaigns, mail templates and unsubscribes."),
+            t.p({ className: "txt-hint m-b-sm" }, "Each campaign and mail template that isn't transactional has a topic. Its unsubscribe link removes the reader from that topic only; the footer's Settings link shows them every topic, in this order. Renaming a topic keeps its campaigns, mail templates and unsubscribes. Click a count to see who unsubscribed; Suppressions lists them under By topic."),
             t.div({ className: "page-table-wrapper", inert: () => data.busy },
                 t.table({ className: "responsive-table" },
                     t.thead({ className: "sticky" }, t.tr(null,
@@ -1344,7 +1344,10 @@
                             t.td(null, t.div({ className: "field" }, t.input({ type: "text", value: tp.description || "", placeholder: "Shown on the preferences page",
                                 onchange: (e) => update(tp, { description: e.target.value }) }))),
                             t.td(null, String(data.used[tp.id] || 0)),
-                            t.td(null, String(data.unsubscribed[tp.id] || 0)),
+                            t.td(null, data.unsubscribed[tp.id]
+                                ? t.a({ href: "#/bulkmail/suppressions?tab=topics&topic=" + tp.id, title: "See who unsubscribed", className: "inline-flex gap-5", style: "padding:4px 8px;margin:-4px -8px" },
+                                    String(data.unsubscribed[tp.id]), t.i({ className: "ri-arrow-right-line", ariaHidden: true }))
+                                : "0"),
                             t.td(null, t.button({
                                 type: "button", className: "btn sm circle transparent danger",
                                 title: data.used[tp.id] ? "Campaigns or mail templates use this topic" : "Delete",
@@ -1358,82 +1361,315 @@
     });
 
     // ---------------------------------------------------------------------------------------------------------
-    // suppressions
+    // suppressions: two levels. All mail (_bulkmail_suppressions) stops every campaign; By topic (_bulkmail_unsubscribes)
+    // stops one topic's mail. The tab, reason, topic and search are in the address, so the Topics page can link here.
 
-    app.routes.superuserOnly("#/bulkmail/suppressions", () => {
+    const REASONS = [
+        ["unsubscribed", "Unsubscribed", ""],
+        ["bounced", "Bounced", "warning"],
+        ["complained", "Complained", "danger"],
+        ["manual", "Added by hand", "info"],
+    ];
+    const reasonLabel = (r) => {
+        const found = REASONS.find(([k]) => k === r);
+        return t.span({ className: `label ${found?.[2] || ""}` }, found?.[1] || r || "N/A");
+    };
+    const SOURCES = {
+        link: "Unsubscribe link",
+        "one-click": "One-click (mail app)",
+        manage: "Preferences page",
+        js: "Code ($bulkmail)",
+        ses: "Provider feedback",
+        api: "API",
+    };
+    const sourceText = (s) => {
+        if (!s) return t.span({ className: "txt-hint" }, "N/A");
+        if (s.startsWith("complaint:")) return "Spam complaint";
+        return SOURCES[s] || s;
+    };
+
+    // campaignNames turns the ids in a page of rows into names and links. A row's campaign is a campaign, one of its
+    // runs (mail sent since runs), or a mail template.
+    async function campaignNames(all) {
+        all = [...new Set(all.filter(Boolean))];
+        const names = {};
+        // in chunks, so a big export doesn't make one huge filter
+        for (let i = 0; i < all.length; i += 40) Object.assign(names, await campaignNamesChunk(all.slice(i, i + 40)));
+        return names;
+    }
+    async function campaignNamesChunk(ids) {
+        if (!ids.length) return {};
+        const byId = (field) => ids.map((_, i) => `${field} = {:i${i}}`).join(" || ");
+        const params = Object.fromEntries(ids.map((id, i) => ["i" + i, id]));
+        const [campaigns, runs, templates] = await Promise.all([
+            app.pb.collection(C).getFullList({ fields: "id,name", filter: app.pb.filter(byId("id"), params), requestKey: null }),
+            app.pb.collection(R).getFullList({ fields: "id,n,campaign,expand.campaign.name", expand: "campaign", filter: app.pb.filter(byId("id"), params), requestKey: null }),
+            app.pb.collection(TP).getFullList({ fields: "id,name", filter: app.pb.filter(byId("id"), params), requestKey: null }),
+        ]);
+        const names = {};
+        for (const c of campaigns) names[c.id] = { name: c.name, href: "#/bulkmail/campaigns/" + c.id };
+        for (const r of runs) {
+            names[r.id] = { name: `${r.expand?.campaign?.name || "Campaign"} · run #${r.n}`, href: `#/bulkmail/campaigns/${r.campaign}/runs/${r.id}` };
+        }
+        for (const tp of templates) names[tp.id] = { name: tp.name, href: "#/bulkmail/templates/" + tp.id, template: true };
+        return names;
+    }
+
+    function suppressionsScreen(route) {
         app.store.title = "Suppressions";
-        const data = store({ collection: null, filter: "", sort: "-created", reset: 0, total: 0 });
+        const q = (k) => route.query?.[k]?.[0] || "";
+        const data = store({
+            tab: q("tab") === "topics" ? "topics" : "all",
+            reason: q("reason"),
+            topic: q("topic"),
+            search: q("q"),
+            items: [],
+            names: {},
+            topics: [],
+            page: 0,
+            more: false,
+            loading: true,
+            totals: { all: 0, topics: 0 },
+            shown: 0,
+            collections: {},
+        });
+        const col = () => (data.tab === "topics" ? U : X);
+
+        // the address keeps the view, so a reload or a link from Topics opens it
+        function remember() {
+            const p = new URLSearchParams();
+            if (data.tab === "topics") p.set("tab", "topics");
+            if (data.tab === "all" && data.reason) p.set("reason", data.reason);
+            if (data.tab === "topics" && data.topic) p.set("topic", data.topic);
+            if (data.search) p.set("q", data.search);
+            const qs = p.toString();
+            history.replaceState(null, "", "#/bulkmail/suppressions" + (qs ? "?" + qs : ""));
+        }
+
+        function filter() {
+            const parts = [];
+            const params = {};
+            if (data.search.trim()) {
+                parts.push("email ~ {:q}");
+                params.q = data.search.trim();
+            }
+            if (data.tab === "all" && data.reason) {
+                parts.push("reason = {:reason}");
+                params.reason = data.reason;
+            }
+            if (data.tab === "topics" && data.topic) {
+                parts.push("topic = {:topic}");
+                params.topic = data.topic;
+            }
+            return parts.length ? app.pb.filter(parts.join(" && "), params) : "";
+        }
+
+        async function loadTotals() {
+            const [all, topics] = await Promise.all([
+                app.pb.collection(X).getList(1, 1, { fields: "id", requestKey: null }),
+                app.pb.collection(U).getList(1, 1, { fields: "id", requestKey: null }),
+            ]);
+            data.totals = { all: all.totalItems, topics: topics.totalItems };
+        }
+
+        async function loadPage(page) {
+            const res = await app.pb.collection(col()).getList(page, 50, {
+                filter: filter(),
+                sort: "-created",
+                expand: data.tab === "topics" ? "topic" : "",
+                requestKey: "bulkmail-suppressions",
+            });
+            const names = await campaignNames(res.items.map((r) => r.campaign));
+            data.names = page === 1 ? names : { ...data.names, ...names };
+            data.items = page === 1 ? res.items : [...data.items, ...res.items];
+            data.page = page;
+            data.more = page < res.totalPages;
+            data.shown = res.totalItems;
+        }
 
         async function load() {
+            data.loading = true;
+            remember();
             try {
-                data.collection = await app.pb.collections.getOne(X);
-            } catch (err) {
-                fail(err);
-            }
-            count();
-        }
-        async function count() {
-            try {
-                data.total = (await app.pb.collection(X).getList(1, 1, { fields: "id", filter: data.filter, skipTotal: false })).totalItems;
+                await Promise.all([
+                    loadPage(1),
+                    loadTotals(),
+                    app.pb.collection(T).getFullList({ sort: "sort,created", fields: "id,name", requestKey: null }).then((v) => (data.topics = v)),
+                ]);
             } catch (err) {
                 if (!err.isAbort) fail(err);
             }
+            data.loading = false;
         }
-        const refresh = () => {
-            data.reset = Date.now();
-            count();
-        };
-        const edit = (record = null) => app.modals.openRecordUpsert(data.collection, record, {
-            onsave: refresh,
-            ondelete: refresh,
-        });
+        async function loadMore() {
+            data.loading = true;
+            try {
+                await loadPage(data.page + 1);
+            } catch (err) {
+                fail(err);
+            }
+            data.loading = false;
+        }
+
+        async function collection(name) {
+            if (!data.collections[name]) data.collections[name] = await app.pb.collections.getOne(name);
+            return data.collections[name];
+        }
+        async function edit(record = null) {
+            try {
+                app.modals.openRecordUpsert(await collection(col()), record, { onsave: load, ondelete: load });
+            } catch (err) {
+                fail(err);
+            }
+        }
+        const remove = (r) => app.modals.confirm(
+            data.tab === "topics"
+                ? `Subscribe ${r.email} to "${r.expand?.topic?.name || "this topic"}" again?`
+                : `Remove ${r.email} from the list? Campaigns can mail this address again.`,
+            async () => {
+                try {
+                    await app.pb.collection(col()).delete(r.id);
+                    app.toasts.success("Removed.");
+                } catch (err) {
+                    fail(err);
+                }
+                await load();
+            });
+
         async function exportCSV() {
             try {
-                const items = await app.pb.collection(X).getFullList({ sort: "-created", filter: data.filter });
-                const rows = [["email", "reason", "source", "campaign", "created"], ...items.map((s) => [s.email, s.reason, s.source, s.campaign, s.created])];
-                const blob = new Blob([rows.map((r) => r.map((v) => `"${String(v ?? "").replaceAll('"', '""')}"`).join(",")).join("\n")], { type: "text/csv" });
+                const items = await app.pb.collection(col()).getFullList({ sort: "-created", filter: filter(), expand: data.tab === "topics" ? "topic" : "" });
+                const names = await campaignNames(items.map((r) => r.campaign));
+                const head = data.tab === "topics" ? "topic" : "reason";
+                const rows = [["email", head, "source", "campaign", "campaign_id", "created"], ...items.map((r) => [
+                    r.email,
+                    data.tab === "topics" ? (r.expand?.topic?.name || r.topic) : r.reason,
+                    r.source,
+                    names[r.campaign]?.name || "",
+                    r.campaign,
+                    r.created,
+                ])];
+                const blob = new Blob([rows.map((row) => row.map((v) => `"${String(v ?? "").replaceAll('"', '""')}"`).join(",")).join("\n")], { type: "text/csv" });
                 const a = document.createElement("a");
                 a.href = URL.createObjectURL(blob);
-                a.download = "suppressions.csv";
+                a.download = data.tab === "topics" ? "topic-unsubscribes.csv" : "suppressions.csv";
                 a.click();
             } catch (err) {
                 fail(err);
             }
         }
 
+        const pickTab = (tab) => {
+            if (data.tab === tab) return;
+            data.tab = tab;
+            data.items = [];
+            load();
+        };
+
+        let searchTimer;
+        const onSearch = (e) => {
+            data.search = e.target.value;
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(load, 300);
+        };
+
+        const campaignCell = (r) => {
+            if (!r.campaign) return t.span({ className: "txt-hint" }, "N/A");
+            const n = data.names[r.campaign];
+            if (!n) return t.span({ className: "txt-hint", title: r.campaign }, "Deleted");
+            return t.a({ href: n.href, onclick: (e) => e.stopPropagation() },
+                n.template ? t.i({ className: "ri-file-copy-2-line m-r-5", ariaHidden: true, title: "Mail template" }) : null,
+                n.name);
+        };
+
         load();
+
+        const TABS = [
+            ["all", "All mail", "ri-mail-forbid-line"],
+            ["topics", "By topic", "ri-price-tag-3-line"],
+        ];
 
         return layout({
             crumbs: ["Mail", "Suppressions"],
-            secondary: [app.components.refreshButton({ onclick: refresh })],
+            secondary: [app.components.refreshButton({ onclick: load })],
             primary: [
                 t.button({ type: "button", className: "btn outline", onclick: exportCSV },
                     t.i({ className: "ri-download-line", ariaHidden: true }), t.span({ className: "txt" }, "Export CSV")),
-                t.button({ type: "button", className: "btn", disabled: () => !data.collection, onclick: () => edit() },
-                    t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "Add address")),
+                t.button({ type: "button", className: "btn", onclick: () => edit() },
+                    t.i({ className: "ri-add-line", ariaHidden: true }),
+                    t.span({ className: "txt" }, () => (data.tab === "topics" ? "Unsubscribe from a topic" : "Add address"))),
             ],
             wide: true,
-            total: () => data.total,
+            total: () => data.shown,
         },
-            t.p({ className: "txt-hint m-b-sm" }, "Addresses here never receive campaign mail, whatever the audience says. Unsubscribes, bounces and complaints are added automatically."),
-            () => !data.collection ? null : [
-                app.components.recordsSearchbar({
-                    collection: () => data.collection,
-                    value: () => data.filter,
-                    onsubmit: (v) => { data.filter = v; count(); },
-                }),
-                app.components.recordsList({
-                    className: "m-t-sm",
-                    reset: () => data.reset,
-                    collection: () => data.collection,
-                    filter: () => data.filter,
-                    sort: () => data.sort,
-                    onselect: (record) => edit(record),
-                    onchange: (filter, sort) => { data.filter = filter; data.sort = sort; count(); },
-                }),
-            ],
+            t.nav({ className: "tabs-header m-b-sm" },
+                ...TABS.map(([key, label, icon]) => t.button({
+                    type: "button",
+                    className: () => `tab-item ${data.tab === key ? "active" : ""}`,
+                    onclick: () => pickTab(key),
+                },
+                    t.i({ className: icon + " m-r-5", ariaHidden: true }),
+                    t.span({ className: "txt" }, () => `${label} (${data.totals[key]})`))),
+            ),
+            t.p({ className: "txt-hint m-b-sm" }, () => data.tab === "topics"
+                ? "These addresses unsubscribed from one topic, by its unsubscribe link or on their preferences page. They still get the other topics' mail, and transactional mail."
+                : "These addresses get no campaign mail at all, whatever the audience says. Bounced, complained and hand-added addresses don't get transactional mail either; addresses that unsubscribed still do. Bounces, complaints and unsubscribes from everything are added automatically."),
+            t.div({ className: "flex flex-wrap gap-sm m-b-sm" },
+                t.div({ className: "field", style: "flex:1 1 260px;margin:0" },
+                    t.input({ type: "search", placeholder: "Search by email", value: () => data.search, oninput: onSearch })),
+                () => data.tab === "all"
+                    ? t.div({ style: "flex:0 0 220px" }, app.components.select({
+                        options: [{ value: "", label: "Every reason" }, ...REASONS.map(([value, label]) => ({ value, label }))],
+                        value: () => data.reason,
+                        onchange: (sel) => { data.reason = sel?.[0]?.value || ""; load(); },
+                    }))
+                    // drawn once the topics are in, so a topic from the address shows as picked
+                    : t.div({ style: "flex:0 0 260px" }, () => !data.topics.length ? null : app.components.select({
+                        options: [{ value: "", label: "Every topic" }, ...data.topics.map((tp) => ({ value: tp.id, label: tp.name }))],
+                        value: data.topic,
+                        onchange: (sel) => { data.topic = sel?.[0]?.value || ""; load(); },
+                    })),
+            ),
+            t.div({ className: "page-table-wrapper" },
+                t.table({ className: "responsive-table" },
+                    t.thead({ className: "sticky" }, t.tr(null,
+                        t.th(null, "Email"),
+                        t.th(null, () => (data.tab === "topics" ? "Topic" : "Reason")),
+                        t.th(null, "How"),
+                        t.th(null, "From campaign"),
+                        t.th(null, "When"),
+                        t.th({ className: "col-type-action min-width" }))),
+                    t.tbody(null, () => {
+                        if (!data.items.length) {
+                            return data.loading
+                                ? t.tr(null, t.td({ colSpan: 99, style: "height:59px" }, t.span({ className: "skeleton-loader" })))
+                                : emptyRow(data.search || data.reason || data.topic ? "Nothing matches." : "Nobody here yet.");
+                        }
+                        return data.items.map((r) => t.tr({ tabIndex: 0, className: "handle", onclick: () => edit(r),
+                            onkeypress: (e) => { if (e.key == "Enter" || e.key == " ") { e.preventDefault(); edit(r); } } },
+                            t.td({ className: "txt-bold" }, r.email),
+                            t.td(null, data.tab === "topics"
+                                ? (r.expand?.topic?.name || t.span({ className: "txt-hint" }, "N/A"))
+                                : reasonLabel(r.reason)),
+                            t.td(null, sourceText(r.source)),
+                            t.td(null, campaignCell(r)),
+                            t.td(null, date(r.created)),
+                            t.td({ className: "col-type-action min-width" }, t.button({
+                                type: "button", className: "btn sm circle transparent danger",
+                                title: data.tab === "topics" ? "Subscribe again" : "Remove from the list",
+                                onclick: (e) => { e.stopPropagation(); remove(r); },
+                            }, t.i({ className: "ri-delete-bin-line", ariaHidden: true }))),
+                        ));
+                    }),
+                ),
+            ),
+            () => data.more
+                ? t.div({ className: "block txt-center m-t-sm" }, t.button({ type: "button", className: "btn secondary", disabled: () => data.loading, onclick: loadMore }, "Load more"))
+                : null,
         );
-    });
+    }
+
+    app.routes.superuserOnly("#/bulkmail/suppressions", suppressionsScreen);
 
     // ---------------------------------------------------------------------------------------------------------
     // settings: Bulk mail's own page in its sidebar (the sender and SMTP stay the app's, on Settings → Mail settings)

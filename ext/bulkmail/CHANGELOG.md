@@ -6,6 +6,12 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+- **Suppressions shows both levels**: an **All mail** tab (addresses that get no campaign mail) and a **By topic**
+  tab (people unsubscribed from one topic), each with a count. Rows show the campaign, run or mail template that
+  caused them by name, linked to its page, and how they got there in words. Search by email, filter by reason or
+  topic, remove a row with its trash icon, and export what the tab shows. Each topic's unsubscribe count on **Topics**
+  links to its list.
+
 ## 0.1.0 (2026-12-20)
 
 - **Delete a campaign** from the campaign list or its page. Its runs and their recipient lists go with it. A campaign

@@ -268,9 +268,19 @@ to carry an unsubscribe link. **Count recipients** counts the way the campaign w
 
 ### Suppressions
 
-**Mail → Suppressions** lists the addresses that never receive campaign mail, whatever the audience says.
-Unsubscribes, permanent bounces and complaints are added automatically. Click **Add address** to add one by hand, a
-row to edit or delete it, or **Export CSV** to download the list.
+**Mail → Suppressions** has two tabs, one per level:
+
+- **All mail** (`_bulkmail_suppressions`): addresses that never receive campaign mail, whatever the audience says.
+  Unsubscribes from everything, permanent bounces and complaints are added automatically. Bounced, complained and
+  hand-added addresses don't get [transactional](#transactional) mail either; unsubscribed ones still do.
+- **By topic** (`_bulkmail_unsubscribes`): addresses that unsubscribed from one [topic](#topics) and still get the
+  others.
+
+Each row shows its reason or topic, how it got there (unsubscribe link, one-click, preferences page, provider
+feedback, code), and the campaign, run or mail template that caused it, linked to its page. Search by email, filter
+by reason or topic, and click **Add address** (or **Unsubscribe from a topic**) to add one by hand, a row to edit
+it, the trash icon to remove it, or **Export CSV** to download what the tab shows. The tab, filters and search are in
+the address, and each topic's count on **Topics** links to its unsubscribes.
 
 ### Unsubscribing
 
