@@ -434,7 +434,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 
 - [Overview of Pages](https://pocketone.dev/docs/pages/overview): Pages is server-rendered multi-page apps for PocketOne, from a pb_pages folder of ETS templates, TypeScript and Markdown files.
 - [Sites in TSX, TypeScript or EJS](https://pocketone.dev/docs/pages/sites): Server-rendered pages in TSX, JSX, TypeScript, EJS or Markdown, straight from a pb_pages folder next to your data. esbuild is built in, so there's no Node, no npm install and no build step.
-- [Moving from PocketPages 0.x](https://pocketone.dev/docs/pages/moving-from-0x): What changed between the PocketPages npm package (0.x) and Pages in PocketOne.
+- [Moving from PocketPages 0.x](https://pocketone.dev/docs/pages/moving-from-0x): Move an app from any version of the PocketPages npm package (0.0 to 0.22) to Pages in PocketOne, step by step.
 - [Coding agents](https://pocketone.dev/docs/pages/agents): Teach Claude Code, Cursor, Codex and other coding agents Pages with the pocketone Agent Skill and llms.txt.
 
 ## Pages: Getting Started

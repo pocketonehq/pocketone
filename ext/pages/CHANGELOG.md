@@ -15,6 +15,9 @@ Sections named after a PocketOne release are from before extensions had versions
   export ([SPEC 7.1](SPEC.md#71-search-engines-and-agents)).
 - `+config` takes `private: ['/account']`: path prefixes kept out of the sitemap and llms.txt, closed in
   `/robots.txt` and sent with `X-Robots-Tag: noindex`; and `llmsTxt: false`, which drops the `## Pages` section.
+- [Moving from PocketPages 0.x](docs/moving-from-0x.md) covers every npm version, 0.0 to 0.22: how to tell which
+  one an app runs, what changes for each, the PocketBase 0.22 hook changes for 0.9 and older, and a check to run before
+  going live.
 
 ### Fixed
 
