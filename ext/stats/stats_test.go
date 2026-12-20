@@ -2,6 +2,7 @@ package stats
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http/httptest"
@@ -18,11 +19,15 @@ type recordSink struct {
 	mu      sync.Mutex
 	reports [][]Facts
 	loaded  []Facts
+	fail    error // Report fails with it (and records nothing)
 }
 
 func (s *recordSink) Report(_ context.Context, facts []Facts) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.fail != nil {
+		return s.fail
+	}
 	s.reports = append(s.reports, facts)
 	return nil
 }
@@ -154,5 +159,29 @@ func TestDirBytesSkipsSymlinksAndMissing(t *testing.T) {
 	}
 	if n, err := DirBytes(context.Background(), filepath.Join(root, "missing")); err != nil || n != 0 {
 		t.Fatalf("missing folder: %d %v", n, err)
+	}
+}
+
+// A measure round whose report fails is reported again with the next active report, last-active times included.
+func TestFailedMeasureReportKeepsActivity(t *testing.T) {
+	lc, sink, now, _ := setup(t)
+	ctx := context.Background()
+	rel, ok := lc.Admit(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil), multisite.Instance{ID: "a"})
+	if !ok {
+		t.Fatal("lifecycle refused a request")
+	}
+	rel()
+	sink.mu.Lock()
+	sink.fail = errors.New("mothership unreachable")
+	sink.mu.Unlock()
+	lc.Step(ctx) // measures a and b; the report fails
+	sink.mu.Lock()
+	sink.fail = nil
+	sink.mu.Unlock()
+	lc.reportActive(ctx)
+	got := sink.last()
+	// the round's facts go again: a with its activity, b with the size that never reached the sink
+	if len(got) != 2 || got[0].Instance != "a" || !got[0].LastActive.Equal(*now) || got[0].DiskBytes != 1024 || got[1].Instance != "b" {
+		t.Fatalf("the failed report's facts weren't reported again: %+v", got)
 	}
 }

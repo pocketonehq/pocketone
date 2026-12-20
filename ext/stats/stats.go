@@ -221,6 +221,11 @@ func (l *Lifecycle) Step(ctx context.Context) {
 	measured := l.measure(ctx, measure, l.Policy.Concurrency())
 	if err := l.Sink.Report(ctx, measured); err != nil {
 		l.log().Warn("lifecycle: report", "error", err)
+		l.mu.Lock()
+		for _, f := range measured {
+			l.active[f.Instance] = true // measure took its LastActive off the active list: report it next time
+		}
+		l.mu.Unlock()
 		return
 	}
 	var bytes int64
