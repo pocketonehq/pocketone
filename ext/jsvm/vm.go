@@ -70,10 +70,11 @@ type VM struct {
 	running atomic.Pointer[task]
 	intMu   sync.Mutex // orders setting the interrupt flag with changing running
 
-	jobs  chan *task
-	posts chan func() // completions from async Go calls; never refused
-	quit  chan struct{}
-	done  chan struct{}
+	jobs      chan *task
+	posts     chan func() // completions from async Go calls; never refused
+	quit      chan struct{}
+	closeOnce sync.Once // closes quit once, however many goroutines call Close
+	done      chan struct{}
 
 	// base is cancelled when the VM closes: every context the engine hands a Go function ends with it.
 	base     context.Context
@@ -320,12 +321,10 @@ func (vm *VM) teardown() {
 }
 
 func (vm *VM) Close() {
-	select {
-	case <-vm.quit:
-	default:
+	vm.closeOnce.Do(func() {
 		vm.stopBase(ErrClosed)
 		close(vm.quit)
-	}
+	})
 	<-vm.done
 }
 
