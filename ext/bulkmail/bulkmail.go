@@ -115,6 +115,7 @@ type SendEvent struct {
 	hook.Event
 	App      core.App
 	Campaign *core.Record
+	Run      *core.Record // the campaign's run that's sending (nil for a mail template)
 	Template *core.Record
 	Send     *core.Record
 	Message  *mailer.Message
@@ -200,6 +201,13 @@ func Register(app core.App, cfg Config) (*BulkMail, error) {
 	// sender look again now
 	app.OnRecordAfterUpdateSuccess(CampaignsCollection, TemplatesCollection).BindFunc(func(e *core.RecordEvent) error {
 		bm.poke()
+		return e.Next()
+	})
+	// a new scheduled_at moves the run that's waiting for its time
+	app.OnRecordAfterUpdateSuccess(CampaignsCollection).BindFunc(func(e *core.RecordEvent) error {
+		if err := bm.moveScheduledRun(e.Record); err != nil {
+			bm.app.Logger().Error("bulkmail: move the scheduled run", "campaign", e.Record.Id, "error", err)
+		}
 		return e.Next()
 	})
 	app.OnRecordAfterCreateSuccess(TemplateSendsCollection).BindFunc(func(e *core.RecordEvent) error {

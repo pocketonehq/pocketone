@@ -16,6 +16,7 @@ import (
 // [EnsureSchema] accepts collections that already exist with these ids.
 const (
 	CampaignsCollection    = "_bulkmail_campaigns"
+	RunsCollection         = "_bulkmail_runs"
 	SendsCollection        = "_bulkmail_sends"
 	SuppressionsCollection = "_bulkmail_suppressions"
 	TopicsCollection       = "_bulkmail_topics"
@@ -25,6 +26,7 @@ const (
 	TemplateSendsCollection = "_bulkmail_template_sends"
 
 	CampaignsId    = "pbc_bulkmail_campaigns"
+	RunsId         = "pbc_bulkmail_runs"
 	SendsId        = "pbc_bulkmail_sends"
 	SuppressionsId = "pbc_bulkmail_suppressions"
 	TopicsId       = "pbc_bulkmail_topics"
@@ -33,7 +35,8 @@ const (
 	TemplateSendsId = "pbc_bulkmail_template_sends"
 )
 
-// Campaign statuses.
+// Campaign and run statuses. A run is one send of a campaign; a campaign's status is its current run's (draft
+// before its first).
 const (
 	StatusDraft     = "draft"
 	StatusScheduled = "scheduled"
@@ -64,9 +67,9 @@ const (
 
 // Collections returns the bulk mail collections as this version of the extension defines them.
 func Collections() []*core.Collection {
-	// topics first: campaigns and unsubscribes point at them
-	return []*core.Collection{topicsCollection(), campaignsCollection(), sendsCollection(), suppressionsCollection(),
-		unsubscribesCollection()}
+	// topics first: campaigns and unsubscribes point at them; runs before the sends that point at them
+	return []*core.Collection{topicsCollection(), campaignsCollection(), runsCollection(), sendsCollection(),
+		suppressionsCollection(), unsubscribesCollection()}
 }
 
 func systemCollection(name, id string) *core.Collection {
@@ -98,10 +101,13 @@ func campaignsCollection() *core.Collection {
 		&core.JSONField{Id: "bmc_vars", Name: "vars", MaxSize: 1 << 16,
 			Help: `{"name":"value"} or {"name":{"sql":"SELECT ... AS value"}}`},
 		&core.SelectField{Id: "bmc_status", Name: "status", MaxSelect: 1,
-			Values: []string{StatusDraft, StatusScheduled, StatusSending, StatusPaused, StatusDone, StatusCanceled}},
+			Values: []string{StatusDraft, StatusScheduled, StatusSending, StatusPaused, StatusDone, StatusCanceled},
+			Help: "Its current run's status (draft before the first run). Set by bulk mail."},
 		&core.TextField{Id: "bmc_status_reason", Name: "status_reason", Max: 1000},
-		&core.DateField{Id: "bmc_scheduled_at", Name: "scheduled_at"},
+		&core.DateField{Id: "bmc_scheduled_at", Name: "scheduled_at",
+			Help: "When the first run sends (empty: when started). While a run waits for its time, that time."},
 		&core.NumberField{Id: "bmc_rate_per_sec", Name: "rate_per_sec", Min: types.Pointer(0.0)},
+		// the totals of all its runs
 		&core.NumberField{Id: "bmc_queued", Name: "queued", OnlyInt: true},
 		&core.NumberField{Id: "bmc_sent", Name: "sent", OnlyInt: true},
 		&core.NumberField{Id: "bmc_skipped", Name: "skipped", OnlyInt: true},
@@ -110,9 +116,8 @@ func campaignsCollection() *core.Collection {
 		&core.DateField{Id: "bmc_started_at", Name: "started_at"},
 		&core.DateField{Id: "bmc_finished_at", Name: "finished_at"},
 		&core.NumberField{Id: "bmc_repeat_days", Name: "repeat_days", OnlyInt: true, Min: types.Pointer(0.0),
-			Help: "Send again every this many days (0: once). Each run is a new campaign, scheduled when this one starts."},
+			Help: "Send again every this many days (0: once). The next run is scheduled when one starts."},
 		&core.DateField{Id: "bmc_repeat_until", Name: "repeat_until", Help: "No run is scheduled after this time."},
-		&core.TextField{Id: "bmc_repeat_next", Name: "repeat_next", Max: 100, Help: "The id of the next run, once scheduled."},
 		&core.BoolField{Id: "bmc_transactional", Name: "transactional",
 			Help: "An account notice (a change to someone's account or subscription), not marketing: no unsubscribe footer or List-Unsubscribe headers, and unsubscribed addresses still get it. Bounced, complained and manually suppressed addresses are still skipped."},
 		&core.RelationField{Id: "bmc_topic", Name: "topic", CollectionId: TopicsId, MaxSelect: 1,
@@ -123,11 +128,36 @@ func campaignsCollection() *core.Collection {
 	return c
 }
 
+// runsCollection holds a campaign's runs: one per time it sends, each with its own ledger, status and counters.
+func runsCollection() *core.Collection {
+	c := systemCollection(RunsCollection, RunsId)
+	c.Fields.Add(
+		&core.RelationField{Id: "bmr_campaign", Name: "campaign", CollectionId: CampaignsId, MaxSelect: 1,
+			Required: true, CascadeDelete: true},
+		&core.NumberField{Id: "bmr_n", Name: "n", OnlyInt: true, Help: "The run's number in its campaign: 1, 2, ..."},
+		&core.SelectField{Id: "bmr_status", Name: "status", MaxSelect: 1,
+			Values: []string{StatusScheduled, StatusSending, StatusPaused, StatusDone, StatusCanceled}},
+		&core.TextField{Id: "bmr_status_reason", Name: "status_reason", Max: 1000},
+		&core.DateField{Id: "bmr_scheduled_at", Name: "scheduled_at"},
+		&core.DateField{Id: "bmr_started_at", Name: "started_at"},
+		&core.DateField{Id: "bmr_finished_at", Name: "finished_at"},
+		&core.NumberField{Id: "bmr_queued", Name: "queued", OnlyInt: true},
+		&core.NumberField{Id: "bmr_sent", Name: "sent", OnlyInt: true},
+		&core.NumberField{Id: "bmr_skipped", Name: "skipped", OnlyInt: true},
+		&core.NumberField{Id: "bmr_failed", Name: "failed", OnlyInt: true},
+	)
+	c.Fields.Add(timestamps("bmr")...)
+	c.AddIndex("idx_bulkmail_runs_campaign_n", true, "campaign, n", "")
+	c.AddIndex("idx_bulkmail_runs_status", false, "status, scheduled_at", "")
+	return c
+}
+
 func sendsCollection() *core.Collection {
 	c := systemCollection(SendsCollection, SendsId)
 	c.Fields.Add(
 		&core.RelationField{Id: "bms_campaign", Name: "campaign", CollectionId: CampaignsId, MaxSelect: 1,
 			Required: true, CascadeDelete: true},
+		&core.RelationField{Id: "bms_run", Name: "run", CollectionId: RunsId, MaxSelect: 1, CascadeDelete: true},
 		&core.TextField{Id: "bms_email", Name: "email", Required: true, Max: 320},
 		&core.TextField{Id: "bms_record_ref", Name: "record_ref", Max: 300},
 		&core.JSONField{Id: "bms_data", Name: "data", MaxSize: 1 << 16,
@@ -141,9 +171,10 @@ func sendsCollection() *core.Collection {
 		&core.TextField{Id: "bms_message_id", Name: "message_id", Max: 500},
 	)
 	c.Fields.Add(timestamps("bms")...)
-	// the ledger: one row per campaign and address, so re-running a campaign never mails anyone twice
-	c.AddIndex("idx_bulkmail_sends_campaign_email", true, "campaign, email", "")
+	// the ledger is one row per run and address (idx_bulkmail_sends_run_email, made by the 0002_runs migration once
+	// every row has its run), so starting a run again never mails anyone twice
 	c.AddIndex("idx_bulkmail_sends_status", false, "status, campaign", "")
+	c.AddIndex("idx_bulkmail_sends_run", false, "run, status", "")
 	c.AddIndex("idx_bulkmail_sends_sent_at", false, "sent_at", "")
 	// feedback that names the original Message-ID finds its send
 	c.AddIndex("idx_bulkmail_sends_message_id", false, "message_id", "")

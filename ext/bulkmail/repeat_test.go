@@ -19,45 +19,97 @@ func TestRepeatingCampaign(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	runs := []string{c.Id}
-	for i, want := range []time.Time{start.Add(7 * 24 * time.Hour), start.Add(14 * 24 * time.Hour), {}} {
+	// three runs a week apart, all of one campaign; none after repeat_until
+	for i := range 3 {
 		clock = start.Add(time.Duration(i)*7*24*time.Hour + time.Minute)
 		drain(t, bm)
-		run, err := app.FindRecordById(CampaignsId, runs[i])
+		runs, err := bm.runsOf(c.Id)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if run.GetString("status") != StatusDone || run.GetInt("sent") != len(users) {
-			t.Fatalf("run %d: %s, sent %d of %d", i, run.GetString("status"), run.GetInt("sent"), len(users))
+		run := runs[i]
+		if run.GetInt("n") != i+1 || run.GetString("status") != StatusDone || run.GetInt("sent") != len(users) {
+			t.Fatalf("run %d: #%d %s, sent %d of %d", i, run.GetInt("n"), run.GetString("status"), run.GetInt("sent"), len(users))
 		}
-		nextId := run.GetString("repeat_next")
-		if want.IsZero() {
-			if nextId != "" {
-				t.Fatalf("run %d: scheduled a run after repeat_until", i)
+		if i == 2 {
+			if len(runs) != 3 {
+				t.Fatalf("%d runs after the last, want 3 (none after repeat_until)", len(runs))
 			}
 			break
 		}
-		next, err := app.FindRecordById(CampaignsId, nextId)
-		if err != nil {
-			t.Fatalf("run %d: next run %q: %v", i, nextId, err)
+		next := runs[i+1]
+		if want := start.Add(time.Duration(i+1) * 7 * 24 * time.Hour); len(runs) != i+2 || next.GetString("status") != StatusScheduled ||
+			!next.GetDateTime("scheduled_at").Time().Equal(want) || next.GetInt("sent") != 0 {
+			t.Fatalf("run %d: next run is %s at %s, want scheduled at %s", i, next.GetString("status"), next.GetDateTime("scheduled_at"), want)
 		}
-		if next.GetString("status") != StatusScheduled || !next.GetDateTime("scheduled_at").Time().Equal(want) ||
-			next.GetString("subject") != c.GetString("subject") || next.GetInt("sent") != 0 || next.GetString("repeat_next") != "" {
-			t.Fatalf("run %d: next run is %s at %s", i, next.GetString("status"), next.GetDateTime("scheduled_at"))
+		// the campaign shows the run that's waiting, and the totals so far
+		c, _ = bm.campaign(c.Id)
+		if c.GetString("status") != StatusScheduled || !c.GetDateTime("scheduled_at").Time().Equal(next.GetDateTime("scheduled_at").Time()) ||
+			c.GetInt("sent") != (i+1)*len(users) {
+			t.Fatalf("campaign after run %d: %s at %s, sent %d", i, c.GetString("status"), c.GetDateTime("scheduled_at"), c.GetInt("sent"))
 		}
-		runs = append(runs, nextId)
 	}
 	if got := app.TestMailer.TotalSend(); got != 3*len(users) {
 		t.Fatalf("sent %d messages, want %d (three runs)", got, 3*len(users))
 	}
+	c, _ = bm.campaign(c.Id)
+	if c.GetString("status") != StatusDone || c.GetInt("sent") != 3*len(users) {
+		t.Fatalf("campaign: %s, sent %d", c.GetString("status"), c.GetInt("sent"))
+	}
+	if n, _ := app.CountRecords(CampaignsId); n != 1 {
+		t.Fatalf("%d campaigns, want 1", n)
+	}
 
-	// starting a finished run again ("send to new matches") doesn't fork the series
+	// starting it again sends the last run to new matches; it doesn't fork the series
 	if _, err := bm.Start(c.Id); err != nil {
 		t.Fatal(err)
 	}
-	n, err := app.CountRecords(CampaignsId)
-	if err != nil || n != 3 {
-		t.Fatalf("%d campaigns after a restart, want 3: %v", n, err)
+	if n, _ := app.CountRecords(RunsId); n != 3 {
+		t.Fatalf("%d runs after a restart, want 3", n)
+	}
+}
+
+func TestCancelEndsTheSeries(t *testing.T) {
+	start := time.Date(2026, 12, 8, 16, 0, 0, 0, time.UTC)
+	clock := start.Add(time.Minute)
+	app, bm := newApp(t, Config{Rate: 1000, Now: func() time.Time { return clock }})
+	c := newCampaign(t, app, map[string]any{"scheduled_at": start, "repeat_days": 7})
+	if _, err := bm.Start(c.Id); err != nil {
+		t.Fatal(err)
+	}
+	drain(t, bm) // run 1 done, run 2 scheduled
+	c, err := bm.Cancel(c.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runs, _ := bm.runsOf(c.Id)
+	if c.GetString("status") != StatusCanceled || len(runs) != 2 || runs[0].GetString("status") != StatusDone ||
+		runs[1].GetString("status") != StatusCanceled {
+		t.Fatalf("after cancel: campaign %s, %d runs", c.GetString("status"), len(runs))
+	}
+	clock = start.Add(8 * 24 * time.Hour)
+	drain(t, bm)
+	if runs, _ := bm.runsOf(c.Id); len(runs) != 2 {
+		t.Fatalf("%d runs after the canceled one's time, want 2", len(runs))
+	}
+}
+
+func TestMovingTheScheduleMovesTheWaitingRun(t *testing.T) {
+	start := time.Now().UTC().Add(time.Hour).Truncate(time.Second)
+	app, bm := newApp(t, Config{Rate: 1000})
+	c := newCampaign(t, app, map[string]any{"scheduled_at": start})
+	if _, err := bm.Start(c.Id); err != nil {
+		t.Fatal(err)
+	}
+	c, _ = bm.campaign(c.Id)
+	later := start.Add(24 * time.Hour)
+	c.Set("scheduled_at", later)
+	if err := app.Save(c); err != nil {
+		t.Fatal(err)
+	}
+	runs, _ := bm.runsOf(c.Id)
+	if len(runs) != 1 || !runs[0].GetDateTime("scheduled_at").Time().Equal(later) {
+		t.Fatalf("run at %s, want %s", runs[0].GetDateTime("scheduled_at"), later)
 	}
 }
 
@@ -69,13 +121,12 @@ func TestRepeatAfterALateStartKeepsTheTimeOfDay(t *testing.T) {
 	if _, err := bm.Start(c.Id); err != nil {
 		t.Fatal(err)
 	}
-	c, _ = app.FindRecordById(CampaignsId, c.Id)
-	next, err := app.FindRecordById(CampaignsId, c.GetString("repeat_next"))
-	if err != nil {
-		t.Fatal(err)
+	runs, err := bm.runsOf(c.Id)
+	if err != nil || len(runs) != 2 {
+		t.Fatalf("%d runs: %v", len(runs), err)
 	}
-	if want := sched.Add(14 * 24 * time.Hour); !next.GetDateTime("scheduled_at").Time().Equal(want) {
-		t.Fatalf("next run at %s, want %s", next.GetDateTime("scheduled_at"), want)
+	if want := sched.Add(14 * 24 * time.Hour); !runs[1].GetDateTime("scheduled_at").Time().Equal(want) {
+		t.Fatalf("next run at %s, want %s", runs[1].GetDateTime("scheduled_at"), want)
 	}
 }
 

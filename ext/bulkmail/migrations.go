@@ -16,8 +16,15 @@ import (
 //   - 0001_mail_templates creates _bulkmail_templates and _bulkmail_template_sends, turns every campaign with the old
 //     status `template` (triggered campaigns) into a mail template with the same id, and drops the campaign fields
 //     triggers used.
+//   - 0002_runs gives every campaign that has sent (or is scheduled) its runs: each campaign record becomes a run
+//     with the same id, its status, times and counters, and its ledger rows point at it. A repeating campaign's
+//     series (each run was a campaign, linked by repeat_next) becomes one campaign, the first, holding the series'
+//     latest content and all its runs. Then the ledger is unique per run and address, and repeat_next is dropped.
 func Migrations() []extkit.Migration {
-	return []extkit.Migration{{Name: "0001_mail_templates", Up: createMailTemplates, Down: dropMailTemplates}}
+	return []extkit.Migration{
+		{Name: "0001_mail_templates", Up: createMailTemplates, Down: dropMailTemplates},
+		{Name: "0002_runs", Up: migrateRuns},
+	}
 }
 
 func templatesCollection() *core.Collection {
@@ -161,6 +168,105 @@ func dropMailTemplates(tx core.App) error {
 		if err := tx.Delete(c); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// runFields are the fields a campaign record held for one send, which 0002_runs moves to its run.
+var runFields = []string{"status", "status_reason", "scheduled_at", "started_at", "finished_at", "queued", "sent", "skipped", "failed"}
+
+func migrateRuns(tx core.App) error {
+	campaigns, err := tx.FindCollectionByNameOrId(CampaignsId)
+	if err != nil {
+		return err
+	}
+	runs, err := tx.FindCollectionByNameOrId(RunsId)
+	if err != nil {
+		return err
+	}
+	// the ledger is per run and address (a series' runs each mailed the same people), before rows move to their run
+	sends, err := tx.FindCollectionByNameOrId(SendsId)
+	if err != nil {
+		return err
+	}
+	sends.RemoveIndex("idx_bulkmail_sends_campaign_email")
+	sends.AddIndex("idx_bulkmail_sends_run_email", true, "run, email", "run != ''")
+	if err := tx.Save(sends); err != nil {
+		return err
+	}
+	var all []*core.Record
+	if err := tx.RecordQuery(campaigns).OrderBy("created", "id").All(&all); err != nil {
+		return err
+	}
+	byId := map[string]*core.Record{}
+	isNext := map[string]bool{}
+	for _, c := range all {
+		byId[c.Id] = c
+		if next := c.GetString("repeat_next"); next != "" {
+			isNext[next] = true
+		}
+	}
+	for _, head := range all {
+		if isNext[head.Id] {
+			continue // a later run of a series: handled with its first
+		}
+		chain := []*core.Record{head}
+		for next := byId[head.GetString("repeat_next")]; next != nil && len(chain) <= len(all); next = byId[next.GetString("repeat_next")] {
+			chain = append(chain, next)
+		}
+		for i, old := range chain {
+			var sends int
+			if err := tx.DB().Select("COUNT(*)").From(SendsCollection).Where(dbx.HashExp{"campaign": old.Id}).Row(&sends); err != nil {
+				return err
+			}
+			if old.GetString("status") == StatusDraft || old.GetString("status") == "" {
+				if sends == 0 {
+					continue // never sent: no run
+				}
+				old.Set("status", StatusDone)
+			}
+			run := core.NewRecord(runs)
+			run.Id = old.Id // unsubscribe links and feedback already out name it
+			run.Set("campaign", head.Id)
+			run.Set("n", i+1)
+			for _, f := range runFields {
+				run.Set(f, old.Get(f))
+			}
+			if err := tx.SaveNoValidate(run); err != nil {
+				return fmt.Errorf("run of %q: %w", old.GetString("name"), err)
+			}
+			if _, err := tx.DB().Update(SendsCollection, dbx.Params{"run": run.Id, "campaign": head.Id},
+				dbx.HashExp{"campaign": old.Id}).Execute(); err != nil {
+				return err
+			}
+		}
+		if len(chain) > 1 {
+			last := chain[len(chain)-1] // editing a scheduled run changed it and every run after: the latest content
+			for _, f := range repeatFields {
+				head.Set(f, last.Get(f))
+			}
+			for _, old := range chain[1:] {
+				if err := tx.Delete(old); err != nil {
+					return err
+				}
+			}
+		}
+		head.Set("repeat_next", "")
+		if err := syncCampaignRecord(tx, head); err != nil {
+			return err
+		}
+		if err := tx.SaveNoValidate(head); err != nil {
+			return err
+		}
+	}
+
+	campaigns, err = tx.FindCollectionByNameOrId(CampaignsId)
+	if err != nil {
+		return err
+	}
+	if f := campaigns.Fields.GetByName("repeat_next"); f != nil {
+		campaigns.Fields.RemoveById(f.GetId())
+		return tx.Save(campaigns)
 	}
 	return nil
 }

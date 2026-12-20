@@ -153,19 +153,30 @@ func (bm *BulkMail) complaintBrake(campaignId string) {
 		bm.templateComplaintBrake(t)
 		return
 	}
-	c, err := bm.campaign(campaignId)
-	if err != nil || c.GetString("status") != StatusSending {
+	c, err := bm.campaignOf(campaignId)
+	if err != nil {
 		return
+	}
+	_, run, err := bm.campaignRun(c.Id)
+	if err != nil || run == nil || run.GetString("status") != StatusSending {
+		return
+	}
+	// complaints about any of the campaign's runs (mail sent before runs names the run's id) over all it has sent
+	ids := []any{c.Id}
+	if runs, err := bm.runsOf(c.Id); err == nil {
+		for _, r := range runs {
+			ids = append(ids, r.Id)
+		}
 	}
 	var n, m int
 	_ = bm.app.DB().Select("COUNT(*)").From(SuppressionsCollection).
-		Where(dbx.HashExp{"campaign": campaignId, "reason": ReasonComplained}).Row(&n)
+		Where(dbx.In("campaign", ids...)).AndWhere(dbx.HashExp{"reason": ReasonComplained}).Row(&n)
 	_ = bm.app.DB().Select("COUNT(*)").From(UnsubscribesCollection).
-		Where(dbx.HashExp{"campaign": campaignId}).AndWhere(dbx.Like("source", complaintSource).Match(false, true)).Row(&m)
+		Where(dbx.In("campaign", ids...)).AndWhere(dbx.Like("source", complaintSource).Match(false, true)).Row(&m)
 	n += m
 	sent := c.GetInt("sent")
 	if n >= 3 && sent > 0 && float64(n)/float64(sent) > 0.003 {
-		_ = bm.setStatus(c, StatusPaused, "Paused automatically: too many spam complaints.", StatusSending)
+		_ = bm.setStatus(run, StatusPaused, "Paused automatically: too many spam complaints.", StatusSending)
 	}
 }
 

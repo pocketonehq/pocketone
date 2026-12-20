@@ -78,6 +78,30 @@ func newCampaign(t *testing.T, app core.App, fields map[string]any) *core.Record
 	return c
 }
 
+// newTestRun gives c a run (its next number) with this status, as the engine would.
+func newTestRun(t *testing.T, app core.App, c *core.Record, status string) *core.Record {
+	t.Helper()
+	col, err := app.FindCollectionByNameOrId(RunsId)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runs, _ := runsIn(app, c.Id)
+	run := core.NewRecord(col)
+	run.Set("campaign", c.Id)
+	run.Set("n", len(runs)+1)
+	run.Set("status", status)
+	if status != StatusScheduled {
+		run.Set("started_at", time.Now().UTC())
+	}
+	if err := app.Save(run); err != nil {
+		t.Fatal(err)
+	}
+	if err := syncCampaign(app, c.Id); err != nil {
+		t.Fatal(err)
+	}
+	return run
+}
+
 // drain runs the sender until it has nothing left to do right now.
 func drain(t *testing.T, bm *BulkMail) {
 	t.Helper()
@@ -116,7 +140,7 @@ func TestSchemaIsIdempotentAndAcceptsLegacyCreation(t *testing.T) {
 	if _, err := app.DB().Delete(extkit.MigrationsTable, dbx.HashExp{"extension": Name}).Execute(); err != nil {
 		t.Fatal(err)
 	}
-	for _, c := range []string{UnsubscribesId, SendsId, SuppressionsId, CampaignsId, TopicsId} {
+	for _, c := range []string{UnsubscribesId, SendsId, RunsId, SuppressionsId, CampaignsId, TopicsId} {
 		col, _ := app.FindCollectionByNameOrId(c)
 		col.System = false // system collections can't be deleted
 		if err := app.SaveNoValidate(col); err != nil {
@@ -166,7 +190,7 @@ func TestLegacyJSMigrationCompiles(t *testing.T) {
 	if _, err := vm.RunString("(function () {\n" + src + "\n})"); err != nil {
 		t.Fatalf("invalid JS: %v", err)
 	}
-	for _, id := range []string{CampaignsId, SendsId, SuppressionsId, "bms_campaign", "idx_bulkmail_sends_campaign_email"} {
+	for _, id := range []string{CampaignsId, RunsId, SendsId, SuppressionsId, "bms_campaign", "bms_run", "idx_bulkmail_sends_run"} {
 		if !strings.Contains(src, id) {
 			t.Errorf("migration lacks %s", id)
 		}
@@ -326,9 +350,8 @@ func TestTransactionalCampaign(t *testing.T) {
 	if !got {
 		t.Fatal("the unsubscribed address didn't get the transactional message")
 	}
-	next, err := bm.campaign(c.GetString("repeat_next"))
-	if err != nil || !next.GetBool("transactional") {
-		t.Fatalf("next run not transactional: %v", err)
+	if runs, err := bm.runsOf(c.Id); err != nil || len(runs) != 2 || runs[1].GetString("status") != StatusScheduled {
+		t.Fatalf("next run not scheduled: %d runs, %v", len(runs), err)
 	}
 }
 
@@ -392,13 +415,11 @@ func TestFailuresRetryThenFailAndBrake(t *testing.T) {
 
 	// brake: >5% failures after 100 sends pauses the campaign
 	c3 := newCampaign(t, app, nil)
-	c3.Set("sent", 95)
-	c3.Set("failed", 10)
-	c3.Set("status", StatusSending)
-	_ = app.Save(c3)
+	run3 := newTestRun(t, app, c3, StatusSending)
 	sendsCol, _ := app.FindCollectionByNameOrId(SendsId)
 	s := core.NewRecord(sendsCol)
 	s.Set("campaign", c3.Id)
+	s.Set("run", run3.Id)
 	s.Set("email", "x@y.test")
 	s.Set("status", SendFailed)
 	_ = app.Save(s)
@@ -406,13 +427,14 @@ func TestFailuresRetryThenFailAndBrake(t *testing.T) {
 	for i := 0; i < 104; i++ {
 		r := core.NewRecord(sendsCol)
 		r.Set("campaign", c3.Id)
+		r.Set("run", run3.Id)
 		r.Set("email", "f"+string(rune('a'+i%26))+strings.Repeat("x", i/26)+"@y.test")
 		r.Set("status", SendFailed)
 		if err := app.Save(r); err != nil {
 			t.Fatal(err)
 		}
 	}
-	bm.saveSend(c3, s)
+	bm.saveSend(run3, s)
 	c3, _ = bm.campaign(c3.Id)
 	if c3.GetString("status") != StatusPaused || !strings.Contains(c3.GetString("status_reason"), "automatically") {
 		t.Fatalf("brake: %s %q", c3.GetString("status"), c3.GetString("status_reason"))
@@ -954,9 +976,9 @@ func TestAPIURL(t *testing.T) {
 func TestFeedbackCreditsLastCampaign(t *testing.T) {
 	app, bm := newApp(t, Config{})
 	c := newCampaign(t, app, nil)
-	c.Set("sent", 100)
-	c.Set("status", StatusSending)
-	if err := app.Save(c); err != nil {
+	run := newTestRun(t, app, c, StatusSending)
+	run.Set("sent", 100)
+	if err := bm.updateRun(run, nil, func(_ core.App, f *core.Record) error { f.Set("sent", 100); return nil }); err != nil {
 		t.Fatal(err)
 	}
 	old := newCampaign(t, app, nil)

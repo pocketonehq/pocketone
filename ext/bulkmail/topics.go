@@ -98,7 +98,7 @@ func (bm *BulkMail) topicOf(campaignId string) *core.Record {
 	if campaignId == "" {
 		return nil
 	}
-	c, err := bm.app.FindRecordById(CampaignsId, campaignId)
+	c, err := bm.campaignOf(campaignId)
 	if err != nil {
 		if c, err = bm.app.FindRecordById(TemplatesId, campaignId); err != nil {
 			return nil
