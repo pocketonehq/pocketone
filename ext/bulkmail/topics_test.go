@@ -442,7 +442,7 @@ func TestUnsubscribeFromEverythingCoversNewTopics(t *testing.T) {
 	news := newTopic(t, bm, "News")
 	const ann, bob = "ann@example.test", "bob@example.test"
 
-	if err := bm.SetPreferences(ann, nil, "manage"); err != nil {
+	if err := bm.SetPreferences(ann, nil, false, "manage"); err != nil {
 		t.Fatal(err)
 	}
 	if reason, _ := bm.suppressionReason(ann); reason != ReasonUnsubscribed {
@@ -459,7 +459,7 @@ func TestUnsubscribeFromEverythingCoversNewTopics(t *testing.T) {
 	}
 
 	// keeping a topic again lifts the unsubscribe from everything
-	if err := bm.SetPreferences(ann, []string{news.Id}, "manage"); err != nil {
+	if err := bm.SetPreferences(ann, []string{news.Id}, false, "manage"); err != nil {
 		t.Fatal(err)
 	}
 	if reason, _ := bm.suppressionReason(ann); reason != "" {
@@ -473,10 +473,50 @@ func TestUnsubscribeFromEverythingCoversNewTopics(t *testing.T) {
 	if err := bm.unsubscribeFromAll(bob, "manage"); err != nil {
 		t.Fatal(err)
 	}
-	if err := bm.SetPreferences(bob, nil, "manage"); err != nil {
+	if err := bm.SetPreferences(bob, nil, false, "manage"); err != nil {
 		t.Fatal(err)
 	}
 	if reason, _ := bm.suppressionReason(bob); reason != ReasonBounced {
 		t.Fatalf("bounced address became %q", reason)
+	}
+}
+
+// "Unsubscribe from everything" keeps the topic choices underneath it: unticking it later brings them back.
+func TestEverythingKeepsTopicChoices(t *testing.T) {
+	_, bm := newApp(t, Config{})
+	news, tips := newTopic(t, bm, "News"), newTopic(t, bm, "Tips")
+	const ann = "ann@example.test"
+
+	// keeps Tips only, and ticks everything
+	if err := bm.SetPreferences(ann, []string{tips.Id}, true, "manage"); err != nil {
+		t.Fatal(err)
+	}
+	if reason, _ := bm.suppressionReason(ann); reason != ReasonUnsubscribed {
+		t.Fatalf("everything: reason %q", reason)
+	}
+	if out, _ := bm.UnsubscribedTopics(ann); len(out) != 1 || out[0] != news.Id {
+		t.Fatalf("topic choices under everything: %v", out)
+	}
+
+	// unticks everything, topics as they were
+	if err := bm.SetPreferences(ann, []string{tips.Id}, false, "manage"); err != nil {
+		t.Fatal(err)
+	}
+	if reason, _ := bm.suppressionReason(ann); reason != "" {
+		t.Fatalf("everything off, still %q", reason)
+	}
+	if out, _ := bm.UnsubscribedTopics(ann); len(out) != 1 || out[0] != news.Id {
+		t.Fatalf("topic choices after everything off: %v", out)
+	}
+}
+
+// With no topics, the page is only the everything box: saving it unticked changes nothing.
+func TestSaveWithNoTopicsKeepsMail(t *testing.T) {
+	_, bm := newApp(t, Config{})
+	if err := bm.SetPreferences("ann@example.test", nil, false, "manage"); err != nil {
+		t.Fatal(err)
+	}
+	if reason, _ := bm.suppressionReason("ann@example.test"); reason != "" {
+		t.Fatalf("saved with no topics: %q", reason)
 	}
 }

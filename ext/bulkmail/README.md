@@ -291,9 +291,10 @@ Every message that isn't [transactional](#transactional) has a signed unsubscrib
 headers that Gmail and Yahoo require for bulk senders. The link unsubscribes from the campaign's [topic](#topics)
 only. Opening it shows a confirm button, so link scanners can't unsubscribe anyone. The one-click request from a mail
 provider unsubscribes directly. The preferences page (`{{settings_url}}`) changes nothing until **Save**.
-**Unsubscribe from everything**, or saving with every topic off, puts the address on the **All mail** list, so
-topics added later don't reach it either; keeping any topic again lifts it. An address that already bounced or
-complained keeps that reason.
+It lists the topics, then, under a line, an **Unsubscribe from everything** checkbox. Ticking it greys out the
+topics without changing them; saving puts the address on the **All mail** list, so topics added later don't reach
+it either, and keeps the topic choices underneath. Unticking it and saving brings those choices back. Saving with
+every topic off counts as everything too. An address that already bounced or complained keeps that reason.
 
 ### Try it locally
 

@@ -189,10 +189,11 @@ func (bm *BulkMail) ResubscribeToTopic(email, topicId string) error {
 	return err
 }
 
-// SetPreferences is the Manage page's Save: email gets exactly the topics in keep. Keeping none unsubscribes from
-// everything, so a topic added later doesn't reach them either. Keeping any topic lifts an unsubscribe from
-// everything (but never a bounce, complaint or manual suppression).
-func (bm *BulkMail) SetPreferences(email string, keep []string, source string) error {
+// SetPreferences is the Manage page's Save: email gets exactly the topics in keep, and all says whether they're
+// unsubscribed from everything. The topic choices are stored either way, so unticking "everything" later brings them
+// back as they were. All, or keeping no topic, is one suppression that also covers topics added later. Neither
+// lifts a bounce, complaint or manual suppression; keeping a topic without all lifts an unsubscribe from everything.
+func (bm *BulkMail) SetPreferences(email string, keep []string, all bool, source string) error {
 	email = NormalizeEmail(email)
 	if email == "" {
 		return errors.New("invalid email")
@@ -210,7 +211,7 @@ func (bm *BulkMail) SetPreferences(email string, keep []string, source string) e
 			return err
 		}
 	}
-	if len(keep) == 0 {
+	if all || (len(keep) == 0 && len(topics) > 0) {
 		return bm.unsubscribeFromAll(email, source)
 	}
 	if reason, err := bm.suppressionReason(email); err != nil {

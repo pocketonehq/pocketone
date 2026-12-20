@@ -323,16 +323,15 @@ func (s suppressions) managePage(email, token, notice string) (extkit.RawOut, er
 		b.WriteString(`<p class="notice">` + notice + `</p>`)
 	}
 	switch reason {
-	case "":
-	case ReasonUnsubscribed:
-		b.WriteString(`<p>You're unsubscribed from everything. Tick what you'd like to get again and save.</p>`)
+	case "", ReasonUnsubscribed:
 	default:
 		b.WriteString(`<p>Email to this address is stopped (` + html.EscapeString(reason) + `). Contact us to get it again.</p>`)
 	}
 	b.WriteString(`<form method="post"><input type="hidden" name="t" value="` + html.EscapeString(token) + `">`)
+	// each topic shows its own choice even while "everything" is on, so turning that off brings them back
 	for _, t := range topics {
 		checked := ""
-		if reason == "" && !slices.Contains(out, t.Id) {
+		if !slices.Contains(out, t.Id) {
 			checked = " checked"
 		}
 		b.WriteString(`<label class="topic"><input type="checkbox" name="topic" value="` + html.EscapeString(t.Id) + `"` + checked + `> <span><b>` +
@@ -342,12 +341,26 @@ func (s suppressions) managePage(email, token, notice string) (extkit.RawOut, er
 		}
 		b.WriteString(`</span></label>`)
 	}
-	if len(topics) > 0 {
-		b.WriteString(`<p><button type="submit" name="action" value="save">Save</button> `)
-	} else {
-		b.WriteString(`<p>`)
+	all := ""
+	if reason == ReasonUnsubscribed {
+		all = " checked"
 	}
-	b.WriteString(`<button type="submit" name="action" value="all" class="secondary">Unsubscribe from everything</button></p></form>`)
+	if len(topics) > 0 {
+		b.WriteString(`<hr>`)
+	}
+	b.WriteString(`<label class="topic"><input type="checkbox" name="all" value="1"` + all + `> <span><b>Unsubscribe from everything</b>` +
+		`<br><small>No email from ` + html.EscapeString(s.appName()) + `, including topics added later.</small></span></label>`)
+	b.WriteString(`<p><button type="submit" name="action" value="save">Save</button></p></form>`)
+	// "everything" disables the topics without changing them; they're enabled again before the form is sent, so
+	// their choices are saved too. Without JS the topics just stay enabled.
+	b.WriteString(`<script>(() => {
+	const all = document.querySelector('input[name="all"]');
+	const topics = [...document.querySelectorAll('input[name="topic"]')];
+	const sync = () => topics.forEach((t) => (t.disabled = all.checked));
+	all.addEventListener("change", sync);
+	sync();
+	all.form.addEventListener("submit", () => topics.forEach((t) => (t.disabled = false)));
+})();</script>`)
 	return htmlOut(http.StatusOK, "Email settings for "+email, b.String()), nil
 }
 
@@ -362,14 +375,19 @@ func (s suppressions) Manage(_ context.Context, _ extkit.Auth, in extkit.RawIn) 
 	if err != nil {
 		return invalidLink(), nil
 	}
+	// the button an older page had: everything, topics left as they are
 	if form.Get("action") == "all" {
 		if err := s.bm.unsubscribeFromAll(email, "manage"); err != nil {
 			return extkit.RawOut{}, err
 		}
 		return s.managePage(email, token, "Done: you're unsubscribed from everything.")
 	}
-	if err := s.bm.SetPreferences(email, form["topic"], "manage"); err != nil {
+	all := form.Get("all") != ""
+	if err := s.bm.SetPreferences(email, form["topic"], all, "manage"); err != nil {
 		return extkit.RawOut{}, err
+	}
+	if reason, _ := s.bm.suppressionReason(email); reason == ReasonUnsubscribed {
+		return s.managePage(email, token, "Saved: you're unsubscribed from everything.")
 	}
 	return s.managePage(email, token, "Saved.")
 }
@@ -447,6 +465,6 @@ func page(title, body string) string {
 		`<title>` + html.EscapeString(title) + `</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1rem;color:#222}` +
 		`button{font:inherit;padding:.5rem 1.25rem;border:0;border-radius:6px;background:#222;color:#fff;cursor:pointer}` +
 		`button.secondary{background:#eee;color:#222}label.topic{display:flex;gap:.6rem;align-items:flex-start;margin:.6rem 0}` +
-		`label.topic input{margin-top:.35rem}small{color:#666}.notice{padding:.5rem .75rem;background:#eef7ee;border-radius:6px}</style></head><body>` +
+		`label.topic input{margin-top:.35rem}label.topic:has(input:disabled){opacity:.45}hr{border:0;border-top:1px solid #ddd;margin:1rem 0}small{color:#666}.notice{padding:.5rem .75rem;background:#eef7ee;border-radius:6px}</style></head><body>` +
 		`<h1>` + html.EscapeString(title) + `</h1>` + body + `</body></html>`
 }
