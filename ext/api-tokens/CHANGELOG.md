@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- A device login can no longer lose its approval: a device poll that read the code before the user approved used to save it back as pending, so the device waited until the code expired. A code now takes one answer, given while it is pending and unexpired; a second answer (another tab, a resubmitted form) gets "no longer waiting" and changes nothing.
+
 ## 0.3.1 (2026-12-20)
 
 - Revoking an OAuth access token now also ends its refresh token, however it's revoked: Settings → API tokens, `DELETE /api/_c/api-tokens/v1/{id}`, revoke-all, `pocketone token revoke`, `Revoke`/`RevokeAll`, a record delete, or the owner's deletion. Before, only `POST /api/_c/oauth/v1/revoke` did, and a client whose access was revoked anywhere else refreshed and kept its access. A token removed because it expired still keeps its refresh token.

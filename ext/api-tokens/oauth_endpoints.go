@@ -17,6 +17,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 )
 
 const (
@@ -408,17 +409,23 @@ func (s *OAuthServer) decide(e *core.RequestEvent, ar *authRequest, d PageData, 
 		}
 	}
 	if ar.device != nil {
-		dev := ar.device
-		if allow {
-			dev.Set("scopes", scopeNames(scopes))
-			dev.Set("status", StatusApproved)
-			dev.Set("owner_collection", user.Collection().Id)
-			dev.Set("owner", user.Id)
-		} else {
-			dev.Set("status", StatusDenied)
-		}
-		if err := s.app.Save(dev); err != nil {
+		ok, err := s.decideDevice(ar.device, func(dev *core.Record) {
+			if allow {
+				dev.Set("scopes", scopeNames(scopes))
+				dev.Set("status", StatusApproved)
+				dev.Set("owner_collection", user.Collection().Id)
+				dev.Set("owner", user.Id)
+			} else {
+				dev.Set("status", StatusDenied)
+			}
+		})
+		if err != nil {
 			return err
+		}
+		if !ok {
+			d.Page = PageDone
+			d.Error = "That code is no longer waiting for an answer. Check your device for a new one."
+			return s.render(e, http.StatusConflict, d)
 		}
 		d.Page = PageDone
 		if allow {
@@ -704,12 +711,45 @@ func (s *OAuthServer) grantDevice(e *core.RequestEvent, c *Client) error {
 		return s.issue(e, c, rec)
 	}
 	last := rec.GetDateTime("last_poll")
-	rec.Set("last_poll", now.UTC())
-	_ = s.app.Save(rec)
+	s.notePoll(rec, now)
 	if !last.IsZero() && now.Sub(last.Time()) < time.Duration(pollInterval)*time.Second*4/5 {
 		return oauthError(e, http.StatusBadRequest, "slow_down", "")
 	}
 	return oauthError(e, http.StatusBadRequest, "authorization_pending", "")
+}
+
+// notePoll records a poll of a pending device row. It writes last_poll alone, and only while the row is pending:
+// saving the whole row the poll loaded would put "pending" back over an answer saved since.
+func (s *OAuthServer) notePoll(rec *core.Record, now time.Time) {
+	_, _ = s.app.NonconcurrentDB().Update(CodesCollection,
+		dbx.Params{"last_poll": now.UTC().Format(types.DefaultDateLayout)},
+		dbx.HashExp{"id": rec.Id, "status": StatusPending}).Execute()
+}
+
+// decideDevice applies the user's answer (set) to a device row and reports whether it did: only a row still pending
+// and unexpired takes an answer. The row is read again inside a transaction (write transactions run one at a time),
+// so of two answers to one code only the first applies.
+func (s *OAuthServer) decideDevice(dev *core.Record, set func(*core.Record)) (bool, error) {
+	applied := false
+	err := s.app.RunInTransaction(func(tx core.App) error {
+		cur, err := tx.FindRecordById(CodesCollectionId, dev.Id)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil // claimed or expired and deleted meanwhile
+		}
+		if err != nil {
+			return err
+		}
+		if cur.GetString("status") != StatusPending || !cur.GetDateTime("expires").Time().After(s.cfg.Now()) {
+			return nil
+		}
+		set(cur)
+		if err := tx.Save(cur); err != nil {
+			return err
+		}
+		applied = true
+		return nil
+	})
+	return applied, err
 }
 
 // issue mints an access token (an API token) and a refresh token for the owner and scopes of rec.
