@@ -73,6 +73,10 @@ type WatchResult struct {
 type UnwatchInput struct {
 	Conn string `json:"conn"`
 	Host string `json:"host"`
+	// Watch, when set, is the Watch number of the host event that prompted the unwatch: the hostname is unwatched
+	// only if no Watch for it came after that event (a fresh Watch racing a stale unwatch keeps its follow). 0
+	// unwatches it whatever came after.
+	Watch uint64 `json:"watch,omitempty"`
 }
 
 // UnwatchResult says whether the hostname was watched on the connection.
@@ -104,6 +108,7 @@ type Event struct {
 	Standing []sourcev1.Instance `json:"standing,omitempty"` // hello, standing
 	Host     string              `json:"host,omitempty"`     // host
 	Answer   *Answer             `json:"answer,omitempty"`   // host
+	Watch    uint64              `json:"watch,omitempty"`    // host: the number of the latest Watch for Host on the connection
 }
 
 // Answer is what a hostname serves: an instance, or nothing (Found false; "no such host" is an answer too, watched

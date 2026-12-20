@@ -846,7 +846,7 @@ func (c *Client) hostEvent(ctx context.Context, ev watchv1.Event) {
 			defer extkit.Recover(nil, "client: Client.hostEvent")
 			uctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
-			_ = c.call(uctx, "unwatch", watchv1.UnwatchInput{Conn: conn, Host: ev.Host}, nil)
+			_ = c.call(uctx, "unwatch", watchv1.UnwatchInput{Conn: conn, Host: ev.Host, Watch: ev.Watch}, nil)
 		}()
 		return
 	}

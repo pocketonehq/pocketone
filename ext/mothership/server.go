@@ -103,8 +103,9 @@ func (t target) shardKey() string {
 
 // follow is a target's state: what it was last built from and what was last sent.
 type follow struct {
-	deps []string
-	last []byte
+	deps  []string
+	last  []byte
+	watch uint64 // a hostname's: the number of its latest Watch (watchServer.watches), sent on its events
 }
 
 type conn struct {
@@ -155,11 +156,12 @@ type watchServer struct {
 	app core.App
 	log *slog.Logger
 
-	mu     sync.Mutex
-	conns  map[string]*conn
-	index  map[string]map[target]struct{} // dep -> targets built from it
-	wseq   uint64                         // writes seen
-	recent []write                        // the last recentWrites writes, oldest first
+	mu      sync.Mutex
+	conns   map[string]*conn
+	index   map[string]map[target]struct{} // dep -> targets built from it
+	wseq    uint64                         // writes seen
+	recent  []write                        // the last recentWrites writes, oldest first
+	watches uint64                         // Watch calls numbered so far (follow.watch)
 
 	shards []*shard
 	stop   chan struct{}
@@ -366,6 +368,10 @@ func (w *watchServer) commitLocked(t target, f *follow, res resolved) (stale boo
 func (w *watchServer) refresh(t target, force bool) {
 	w.mu.Lock()
 	f := t.c.follows[t]
+	var watch uint64
+	if f != nil {
+		watch = f.watch
+	}
 	w.mu.Unlock()
 	if f == nil {
 		return // unwatched or closed meanwhile
@@ -381,7 +387,7 @@ func (w *watchServer) refresh(t target, force bool) {
 		if force && t.kind == watchv1.KindHost {
 			// the edge waits for a first answer: tell it nothing is known rather than leave it hanging (not cached
 			// as "not found": the error answer has no Found and no Instance, and the edge treats it as an error)
-			t.c.push(watchv1.Event{Kind: watchv1.KindHost, Host: t.host})
+			t.c.push(watchv1.Event{Kind: watchv1.KindHost, Host: t.host, Watch: watch})
 		}
 		return
 	}
@@ -394,6 +400,9 @@ func (w *watchServer) refresh(t target, force bool) {
 	changed := force || string(f.last) != string(res.payload)
 	if changed {
 		f.last = res.payload
+	}
+	if t.kind == watchv1.KindHost {
+		res.event.Watch = f.watch
 	}
 	w.mu.Unlock()
 	if changed {
@@ -552,10 +561,13 @@ func (w *watchServer) Watch(ctx context.Context, a extkit.Auth, in watchv1.Watch
 	c := w.conns[in.Conn]
 	if c != nil {
 		t := target{c: c, kind: watchv1.KindHost, host: in.Host}
-		_, had := c.follows[t]
-		if !had {
-			c.follows[t] = &follow{}
+		f := c.follows[t]
+		if f == nil {
+			f = &follow{}
+			c.follows[t] = f
 		}
+		w.watches++
+		f.watch = w.watches // an unwatch prompted by an event from before this Watch leaves the follow alone
 		w.mu.Unlock()
 		w.enqueue(t, true) // the answer goes on the stream, after anything already queued for this host
 		return watchv1.WatchResult{Registered: true}, nil
@@ -581,7 +593,10 @@ func (w *watchServer) Unwatch(ctx context.Context, a extkit.Auth, in watchv1.Unw
 		return watchv1.UnwatchResult{}, watchv1.ErrUnknownConn
 	}
 	t := target{c: c, kind: watchv1.KindHost, host: in.Host}
-	_, had := c.follows[t]
+	f := c.follows[t]
+	if f == nil || (in.Watch != 0 && f.watch != in.Watch) {
+		return watchv1.UnwatchResult{}, nil // not watched, or watched again since the event the unwatch answers
+	}
 	w.dropLocked(t)
-	return watchv1.UnwatchResult{Removed: had}, nil
+	return watchv1.UnwatchResult{Removed: true}, nil
 }

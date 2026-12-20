@@ -16,6 +16,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Fixed
+
+- An edge's unwatch for a hostname it had asked for again no longer drops the newer watch, which left the edge serving its cached answer with no more changes for that hostname. Host events now carry the latest Watch number, and an unwatch that names an older number leaves the follow in place (instance.watch/v1: `Event.Watch`, `UnwatchInput.Watch`; an unwatch with no number works as before, so edges and the mothership can be upgraded in any order).
+
 ## 0.0.2 (2026-12-20)
 
 - instance.watch/v1 calls need the `instance_watch` scope (was `fleet`); edges signing in as superusers with full rights are unaffected.
