@@ -7,6 +7,13 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- A container the daemon couldn't stop or remove is no longer recorded as stopped: it stays tracked, and maintenance (deploys, restores) refuses to run on its folder while it may still have files open.
+- A request that reached an old container no longer wipes the record of a new container that got the same port.
+- A container that fails to start is reported at once, not after a 2 s wait for its output.
+- Maintenance and instance files use the folder the container mounts (`Instance.Dir` when set), not always `<DataRoot>/<id>`.
+
 ## 0.0.6 (2026-12-20)
 
 ### Fixed

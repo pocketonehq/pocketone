@@ -55,7 +55,7 @@ func TestExitSignalAndHealthHints(t *testing.T) {
 	c.container, c.port = "c2", 41001
 	c.portNow.Store(41001)
 	c.running.Store(true)
-	rt.forget(c, 41001)
+	rt.forget(proxied{c: c, port: 41001, container: "c2"})
 	if len(exits) != 2 || exits[1].Err == nil {
 		t.Fatalf("forget: exits = %+v", exits)
 	}

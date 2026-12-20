@@ -10,8 +10,15 @@ import (
 	"pocketone.dev/ext/multisite"
 )
 
-// InstanceDir is an instance's folder on the host (<DataRoot>/<id>).
-func (rt *Runtime) InstanceDir(id string) string { return filepath.Join(rt.cfg.DataRoot, id) }
+// InstanceDir is an instance's folder on the host, the one its container mounts: Instance.Dir, or <DataRoot>/<id>.
+func (rt *Runtime) InstanceDir(id string) string {
+	if rt.dir != nil {
+		if inst, ok := rt.dir.Get(id); ok {
+			return rt.folder(inst)
+		}
+	}
+	return filepath.Join(rt.cfg.DataRoot, id)
+}
 
 // WithInstanceStopped stops the instance's container (if running), holds its new requests, runs fn with the
 // instance folder, then releases them; the next request starts a fresh container. Use it to change an instance's
@@ -34,7 +41,9 @@ func (rt *Runtime) WithInstanceStopped(ctx context.Context, id string, fn func(d
 		rt.mu.Unlock()
 		close(release)
 	}()
-	rt.Stop(ctx, id)
+	if err := rt.stop(ctx, id); err != nil {
+		return err
+	}
 	return fn(rt.InstanceDir(id))
 }
 

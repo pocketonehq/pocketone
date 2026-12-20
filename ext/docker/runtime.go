@@ -123,6 +123,7 @@ type Runtime struct {
 	seedMu sync.Mutex               // one seeding run at a time
 	ready  atomic.Bool
 	watch  *multisite.ScriptWatcher // restarts a container when its pb_hooks change
+	dir    *multisite.Directory     // the host's instances, for InstanceDir (nil: <DataRoot>/<id>)
 
 	releases atomic.Pointer[[]Release] // the current list from Versions
 	logs     map[string]*logRing       // recent output per instance, for remote/v1 (under mu)
@@ -281,8 +282,9 @@ func New(cfg Config) (*Runtime, error) {
 type proxiedInstance struct{}
 
 type proxied struct {
-	c    *ctr
-	port int
+	c         *ctr
+	port      int
+	container string // the container the request went to
 }
 
 // stillServing: the instance's container is the one on port and still runs (inspected when check is set).
@@ -521,14 +523,14 @@ func (rt *Runtime) ServeInstance(w http.ResponseWriter, r *http.Request, inst mu
 // proxy starts the instance if needed and proxies r to it. True: nothing was written and r should go again; it goes
 // again until *deadline, which the first drop sets.
 func (rt *Runtime) proxy(w http.ResponseWriter, r *http.Request, c *ctr, inst multisite.Instance, deadline *time.Time) (again bool) {
-	port, err := rt.ensure(r.Context(), c, inst)
+	port, container, err := rt.ensureServing(r.Context(), c, inst)
 	if err != nil {
 		rt.log.Warn("docker: instance failed to start", "instance", inst.ID, "error", err)
 		http.Error(w, "instance failed to start: "+err.Error(), http.StatusServiceUnavailable)
 		return false
 	}
 	target := "127.0.0.1:" + strconv.Itoa(port)
-	px := proxied{c: c, port: port}
+	px := proxied{c: c, port: port, container: container}
 	p := &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.Out.URL.Scheme, pr.Out.URL.Host = "http", target
@@ -560,7 +562,7 @@ func (rt *Runtime) proxy(w http.ResponseWriter, r *http.Request, c *ctr, inst mu
 				// wait until this container answers again; if it was stopped or replaced meanwhile, ensure (on the
 				// next try) finds or starts the current one
 				if !rt.waitAnswering(r.Context(), px, *deadline) && dialErr {
-					rt.forget(c, port)
+					rt.forget(px)
 				}
 				if r.Context().Err() == nil {
 					again = true
@@ -568,7 +570,7 @@ func (rt *Runtime) proxy(w http.ResponseWriter, r *http.Request, c *ctr, inst mu
 				}
 			}
 			if dialErr {
-				rt.forget(c, port) // the container went away; the next request starts it again
+				rt.forget(px) // the container went away; the next request starts it again
 			}
 			rt.log.Debug("docker: proxy error", "instance", inst.ID, "error", err)
 			http.Error(w, "instance unavailable", http.StatusBadGateway)
@@ -636,11 +638,13 @@ func PoweredBy(key string) string {
 	return ""
 }
 
-// forget drops a container that no longer answers on port.
-func (rt *Runtime) forget(c *ctr, port int) {
+// forget drops the container a request went to, once it no longer answers. A container started since (which may
+// have the same port) is left alone.
+func (rt *Runtime) forget(p proxied) {
+	c := p.c
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.port == port && c.container != "" {
+	if c.container != "" && c.container == p.container {
 		c.container, c.port, c.hash = "", 0, ""
 		c.portNow.Store(0)
 		c.running.Store(false)
@@ -650,8 +654,19 @@ func (rt *Runtime) forget(c *ctr, port int) {
 
 // ensure returns the port of the instance's running container, starting (or restarting a changed) one.
 func (rt *Runtime) ensure(ctx context.Context, c *ctr, inst multisite.Instance) (int, error) {
+	port, _, err := rt.ensureServing(ctx, c, inst)
+	return port, err
+}
+
+// ensureServing is ensure, with the id of the container on the port.
+func (rt *Runtime) ensureServing(ctx context.Context, c *ctr, inst multisite.Instance) (int, string, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	port, err := rt.ensureLocked(ctx, c, inst)
+	return port, c.container, err
+}
+
+func (rt *Runtime) ensureLocked(ctx context.Context, c *ctr, inst multisite.Instance) (int, error) {
 	if c.container != "" && !c.dirty {
 		return c.port, nil
 	}
@@ -665,7 +680,9 @@ func (rt *Runtime) ensure(ctx context.Context, c *ctr, inst multisite.Instance) 
 			return c.port, nil
 		}
 		rt.log.Info("docker: instance changed, restarting", "instance", inst.ID)
-		rt.stopLocked(ctx, c, true)
+		if err := rt.stopLocked(ctx, c, true); err != nil {
+			return 0, err
+		}
 	}
 	return rt.startLocked(ctx, c, inst, cfg, version)
 }
@@ -715,17 +732,20 @@ func (rt *Runtime) scriptsChanged(id string) {
 	ctx := rt.bg
 	from := c.restartFrom()
 	if from == nil {
-		rt.stopLocked(ctx, c, false)
+		_ = rt.stopLocked(ctx, c, false) // logged
 		return
 	}
 	inst := *from
 	cfg, version, err := rt.containerConfig(ctx, inst)
 	if err != nil {
 		rt.log.Warn("docker: restart after pb_hooks change", "instance", id, "error", err)
-		rt.stopLocked(ctx, c, false)
+		_ = rt.stopLocked(ctx, c, false) // logged
 		return
 	}
-	rt.stopLocked(ctx, c, true)
+	if err := rt.stopLocked(ctx, c, true); err != nil {
+		rt.log.Warn("docker: restart after pb_hooks change", "instance", id, "error", err)
+		return
+	}
 	if _, err := rt.startLocked(ctx, c, inst, cfg, version); err != nil {
 		rt.log.Warn("docker: restart after pb_hooks change", "instance", id, "error", err)
 	}
@@ -860,14 +880,7 @@ func (rt *Runtime) startLocked(ctx context.Context, c *ctr, inst multisite.Insta
 	var piped chan struct{} // closed once all of its output is read
 	out, aerr := rt.e.attach(rt.bg, id)
 	if aerr == nil {
-		piped = make(chan struct{})
-		go func() {
-			defer extkit.Recover(nil, "docker: Runtime.startLocked")
-			defer close(piped)
-			defer out.Close()
-			readMux(out, rt.output(inst.ID))
-			rt.ended(inst.ID, id) // a no-op when the runtime stopped it, or it never came up
-		}()
+		piped = rt.pipeOutput(inst.ID, id, out)
 	} else {
 		rt.log.Warn("docker: attach before start; following logs after start instead", "instance", inst.ID, "error", aerr)
 	}
@@ -970,28 +983,53 @@ func (rt *Runtime) output(instID string) func(stream int, text string) {
 	}
 }
 
+// pipeOutput copies a container's output to the instance's log until it ends, then reports the container ended. The
+// channel closes once the output is read, before ended takes the instance's lock: a failed start, which holds that
+// lock, waits on it for the last lines.
+func (rt *Runtime) pipeOutput(instID, containerID string, out io.ReadCloser) chan struct{} {
+	piped := make(chan struct{})
+	go func() {
+		defer extkit.Recover(nil, "docker: Runtime.pipeOutput")
+		readMux(out, rt.output(instID))
+		out.Close()
+		close(piped)
+		rt.ended(instID, containerID) // a no-op when the runtime stopped it, or it never came up
+	}()
+	return piped
+}
+
 // stopLocked stops the instance's container; restarting: the caller starts it again right away. The host hears an exit.
-func (rt *Runtime) stopLocked(ctx context.Context, c *ctr, restarting bool) {
+// A container the daemon could neither stop nor remove is kept, still recorded as running, and the error returned.
+func (rt *Runtime) stopLocked(ctx context.Context, c *ctr, restarting bool) error {
 	if c.container == "" {
-		return
+		return nil
+	}
+	serr := rt.e.stop(ctx, c.container, rt.cfg.StopGrace)
+	if serr != nil {
+		rt.log.Warn("docker: stop", "instance", c.inst, "error", serr)
+	}
+	if rerr := rt.e.remove(ctx, c.container); rerr != nil && serr != nil {
+		rt.log.Warn("docker: remove", "instance", c.inst, "error", rerr)
+		return fmt.Errorf("couldn't stop the instance's container: %w", serr)
 	}
 	defer rt.exit(runtimev1.Exit{InstanceID: c.inst, Restarting: restarting})
-	if err := rt.e.stop(ctx, c.container, rt.cfg.StopGrace); err != nil {
-		rt.log.Warn("docker: stop", "instance", c.inst, "error", err)
-	}
-	_ = rt.e.remove(ctx, c.container)
 	c.container, c.port, c.hash, c.dirty = "", 0, "", false
 	c.portNow.Store(0)
 	c.running.Store(false)
 	rt.watch.Remove(c.inst)
+	return nil
 }
 
 // Stop stops an instance's container (its folder stays), e.g. before maintenance on its files.
 func (rt *Runtime) Stop(ctx context.Context, id string) {
+	_ = rt.stop(ctx, id)
+}
+
+func (rt *Runtime) stop(ctx context.Context, id string) error {
 	c := rt.get(id)
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	rt.stopLocked(ctx, c, false)
+	return rt.stopLocked(ctx, c, false)
 }
 
 // Running reports whether an instance's container is running.
@@ -1056,7 +1094,7 @@ func (rt *Runtime) reap() {
 			c.mu.Lock()
 			if c.running.Load() && c.inflight.Load() == 0 && time.Since(time.Unix(0, c.lastUsed.Load())) >= rt.cfg.IdleTTL {
 				rt.log.Info("docker: instance idle, stopping", "instance", c.inst)
-				rt.stopLocked(rt.bg, c, false)
+				_ = rt.stopLocked(rt.bg, c, false) // logged; the next reap tries again
 			}
 			c.mu.Unlock()
 		}

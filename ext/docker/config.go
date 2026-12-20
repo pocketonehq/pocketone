@@ -133,6 +133,7 @@ func (p *Provider) RegisterHost(h *multisite.Host) error {
 	if err != nil {
 		return err
 	}
+	rt.dir = h.Directory
 	runtimev1.Contract.ProvideIn(h.Scope, rt)
 	// the host's own pb_cache sits next to the instances' folders (instance IDs have no underscore, so none is named
 	// pb_cache): each instance's cache goes in its instances/ folder, outside the instance folder its container mounts
