@@ -47,12 +47,26 @@ type fakeEmbed struct {
 	calls  int
 	fail   error
 	none   bool // list no models
+	// during runs (once) at the start of the next call, before failNext; failNext fails that one call
+	during   func()
+	failNext error
 }
 
 func (f *fakeEmbed) Embed(_ context.Context, _ extkit.Auth, in embedv1.EmbedInput) (embedv1.Result, error) {
 	f.mu.Lock()
+	during := f.during
+	f.during = nil
+	f.mu.Unlock()
+	if during != nil {
+		during()
+	}
+	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.calls++
+	if err := f.failNext; err != nil {
+		f.failNext = nil
+		return embedv1.Result{}, err
+	}
 	if f.fail != nil {
 		return embedv1.Result{}, f.fail
 	}
@@ -767,5 +781,25 @@ func TestSample(t *testing.T) {
 	}
 	if _, err := s.Sample(ctx, extkit.Internal, searchv1.SampleInput{Bucket: "nope"}); err == nil {
 		t.Fatal("an unknown bucket was sampled")
+	}
+}
+
+// A document replaced while its old version's embedding call is out isn't marked failed when that call fails: the
+// error belongs to chunks that no longer exist, and the new version embeds as usual.
+func TestOldVersionFailureKeepsNewVersion(t *testing.T) {
+	app, fe, s := setup(t)
+	_, _ = s.Ensure(ctx, extkit.Internal, searchv1.EnsureInput{Name: "kb"})
+	add(t, s, "kb", "a.md", guide)
+	fe.mu.Lock()
+	fe.during = func() { add(t, s, "kb", "a.md", strings.Replace(guide, "red fox", "grey fox", 1)) }
+	fe.failNext = &extkit.Error{Code: "bad_request", Message: "the provider refused the request"} // no retry
+	fe.mu.Unlock()
+	drain(t, app)
+	l, err := s.Documents(ctx, extkit.Internal, searchv1.DocumentsInput{Bucket: "kb", Source: "a.md"})
+	if err != nil || len(l.Documents) != 1 {
+		t.Fatalf("documents: %+v %v", l, err)
+	}
+	if d := l.Documents[0]; d.Status != StatusReady {
+		t.Fatalf("the new version is %q (%s), want ready", d.Status, d.Error)
 	}
 }

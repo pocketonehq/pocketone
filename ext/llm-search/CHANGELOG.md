@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Fixed
+
+- A document replaced while its earlier version was being embedded is no longer marked failed when that earlier embedding fails: the error belonged to the old text, and the new version embeds as usual.
+
 ## 0.1.1 (2026-12-20)
 
 - Its token scopes are `llm_search` and `llm_search:read` (were `search` and `search:read`); `llm_search` also covers the reads.

@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -227,11 +229,13 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 	}
 	var cost int64
 	failed := map[string]string{} // document -> why its request failed
+	failedReq := map[*request]string{}
 	for i, r := range reqs {
 		if answers[i].err != nil {
 			for d := range r.docs {
 				failed[d] = errText(answers[i].err)
 			}
+			failedReq[r] = errText(answers[i].err)
 			continue
 		}
 		for j, h := range r.hashes {
@@ -268,13 +272,21 @@ func (s *service) embedNext(ctx context.Context) (bool, error) {
 	if err != nil {
 		return true, err
 	}
+	// the chunks each failed document sent: a document replaced meanwhile has new chunks, and the old version's
+	// failure isn't the new one's
+	sent := map[string][]string{}
+	for _, c := range batch {
+		if r := assigned[c.Hash]; r != nil {
+			if _, bad := failedReq[r]; bad {
+				sent[c.Document] = append(sent[c.Document], c.ID)
+			}
+		}
+	}
 	for id, why := range failed {
 		if ctx.Err() != nil {
 			return false, ctx.Err()
 		}
-		if d, err := s.app.FindRecordById(DocumentsCollection, id); err == nil {
-			_ = s.fail(d, why)
-		}
+		_ = s.fail(id, sent[id], why)
 	}
 	buckets := map[string]bool{}
 	for _, c := range batch {
@@ -348,12 +360,34 @@ func (s *service) setStatus(doc *core.Record, status, msg string) error {
 	return err
 }
 
-func (s *service) fail(doc *core.Record, msg string) error {
+// fail marks a document failed, if it is still the version whose chunks (ids) were sent and it still waits: a
+// document replaced while its request was out has new chunks and keeps its own status.
+func (s *service) fail(id string, chunks []string, msg string) error {
 	if len(msg) > 2000 {
 		msg = msg[:2000]
 	}
-	s.app.Logger().Warn("llm-search: embedding failed", "document", doc.GetString("name"), "error", msg)
-	return s.setStatus(doc, StatusError, msg)
+	if len(chunks) == 0 {
+		return nil
+	}
+	params := dbx.Params{"doc": id}
+	marks := make([]string, len(chunks))
+	for i, c := range chunks {
+		k := "c" + strconv.Itoa(i)
+		params[k], marks[i] = c, "{:"+k+"}"
+	}
+	sameVersion := dbx.NewExp("EXISTS (SELECT 1 FROM "+ChunksCollection+" WHERE document = {:doc} AND id IN ("+
+		strings.Join(marks, ", ")+"))", params)
+	s.work.Lock()
+	defer s.work.Unlock()
+	res, err := s.app.DB().Update(DocumentsCollection, dbx.Params{"status": StatusError, "error": msg},
+		dbx.And(dbx.HashExp{"id": id}, dbx.In("status", StatusQueued, StatusEmbedding), sameVersion)).Execute()
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 1 {
+		s.app.Logger().Warn("llm-search: embedding failed", "document", id, "error", msg)
+	}
+	return nil
 }
 
 // encodeVector packs a vector as little-endian float32s in base64.
