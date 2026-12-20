@@ -7,14 +7,6 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
-### Fixed
-
-- A request already past the maintenance check (or trying again after its container stopped) no longer starts the container while a deploy or restore is changing the instance's files; it gets a 503 with Retry-After.
-- A container the daemon couldn't stop or remove is no longer recorded as stopped: it stays tracked, and maintenance (deploys, restores) refuses to run on its folder while it may still have files open.
-- A request that reached an old container no longer wipes the record of a new container that got the same port.
-- A container that fails to start is reported at once, not after a 2 s wait for its output.
-- Maintenance and instance files use the folder the container mounts (`Instance.Dir` when set), not always `<DataRoot>/<id>`.
-
 ## 0.0.6 (2026-12-20)
 
 ### Fixed
@@ -22,6 +14,11 @@ Sections named after a PocketOne release are from before extensions had versions
 - A panic on one of its background goroutines is logged (`background panic recovered`) instead of stopping the process, which on a multisite host stopped every instance.
 - A blocked instance (powered off, suspended, unpaid) stops at once, open connections included. It used to keep running until its last connection closed and the idle timeout passed, so powering off could take many minutes.
 - A pb_hooks change restarts the container with the instance's latest settings. Before, it restarted with the settings the container started with, and a secrets or settings change made since was dropped until the next change.
+- A request already past the maintenance check (or trying again after its container stopped) no longer starts the container while a deploy or restore is changing the instance's files; it gets a 503 with Retry-After.
+- A container the daemon couldn't stop or remove is no longer recorded as stopped: it stays tracked, and maintenance (deploys, restores) refuses to run on its folder while it may still have files open.
+- A request that reached an old container no longer wipes the record of a new container that got the same port.
+- A container that fails to start is reported at once, not after a 2 s wait for its output.
+- Maintenance and instance files use the folder the container mounts (`Instance.Dir` when set), not always `<DataRoot>/<id>`.
 
 ## 0.0.5 (2026-11-27)
 

@@ -6,13 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
-### Fixed
-
-- Two restores asked for at once: the second is refused as busy while the first is under way, instead of both being told the app is restoring.
-
 ## 0.0.1 (2026-12-20)
 
 ### Fixed
 
 - A panic during a restore is logged instead of stopping the process.
+- Two restores asked for at once: the second is refused as busy while the first is under way, instead of both being told the app is restoring.
 
