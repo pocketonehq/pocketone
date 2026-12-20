@@ -153,9 +153,9 @@ added ([Configure](#configure) changes it), except to a [transactional](#transac
 
 Click **Send** (or **Schedule** when a time is set) and confirm. Each time a campaign sends is a **run**: a campaign
 that doesn't repeat has one, a repeating one gets a run each time it repeats. The campaign page shows its status and
-its progress so far (sent, queued, skipped, failed, over all its runs), a **Runs** table (each run's status, times
-and progress; click one to list its recipients), and a **Recipients** table you can filter by status. While it runs
-you can **Pause**, **Resume** or **Cancel** it. Pause and Cancel take effect at once: at most the one message already going
+its progress so far (sent, queued, skipped, failed, over all its runs), and a **Runs** table with each run's status,
+times and progress. Click a run to open it: its own page lists its **Recipients**, which you can filter by status.
+While it runs you can **Pause**, **Resume** or **Cancel** it. Pause and Cancel take effect at once: at most the one message already going
 out is sent, and the sender's own updates (progress counters, finishing the run) never undo them.
 
 - Every address is queued once per run. Sending a finished campaign again sends its last run to new matches only.

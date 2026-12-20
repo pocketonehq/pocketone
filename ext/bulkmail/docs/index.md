@@ -37,8 +37,8 @@ This is on for every PocketOne app. Nothing is sent until a superuser starts a c
    click **Send test**.
 5. Click **Send** and confirm.
 
-The campaign page shows its progress, a **Runs** table (each time it sends is a run; click one to see who it went to)
-and a **Recipients** table. While it runs, you can **Pause**, **Resume** or **Cancel** it.
+The campaign page shows its progress and a **Runs** table: each time it sends is a run. Click a run to see who it went
+to. While it runs, you can **Pause**, **Resume** or **Cancel** it.
 
 To send later, set **Schedule (UTC)** before you save. The button then says **Schedule**. To send slower than your
 app's limit, set **Max per second**.

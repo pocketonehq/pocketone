@@ -324,10 +324,7 @@
             vars: [], // [{ name, type: "text" | "number" | "sql" | "json", value }]
             count: null,
             preview: null,
-            ledger: [],
-            ledgerFilter: "",
             runs: [],
-            run: "", // the run whose recipients are listed ("": all runs)
             collections: [],
             topics: [],
             addingTopic: false, // "+ New topic" picked: show the name box
@@ -376,7 +373,6 @@
                     }
                 }, { filter: app.pb.filter("campaign = {:id}", { id }) });
                 loadRuns();
-                loadLedger();
             } catch (err) {
                 fail(err);
             }
@@ -386,19 +382,6 @@
         async function loadRuns() {
             try {
                 data.runs = await app.pb.collection(R).getFullList({ filter: app.pb.filter("campaign = {:id}", { id }), sort: "n" });
-            } catch (err) {
-                fail(err);
-            }
-        }
-
-        async function loadLedger() {
-            try {
-                const res = await app.pb.collection(S).getList(1, 50, {
-                    filter: app.pb.filter("campaign = {:id}" + (data.run ? " && run = {:run}" : "") + (data.ledgerFilter ? " && status = {:st}" : ""),
-                        { id, run: data.run, st: data.ledgerFilter }),
-                    sort: "-updated",
-                });
-                data.ledger = res.items;
             } catch (err) {
                 fail(err);
             }
@@ -528,7 +511,6 @@
                 if (name === "start" && !(await save())) return;
                 init((await api(name, { campaign: id })).campaign);
                 loadRuns();
-                loadLedger();
             });
             if (confirmText) {
                 app.modals.confirm(confirmText, go);
@@ -554,7 +536,7 @@
                 primary: [
                     () => !data.c ? null : (["draft", "done"].includes(data.c.status)
                                 ? t.button({ type: "button", className: "btn success", onclick: action("start", data.c.status === "done"
-                                    ? "Send to new matches? Addresses already in the ledger aren't mailed again."
+                                    ? "Send to new matches? Its last run mails only addresses it hasn't mailed yet."
                                     : "Start sending this campaign to its audience?") },
                                 t.i({ className: "ri-send-plane-line" }), t.span({ className: "txt" }, data.c.scheduled_at ? "Schedule" : "Send"))
                                 : null),
@@ -737,10 +719,9 @@
                             t.tbody(null, () => !data.runs.length
                                 ? emptyRow("Not sent yet.")
                                 : data.runs.map((r) => {
-                                    const pick = () => { data.run = data.run === r.id ? "" : r.id; loadLedger(); };
-                                    return t.tr({ tabIndex: 0, className: () => `handle ${data.run === r.id ? "active" : ""}`, onclick: pick,
-                                        title: "Show this run's recipients",
-                                        onkeypress: (e) => { if (e.key == "Enter" || e.key == " ") { e.preventDefault(); pick(); } } },
+                                    const open = () => (window.location.hash = `#/bulkmail/campaigns/${id}/runs/${r.id}`);
+                                    return t.tr({ tabIndex: 0, className: "handle", onclick: open,
+                                        onkeypress: (e) => { if (e.key == "Enter" || e.key == " ") { e.preventDefault(); open(); } } },
                                         t.td({ className: "txt-bold" }, "#" + r.n),
                                         t.td(null, statusLabel(r), r.status_reason ? t.div({ className: "txt-hint txt-sm" }, r.status_reason) : null),
                                         t.td(null, date(r.scheduled_at)),
@@ -751,15 +732,74 @@
                                 })),
                         )),
 
-                        // ledger
+                    );
+                },
+            ),
+        );
+    });
+
+    // ---------------------------------------------------------------------------------------------------------
+    // a run: one send of a campaign, and who it went to
+
+    app.routes.superuserOnly("#/bulkmail/campaigns/{id}/runs/{run}", (route) => {
+        const { id, run: runId } = route.params;
+        app.store.title = "Run";
+        const data = store({ loading: true, c: null, r: null, ledger: [], total: 0, ledgerFilter: "" });
+        let unsubscribe;
+
+        async function load() {
+            try {
+                const [c, r] = await Promise.all([app.pb.collection(C).getOne(id), app.pb.collection(R).getOne(runId)]);
+                data.c = c;
+                data.r = r;
+                app.store.title = `${c.name} · run #${r.n}`;
+                unsubscribe = await app.pb.collection(R).subscribe(runId, (e) => {
+                    if (e.action === "update") data.r = e.record;
+                });
+                loadLedger();
+            } catch (err) {
+                fail(err);
+            }
+            data.loading = false;
+        }
+
+        async function loadLedger() {
+            try {
+                const res = await app.pb.collection(S).getList(1, 100, {
+                    filter: app.pb.filter("run = {:run}" + (data.ledgerFilter ? " && status = {:st}" : ""), { run: runId, st: data.ledgerFilter }),
+                    sort: "-updated",
+                });
+                data.ledger = res.items;
+                data.total = res.totalItems;
+            } catch (err) {
+                fail(err);
+            }
+        }
+
+        load();
+
+        return t.div({ className: "page-bulkmail-run", onunmount: () => unsubscribe?.() },
+            layout({
+                crumbs: [t.a({ href: "#/bulkmail" }, "Mail"), () => data.c ? t.a({ href: "#/bulkmail/campaigns/" + id }, data.c.name) : "Campaign",
+                    () => data.r ? `Run #${data.r.n}` : "Run"],
+            },
+                () => {
+                    if (data.loading || !data.r) {
+                        return t.div({ className: "block txt-center" }, t.span({ className: "loader lg" }));
+                    }
+                    return t.div({ className: "grid" },
+                        t.div({ className: "col-lg-12 flex flex-wrap gap-sm" },
+                            () => statusLabel(data.r),
+                            () => progress(data.r),
+                            () => data.r.status_reason ? t.span({ className: "txt-hint" }, "· " + data.r.status_reason) : null,
+                        ),
+                        t.div({ className: "col-lg-4" }, field("Scheduled", t.div({ className: "txt-bold" }, () => date(data.r.scheduled_at)))),
+                        t.div({ className: "col-lg-4" }, field("Started", t.div({ className: "txt-bold" }, () => date(data.r.started_at)))),
+                        t.div({ className: "col-lg-4" }, field("Finished", t.div({ className: "txt-bold" }, () => date(data.r.finished_at)))),
+
                         t.div({ className: "col-lg-12 flex gap-sm m-t-base" },
-                            t.h6({}, () => {
-                                const r = data.runs.find((r) => r.id === data.run);
-                                return r ? `Recipients of run #${r.n}` : "Recipients";
-                            }),
-                            () => data.run
-                                ? t.button({ type: "button", className: "btn sm transparent secondary", onclick: () => { data.run = ""; loadLedger(); } }, "All runs")
-                                : null,
+                            t.h6({}, "Recipients"),
+                            t.span({ className: "txt-hint" }, () => data.total > data.ledger.length ? `latest ${data.ledger.length} of ${data.total}` : ""),
                             t.div({ className: "flex-fill" }),
                             app.components.refreshButton({ className: "btn sm transparent secondary circle rotate-btn", onclick: loadLedger }),
                             t.div({ style: "width:160px" }, app.components.select({
@@ -769,12 +809,14 @@
                             })),
                         ),
                         t.div({ className: "col-lg-12" }, t.table({ className: "responsive-table" },
-                            t.thead(null, t.tr(null, t.th(null, "Email"), t.th(null, "Run"), t.th(null, "Status"), t.th(null, "Reason"), t.th(null, "Sent"))),
+                            t.thead(null, t.tr(null, t.th(null, "Email"), t.th(null, "Status"), t.th(null, "Reason"), t.th(null, "Sent"))),
                             t.tbody(null, () => !data.ledger.length
-                                ? emptyRow(data.ledgerFilter ? `No ${data.ledgerFilter} recipients.` : "Nobody queued yet.")
+                                ? emptyRow(data.ledgerFilter ? `No ${data.ledgerFilter} recipients.`
+                                    : data.r.status === "scheduled" || (data.r.status === "paused" && !data.r.started_at)
+                                        ? "Nobody yet: the audience is looked up when the run starts."
+                                        : "Nobody queued.")
                                 : data.ledger.map((s) => t.tr(null,
                                     t.td(null, s.email),
-                                    t.td({ className: "txt-hint" }, (() => { const r = data.runs.find((r) => r.id === s.run); return r ? "#" + r.n : ""; })()),
                                     t.td(null, t.span({ className: `label ${s.status === "sent" ? "success" : s.status === "failed" ? "danger" : ""}` }, s.status)),
                                     t.td({ className: "txt-hint" }, s.reason || ""),
                                     t.td(null, date(s.sent_at)),
