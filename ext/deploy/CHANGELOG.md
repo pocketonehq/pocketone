@@ -7,10 +7,6 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
-### Fixed
-
-- `dev` no longer overwrites or deletes a file that changed on the server between its check and its upload: the upload says what it was based on, the server refuses changed files, and `dev` syncs again, saving the server's copy aside as a conflict (or pulling it, when the file was deleted here).
-
 ## 0.2.2 (2026-12-20)
 
 ### Fixed
@@ -18,6 +14,7 @@ Sections named after a PocketOne release are from before extensions had versions
 - A panic on one of its background goroutines is logged (`background panic recovered`) instead of stopping the process.
 - On a single app, a deploy commit that starts during the second before the app restarts finishes before the restart, and no commit starts while the app restarts. Before, the restart cut it off mid-apply and the next commit deleted its backup copies.
 - A deployed file that changed before the deploy's copy was kept (so its content no longer matched the manifest) no longer leaves a manifest claiming a copy that isn't there: keeping the manifest fails with a warning in the log naming the file, and the next deploy uploads it again.
+- `dev` no longer overwrites or deletes a file that changed on the server between its check and its upload: the upload says what it was based on, the server refuses changed files, and `dev` syncs again, saving the server's copy aside as a conflict (or pulling it, when the file was deleted here).
 
 ## 0.2.1 (2026-11-24)
 

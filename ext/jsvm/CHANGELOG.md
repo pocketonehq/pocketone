@@ -7,10 +7,6 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
-### Fixed
-
-- `RunString`, `Stats` and `Interrupts` that time out no longer read the value the VM writes afterwards: `RunString` returns no value with its error, `Stats` leaves `JSBytes` at 0, and `Interrupts` returns 0.
-
 ## 0.2.1 (2026-12-20)
 
 ### Fixed
@@ -22,6 +18,7 @@ Sections named after a PocketOne release are from before extensions had versions
 - A pb_hooks change saved just before the app stops no longer restarts the app after it has begun shutting down, and the hooks watcher's restart timer no longer races between the watcher and shutdown.
 - Two `Close` calls on one VM at the same time no longer panic with "close of closed channel" (which took down the whole process); every caller returns once the VM has stopped.
 - A call that times out waiting for the JS engine stops only its own task. Before, the timeout set the engine's single interrupt flag, which stopped whatever task was running then: one slow queue failed healthy hooks and requests with "interrupted".
+- `RunString`, `Stats` and `Interrupts` that time out no longer read the value the VM writes afterwards: `RunString` returns no value with its error, `Stats` leaves `JSBytes` at 0, and `Interrupts` returns 0.
 
 ## 0.2.0 (2026-12-03)
 

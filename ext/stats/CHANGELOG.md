@@ -6,13 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
-### Fixed
-
-- When reporting measured disk sizes fails, the round is reported again with the next activity report, so the instances' last-active times and sizes are no longer lost.
-
 ## 0.0.1 (2026-12-20)
 
 ### Fixed
 
 - A panic while measuring one instance's disk use skips that instance instead of stopping the host.
+- When reporting measured disk sizes fails, the round is reported again with the next activity report, so the instances' last-active times and sizes are no longer lost.
 
