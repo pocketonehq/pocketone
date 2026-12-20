@@ -53,6 +53,9 @@ func Register(app core.App, config Config) error {
 	if p.config.MigrationsFilesPattern == "" {
 		p.config.MigrationsFilesPattern = `^.*\.(js|cjs|mjs|ts|cts|mts)$`
 	}
+	if p.config.MigrationMemoryLimit == 0 {
+		p.config.MigrationMemoryLimit = 512 << 20
+	}
 	embedded := p.extension(func(e any) bool { _, ok := e.(js.HookFiler); return ok }) != nil
 	if embedded {
 		p.config.HooksWatch = false // the files don't come from HooksDir
@@ -118,7 +121,8 @@ type plugin struct {
 	vm       *VM
 	hooksDir string // absolute; __hooks and require()'s root
 
-	loadingMigration string // the migration file being evaluated, for migrate()
+	loadingMigration string          // the migration file being evaluated, for migrate()
+	loadingInto      *migrationFuncs // where migrate() puts up/down for a lazy migration; nil registers them
 }
 
 func (p *plugin) extension(match func(any) bool) any {
@@ -239,51 +243,140 @@ func (p *plugin) migrate(c *call) (any, error) {
 			})()
 		}
 	}
+	if t := p.loadingInto; t != nil {
+		t.free(p.vm)
+		t.up, t.down = up, down
+		return nil, nil
+	}
 	core.AppMigrationsOf(p.app).Register(run(up), run(down), file)
 	return nil, nil
 }
 
+// migrateCall finds a migrate() call in a migration file's source.
+var migrateCall = regexp.MustCompile(`\bmigrate\s*\(`)
+
+// registerMigrations puts every migration file on the app's list without evaluating it. A file is evaluated only
+// when the runner calls its up or down: PocketBase skips migrations already applied, so an applied file is never
+// parsed again, and one that imported megabytes of data inline costs nothing at start. ES modules and files with no
+// migrate() call are evaluated now, as before.
 func (p *plugin) registerMigrations() error {
-	files, err := p.files(func(e any) bool { _, ok := e.(js.MigrationFiler); return ok }, func(e any) (map[string][]byte, error) {
+	has := func(e any) bool { _, ok := e.(js.MigrationFiler); return ok }
+	embedded := p.extension(has) != nil
+	files, err := p.files(has, func(e any) (map[string][]byte, error) {
 		return e.(js.MigrationFiler).MigrationFiles(p.config.MigrationsFilesPattern)
 	}, p.config.MigrationsDir, p.config.MigrationsFilesPattern)
 	if err != nil {
 		return err
 	}
+	list := core.AppMigrationsOf(p.app)
 	for _, name := range sortedKeys(files) {
-		var runErr error
-		err := p.vm.Do(func() {
-			p.loadingMigration = name
-			defer func() { p.loadingMigration = "" }()
-			// each migration file gets its own scope, as with a VM per file in plugins/jsvm (an ES module has its own)
-			label := "pb_migrations/" + name
-			dir := filepath.Dir(filepath.Join(p.migrationsDir(), name))
-			module := isModuleFile(name)
-			code := string(files[name])
-			if isTS(name) {
-				format, offset := tsScript, 1
-				if module {
-					format, offset = tsESM, 0
-				}
-				if code, runErr = p.vm.transpile(code, label, format, offset); runErr != nil {
-					return
-				}
+		code := files[name]
+		if isModuleFile(name) || !migrateCall.Match(code) {
+			if err := p.loadMigration(name, code, nil); err != nil {
+				return fmt.Errorf("failed to run migration %s: %w", name, err)
 			}
-			if module {
-				runErr = p.vm.evalModuleHere(code, label, dir)
-				return
-			}
-			p.vm.mods.base[label] = dir
-			runErr = p.vm.evalHere("(function(){\n"+code+"\n})()", label)
-		})
-		if err == nil {
-			err = runErr
+			continue
 		}
-		if err != nil {
-			return fmt.Errorf("failed to run migration %s: %w", name, err)
+		m := &lazyMigration{p: p, name: name}
+		if embedded {
+			m.src = func() ([]byte, error) { return code, nil }
+		} else {
+			path := filepath.Join(p.migrationsDir(), name)
+			m.src = func() ([]byte, error) { return os.ReadFile(path) }
 		}
+		list.Register(m.run(true), m.run(false), name)
 	}
 	return nil
+}
+
+// migrationFuncs are the up and down a migration file passed to migrate().
+type migrationFuncs struct{ up, down *jsRef }
+
+// free drops the references (on the loop).
+func (t *migrationFuncs) free(vm *VM) {
+	for _, r := range []*jsRef{t.up, t.down} {
+		if r == nil {
+			continue
+		}
+		if _, ok := vm.refs[r]; ok {
+			delete(vm.refs, r)
+			vm.free_(r.v)
+		}
+	}
+	t.up, t.down = nil, nil
+}
+
+// lazyMigration is a migration file evaluated only when it runs.
+type lazyMigration struct {
+	p    *plugin
+	name string
+	src  func() ([]byte, error)
+}
+
+// run evaluates the file under the migration memory limit, calls its up (or down), then frees what the file left
+// in the VM and puts the limit back.
+func (m *lazyMigration) run(up bool) func(txApp core.App) error {
+	return func(txApp core.App) error {
+		p := m.p
+		code, err := m.src()
+		if err != nil {
+			return err
+		}
+		restore := p.vm.raiseMemoryLimit(p.config.MigrationMemoryLimit)
+		defer restore()
+		var t migrationFuncs
+		defer p.vm.Do(func() {
+			t.free(p.vm)
+			C.JS_RunGC(p.vm.a)
+		})
+		if err := p.loadMigration(m.name, code, &t); err != nil {
+			return err
+		}
+		fn := t.up
+		if !up {
+			fn = t.down
+		}
+		if fn == nil {
+			return nil
+		}
+		return routine.SafeWrap(func() error {
+			return p.vm.runHandler(fn, txApp, txApp)
+		})()
+	}
+}
+
+// loadMigration evaluates one migration file. With into set, migrate() hands it up and down instead of putting
+// them on the app's list.
+func (p *plugin) loadMigration(name string, src []byte, into *migrationFuncs) error {
+	var runErr error
+	err := p.vm.Do(func() {
+		p.loadingMigration, p.loadingInto = name, into
+		defer func() { p.loadingMigration, p.loadingInto = "", nil }()
+		// each migration file gets its own scope, as with a VM per file in plugins/jsvm (an ES module has its own)
+		label := "pb_migrations/" + name
+		dir := filepath.Dir(filepath.Join(p.migrationsDir(), name))
+		module := isModuleFile(name)
+		code := string(src)
+		if isTS(name) {
+			format, offset := tsScript, 1
+			if module {
+				format, offset = tsESM, 0
+			}
+			if code, runErr = p.vm.transpile(code, label, format, offset); runErr != nil {
+				return
+			}
+		}
+		if module {
+			runErr = p.vm.evalModuleHere(code, label, dir)
+			return
+		}
+		p.vm.mods.base[label] = dir
+		runErr = p.vm.evalHere("(function(){\n"+code+"\n})()", label)
+	})
+	if err == nil {
+		err = runErr
+	}
+	return err
 }
 
 func (p *plugin) registerHooks() error {

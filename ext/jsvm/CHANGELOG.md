@@ -9,6 +9,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Fixed
 
+- A migration that carries a lot of data inline no longer stops the app with `InternalError: out of memory`. Migration files are now evaluated only when they run: one already applied is never parsed again at start, and one that runs gets `Config.MigrationMemoryLimit` (default 512 MiB) instead of the 64 MiB `VM.MemoryLimit`, then is freed. A 14 MB data import needed 83 MiB to parse and failed on every start. A file with no `migrate()` call, and an ES module migration, is still evaluated at start.
 - Concurrent requests that call the sync `$app.runInTransaction` no longer lock up the app until `asyncvm: timed out waiting for JS`. A transaction's callback now runs without serving other requests in the middle of it, so none can stack on top of it and wait for its write lock. Other requests wait for the callback to finish. New `VMConfig.Exclusive` (default `PBExclusive`) marks such calls.
 - `require()` of a package whose `exports` names only an ES module takes the package's CommonJS `main` when it has one, as PocketBase's goja `require()` did. Bundled CommonJS that does `new (require(pkg)).default()` through an interop helper works again, such as the PocketPages 0.x `js-sdk` and `auth` plugins with `pocketbase-js-sdk-jsvm` (they failed with "not a constructor"). `import` still gets the ES module.
 - A panic on one of its background goroutines is logged (`background panic recovered`) instead of stopping the process.

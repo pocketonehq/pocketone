@@ -581,6 +581,25 @@ func (vm *VM) charge(n int64) {
 	C.JS_SetMemoryLimit(vm.a, uint64(vm.jsLimit()))
 }
 
+// raiseMemoryLimit lifts the memory limit to n (when higher) while a migration loads and runs; the func it returns
+// puts the old limit back.
+func (vm *VM) raiseMemoryLimit(n int64) (restore func()) {
+	var old int64
+	_ = vm.Do(func() {
+		old = vm.cfg.MemoryLimit
+		if n > old {
+			vm.cfg.MemoryLimit = n
+			C.JS_SetMemoryLimit(vm.a, uint64(vm.jsLimit()))
+		}
+	})
+	return func() {
+		_ = vm.Do(func() {
+			vm.cfg.MemoryLimit = old
+			C.JS_SetMemoryLimit(vm.a, uint64(vm.jsLimit()))
+		})
+	}
+}
+
 // jsLimit is the QuickJS heap cap: the memory limit less what Go objects held by JS are charged.
 func (vm *VM) jsLimit() int64 {
 	limit := vm.cfg.MemoryLimit - vm.goBytes

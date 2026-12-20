@@ -26,6 +26,9 @@ type Config struct {
 	MigrationsDir string
 	// MigrationsFilesPattern picks the migration files (default `^.*(\.js|\.ts)$`).
 	MigrationsFilesPattern string
+	// MigrationMemoryLimit is the VM's memory limit while a migration file loads and runs (default 512 MB, never
+	// below VM.MemoryLimit). A migration that imports data inline can need several times its size to parse.
+	MigrationMemoryLimit int64
 
 	// TypesDir is where types.d.ts (rewritten at every start) and tsconfig.json (written once, never overwritten)
 	// go: default the project root, the folder holding HooksDir. With hooks from a js.HookFiler (embedded) and no
