@@ -21,6 +21,10 @@ module.exports = {
     "path": "/docs/bulk-mail",
     "nav": false
   },
+  "check": {
+    "path": "/docs/move-checks",
+    "nav": false
+  },
   "creem": {
     "path": "/docs/billing/creem",
     "nav": true

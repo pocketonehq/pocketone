@@ -62,6 +62,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Deploy and live sync](https://pocketone.dev/docs/deploy): Send your app's hooks, migrations, pages and public files to a running PocketOne app with one command, and keep a folder in step while you work.
 - [Remote CLI](https://pocketone.dev/docs/remote): Manage any PocketOne app from your terminal, a script or an agent. Every extension API is a command, a REST endpoint and an MCP tool at once.
 - [Run on a Linux server](https://pocketone.dev/docs/guides/linux-server): Install PocketOne on a Linux server as a .deb, .rpm or .apk package, run it as a systemd service with its own HTTPS or behind a proxy, deploy your app, upgrade and uninstall.
+- [Move checks](https://pocketone.dev/docs/move-checks): What each pocketone check finding means and how to fix it, before an app runs on PocketOne and the newest PocketBase.
 - [Desktop apps](https://pocketone.dev/docs/desktop): Turn your PocketOne app into a native desktop app for macOS, Windows and Linux: the same folder you serve, one executable per platform, built from any machine with Docker.
 - [Many apps on one server](https://pocketone.dev/docs/isolates): Run hundreds of PocketBase apps as isolates inside one pocketone process, routed by hostname. Each starts on its first request in tens of milliseconds, costs a few MB, and is sandboxed from the others.
 - [Backups and restore](https://pocketone.dev/docs/restore): Put your app's data back as it was at any moment in the last few days, from the dashboard, your terminal or an agent.

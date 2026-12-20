@@ -44,7 +44,7 @@ Checks an app folder for what won't work on PocketOne and the newest PocketBase
 pocketone check [folder]
 ```
 
-Reads the app's pb\_hooks, pb\_migrations and pb\_pages (and with --db, pb\_data/data.db, read-only) and lists what to change: code for PocketBase 0.22, PocketPages 0.9 and older, calls a shared host turns off, requests to private addresses, JSON values over 1 MB, and the Authorization header change in 0.42. Each finding links its section of https://pocketone.dev/docs/guides/move-checks. Exits 1 when a finding blocks.
+Reads the app's pb\_hooks, pb\_migrations and pb\_pages (and with --db, pb\_data/data.db, read-only) and lists what to change: code for PocketBase 0.22, PocketPages 0.9 and older, calls a shared host turns off, requests to private addresses, JSON values over 1 MB, and the Authorization header change in 0.42. Each finding links how to fix it (https://pocketone.dev/docs/move-checks). Exits 1 when a finding blocks.
 
 | Flag | Type | Default | |
 |---|---|---|---|

@@ -11,7 +11,9 @@ summary: "pocketone check lists what to change before an app runs on PocketOne a
 `pocketone check` reads an app folder and lists what won't work, or might not, once the app runs on PocketOne and the
 newest PocketBase: code written for PocketBase 0.22, PocketPages 0.9 and older, calls and requests that a shared host
 refuses, JSON values that become unsavable, and the Authorization header change in 0.42. Each finding names the file
-and line, says what to change, and links its section of the [move checks guide](https://pocketone.dev/docs/guides/move-checks).
+and line, says what to change, and links how to fix it: its section of the
+[move checks guide](https://pocketone.dev/docs/move-checks), or for PocketPages
+[Moving from PocketPages 0.x](https://pocketone.dev/docs/pages/moving-from-0x).
 
 It only reads. Nothing is started, written or sent anywhere.
 
@@ -49,7 +51,7 @@ pocketone check ./myapp --from 0.22.10 --db
 pb_hooks/main.pb.js:3 [blocks] hooks-0.22-api
   onAfterBootstrap is a PocketBase 0.22 hook. PocketBase 0.23 and later don't have it, so the app won't start.
   Fix: Rewrite it for the hooks API of PocketBase 0.23 and later: ...
-  https://pocketone.dev/docs/guides/move-checks#hooks-0.22-api
+  https://pocketone.dev/docs/move-checks#hooks-0.22-api
 
 1 finding(s), 1 blocking.
 ```

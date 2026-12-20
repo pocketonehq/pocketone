@@ -27,8 +27,21 @@ const (
 	Check = "check"
 )
 
-// DocBase is where each check's guide section lives: DocBase + "#" + id.
-const DocBase = "https://pocketone.dev/docs/guides/move-checks"
+// DocBase is the move checks guide (ext/check/docs): each check has a section there, DocBase + "#" + id.
+const DocBase = "https://pocketone.dev/docs/move-checks"
+
+// docs are the checks whose fix is a guide of its own rather than their section of DocBase.
+var docs = map[string]string{
+	IDPocketPages09: "https://pocketone.dev/docs/pages/moving-from-0x",
+}
+
+// DocFor is the page that says how to fix a finding of check id.
+func DocFor(id string) string {
+	if d, ok := docs[id]; ok {
+		return d
+	}
+	return DocBase + "#" + id
+}
 
 // Finding is one thing to change (or look at) before the app runs on the newest PocketBase.
 type Finding struct {
@@ -169,7 +182,7 @@ func Run(ctx context.Context, dir string, opts Options) (Report, error) {
 		out = append(out, j...)
 	}
 	for i := range out {
-		out[i].Doc = DocBase + "#" + out[i].ID
+		out[i].Doc = DocFor(out[i].ID)
 	}
 	sort.SliceStable(out, func(i, j int) bool {
 		a, b := out[i], out[j]

@@ -86,7 +86,7 @@ func TestHooks022(t *testing.T) {
 	if r.Findings[0].StartErrors[0] != "'onAfterBootstrap' is not defined" {
 		t.Fatalf("start errors: %v", r.Findings[0].StartErrors)
 	}
-	if r.Findings[0].Doc != DocBase+"#hooks-0.22-api" || !r.Blocking() {
+	if r.Findings[0].Doc != "https://pocketone.dev/docs/move-checks#hooks-0.22-api" || !r.Blocking() {
 		t.Fatalf("doc %q blocking %v", r.Findings[0].Doc, r.Blocking())
 	}
 	same(t, run(t, dir, Options{From: "0.23.1"}))
@@ -240,5 +240,32 @@ func TestCommand(t *testing.T) {
 	cmd.SetArgs([]string{clean})
 	if err := cmd.Execute(); err != nil || !strings.Contains(out.String(), "No known problems found.") {
 		t.Fatalf("%v: %s", err, out.String())
+	}
+}
+
+// Every finding links a page that says how to fix it; PocketPages links its own migration guide.
+func TestDocFor(t *testing.T) {
+	for id, want := range map[string]string{
+		IDHooks022:      "https://pocketone.dev/docs/move-checks#hooks-0.22-api",
+		IDJSON1MB:       "https://pocketone.dev/docs/move-checks#json-1mb",
+		IDPocketPages09: "https://pocketone.dev/docs/pages/moving-from-0x",
+	} {
+		if got := DocFor(id); got != want {
+			t.Errorf("%s: %s, want %s", id, got, want)
+		}
+	}
+}
+
+// Every check id has its section in the guide its links point to: an <a id> anchor (the site's heading ids drop the
+// dots) before its heading.
+func TestGuideHasEveryCheck(t *testing.T) {
+	b, err := os.ReadFile("docs/index.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{IDHooks022, IDPocketPages09, IDSandboxAPI, IDSandboxPath, IDEgressPrivate, IDJSON1MB, IDAuthHeader042} {
+		if !strings.Contains(string(b), "\n<a id=\""+id+"\"></a>\n\n## "+id+"\n") {
+			t.Errorf("docs/index.md has no anchored section ## %s", id)
+		}
 	}
 }
