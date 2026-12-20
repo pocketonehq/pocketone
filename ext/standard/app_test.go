@@ -1,8 +1,10 @@
 package standard_test
 
 import (
+	"database/sql"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -71,5 +73,37 @@ func TestAppFromConfigDefaults(t *testing.T) {
 	if a.JSEngine != standard.JSEngineQuickJS || a.JS.HooksPoolSize != 15 || a.JS.VM.MemoryLimit != 0 ||
 		a.PocketBase.DefaultDataDir != "" {
 		t.Errorf("defaults: %+v", a)
+	}
+}
+
+// A standard app's transactions take the write lock at BEGIN (BEGIN IMMEDIATE), so PITR's Litestream, which writes
+// on its own connection, can't commit between a transaction's read and its write (ext/pitr txlock_test.go).
+func TestAppFromConfigBeginsImmediate(t *testing.T) {
+	extkit.SetSectionSource(nil)
+	a, err := standard.AppFromConfig(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.PocketBase.DBConnect == nil {
+		t.Fatal("DBConnect not set")
+	}
+	path := filepath.Join(t.TempDir(), "data.db")
+	db, err := a.PocketBase.DBConnect(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	tx, err := db.Begin() // no statement yet: only BEGIN IMMEDIATE holds the write lock now
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	other, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(0)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.Close()
+	if _, err := other.Exec("CREATE TABLE other_writer (a)"); err == nil || !strings.Contains(err.Error(), "locked") {
+		t.Fatalf("another connection wrote during the transaction (err %v): BEGIN didn't take the write lock", err)
 	}
 }

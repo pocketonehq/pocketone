@@ -43,6 +43,10 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+### Fixed
+
+- With point-in-time restore on (the default), a transaction that reads and then writes, such as `$app.runInTransaction` saving a record, no longer fails with `database is locked (517)` after a 7.4 s stall when Litestream writes to the database in between. Standard apps, Pocker instances and desktop apps now start transactions with `BEGIN IMMEDIATE`; a custom build that opens its app with `pocketbase.NewWithConfig` or `core.NewBaseApp` and registers `ext/pitr` should pass `DBConnect: standard.DBConnect` (or `pitr.DBConnect`).
+
 ## v0.0.1-alpha.16 (2026-12-20)
 
 ### Highlights

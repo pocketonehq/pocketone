@@ -62,7 +62,8 @@ func run(a App) error {
 		dataDir = filepath.Join(base, a.ID, "pb_data")
 	}
 
-	app := pocketbase.NewWithConfig(pocketbase.Config{DefaultDataDir: dataDir, HideStartBanner: true})
+	// standard.DBConnect: transactions take the write lock at BEGIN, since PITR writes to data.db on its own connection
+	app := pocketbase.NewWithConfig(pocketbase.Config{DefaultDataDir: dataDir, HideStartBanner: true, DBConnect: standard.DBConnect})
 
 	// the standard set, with the app's hooks and migrations read from the binary, never from disk
 	var exts []any

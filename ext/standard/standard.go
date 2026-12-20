@@ -304,6 +304,9 @@ func (s *Set) Finish(app core.App, plan *extkit.Plan) ([]string, error) {
 // NewApp is a standalone PocketOne app: the set registered, pb_hooks loaded through jsvm with the set's JS APIs, the
 // contracts sealed. It panics on a setup error, like PocketBase's MustRegister helpers.
 func (s *Set) NewApp(cfg pocketbase.Config, jsCfg jsvm.Config) *pocketbase.PocketBase {
+	if cfg.DBConnect == nil {
+		cfg.DBConnect = DBConnect // transactions take the write lock at BEGIN: PITR writes on its own connection
+	}
 	app := pocketbase.NewWithConfig(cfg)
 	if err := s.Register(app, jsCfg); err != nil {
 		panic(err)

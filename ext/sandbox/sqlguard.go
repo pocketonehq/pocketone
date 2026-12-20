@@ -61,8 +61,10 @@ func GuardedDBConnect(maxQuery time.Duration) core.DBConnectFunc {
 		if dir, err := filepath.Abs(filepath.Dir(dbPath)); err == nil {
 			queryLimits.Store(dir, maxQuery)
 		}
-		// same pragmas as core.DefaultDBConnect
-		pragmas := "?_pragma=busy_timeout(10000)&_pragma=journal_mode(WAL)&_pragma=journal_size_limit(200000000)&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)&_pragma=cache_size(-32000)&_defensive=1"
+		// core.DefaultDBConnect's pragmas plus _txlock=immediate (pitr.DSNParams): transactions take the write lock
+		// at BEGIN, since PITR's Litestream writes to data.db on its own connection and a deferred read-then-write
+		// transaction would fail with "database is locked (517)" when it commits in between
+		pragmas := "?_pragma=busy_timeout(10000)&_pragma=journal_mode(WAL)&_pragma=journal_size_limit(200000000)&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)&_pragma=cache_size(-32000)&_defensive=1&_txlock=immediate"
 		return dbx.Open(guardDriverName, dbPath+pragmas)
 	}
 }

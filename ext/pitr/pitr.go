@@ -326,6 +326,9 @@ func (a *appPITR) attach() error {
 	db := litestream.NewDB(a.dbPath())
 	db.SetMetaPath(filepath.Join(a.stateDir(), "meta")) // not next to data.db: it would end up in backup zips
 	db.Logger = quietLogger(a.logger())
+	// PocketBase's busy timeout, not Litestream's 1 s: the app's transactions take the write lock at BEGIN
+	// (DBConnect), so under steady write load Litestream's own writes (_litestream_seq, checkpoints) queue behind them
+	db.BusyTimeout = BusyTimeout
 	r := litestream.NewReplicaWithClient(db, client)
 	db.Replica = r
 	if fc, ok := client.(*file.ReplicaClient); ok {

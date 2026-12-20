@@ -22500,13 +22500,19 @@ To run without it:
 pocketone serve --pitr=false
 ```
 
-In your own Go build, register it before the app starts:
+In your own Go build, open the app with `pitr.DBConnect` and register it before the app starts:
 
 ```go
-app := pocketbase.New()
+app := pocketbase.NewWithConfig(pocketbase.Config{DBConnect: pitr.DBConnect})
 pitr.MustRegister(app, pitr.Config{})
 app.Start()
 ```
+
+`pitr.DBConnect` is PocketBase's own connection settings plus `_txlock=immediate`. Litestream writes to `data.db` on its
+own connection, and with PocketBase's default (deferred) transactions, a transaction that reads and then writes fails
+with `database is locked (517)` after a ~7.4 s stall whenever Litestream commits in between. With `BEGIN IMMEDIATE`
+a transaction takes the write lock first and waits for Litestream instead. Apps built with `ext/standard` and Pocker
+instances already open their databases this way.
 
 ## Configure
 
@@ -22685,7 +22691,7 @@ import (
 )
 
 func main() {
-	app := pocketbase.New()
+	app := pocketbase.NewWithConfig(pocketbase.Config{DBConnect: pitr.DBConnect}) // transactions take the write lock at BEGIN
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
 	pitr.MustRegister(app, pitr.Config{

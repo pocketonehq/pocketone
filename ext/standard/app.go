@@ -2,10 +2,19 @@ package standard
 
 import (
 	"ganigeorgiev.com/pocketbase/pocketbase"
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/osutils"
 	"pocketone.dev/ext/config"
 	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/pitr"
 )
+
+// DBConnect is how a standard app opens its databases: PocketBase's own pragmas, and transactions that take the
+// write lock at BEGIN (BEGIN IMMEDIATE). PITR's Litestream writes to data.db on its own connection, and with
+// PocketBase's deferred transactions a read-then-write transaction failed with "database is locked (517)" after a
+// ~7.4 s stall whenever Litestream committed in between. AppFromConfig and NewApp use it; a binary that builds its
+// app another way (core.NewBaseApp, pocketbase.NewWithConfig) passes it as DBConnect.
+var DBConnect core.DBConnectFunc = pitr.DBConnect
 
 // The JS engines a single app can run (`app: jsvm:` in pocketone.yaml).
 const (
@@ -58,6 +67,7 @@ func AppFromConfig(cfg *config.Config) (App, error) {
 	}
 	return App{
 		PocketBase: pocketbase.Config{
+			DBConnect:            DBConnect,
 			DefaultDev:           dev,
 			DefaultDataDir:       resolve(a.Dir),
 			DefaultEncryptionEnv: a.EncryptionEnv,

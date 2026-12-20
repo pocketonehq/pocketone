@@ -18,7 +18,7 @@ import (
 )
 
 func main() {
-	app := pocketbase.New()
+	app := pocketbase.NewWithConfig(pocketbase.Config{DBConnect: pitr.DBConnect}) // transactions take the write lock at BEGIN
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
 	pitr.MustRegister(app, pitr.Config{
