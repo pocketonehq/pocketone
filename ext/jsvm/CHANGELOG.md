@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- `RunString`, `Stats` and `Interrupts` that time out no longer read the value the VM writes afterwards: `RunString` returns no value with its error, `Stats` leaves `JSBytes` at 0, and `Interrupts` returns 0.
+
 ## 0.2.1 (2026-12-20)
 
 ### Fixed

@@ -835,7 +835,10 @@ type Stats struct {
 
 func (vm *VM) Stats() Stats {
 	s := Stats{GoBytes: vm.statGoBytes.Load(), Handles: vm.statHandles.Load(), Tasks: vm.statTasks.Load(), PeakQueue: vm.statPeakQueue.Load()}
-	_ = vm.Do(func() { s.JSBytes = int64(C.avm_mem_used(vm.a)) })
+	var js int64
+	if vm.Do(func() { js = int64(C.avm_mem_used(vm.a)) }) == nil { // on a timeout the loop may still write js
+		s.JSBytes = js
+	}
 	return s
 }
 
@@ -861,7 +864,9 @@ func (vm *VM) GC() {
 // Interrupts is how many times the interrupt handler stopped JS.
 func (vm *VM) Interrupts() int64 {
 	var n int64
-	_ = vm.Do(func() { n = int64(vm.a.interrupts) })
+	if vm.Do(func() { n = int64(vm.a.interrupts) }) != nil { // on a timeout the loop may still write n
+		return 0
+	}
 	return n
 }
 
@@ -898,8 +903,8 @@ func (vm *VM) RunString(code string) (Result, error) {
 			res.v = gv.Interface()
 		}
 	})
-	if derr != nil {
-		return res, derr
+	if derr != nil { // on a timeout the loop may still be writing res and err: read neither
+		return Result{}, derr
 	}
 	return res, err
 }
