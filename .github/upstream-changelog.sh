@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # During an upstream merge: CHANGELOG.md is PocketOne's, and upstream PocketBase's own CHANGELOG.md lives here as
 # CHANGELOG.pocketbase.md. Upstream edits its CHANGELOG.md with every release, which conflicts with ours, so after
-# `git merge --no-commit upstream/master` (AGENTS.md, "Syncing with upstream") run:
+# `git merge --no-commit upstream/master` (docs/maintainers/upstream-sync.md) run:
 #
 #   .github/upstream-changelog.sh [upstream ref, default upstream/master]
 #

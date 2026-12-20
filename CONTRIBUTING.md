@@ -18,7 +18,7 @@ PocketOne is an open community fork of PocketBase that strongly encourages contr
 
 We are going to try our best to maintain upstream parity with Gani's great core work. Therefore, modifications to the core PocketBase code will undergo a more careful review before being accepted. Hooks to extend functionality are preferred over features so future merges from upstream are clean and easy. 
 
-Every core change needs an independent audit: a reviewer who didn't write it (a human, or a fresh agent with no context from your session) checks that it is necessary, minimal and sensible, and the result goes in a `Core-Audit:` trailer on the commit. CI (`.github/workflows/core-audit.yml`) fails any commit that changes core without one. [AGENTS.md](AGENTS.md#every-core-change-gets-an-independent-audit-before-it-reaches-main) has the steps and the trailer format.
+Every core change needs an independent audit: a reviewer who didn't write it (a human, or a fresh agent with no context from your session) checks that it is necessary, minimal and sensible, and the result goes in a `Core-Audit:` trailer on the commit. CI (`.github/workflows/core-audit.yml`) fails any commit that changes core without one. [.github/core-audit/README.md](.github/core-audit/README.md) has the steps and the trailer format.
 
 If you find a legitimate bug in the core code, by all means please submit a PR to fix it. We maintain a [separate list of upstream bugs](README.md#bugfixes) in case Gani wants to pick them up.
 

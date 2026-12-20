@@ -69,6 +69,17 @@ cd site/sync && go run .
   `pb_pages/(main)/_private/toc.md`).
 - CI (`.github/workflows/site.yml`) runs `go test .` and `go run . --check`, and fails when a page is out of date.
 
+## Screenshots
+
+Every screenshot in the docs is listed in `site/screenshots.json`: what it shows, the pages that use it, the feature it
+depends on and how to retake it. site/sync fails when the list and the docs disagree. A change to a screen or a starter
+kit that a screenshot shows retakes that screenshot in the same commit.
+
+Every screenshot is a lossless WebP taken with `node site/screenshot.mjs` (headless Chrome, 1280x800, light theme;
+`--steps` signs in and clicks through), never saved from a browser pane or an agent's screenshot tool, which give
+scaled-down JPEGs. site/sync refuses a JPEG or a lossy WebP anywhere in the docs and blog (`site/pb_pages/(main)`,
+`ext/*/docs`).
+
 ## Ask and comments
 
 - **Ask** (`pb_pages/assets/ask.js`, `pb_pages/ask.ts`, `pb_pages/_private/ask.ts`): the header button, `/` or

@@ -9,7 +9,8 @@ In this order of preference:
 
 1. **Use an existing contract.** Search the [catalogue](README.md). If a contract already promises what your extension
    needs, require it or work with it. If one already promises what your extension offers, provide that one: your
-   extension then stands in for the current provider.
+   extension then stands in for the current provider (a default steps aside; otherwise `providers:` in
+   `pocketone.yaml` picks).
 2. **Extend an existing contract.** These leave its promise unchanged: provide it alongside others, for contracts that
    take a chain (`mail.fallback/v1`); decorate whatever provides it (`Contract.Wrap`); add or replace `pocketone`
    commands through [`cli.commands/v1`](cli/commands/v1/README.md); give it a dashboard screen (`Contract.UI`). If the
