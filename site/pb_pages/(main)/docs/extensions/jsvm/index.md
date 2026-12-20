@@ -28,6 +28,9 @@ PocketOne's JS engine for `pb_hooks` and `pb_migrations`. It runs the same JS AP
   `fn.async(ctx, ...args)` rejects as soon as `ctx` ends.
 - **Hard limits per app.** A memory cap (JS heap plus Go objects JS holds), a CPU and a wall-clock budget per task, and
   caps on queued tasks and async calls. A runaway script stops with an error; other apps in the process keep running.
+- **Migrations load when they run.** A migration file is read only when it runs, up or down, and freed afterwards;
+  applied files are never read again, so memory doesn't grow with migration history. While one runs, the memory cap
+  is raised to `MigrationMemoryLimit` (512 MiB), so a large data import fits.
 - **Real error positions.** Stack traces name `pb_hooks/<file>:<line>`.
 
 Every PocketOne app runs on it: a standalone app or an instance on a multisite host, whatever the runtime. PocketBase's
@@ -54,6 +57,9 @@ The module is `pocketone.dev/ext/jsvm`.
 `MigrationsFilesPattern`, `TypesDir`; `HooksPoolSize` is accepted and ignored) plus:
 
 - `OnInit func(rt js.Runtime)`: add globals after everything else is set up.
+- `MigrationMemoryLimit`: the VM's memory limit while a migration file loads and runs (default 512 MiB). Migration
+  files are evaluated only when they run, not at every start: one already applied is never parsed again. A file with
+  no `migrate()` call, and an ES module (`.mjs`, `.mts`), is still evaluated at start.
 - `VM`: the limits. `MemoryLimit` (JS heap plus the Go objects JS holds, default 64 MiB), `TaskBudget` (JS time per
   stretch, default 5 s), `TaskWall` (wall time per stretch, sync Go calls included, default 30 s), `AwaitLimit` (a
   whole async handler, awaits included, default 15 min), `WaitTimeout` (a handler's synchronous part, queue wait

@@ -110,6 +110,30 @@ The app records applied migrations in its `_migrations` table, so each runs once
 A snapshot (`migrate collections`) is a good way to start over: one file that creates every collection as it is, in
 place of a long history. Delete the old files, keep the snapshot, and run `history-sync` on each existing copy.
 
+## Files load only when they run
+
+PocketOne reads a migration file when it runs it, up or down, and frees it as soon as the migration finishes. A file
+that is already applied is never read again.
+
+Stock PocketBase evaluates every file in `pb_migrations` at every start and keeps each one in memory for as long as the
+app runs, applied or not, because it holds each file's `up` and `down` for a later `migrate down`. PocketOne holds only
+the file's name and reads the file again when it needs it.
+
+What this means for your app:
+
+- **Memory stays flat as history grows.** A 14 MB data import costs memory once, while it runs, instead of on every
+  start for the life of the app. Two hundred old migrations cost nothing after they're applied.
+- **Big one-off imports fit.** While a migration runs, the app's memory limit is raised to 512 MiB (instead of the
+  64 MiB that hooks get) and put back before the app serves requests.
+- **Start-up skips old files.** The app doesn't parse its whole migration history to start.
+- **An old broken file doesn't stop the app.** A syntax error in an applied migration only shows if you run
+  `migrate down` past it. A broken file that hasn't run yet still stops `serve`, as before.
+
+Two things run differently from stock PocketBase:
+
+- Code outside `migrate(...)` in a migration file runs when that migration runs, not at every start.
+- A file with no `migrate(...)` call, and an ES module migration (`.mjs`, `.mts`), is still evaluated at start.
+
 ## Extensions bring their own
 
 PocketOne's extensions keep their own tables (the LLM ledger, API tokens, bulk mail) with their own migrations, tracked
