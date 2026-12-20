@@ -150,7 +150,11 @@ func (s *Store) ingestFile(hash, path string) error {
 		_ = os.Remove(tmp)
 		return err
 	}
-	if h, err := sha256File(tmp); err != nil || h != hash {
+	h, err := sha256File(tmp)
+	if err == nil && h != hash {
+		err = fmt.Errorf("%s changed after it was deployed (hash %s, want %s)", path, h, hash)
+	}
+	if err != nil {
 		_ = os.Remove(tmp)
 		return err
 	}

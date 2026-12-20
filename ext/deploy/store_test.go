@@ -346,3 +346,17 @@ func TestStoreNodeModules(t *testing.T) {
 		eq(t, "dep", f.read("pb_hooks/node_modules/dep/index.js"), "dep")
 	})
 }
+
+// A file whose content no longer matches the manifest's hash (changed after apply) isn't recorded: recordManifest
+// fails instead of reporting success with no blob behind the hash.
+func TestRecordManifestHashMismatch(t *testing.T) {
+	f := newFixture(t)
+	f.put("pb_hooks/main.pb.js", "changed after apply")
+	err := f.store.recordManifest("d-1", Manifest{"pb_hooks/main.pb.js": sha("deployed")})
+	if err == nil {
+		t.Fatal("recordManifest succeeded for a file that doesn't match its hash")
+	}
+	if f.store.hasBlob(sha("deployed")) {
+		t.Fatal("a blob was stored under the wrong hash")
+	}
+}

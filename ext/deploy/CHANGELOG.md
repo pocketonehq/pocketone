@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- A deployed file that changed before the deploy's copy was kept (so its content no longer matched the manifest) no longer leaves a manifest claiming a copy that isn't there: keeping the manifest fails with a warning in the log naming the file, and the next deploy uploads it again.
+
 ## 0.2.2 (2026-12-20)
 
 ### Fixed
