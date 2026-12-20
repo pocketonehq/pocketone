@@ -68,7 +68,11 @@ func (bm *BulkMail) bindScreens(se *core.ServeEvent) {
 		if err := e.BindBody(&in); err != nil {
 			return nil, bad(err)
 		}
-		if err := bm.TestTemplate(in.Template, in.To, in.About); err != nil {
+		to := in.To
+		if to == "" && e.Auth != nil {
+			to = e.Auth.Email()
+		}
+		if err := bm.TestTemplate(in.Template, to, in.About); err != nil {
 			return nil, bad(err)
 		}
 		return map[string]any{"sent": true}, nil

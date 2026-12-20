@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+- **Send test goes to you by default**: a campaign test with no address and no **Test address**, and a mail
+  template test with no address, go to the signed-in user's own email (the dashboard's superuser, or the owner of the
+  API token or MCP connection). The campaign's Test address field shows your email as its placeholder.
+
 ## 0.0.3 (2026-12-20)
 
 - **Campaigns wait for bounce reporting**: those that aren't transactional send only once a mail.feedback/v1 provider

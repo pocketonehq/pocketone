@@ -191,12 +191,21 @@ func (bm *BulkMail) Preview(id string, email string) (*mailer.Message, error) {
 // Test sends the campaign, rendered for one audience member, to to (default: the campaign's test_to). It writes
 // no ledger rows and ignores suppressions, limits and status.
 func (bm *BulkMail) Test(id string, to string) error {
+	return bm.testCampaign(id, to, "")
+}
+
+// testCampaign is [BulkMail.Test] with a last fallback address: the caller's own email, for a test sent from the
+// dashboard or the API without an address and with no test_to on the campaign.
+func (bm *BulkMail) testCampaign(id, to, fallback string) error {
 	c, err := bm.campaign(id)
 	if err != nil {
 		return err
 	}
 	if to == "" {
 		to = c.GetString("test_to")
+	}
+	if to == "" {
+		to = fallback
 	}
 	var addrs []mail.Address
 	for _, a := range strings.Split(to, ",") {

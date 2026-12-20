@@ -124,7 +124,7 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner BulkMail, g *extkit.Guar
 	},
 	extkit.Op[BulkMail]{
 		Name:   "test",
-		Desc:   "Sends a campaign's message to one address, marked as a test.",
+		Desc:   "Sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's own email.",
 		Method: "POST",
 		Path:   "test",
 		In:     reflect.TypeOf(TestInput{}),

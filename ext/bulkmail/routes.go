@@ -123,8 +123,8 @@ func (c campaigns) Send(_ context.Context, _ extkit.Auth, in bulkmailv1.SendInpu
 	return bulkmailv1.SendResult{Queued: res.Queued, Skipped: res.Skipped}, nil
 }
 
-func (c campaigns) Test(_ context.Context, _ extkit.Auth, in bulkmailv1.TestInput) (bulkmailv1.Sent, error) {
-	if err := c.bm.Test(in.Campaign, in.To); err != nil {
+func (c campaigns) Test(_ context.Context, a extkit.Auth, in bulkmailv1.TestInput) (bulkmailv1.Sent, error) {
+	if err := c.bm.testCampaign(in.Campaign, in.To, a.Email); err != nil {
 		return bulkmailv1.Sent{}, bad(err)
 	}
 	return bulkmailv1.Sent{Sent: true}, nil

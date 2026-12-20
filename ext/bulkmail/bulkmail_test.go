@@ -1014,3 +1014,57 @@ func TestFeedbackCreditsLastCampaign(t *testing.T) {
 		t.Fatalf("header overridden: %q", got)
 	}
 }
+
+// A test send with no address and no test_to goes to the caller's own email, from the dashboard (superuser JWT) on
+// both the campaign and the mail template routes; an address given, or the campaign's test_to, still wins.
+func TestTestSendDefaultsToCaller(t *testing.T) {
+	app, bm := newApp(t, Config{})
+	defer bm.StopSender()
+	users := verifiedUsers(t, app)
+	su, err := app.FindRecordById(core.CollectionNameSuperusers, "sywbhecnh46rhm0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := newCampaign(t, app, nil)
+	newMailTemplate(t, app, nil)
+	factory := func(testing.TB) *tests.TestApp { return app }
+	lastTo := func(want string) func(testing.TB, *tests.TestApp, *http.Response) {
+		return func(t testing.TB, app *tests.TestApp, _ *http.Response) {
+			if m := app.TestMailer.LastMessage(); len(m.To) != 1 || m.To[0].Address != want || !strings.HasPrefix(m.Subject, "[TEST] ") {
+				t.Fatalf("sent to %v (%s), want %s", m.To, m.Subject, want)
+			}
+		}
+	}
+	for _, sc := range []tests.ApiScenario{
+		{
+			Name: "campaign test, no address", Method: http.MethodPost, URL: "/api/_c/bulkmail/v1/test",
+			Body:           strings.NewReader(`{"campaign":"` + c.Id + `"}`),
+			ExpectedStatus: 200, ExpectedContent: []string{`"sent":true`}, AfterTestFunc: lastTo(su.Email()),
+		},
+		{
+			Name: "campaign test, address given", Method: http.MethodPost, URL: "/api/_c/bulkmail/v1/test",
+			Body:           strings.NewReader(`{"campaign":"` + c.Id + `","to":"other@app.test"}`),
+			ExpectedStatus: 200, ExpectedContent: []string{`"sent":true`}, AfterTestFunc: lastTo("other@app.test"),
+		},
+		{
+			Name: "template test, no address", Method: http.MethodPost, URL: "/api/_ext/bulkmail/templates/test",
+			Body:           strings.NewReader(`{"template":"welcome","about":{"collection":"users","id":"` + users[0].Id + `"}}`),
+			ExpectedStatus: 200, ExpectedContent: []string{`"sent":true`}, AfterTestFunc: lastTo(su.Email()),
+		},
+	} {
+		sc.Headers = map[string]string{"Authorization": superuserToken}
+		sc.TestAppFactory = factory
+		sc.DisableTestAppCleanup = true
+		sc.Test(t)
+	}
+
+	// test_to beats the caller
+	c.Set("test_to", "qa@app.test")
+	if err := app.Save(c); err != nil {
+		t.Fatal(err)
+	}
+	if err := bm.testCampaign(c.Id, "", su.Email()); err != nil {
+		t.Fatal(err)
+	}
+	lastTo("qa@app.test")(t, app, nil)
+}

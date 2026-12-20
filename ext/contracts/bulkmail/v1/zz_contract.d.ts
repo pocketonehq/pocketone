@@ -131,7 +131,8 @@ declare function onBulkmailCancel(handler: (e: contracts.CallEvent<contracts.bul
  */
 declare function onBulkmailPreview(handler: (e: contracts.CallEvent<contracts.bulkmail.v1.PreviewInput>) => void): void;
 /**
- * Test sends a campaign's message to one address, marked as a test.
+ * Test sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's
+ * own email.
  *
  * Runs on every test call to bulkmail/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
  * refuse.

@@ -477,7 +477,7 @@
         const doTest = () => run("test", async () => {
             if (await save()) {
                 await api("test", { campaign: id });
-                app.toasts.success("Test sent to " + (data.c.test_to || "the test address") + ".");
+                app.toasts.success("Test sent to " + (data.c.test_to || app.store.superuser?.email || "the test address") + ".");
             }
         });
         const action = (name, confirmText) => () => {
@@ -666,7 +666,7 @@
                                 onchange: (e) => (data.c.repeat_until = e.target.value ? e.target.value.replace("T", " ") + ":00.000Z" : ""),
                             }), "Empty repeats until you cancel the next run."))
                             : t.div({ className: "col-lg-4" }),
-                        t.div({ className: "col-lg-4" }, field("Test address", text("test_to", { placeholder: "you@example.com" }))),
+                        t.div({ className: "col-lg-4" }, field("Test address", text("test_to", { placeholder: app.store.superuser?.email || "you@example.com" }), "Empty sends tests to you.")),
                         t.div({ className: "col-lg-4" }, field("Max per second", t.input({
                             type: "number", min: 0, step: "any", disabled: () => !editable(),
                             value: () => data.c.rate_per_sec || "",
