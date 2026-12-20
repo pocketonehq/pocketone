@@ -14,8 +14,8 @@ import (
 )
 
 // Topics are what campaigns are about ("New speakers", "Announcements"). Every campaign that isn't transactional
-// has one; its unsubscribe link removes the reader from that topic only, and the Manage link lets them pick from all
-// of them. Topics are records, so a rename is just an edit: campaigns and unsubscribes point at the id.
+// has one; its unsubscribe link removes the reader from that topic only, and the Manage link lets them pick from the
+// topics they've had mail about ([BulkMail.TopicsFor]): one app's audiences never see each other's topics. Topics are records, so a rename is just an edit: campaigns and unsubscribes point at the id.
 //
 // An unsubscribe from a topic is a row in _bulkmail_unsubscribes. The `unsubscribed` suppression still exists and
 // means every topic.
@@ -70,6 +70,26 @@ func (bm *BulkMail) bindTopicHooks(app core.App) {
 // Topics returns every topic in the order the Manage page shows them.
 func (bm *BulkMail) Topics() ([]*core.Record, error) {
 	return bm.app.FindRecordsByFilter(TopicsId, "", "sort,created", 0, 0)
+}
+
+// TopicsFor returns the topics email has received mail about, plus any it unsubscribed from (so it can opt back
+// in), in the Manage page's order. A topic counts as received once a campaign or mail template about it was sent to
+// the address (ledger status sent). These are the only topics the preferences page shows and saves, so the page
+// never names another audience's topics.
+func (bm *BulkMail) TopicsFor(email string) ([]*core.Record, error) {
+	email = NormalizeEmail(email)
+	recs := []*core.Record{}
+	if email == "" {
+		return recs, nil
+	}
+	err := bm.app.RecordQuery(TopicsId).AndWhere(dbx.NewExp(`id IN (
+		SELECT c.topic FROM `+SendsCollection+` s JOIN `+CampaignsCollection+` c ON c.id = s.campaign
+			WHERE s.email = {:email} AND s.status = {:sent} AND c.transactional = FALSE AND c.topic != ''
+		UNION SELECT tp.topic FROM `+TemplateSendsCollection+` ts JOIN `+TemplatesCollection+` tp ON tp.id = ts.template
+			WHERE ts.email = {:email} AND ts.status = {:sent} AND tp.transactional = FALSE AND tp.topic != ''
+		UNION SELECT topic FROM `+UnsubscribesCollection+` WHERE email = {:email})`,
+		dbx.Params{"email": email, "sent": SendSent})).OrderBy("sort", "created").All(&recs)
+	return recs, err
 }
 
 // CreateTopic adds a topic at the end of the list.
@@ -189,8 +209,9 @@ func (bm *BulkMail) ResubscribeToTopic(email, topicId string) error {
 	return err
 }
 
-// SetPreferences is the Manage page's Save: email gets exactly the topics in keep, and all says whether they're
-// unsubscribed from everything. The topic choices are stored either way, so unticking "everything" later brings them
+// SetPreferences is the Manage page's Save: of the topics email can see there ([BulkMail.TopicsFor]), it gets
+// exactly those in keep, and all says whether it's unsubscribed from everything. Topics it can't see are left as
+// they are, whatever keep holds. The topic choices are stored either way, so unticking "everything" later brings them
 // back as they were. All, or keeping no topic, is one suppression that also covers topics added later. Neither
 // lifts a bounce, complaint or manual suppression; keeping a topic without all lifts an unsubscribe from everything.
 func (bm *BulkMail) SetPreferences(email string, keep []string, all bool, source string) error {
@@ -198,12 +219,14 @@ func (bm *BulkMail) SetPreferences(email string, keep []string, all bool, source
 	if email == "" {
 		return errors.New("invalid email")
 	}
-	topics, err := bm.Topics()
+	topics, err := bm.TopicsFor(email)
 	if err != nil {
 		return err
 	}
+	kept := 0
 	for _, t := range topics {
 		if slices.Contains(keep, t.Id) {
+			kept++
 			if err := bm.ResubscribeToTopic(email, t.Id); err != nil {
 				return err
 			}
@@ -211,7 +234,7 @@ func (bm *BulkMail) SetPreferences(email string, keep []string, all bool, source
 			return err
 		}
 	}
-	if all || (len(keep) == 0 && len(topics) > 0) {
+	if all || (kept == 0 && len(topics) > 0) {
 		return bm.unsubscribeFromAll(email, source)
 	}
 	if reason, err := bm.suppressionReason(email); err != nil {
@@ -241,7 +264,7 @@ func (bm *BulkMail) resubscribeToAll(email string) error {
 	return bm.Unsuppress(email)
 }
 
-// SettingsURL is the link to email's preferences page (every topic).
+// SettingsURL is the link to email's preferences page (the topics it has had mail about).
 func (bm *BulkMail) SettingsURL(email string) string {
 	return bm.publicURL() + managePath + "?t=" + url.QueryEscape(bm.UnsubscribeToken(email, ""))
 }

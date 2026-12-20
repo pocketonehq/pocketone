@@ -47,7 +47,8 @@ type List interface {
 	//op: POST unsubscribe public proof=link
 	Unsubscribe(ctx context.Context, a extkit.Auth, in extkit.RawIn) (extkit.RawOut, error)
 
-	// ManagePage is the address's email preferences (?t=<signed token>): every topic, ticked unless it unsubscribed.
+	// ManagePage is the address's email preferences (?t=<signed token>): the topics it has had mail about, ticked
+	// unless it unsubscribed. It names no other topic.
 	// Opening it changes nothing.
 	//
 	//op: GET manage public proof=link

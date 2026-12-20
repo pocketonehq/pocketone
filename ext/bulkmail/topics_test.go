@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -19,6 +20,31 @@ func newTopic(t *testing.T, bm *BulkMail, name string) *core.Record {
 		t.Fatal(err)
 	}
 	return tp
+}
+
+// ledgerRow adds a row to a ledger (SendsCollection with field "campaign", TemplateSendsCollection with "template")
+// as if the engine had handled it.
+func ledgerRow(t *testing.T, app core.App, collection, field, id, email, status string) {
+	t.Helper()
+	col, err := app.FindCollectionByNameOrId(collection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := core.NewRecord(col)
+	r.Set(field, id)
+	r.Set("email", email)
+	r.Set("status", status)
+	if err := app.Save(r); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// received records that email was sent a campaign about each topic, so the preferences page shows them.
+func received(t *testing.T, app core.App, email string, topics ...*core.Record) {
+	t.Helper()
+	for _, tp := range topics {
+		ledgerRow(t, app, SendsCollection, "campaign", newCampaign(t, app, map[string]any{"topic": tp.Id}).Id, email, SendSent)
+	}
 }
 
 func sendRow(t *testing.T, app core.App, campaignId, email string) *core.Record {
@@ -139,6 +165,9 @@ func TestTopicUnsubscribeAndManagePages(t *testing.T) {
 	speakers, sponsors := newTopic(t, bm, "New speakers"), newTopic(t, bm, "New sponsors")
 	c := newCampaign(t, app, map[string]any{"topic": sponsors.Id})
 	const ann = "ann@example.test"
+	// ann got both topics' mail, so the preferences page shows both
+	ledgerRow(t, app, SendsCollection, "campaign", c.Id, ann, SendSent)
+	received(t, app, ann, speakers)
 	token := bm.UnsubscribeToken(ann, c.Id)
 	manage := bm.UnsubscribeToken(ann, "")
 	form := func(v url.Values) *strings.Reader { return strings.NewReader(v.Encode()) }
@@ -173,7 +202,7 @@ func TestTopicUnsubscribeAndManagePages(t *testing.T) {
 			},
 		},
 		{
-			Name: "preferences show every topic, ticked unless unsubscribed", Method: http.MethodGet,
+			Name: "preferences show the topics received, ticked unless unsubscribed", Method: http.MethodGet,
 			URL: "/api/_c/mail.suppression/v1/manage?t=" + manage, ExpectedStatus: 200,
 			ExpectedContent: []string{"Email settings for ann@example.test",
 				`value="` + speakers.Id + `" checked`, `value="` + sponsors.Id + `">`, "Unsubscribe from everything"},
@@ -233,6 +262,128 @@ func TestTopicUnsubscribeAndManagePages(t *testing.T) {
 		{
 			Name: "bad token on the preferences page", Method: http.MethodGet, URL: "/api/_c/mail.suppression/v1/manage?t=nope",
 			ExpectedStatus: 400, ExpectedContent: []string{"isn't valid"}, TestAppFactory: factory,
+		},
+	}
+	for _, s := range scenarios {
+		s.DisableTestAppCleanup = true
+		s.Test(t)
+	}
+	bm.StopSender()
+}
+
+// The preferences page shows only the topics an address got mail about (campaign or mail template, actually sent),
+// plus those it unsubscribed from; it never names the others, and saving never changes them.
+func TestPreferencesShowOnlyTopicsReceived(t *testing.T) {
+	app, bm := newApp(t, Config{})
+	app.Settings().Meta.AppName = "PocketCon"
+	byCampaign, byTemplate := newTopic(t, bm, "Speakers"), newTopic(t, bm, "Welcome series")
+	other, notSent, unsubOnly := newTopic(t, bm, "Hacker LTD"), newTopic(t, bm, "Failed topic"), newTopic(t, bm, "Old news")
+	const ann, bob = "ann@example.test", "bob@example.test"
+
+	ledgerRow(t, app, SendsCollection, "campaign", newCampaign(t, app, map[string]any{"topic": byCampaign.Id}).Id, ann, SendSent)
+	tpl := newMailTemplate(t, app, map[string]any{"transactional": false, "topic": byTemplate.Id})
+	ledgerRow(t, app, TemplateSendsCollection, "template", tpl.Id, ann, SendSent)
+	// mail that never went out doesn't count, nor someone else's
+	failed := newCampaign(t, app, map[string]any{"topic": notSent.Id})
+	ledgerRow(t, app, SendsCollection, "campaign", failed.Id, ann, SendFailed)
+	ledgerRow(t, app, SendsCollection, "campaign", failed.Id, "carol@example.test", SendSent)
+	ledgerRow(t, app, SendsCollection, "campaign", newCampaign(t, app, map[string]any{"topic": other.Id}).Id, bob, SendSent)
+	// a transactional send has no topic
+	ledgerRow(t, app, SendsCollection, "campaign", newCampaign(t, app, map[string]any{"transactional": true}).Id, ann, SendSent)
+	if err := bm.UnsubscribeFromTopic(ann, unsubOnly.Id, "", "test"); err != nil {
+		t.Fatal(err)
+	}
+
+	names := func(recs []*core.Record) string {
+		var out []string
+		for _, r := range recs {
+			out = append(out, r.GetString("name"))
+		}
+		return strings.Join(out, ", ")
+	}
+	got, err := bm.TopicsFor("ANN@example.test")
+	if err != nil || names(got) != "Speakers, Welcome series, Old news" {
+		t.Fatalf("ann's topics: %q %v", names(got), err)
+	}
+	if got, _ := bm.TopicsFor("nobody@example.test"); len(got) != 0 {
+		t.Fatalf("nobody's topics: %q", names(got))
+	}
+
+	manage := bm.UnsubscribeToken(ann, "")
+	form := func(v url.Values) *strings.Reader { return strings.NewReader(v.Encode()) }
+	formHeaders := map[string]string{"Content-Type": "application/x-www-form-urlencoded"}
+	factory := func(testing.TB) *tests.TestApp { return app }
+	unsubscribed := func(t testing.TB, email string) []string {
+		out, err := bm.UnsubscribedTopics(email)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	scenarios := []tests.ApiScenario{
+		{
+			Name: "ann sees only the topics mailed to ann", Method: http.MethodGet,
+			URL: "/api/_c/mail.suppression/v1/manage?t=" + manage, ExpectedStatus: 200,
+			ExpectedContent: []string{`value="` + byCampaign.Id + `" checked`, `value="` + byTemplate.Id + `" checked`,
+				`value="` + unsubOnly.Id + `">`, "<b>Old news</b>", `class="link">Unsubscribe from everything`},
+			NotExpectedContent: []string{"Hacker LTD", other.Id, "Failed topic", notSent.Id},
+			TestAppFactory:     factory,
+		},
+		{
+			Name: "a forged topic in the form changes nothing it names", Method: http.MethodPost,
+			URL:  "/api/_c/mail.suppression/v1/manage",
+			Body: form(url.Values{"t": {manage}, "action": {"save"}, "topic": {byCampaign.Id, other.Id}}), Headers: formHeaders,
+			ExpectedStatus: 200, ExpectedContent: []string{"Saved."}, NotExpectedContent: []string{"Hacker LTD"},
+			TestAppFactory: factory,
+			AfterTestFunc: func(t testing.TB, _ *tests.TestApp, _ *http.Response) {
+				out := unsubscribed(t, ann)
+				if len(out) != 2 || !slices.Contains(out, byTemplate.Id) || !slices.Contains(out, unsubOnly.Id) {
+					t.Fatalf("ann's unsubscribes: %v", out)
+				}
+				if s, _ := bm.IsSuppressed(ann); s {
+					t.Fatal("suppressed from everything")
+				}
+			},
+		},
+		{
+			Name: "only unseen topics ticked counts as none kept", Method: http.MethodPost,
+			URL:  "/api/_c/mail.suppression/v1/manage",
+			Body: form(url.Values{"t": {manage}, "action": {"save"}, "topic": {other.Id}}), Headers: formHeaders,
+			ExpectedStatus: 200, ExpectedContent: []string{"unsubscribed from everything"},
+			TestAppFactory: factory,
+			AfterTestFunc: func(t testing.TB, _ *tests.TestApp, _ *http.Response) {
+				if out := unsubscribed(t, ann); len(out) != 3 || slices.Contains(out, other.Id) || slices.Contains(out, notSent.Id) {
+					t.Fatalf("ann's unsubscribes: %v", out)
+				}
+				if s, _ := bm.IsSuppressed(ann); !s {
+					t.Fatal("not suppressed")
+				}
+			},
+		},
+		{
+			Name: "an address with no topic mail gets just the everything button", Method: http.MethodGet,
+			URL:            "/api/_c/mail.suppression/v1/manage?t=" + bm.UnsubscribeToken("dan@example.test", ""),
+			ExpectedStatus: 200,
+			ExpectedContent: []string{"stop all PocketCon emails to this address",
+				`<button type="submit" name="action" value="all">Unsubscribe from everything</button>`},
+			NotExpectedContent: []string{`type="checkbox"`, "Speakers", "Hacker LTD", `value="save"`},
+			TestAppFactory:     factory,
+		},
+		{
+			Name: "and it works", Method: http.MethodPost,
+			URL:     "/api/_c/mail.suppression/v1/manage",
+			Body:    form(url.Values{"t": {bm.UnsubscribeToken("dan@example.test", "")}, "action": {"all"}, "topic": {other.Id}}),
+			Headers: formHeaders, ExpectedStatus: 200, ExpectedContent: []string{"unsubscribed from everything"},
+			NotExpectedContent: []string{"Hacker LTD"},
+			TestAppFactory:     factory,
+			AfterTestFunc: func(t testing.TB, _ *tests.TestApp, _ *http.Response) {
+				if s, _ := bm.IsSuppressed("dan@example.test"); !s {
+					t.Fatal("not suppressed")
+				}
+				if out := unsubscribed(t, "dan@example.test"); len(out) != 0 {
+					t.Fatalf("dan's unsubscribes: %v", out)
+				}
+			},
 		},
 	}
 	for _, s := range scenarios {
@@ -441,6 +592,8 @@ func TestUnsubscribeFromEverythingCoversNewTopics(t *testing.T) {
 	app, bm := newApp(t, Config{Rate: 1000})
 	news := newTopic(t, bm, "News")
 	const ann, bob = "ann@example.test", "bob@example.test"
+	received(t, app, ann, news)
+	received(t, app, bob, news)
 
 	if err := bm.SetPreferences(ann, nil, false, "manage"); err != nil {
 		t.Fatal(err)
@@ -483,9 +636,10 @@ func TestUnsubscribeFromEverythingCoversNewTopics(t *testing.T) {
 
 // "Unsubscribe from everything" keeps the topic choices underneath it: unticking it later brings them back.
 func TestEverythingKeepsTopicChoices(t *testing.T) {
-	_, bm := newApp(t, Config{})
+	app, bm := newApp(t, Config{})
 	news, tips := newTopic(t, bm, "News"), newTopic(t, bm, "Tips")
 	const ann = "ann@example.test"
+	received(t, app, ann, news, tips)
 
 	// keeps Tips only, and ticks everything
 	if err := bm.SetPreferences(ann, []string{tips.Id}, true, "manage"); err != nil {
@@ -523,9 +677,10 @@ func TestSaveWithNoTopicsKeepsMail(t *testing.T) {
 
 // "Subscribe again" lifts an unsubscribe from everything and keeps the topic choices; it never lifts a bounce.
 func TestResubscribeToAllKeepsTopics(t *testing.T) {
-	_, bm := newApp(t, Config{})
+	app, bm := newApp(t, Config{})
 	news, tips := newTopic(t, bm, "News"), newTopic(t, bm, "Tips")
 	const ann, bob = "ann@example.test", "bob@example.test"
+	received(t, app, ann, news, tips)
 	if err := bm.SetPreferences(ann, []string{tips.Id}, true, "manage"); err != nil {
 		t.Fatal(err)
 	}

@@ -6,6 +6,11 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+- **The preferences page shows only the reader's topics.** It lists the topics the address has received mail about,
+  plus any it unsubscribed from, instead of every topic in the app, so one audience no longer sees another's topics.
+  Saving changes only those topics. An address with no topic mail gets just an **Unsubscribe from everything**
+  button. Both ledgers get an index on the address.
+
 ## 0.1.0 (2026-12-20)
 
 - **Unsubscribing from everything keeps the topic choices.** On the preferences page it's now a small link beside

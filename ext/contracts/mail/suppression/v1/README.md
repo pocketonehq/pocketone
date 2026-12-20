@@ -25,7 +25,7 @@ A wire contract ([suppression.go](suppression.go)).
 With a `topic`, check, suppress and unsuppress are about that topic only: suppress records an unsubscribe from it
 (reason `unsubscribed`), check reports the address suppressed if it unsubscribed from it or from everything, and every
 status lists the `topics` the address unsubscribed from. A message's unsubscribe link removes the reader from its
-campaign's topic only; the preferences page lists every topic to tick on or off, or unsubscribe from everything.
+campaign's topic only; the preferences page lists the topics the address has had mail about (and never any other) to tick on or off, or unsubscribe from everything.
 
 Reasons: `unsubscribed`, `bounced`, `complained`, `manual`. The page never unsubscribes on a `GET` (link scanners
 open every URL in a message); one-click unsubscribes follow RFC 8058 (`List-Unsubscribe=One-Click`). The token is

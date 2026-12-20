@@ -20,10 +20,12 @@ import (
 //     with the same id, its status, times and counters, and its ledger rows point at it. A repeating campaign's
 //     series (each run was a campaign, linked by repeat_next) becomes one campaign, the first, holding the series'
 //     latest content and all its runs. Then the ledger is unique per run and address, and repeat_next is dropped.
+//   - 0003_sends_email indexes both ledgers by address, for the preferences page's topics ([BulkMail.TopicsFor]).
 func Migrations() []extkit.Migration {
 	return []extkit.Migration{
 		{Name: "0001_mail_templates", Up: createMailTemplates, Down: dropMailTemplates},
 		{Name: "0002_runs", Up: migrateRuns},
+		{Name: "0003_sends_email", Up: indexSendsByEmail},
 	}
 }
 
@@ -267,6 +269,22 @@ func migrateRuns(tx core.App) error {
 	if f := campaigns.Fields.GetByName("repeat_next"); f != nil {
 		campaigns.Fields.RemoveById(f.GetId())
 		return tx.Save(campaigns)
+	}
+	return nil
+}
+
+func indexSendsByEmail(tx core.App) error {
+	for _, ix := range []struct{ id, name string }{
+		{SendsId, "idx_bulkmail_sends_email"}, {TemplateSendsId, "idx_bulkmail_template_sends_email"},
+	} {
+		c, err := tx.FindCollectionByNameOrId(ix.id)
+		if err != nil {
+			return err
+		}
+		c.AddIndex(ix.name, false, "email, status", "")
+		if err := tx.Save(c); err != nil {
+			return err
+		}
 	}
 	return nil
 }

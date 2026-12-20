@@ -296,7 +296,8 @@ func (s suppressions) Unsubscribe(_ context.Context, _ extkit.Auth, in extkit.Ra
 	return s.unsubscribedPage(email, nil), nil
 }
 
-// ManagePage lists every topic for the address, ticked unless it unsubscribed from it.
+// ManagePage lists the topics the address has had mail about (and any it unsubscribed from), ticked unless it
+// unsubscribed. Other topics aren't named: they belong to other audiences.
 func (s suppressions) ManagePage(_ context.Context, _ extkit.Auth, in suppressionv1.Link) (extkit.RawOut, error) {
 	email, _, err := s.bm.ParseUnsubscribeToken(in.T)
 	if err != nil {
@@ -306,7 +307,7 @@ func (s suppressions) ManagePage(_ context.Context, _ extkit.Auth, in suppressio
 }
 
 func (s suppressions) managePage(email, token, notice string) (extkit.RawOut, error) {
-	topics, err := s.bm.Topics()
+	topics, err := s.bm.TopicsFor(email)
 	if err != nil {
 		return extkit.RawOut{}, err
 	}
@@ -328,6 +329,8 @@ func (s suppressions) managePage(email, token, notice string) (extkit.RawOut, er
 		b.WriteString(`<p>You're unsubscribed from everything.</p>`)
 	case reason != "":
 		b.WriteString(`<p>Email to this address is stopped (` + html.EscapeString(reason) + `). Contact us to get it again.</p>`)
+	case len(topics) == 0:
+		b.WriteString(`<p>You can stop all ` + html.EscapeString(s.appName()) + ` emails to this address, except notices about your account.</p>`)
 	}
 	b.WriteString(`<form method="post"><input type="hidden" name="t" value="` + html.EscapeString(token) + `">`)
 	// each topic shows its own choice even while unsubscribed from everything (greyed out), so subscribing again
@@ -354,8 +357,10 @@ func (s suppressions) managePage(email, token, notice string) (extkit.RawOut, er
 	} else {
 		if len(topics) > 0 {
 			b.WriteString(`<button type="submit" name="action" value="save">Save</button>`)
+			b.WriteString(`<button type="submit" name="action" value="all" class="link">Unsubscribe from everything</button>`)
+		} else {
+			b.WriteString(`<button type="submit" name="action" value="all">Unsubscribe from everything</button>`)
 		}
-		b.WriteString(`<button type="submit" name="action" value="all" class="link">Unsubscribe from everything</button>`)
 	}
 	b.WriteString(`</p></form>`)
 	return htmlOut(http.StatusOK, "Email settings for "+email, b.String()), nil

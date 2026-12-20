@@ -108,7 +108,7 @@ var W = extkit.NewWire(Contract, "mail_suppression", func(inner List, g *extkit.
 	},
 	extkit.Op[List]{
 		Name:   "manage_page",
-		Desc:   "Is the address's email preferences (?t=<signed token>): every topic, ticked unless it unsubscribed. Opening it changes nothing.",
+		Desc:   "Is the address's email preferences (?t=<signed token>): the topics it has had mail about, ticked unless it unsubscribed. It names no other topic. Opening it changes nothing.",
 		Method: "GET",
 		Path:   "manage",
 		Public: true,

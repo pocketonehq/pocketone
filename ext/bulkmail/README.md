@@ -143,7 +143,7 @@ In the subject and body:
 
 - `{{record.field}}`: a field or column of the recipient's row, for example `{{record.name}}`.
 - `{{email}}`, `{{campaign.name}}`, `{{topic}}` (the topic's name), `{{unsubscribe_url}}` (that topic only) and
-  `{{settings_url}}` (every topic).
+  `{{settings_url}}` (the reader's topics).
 - Campaign vars, added on **Variables** with **New var**: a name, a type (Text, Number, SQL or JSON) and its value. A
   var `promo` is `{{promo}}`. An SQL var is a read-only `SELECT` run once when sending starts; its first row's `value`
   column is the var, for example `SELECT COUNT(*) AS value FROM users`. The query runs as written: other vars aren't
@@ -195,8 +195,8 @@ Every campaign that isn't transactional has a topic (`topic`), such as "New spea
 unsubscribe per topic:
 
 - The footer has two links: **Unsubscribe** (also the `List-Unsubscribe` header), which removes the reader from that
-  topic only, and **Settings**, a page listing every topic with a checkbox each, **Save**, and **Unsubscribe from
-  everything**. Your postal address follows, when set. Messages also carry `List-Id: "<topic>" <slug.host>`.
+  topic only, and **Settings**, a page listing the reader's topics with a checkbox each, **Save**, and **Unsubscribe
+  from everything**. Your postal address follows, when set. Messages also carry `List-Id: "<topic>" <slug.host>`.
 - Before queueing and before each send, an address unsubscribed from the campaign's topic is skipped (ledger reason
   `unsubscribed from this topic`). **Count recipients** counts it as suppressed.
 - Everyone gets every topic until they unsubscribe from it.
@@ -291,7 +291,10 @@ Every message that isn't [transactional](#transactional) has a signed unsubscrib
 headers that Gmail and Yahoo require for bulk senders. The link unsubscribes from the campaign's [topic](#topics)
 only. Opening it shows a confirm button, so link scanners can't unsubscribe anyone. The one-click request from a mail
 provider unsubscribes directly. The preferences page (`{{settings_url}}`) changes nothing until **Save**.
-It lists the topics with **Save**, and a small **Unsubscribe from everything** link beside it. The link puts the
+It lists only the topics the address has received mail about (a campaign or mail template about it was sent to it),
+plus any it unsubscribed from so it can opt back in; other topics belong to other audiences, so the page never names
+them, and saving never changes them (`TopicsFor` is that list). An address with no such mail gets just an
+**Unsubscribe from everything** button. The page lists those topics with **Save**, and a small **Unsubscribe from everything** link beside it. The link puts the
 address on the **All mail** list, so topics added later don't reach it either, and keeps the topic choices: the
 page then shows them greyed out with a **Subscribe again** link, which brings them back as they were. Saving with
 every topic off counts as everything too. An address that already bounced or complained keeps that reason.
@@ -332,7 +335,7 @@ instances:
 
 `bulkmail.For(app)` returns the app's service: `Start`, `StartLimit`, `Pause`, `Resume`, `Cancel`, `Preview`, `Test`,
 `CountAudience`, `Suppress`, `Unsuppress`, `IsSuppressed`, `Unsubscribe`, `UnsubscribeURL`, `SettingsURL`, `Topics`,
-`CreateTopic`, `UnsubscribeFromTopic`, `ResubscribeToTopic`, `IsUnsubscribedFrom`, `UnsubscribedTopics`,
+`CreateTopic`, `UnsubscribeFromTopic`, `ResubscribeToTopic`, `IsUnsubscribedFrom`, `UnsubscribedTopics`, `TopicsFor`,
 `SetPreferences`, `Send`, `PreviewTemplate`, `TestTemplate`, `CancelTemplateSend`, `SetTemplatePaused`, `Limits`,
 and the hooks:
 
