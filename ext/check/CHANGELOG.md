@@ -11,5 +11,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 - `pocketone check [folder]`: lists what to change before an app runs on PocketOne and the newest PocketBase (PocketBase
   0.22 hooks, PocketPages 0.9 and older, calls and requests a shared host refuses, JSON values over 1 MB, the
   Authorization header change in 0.42), with a fix and a guide link for each. `--json` for tools and LLMs.
+- `pocketpages-0.x`: a site on PocketPages 0.10 or later, which still runs but is retired, gets a "check" finding that
+  links Moving from PocketPages 0.x (0.9 and older still block as `pocketpages-0.9`).
 - The move checks guide (pocketone.dev/docs/move-checks): a section per check with before and after code; each
   finding's `doc` links its section, and a PocketPages finding links Moving from PocketPages 0.x.

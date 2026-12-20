@@ -193,6 +193,21 @@ Fix it one of two ways:
 
 **Confirm:** `pocketone check` shows no `pocketpages-0.9`, and the site's pages load.
 
+<a id="pocketpages-0.x"></a>
+
+## pocketpages-0.x
+
+**Check.**
+
+The site uses the PocketPages npm package, 0.10 or later. PocketPages 0.x is retired: Pages, built into PocketOne,
+replaces it. 0.10 to 0.22 run on PocketOne as they are, but get no more fixes. The check reads the version from
+`node_modules`, else from `package.json`, else finds `require('pocketpages')` in the code.
+
+Move the site to Pages: [Moving from PocketPages 0.x](/docs/pages/moving-from-0x) covers every version from 0.0 to
+0.22. Until then the site keeps running.
+
+**Confirm:** `pocketone check` shows no `pocketpages-0.x`, and the site's pages load.
+
 <a id="sandbox-api"></a>
 
 ## sandbox-api

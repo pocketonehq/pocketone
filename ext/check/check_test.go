@@ -109,7 +109,28 @@ func TestPocketPages09(t *testing.T) {
 		"pb_hooks/pocketpages.pb.js":                     "require('pocketpages')\n",
 		"pb_hooks/node_modules/pocketpages/package.json": `{"name":"pocketpages","version":"0.22.6"}`,
 	})
-	same(t, run(t, ok, Options{From: "0.36.2"}))
+	same(t, run(t, ok, Options{From: "0.36.2"}),
+		"pocketpages-0.x pb_hooks/node_modules/pocketpages/package.json:0",
+	)
+	// no node_modules: package.json says which, else a require('pocketpages') in the code
+	same(t, run(t, app(t, map[string]string{
+		"package.json":               `{"dependencies":{"pocketpages":">=0.22.3"}}`,
+		"pb_hooks/pocketpages.pb.js": "require('pocketpages')\n",
+	}), Options{}), "pocketpages-0.x package.json:0")
+	same(t, run(t, app(t, map[string]string{
+		"pb_hooks/pocketpages.pb.js": "require('pocketpages')\n",
+	}), Options{}), "pocketpages-0.x pb_hooks/pocketpages.pb.js:1")
+	// Pages, built in, has no npm package: nothing to say
+	same(t, run(t, app(t, map[string]string{"pb_pages/index.ets": "<h1>hi</h1>\n"}), Options{}))
+}
+
+func TestPocketPages0xIsCheck(t *testing.T) {
+	r := run(t, app(t, map[string]string{
+		"node_modules/pocketpages/package.json": `{"name":"pocketpages","version":"0.22.3"}`,
+	}), Options{})
+	if len(r.Findings) != 1 || r.Findings[0].Severity != Check || r.Findings[0].Doc != "https://pocketone.dev/docs/pages/moving-from-0x" || r.Blocking() {
+		t.Fatalf("%+v", r.Findings)
+	}
 }
 
 func TestSandboxAndEgress(t *testing.T) {
@@ -249,6 +270,7 @@ func TestDocFor(t *testing.T) {
 		IDHooks022:      "https://pocketone.dev/docs/move-checks#hooks-0.22-api",
 		IDJSON1MB:       "https://pocketone.dev/docs/move-checks#json-1mb",
 		IDPocketPages09: "https://pocketone.dev/docs/pages/moving-from-0x",
+		IDPocketPages0x: "https://pocketone.dev/docs/pages/moving-from-0x",
 	} {
 		if got := DocFor(id); got != want {
 			t.Errorf("%s: %s, want %s", id, got, want)
@@ -263,7 +285,7 @@ func TestGuideHasEveryCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, id := range []string{IDHooks022, IDPocketPages09, IDSandboxAPI, IDSandboxPath, IDEgressPrivate, IDJSON1MB, IDAuthHeader042} {
+	for _, id := range []string{IDHooks022, IDPocketPages09, IDPocketPages0x, IDSandboxAPI, IDSandboxPath, IDEgressPrivate, IDJSON1MB, IDAuthHeader042} {
 		if !strings.Contains(string(b), "\n<a id=\""+id+"\"></a>\n\n## "+id+"\n") {
 			t.Errorf("docs/index.md has no anchored section ## %s", id)
 		}

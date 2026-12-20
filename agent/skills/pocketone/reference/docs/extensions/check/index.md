@@ -4,9 +4,9 @@
 Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
 
 `pocketone check` reads an app folder and lists what won't work, or might not, once the app runs on PocketOne and the
-newest PocketBase: code written for PocketBase 0.22, PocketPages 0.9 and older, calls and requests that a shared host
-refuses, JSON values that become unsavable, and the Authorization header change in 0.42. Each finding names the file
-and line, says what to change, and links how to fix it: its section of the
+newest PocketBase: code written for PocketBase 0.22, the retired PocketPages 0.x (0.9 and older don't start), calls
+and requests that a shared host refuses, JSON values that become unsavable, and the Authorization header change in 0.42.
+Each finding names the file and line, says what to change, and links how to fix it: its section of the
 [move checks guide](https://pocketone.dev/docs/move-checks), or for PocketPages
 [Moving from PocketPages 0.x](https://pocketone.dev/docs/pages/moving-from-0x).
 
@@ -67,6 +67,7 @@ The checks:
 |---|---|---|---|
 | `hooks-0.22-api` | 0.22 or older | blocks | 0.22 hook names (`onAfterBootstrap`, `onBeforeServe`, `on…Before…`/`on…After…` record hooks), `$app.dao()`, `new Dao(`, `migrate((db) => …)`, echo-style route handlers (`(next) => (c) =>`, `c.json(`, `c.request()`) |
 | `pocketpages-0.9` | any | blocks | `require('pocketpages/dist/hooks.pb')`, or PocketPages below 0.10 in `node_modules` |
+| `pocketpages-0.x` | any | check | PocketPages 0.10 or later (retired), from `node_modules`, `package.json` or `require('pocketpages')` |
 | `sandbox-api` | any | blocks | `$os.exec`, `$os.cmd`, `$os.exit`, `$filesystem.local` (turned off in isolates mode) |
 | `sandbox-path` | any | check | Absolute paths such as `/pb_data/…` or `/tmp/…` |
 | `egress-private` | any | blocks | `$http.send` to this machine (other than the app's own API on port 8090) or to a private network address |

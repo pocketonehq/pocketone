@@ -33,6 +33,7 @@ const DocBase = "https://pocketone.dev/docs/move-checks"
 // docs are the checks whose fix is a guide of its own rather than their section of DocBase.
 var docs = map[string]string{
 	IDPocketPages09: "https://pocketone.dev/docs/pages/moving-from-0x",
+	IDPocketPages0x: "https://pocketone.dev/docs/pages/moving-from-0x",
 }
 
 // DocFor is the page that says how to fix a finding of check id.
@@ -163,7 +164,7 @@ func Run(ctx context.Context, dir string, opts Options) (Report, error) {
 	if v.below(0, 23) {
 		out = append(out, hooks022(files)...)
 	}
-	pp, err := pocketPages09(dir, files)
+	pp, err := pocketPages(dir, files)
 	if err != nil {
 		return r, err
 	}

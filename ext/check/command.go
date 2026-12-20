@@ -19,7 +19,7 @@ func NewCommand(checker string) *cobra.Command {
 		Use:   "check [folder]",
 		Short: "Checks an app folder for what won't work on PocketOne and the newest PocketBase",
 		Long: "Reads the app's pb_hooks, pb_migrations and pb_pages (and with --db, pb_data/data.db, read-only) and " +
-			"lists what to change: code for PocketBase 0.22, PocketPages 0.9 and older, calls a shared host turns " +
+			"lists what to change: code for PocketBase 0.22, PocketPages 0.x (retired; 0.9 and older don't start), calls a shared host turns " +
 			"off, requests to private addresses, JSON values over 1 MB, and the Authorization header change in 0.42. " +
 			"Each finding links how to fix it (" + DocBase + "). Exits 1 when a finding blocks.",
 		Args: cobra.MaximumNArgs(1),
