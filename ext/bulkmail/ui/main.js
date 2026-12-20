@@ -2,6 +2,7 @@
 // (/_/extensions/bulkmail/main.js). A thin view: every action calls the extension's Go routes or the records API.
 (() => {
     const C = "_bulkmail_campaigns";
+    const R = "_bulkmail_runs";
     const S = "_bulkmail_sends";
     const X = "_bulkmail_suppressions";
     const T = "_bulkmail_topics";
@@ -202,6 +203,15 @@
         );
     }
 
+    // how a campaign sends: once (at a time, or when started) or every N days, with its next run's time while one waits
+    function scheduleText(c) {
+        const days = c.repeat_days || 0;
+        const every = days ? (repeatOptions(days).find((o) => o.value === String(days))?.label || `Every ${days} days`) : "Once";
+        return t.span(null, every, c.status === "scheduled" && c.scheduled_at
+            ? t.span({ className: "txt-hint" }, ` · next ${c.scheduled_at.slice(0, 16)} UTC`)
+            : null);
+    }
+
     function progress(c) {
         const total = (c.queued || 0) + (c.sent || 0) + (c.skipped || 0) + (c.failed || 0);
         const pct = total ? Math.round(((c.sent + c.skipped + c.failed) / total) * 100) : 0;
@@ -213,12 +223,19 @@
 
     app.routes.superuserOnly("#/bulkmail", () => {
         app.store.title = "Mail";
-        const data = store({ loading: true, items: [] });
+        const data = store({ loading: true, items: [], runs: {} });
 
         async function load() {
             data.loading = true;
             try {
-                data.items = await app.pb.collection(C).getFullList({ sort: "-created", expand: "topic" });
+                const [items, runs] = await Promise.all([
+                    app.pb.collection(C).getFullList({ sort: "-created", expand: "topic" }),
+                    app.pb.collection(R).getFullList({ fields: "campaign" }),
+                ]);
+                const counts = {};
+                for (const r of runs) counts[r.campaign] = (counts[r.campaign] || 0) + 1;
+                data.runs = counts;
+                data.items = items;
             } catch (err) {
                 fail(err);
             }
@@ -254,7 +271,8 @@
             t.div({ className: "page-table-wrapper m-t-sm" },
                 t.table({ className: "responsive-table" },
                     t.thead({ className: "sticky" }, t.tr(null,
-                        t.th(null, "Name"), t.th(null, "Topic"), t.th(null, "Status"), t.th(null, "Progress"), t.th(null, "Updated"))),
+                        t.th(null, "Name"), t.th(null, "Topic"), t.th(null, "Status"), t.th(null, "Schedule"), t.th(null, "Runs"),
+                        t.th(null, "Sent so far"), t.th(null, "Updated"))),
                     t.tbody(null, () => {
                         if (!data.items.length) {
                             return data.loading
@@ -268,6 +286,8 @@
                                 t.td({ className: "txt-bold" }, c.name),
                                 t.td(null, topicLabel(c)),
                                 t.td(null, statusLabel(c)),
+                                t.td(null, scheduleText(c)),
+                                t.td(null, String(data.runs[c.id] || 0)),
                                 t.td(null, progress(c)),
                                 t.td(null, date(c.updated)),
                             );
@@ -306,12 +326,14 @@
             preview: null,
             ledger: [],
             ledgerFilter: "",
+            runs: [],
+            run: "", // the run whose recipients are listed ("": all runs)
             collections: [],
             topics: [],
             addingTopic: false, // "+ New topic" picked: show the name box
             newTopic: "", // the name being typed
         });
-        let unsubscribe;
+        let unsubscribe, unsubscribeRuns;
 
         function editable() {
             return data.c && ["draft", "paused", "done", "scheduled"].includes(data.c.status);
@@ -337,11 +359,23 @@
                 unsubscribe = await app.pb.collection(C).subscribe(id, (e) => {
                     if (e.action === "update") {
                         Object.assign(data.c, {
-                            status: e.record.status, status_reason: e.record.status_reason, repeat_next: e.record.repeat_next,
+                            status: e.record.status, status_reason: e.record.status_reason, scheduled_at: e.record.scheduled_at,
                             queued: e.record.queued, sent: e.record.sent, skipped: e.record.skipped, failed: e.record.failed,
                         });
                     }
                 });
+                unsubscribeRuns = await app.pb.collection(R).subscribe("*", (e) => {
+                    const i = data.runs.findIndex((r) => r.id === e.record.id);
+                    if (e.action === "delete") {
+                        if (i >= 0) data.runs.splice(i, 1);
+                    } else if (i >= 0) {
+                        data.runs[i] = e.record;
+                    } else {
+                        data.runs.push(e.record);
+                        data.runs.sort((a, b) => a.n - b.n);
+                    }
+                }, { filter: app.pb.filter("campaign = {:id}", { id }) });
+                loadRuns();
                 loadLedger();
             } catch (err) {
                 fail(err);
@@ -349,10 +383,19 @@
             data.loading = false;
         }
 
+        async function loadRuns() {
+            try {
+                data.runs = await app.pb.collection(R).getFullList({ filter: app.pb.filter("campaign = {:id}", { id }), sort: "n" });
+            } catch (err) {
+                fail(err);
+            }
+        }
+
         async function loadLedger() {
             try {
                 const res = await app.pb.collection(S).getList(1, 50, {
-                    filter: app.pb.filter("campaign = {:id}" + (data.ledgerFilter ? " && status = {:st}" : ""), { id, st: data.ledgerFilter }),
+                    filter: app.pb.filter("campaign = {:id}" + (data.run ? " && run = {:run}" : "") + (data.ledgerFilter ? " && status = {:st}" : ""),
+                        { id, run: data.run, st: data.ledgerFilter }),
                     sort: "-updated",
                 });
                 data.ledger = res.items;
@@ -484,6 +527,7 @@
             const go = () => run(name, async () => {
                 if (name === "start" && !(await save())) return;
                 init((await api(name, { campaign: id })).campaign);
+                loadRuns();
                 loadLedger();
             });
             if (confirmText) {
@@ -504,7 +548,7 @@
 
         load();
 
-        return t.div({ className: "page-bulkmail-campaign", onunmount: () => unsubscribe?.() },
+        return t.div({ className: "page-bulkmail-campaign", onunmount: () => { unsubscribe?.(); unsubscribeRuns?.(); } },
             layout({
                 crumbs: [t.a({ href: "#/bulkmail" }, "Mail"), () => app.store.title],
                 primary: [
@@ -521,7 +565,7 @@
                                 ? t.button({ type: "button", className: "btn success", onclick: action("resume") }, t.span({ className: "txt" }, "Resume"))
                                 : null),
                     () => !data.c ? null : (["sending", "scheduled", "paused"].includes(data.c.status)
-                                ? t.button({ type: "button", className: "btn danger transparent", onclick: action("cancel", "Cancel this campaign? Queued recipients won't be mailed.") }, t.span({ className: "txt" }, "Cancel"))
+                                ? t.button({ type: "button", className: "btn danger transparent", onclick: action("cancel", "Cancel this campaign? Queued recipients won't be mailed, and no more runs are scheduled.") }, t.span({ className: "txt" }, "Cancel"))
                                 : null),
                 ],
             },
@@ -539,9 +583,8 @@
                             () => statusLabel(data.c),
                             () => progress(data.c),
                             () => data.c.status_reason ? t.span({ className: "txt-hint" }, "· " + data.c.status_reason) : null,
-                            () => data.c.repeat_next
-                                ? t.a({ className: "txt-hint", href: "#/bulkmail/campaigns/" + data.c.repeat_next }, "· Next run")
-                                : null,
+                            () => t.span({ className: "txt-hint" }, "·"),
+                            () => scheduleText(data.c),
                         ),
 
                         // content
@@ -658,13 +701,13 @@
                             options: repeatOptions(data.c.repeat_days || 0),
                             value: () => String(data.c.repeat_days || 0),
                             onchange: (sel) => (data.c.repeat_days = parseInt(sel?.[0]?.value, 10) || 0),
-                        }), "Each run is scheduled as a new campaign when the one before starts, and checks its audience again.")),
+                        }), "The next run is scheduled when one starts. Each run checks the audience again when it starts.")),
                         () => data.c.repeat_days
                             ? t.div({ className: "col-lg-4" }, field("Repeat until (UTC)", t.input({
                                 type: "datetime-local", disabled: () => !editable(),
                                 value: () => (data.c.repeat_until || "").replace(" ", "T").slice(0, 16),
                                 onchange: (e) => (data.c.repeat_until = e.target.value ? e.target.value.replace("T", " ") + ":00.000Z" : ""),
-                            }), "Empty repeats until you cancel the next run."))
+                            }), "Empty repeats until you cancel the campaign."))
                             : t.div({ className: "col-lg-4" }),
                         t.div({ className: "col-lg-4" }, field("Test address", text("test_to", { placeholder: app.store.superuser?.email || "you@example.com" }), "Empty sends tests to you.")),
                         t.div({ className: "col-lg-4" }, field("Max per second", t.input({
@@ -686,9 +729,37 @@
 
                         () => data.preview ? previewBox(data.preview) : null,
 
+                        // runs: each time the campaign sends
+                        t.div({ className: "col-lg-12 flex gap-sm m-t-base" }, t.h6({}, "Runs")),
+                        t.div({ className: "col-lg-12" }, t.table({ className: "responsive-table" },
+                            t.thead(null, t.tr(null, t.th(null, "Run"), t.th(null, "Status"), t.th(null, "Scheduled"),
+                                t.th(null, "Started"), t.th(null, "Finished"), t.th(null, "Progress"))),
+                            t.tbody(null, () => !data.runs.length
+                                ? emptyRow("Not sent yet.")
+                                : data.runs.map((r) => {
+                                    const pick = () => { data.run = data.run === r.id ? "" : r.id; loadLedger(); };
+                                    return t.tr({ tabIndex: 0, className: () => `handle ${data.run === r.id ? "active" : ""}`, onclick: pick,
+                                        title: "Show this run's recipients",
+                                        onkeypress: (e) => { if (e.key == "Enter" || e.key == " ") { e.preventDefault(); pick(); } } },
+                                        t.td({ className: "txt-bold" }, "#" + r.n),
+                                        t.td(null, statusLabel(r), r.status_reason ? t.div({ className: "txt-hint txt-sm" }, r.status_reason) : null),
+                                        t.td(null, date(r.scheduled_at)),
+                                        t.td(null, date(r.started_at)),
+                                        t.td(null, date(r.finished_at)),
+                                        t.td(null, progress(r)),
+                                    );
+                                })),
+                        )),
+
                         // ledger
                         t.div({ className: "col-lg-12 flex gap-sm m-t-base" },
-                            t.h6({}, "Recipients"),
+                            t.h6({}, () => {
+                                const r = data.runs.find((r) => r.id === data.run);
+                                return r ? `Recipients of run #${r.n}` : "Recipients";
+                            }),
+                            () => data.run
+                                ? t.button({ type: "button", className: "btn sm transparent secondary", onclick: () => { data.run = ""; loadLedger(); } }, "All runs")
+                                : null,
                             t.div({ className: "flex-fill" }),
                             app.components.refreshButton({ className: "btn sm transparent secondary circle rotate-btn", onclick: loadLedger }),
                             t.div({ style: "width:160px" }, app.components.select({
@@ -698,11 +769,12 @@
                             })),
                         ),
                         t.div({ className: "col-lg-12" }, t.table({ className: "responsive-table" },
-                            t.thead(null, t.tr(null, t.th(null, "Email"), t.th(null, "Status"), t.th(null, "Reason"), t.th(null, "Sent"))),
+                            t.thead(null, t.tr(null, t.th(null, "Email"), t.th(null, "Run"), t.th(null, "Status"), t.th(null, "Reason"), t.th(null, "Sent"))),
                             t.tbody(null, () => !data.ledger.length
                                 ? emptyRow(data.ledgerFilter ? `No ${data.ledgerFilter} recipients.` : "Nobody queued yet.")
                                 : data.ledger.map((s) => t.tr(null,
                                     t.td(null, s.email),
+                                    t.td({ className: "txt-hint" }, (() => { const r = data.runs.find((r) => r.id === s.run); return r ? "#" + r.n : ""; })()),
                                     t.td(null, t.span({ className: `label ${s.status === "sent" ? "success" : s.status === "failed" ? "danger" : ""}` }, s.status)),
                                     t.td({ className: "txt-hint" }, s.reason || ""),
                                     t.td(null, date(s.sent_at)),

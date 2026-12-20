@@ -6,9 +6,23 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+- **Campaigns have runs**: each time a campaign sends is a run (new `_bulkmail_runs`) with its own ledger, status and
+  progress. A repeating campaign stays one campaign and gets a run each time it repeats, instead of a new campaign per
+  send. The campaign list shows one row per campaign with its schedule (**Every week · next** and the time), its
+  number of runs and what it has sent so far; the campaign page has a **Runs** table, and clicking a run lists its
+  recipients. **Cancel** ends a repeating campaign. The campaign record keeps `status` (its current run's) and its
+  counters (all runs added up), so bulkmail/v1 and the records API read as before.
+
 - **Send test goes to you by default**: a campaign test with no address and no **Test address**, and a mail
   template test with no address, go to the signed-in user's own email (the dashboard's superuser, or the owner of the
   API token or MCP connection). The campaign's Test address field shows your email as its placeholder.
+
+### Upgrading
+
+- Migration `0002_runs` runs on start: every campaign that has sent becomes a campaign with runs, and each old repeat
+  series (one campaign per send, linked by `repeat_next`) becomes one campaign with the series' latest content. The
+  ledger (`_bulkmail_sends`) gains `run` and is unique per run and address; `repeat_next` is dropped. Code that read
+  `repeat_next`, or a campaign's ledger as one send, reads `_bulkmail_runs` instead.
 
 ## 0.0.3 (2026-12-20)
 

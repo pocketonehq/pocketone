@@ -151,34 +151,36 @@ added ([Configure](#configure) changes it), except to a [transactional](#transac
 
 ### Send
 
-Click **Send** (or **Schedule** when a time is set) and confirm. The campaign page shows its status and progress
-(sent, queued, skipped, failed), and a **Recipients** table you can filter by status. While it runs you can
-**Pause**, **Resume** or **Cancel** it. Pause and Cancel take effect at once: at most the one message already going
+Click **Send** (or **Schedule** when a time is set) and confirm. Each time a campaign sends is a **run**: a campaign
+that doesn't repeat has one, a repeating one gets a run each time it repeats. The campaign page shows its status and
+its progress so far (sent, queued, skipped, failed, over all its runs), a **Runs** table (each run's status, times
+and progress; click one to list its recipients), and a **Recipients** table you can filter by status. While it runs
+you can **Pause**, **Resume** or **Cancel** it. Pause and Cancel take effect at once: at most the one message already going
 out is sent, and the sender's own updates (progress counters, finishing the run) never undo them.
 
-- Every address is queued once per campaign. Sending a finished campaign again mails only new matches.
+- Every address is queued once per run. Sending a finished campaign again sends its last run to new matches only.
 - Just before its message goes out, each recipient of a collection or view audience is looked up again: one deleted
   since it was queued, or no longer matching the filter or view, is skipped, not failed. A view's rows are matched by
   address.
 - A message counts as sent only once the mail server accepts it, so a restart doesn't send twice or skip anyone.
 - A permanent error (SMTP 5xx) fails that recipient. Other errors are retried, up to three attempts.
-- A campaign pauses itself when more than 5% of its sends fail after the first 100, or when spam complaints pass
-  0.3% of its sends (at least 3). The reason shows next to its status.
+- A run pauses itself when more than 5% of its sends fail after the first 100, or when spam complaints about the
+  campaign pass 0.3% of what it has sent (at least 3). The reason shows next to its status.
 
 ### Repeat
 
 A campaign with a **Repeat** choice (`repeat_days`: 1, 3, 7, 14, 21 or 30 in the dashboard; any whole number of days
 over the API) sends again every that many days:
 
-- When a run starts, the next run is created: a new campaign with the same content, audience, vars and settings,
-  status `scheduled`, `repeat_days` after this run's scheduled time (or after it started, when it wasn't scheduled). A
-  run that starts late keeps the series' time of day. `repeat_next` holds the next run's id; the campaign page links
-  it as **Next run**.
-- No run is scheduled after **Repeat until** (`repeat_until`). Empty: until you stop it.
+- When a run starts, the campaign's next run is scheduled (`_bulkmail_runs`, status `scheduled`), `repeat_days` after
+  this run's scheduled time (or after it started, when it wasn't scheduled). A run that starts late keeps the series'
+  time of day. The campaign shows `scheduled` with that time as `scheduled_at`; changing `scheduled_at` moves it.
+- No run is scheduled after **Repeat until** (`repeat_until`). Empty: until you cancel the campaign.
 - Each run has its own ledger and resolves its audience when it starts, so everyone who matches then is mailed,
   including addresses an earlier run already mailed. Use the audience to drop the people who are done (a filter or
   SQL that leaves out whoever already acted).
-- Cancel or delete the scheduled run to end the series. Editing the scheduled run changes it and every run after.
+- Every run sends the campaign as it is when the run starts: edit the campaign to change the runs to come.
+- **Cancel** ends the campaign: the run that's sending stops and the scheduled one is canceled.
 
 ### Topics
 
@@ -252,7 +254,7 @@ as a billing change, that they should get even if they unsubscribed from your ot
 - has no topic, no unsubscribe footer and no `List-Unsubscribe` headers, and `{{unsubscribe_url}}` is empty;
 - still goes to unsubscribed addresses;
 - still skips bounced, complained and manually suppressed addresses (mailing those hurts your sending reputation);
-- passes the setting on to its next runs when it repeats.
+- stays transactional for every run when it repeats.
 
 Keep it to the account notice itself. A message that also promotes something is marketing, which the law requires
 to carry an unsubscribe link. **Count recipients** counts the way the campaign will send.
@@ -411,8 +413,7 @@ func main() {
 
 - Go module `pocketone.dev/ext/bulkmail`, an [`extkit`](../extkit/extkit.go) extension.
   [`example/main.go`](example/main.go) runs one app with Bulk Mail (`go run ./example serve --dev`).
-- The audience is resolved when sending starts and queued into a ledger first (one row per campaign and address,
-  unique). A background sender then mails one message at a time through the app's mail client, at the lower of the
+- The audience is resolved when a run starts and queued into a ledger first (one row per run and address, unique). A background sender then mails one message at a time through the app's mail client, at the lower of the
   app's rate and the campaign's.
 - `send` queues mail template sends in `_bulkmail_template_sends` (one row per address; with a key, unique per
   template, key and address). The same sender takes due template sends before campaign rows, renders them at send time
@@ -429,8 +430,9 @@ func main() {
 
 | Collection | What |
 |---|---|
-| `_bulkmail_campaigns` | Content, audience, vars, status, counters, schedule, repeat. |
-| `_bulkmail_sends` | The ledger: campaign, email, status (`queued`, `sent`, `skipped`, `failed`), reason, attempts, and an SQL audience's row (`data`). |
+| `_bulkmail_campaigns` | Content, audience, vars, schedule, repeat; and, set by Bulk Mail from its runs, status (the current run's), started and finished times, and counters (all runs added up). |
+| `_bulkmail_runs` | Each time a campaign sends: campaign, number (`n`), status (`scheduled`, `sending`, `paused`, `done`, `canceled`), reason, scheduled, started and finished times, counters. |
+| `_bulkmail_sends` | The ledger: campaign, run, email, status (`queued`, `sent`, `skipped`, `failed`), reason, attempts, and an SQL audience's row (`data`). |
 | `_bulkmail_suppressions` | Addresses that never receive campaign mail, with the reason. |
 | `_bulkmail_templates` | Mail templates: name, topic, subject, body, default vars, paused. |
 | `_bulkmail_template_sends` | Each mail template send: template, key, email, record, vars, status (`queued`, `held`, `sent`, `skipped`, `failed`, `canceled`), reason, due. |
@@ -438,7 +440,10 @@ func main() {
 All are superuser-only system collections with fixed collection and field ids ([`schema.go`](schema.go)). Fields a
 newer version adds are added to existing collections when the app starts; bigger changes are native migrations
 ([`migrations.go`](migrations.go), recorded in `_extension_migrations`). `0001_mail_templates` creates the mail template
-collections and turns old triggered campaigns (status `template`) into mail templates with the same ids.
+collections and turns old triggered campaigns (status `template`) into mail templates with the same ids. `0002_runs`
+gives each campaign that has sent its runs (each campaign record becomes a run with the same id), merges each old
+repeat series (one campaign per run, linked by `repeat_next`) into one campaign, makes the ledger unique per run and
+address, and drops `repeat_next`. Unsubscribe links and feedback that name an old run's id still find its campaign.
 `LegacyJSMigration()` emits a PocketBase JS migration that creates the same collections, for apps that move onto this
 schema before they run this extension.
 

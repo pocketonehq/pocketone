@@ -37,8 +37,8 @@ This is on for every PocketOne app. Nothing is sent until a superuser starts a c
    click **Send test**.
 5. Click **Send** and confirm.
 
-The campaign page shows its progress and a **Recipients** table. While it runs, you can **Pause**, **Resume** or
-**Cancel** it.
+The campaign page shows its progress, a **Runs** table (each time it sends is a run; click one to see who it went to)
+and a **Recipients** table. While it runs, you can **Pause**, **Resume** or **Cancel** it.
 
 To send later, set **Schedule (UTC)** before you save. The button then says **Schedule**. To send slower than your
 app's limit, set **Max per second**.
@@ -49,16 +49,17 @@ Every other column it returns can be used in the message as `{{record.column}}`.
 
 ## Send it again to new users
 
-Each address gets a campaign at most once. Click **Send** on a finished campaign and only users who match now but
-weren't mailed before get it.
+Each address gets a run at most once. Click **Send** on a finished campaign and only users who match now but weren't
+mailed by its last run get it.
 
 ## Repeat it
 
 To mail the same campaign every week (a reminder, a digest), set **Repeat** to **Every week**, and optionally
-**Repeat until (UTC)**. When a run starts, the next one is scheduled as a new campaign with the same content, audience
-and settings, a week after this run's scheduled time. Each run looks up its audience again when it starts, so whoever
-matches then gets it, including people the last run already mailed, and people who stopped matching (say, they did what
-the reminder asked) don't. **Next run** on the campaign page opens it. To stop the series, cancel the scheduled run.
+**Repeat until (UTC)**. It stays one campaign: when a run starts, the next run is scheduled a week after this run's
+scheduled time, and the campaign list shows it as **Every week · next** and the time. Each run looks up its audience
+again when it starts, so whoever matches then gets it, including people the last run already mailed, and people who
+stopped matching (say, they did what the reminder asked) don't. Edits to the campaign apply to the runs to come. To
+stop it, click **Cancel**.
 
 ## Topics
 
