@@ -42,7 +42,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 |---|---|---|---|---|
 | `instance_watch_stream` | Opens this edge's stream: a hello first, then answers and changes for the hostnames it watches, the edges list when it changes, and its standing set when that changes. | yes | `instance_watch` | `edge` (string) |
 | `instance_watch` | Registers a hostname on a stream and sends its answer there (or, with no live stream, in the reply). |  | `instance_watch` | `conn` (string), `edge` (string), `host` (string) |
-| `instance_watch_unwatch` | Stops changes for a hostname on a stream. |  | `instance_watch` | `conn` (string), `host` (string) |
+| `instance_watch_unwatch` | Stops changes for a hostname on a stream. |  | `instance_watch` | `conn` (string), `host` (string), `watch` (int) |
 
 ## kv/v1
 

@@ -60,7 +60,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 |---|---|---|---|
 | `GET /api/_c/instance.watch/v1/stream` | Opens this edge's stream: a hello first, then answers and changes for the hostnames it watches, the edges list when it changes, and its standing set when that changes. (stream) | `instance_watch` | `edge` (string) |
 | `POST /api/_c/instance.watch/v1/watch` | Registers a hostname on a stream and sends its answer there (or, with no live stream, in the reply). | `instance_watch` | `conn` (string), `edge` (string), `host` (string) |
-| `POST /api/_c/instance.watch/v1/unwatch` | Stops changes for a hostname on a stream. | `instance_watch` | `conn` (string), `host` (string) |
+| `POST /api/_c/instance.watch/v1/unwatch` | Stops changes for a hostname on a stream. | `instance_watch` | `conn` (string), `host` (string), `watch` (int) |
 
 ## kv/v1
 

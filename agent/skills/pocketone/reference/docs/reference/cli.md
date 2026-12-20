@@ -829,6 +829,7 @@ Calls POST /api/\_c/instance.watch/v1/unwatch on the remote (token scope: instan
 | `--host` | string | – |  |
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+| `--watch` | int64 | `0` |  |
 
 From [instance.watch/v1](https://pocketone.dev/docs/contracts/instance.watch/v1) (generated).
 

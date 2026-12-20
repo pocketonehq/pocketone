@@ -6751,6 +6751,7 @@ Calls POST /api/\_c/instance.watch/v1/unwatch on the remote (token scope: instan
 | `--host` | string | – |  |
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+| `--watch` | int64 | `0` |  |
 
 From [instance.watch/v1](https://pocketone.dev/docs/contracts/instance.watch/v1) (generated).
 
@@ -8796,7 +8797,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 |---|---|---|---|---|
 | `instance_watch_stream` | Opens this edge's stream: a hello first, then answers and changes for the hostnames it watches, the edges list when it changes, and its standing set when that changes. | yes | `instance_watch` | `edge` (string) |
 | `instance_watch` | Registers a hostname on a stream and sends its answer there (or, with no live stream, in the reply). |  | `instance_watch` | `conn` (string), `edge` (string), `host` (string) |
-| `instance_watch_unwatch` | Stops changes for a hostname on a stream. |  | `instance_watch` | `conn` (string), `host` (string) |
+| `instance_watch_unwatch` | Stops changes for a hostname on a stream. |  | `instance_watch` | `conn` (string), `host` (string), `watch` (int) |
 
 ## kv/v1
 
@@ -11927,7 +11928,7 @@ Stops changes for a hostname on a stream.
 | | |
 |---|---|
 | REST | `POST /api/_c/instance.watch/v1/unwatch` |
-| CLI | `pocketone remote instance watch unwatch --conn <value> --host <value>` |
+| CLI | `pocketone remote instance watch unwatch --conn <value> --host <value> --watch <n>` |
 | MCP | `instance_watch_unwatch` |
 | Token scope | `instance_watch` |
 
@@ -11935,6 +11936,7 @@ Stops changes for a hostname on a stream.
 |---|---|---|
 | `conn` | `--conn` | string |
 | `host` | `--host` | string |
+| `watch` | `--watch` | int |
 
 ## Extensions
 
@@ -15769,7 +15771,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 |---|---|---|---|
 | `GET /api/_c/instance.watch/v1/stream` | Opens this edge's stream: a hello first, then answers and changes for the hostnames it watches, the edges list when it changes, and its standing set when that changes. (stream) | `instance_watch` | `edge` (string) |
 | `POST /api/_c/instance.watch/v1/watch` | Registers a hostname on a stream and sends its answer there (or, with no live stream, in the reply). | `instance_watch` | `conn` (string), `edge` (string), `host` (string) |
-| `POST /api/_c/instance.watch/v1/unwatch` | Stops changes for a hostname on a stream. | `instance_watch` | `conn` (string), `host` (string) |
+| `POST /api/_c/instance.watch/v1/unwatch` | Stops changes for a hostname on a stream. | `instance_watch` | `conn` (string), `host` (string), `watch` (int) |
 
 ## kv/v1
 
@@ -25539,7 +25541,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 |---|---|---|---|
 | [stream](https://pocketone.dev/docs/contracts/instance.watch/v1#stream) | `pocketone remote instance watch stream --edge <value>` | `GET /api/_c/instance.watch/v1/stream` | `instance_watch_stream` |
 | [watch](https://pocketone.dev/docs/contracts/instance.watch/v1#watch) | `pocketone remote instance watch --conn <value> --edge <value> --host <value>` | `POST /api/_c/instance.watch/v1/watch` | `instance_watch` |
-| [unwatch](https://pocketone.dev/docs/contracts/instance.watch/v1#unwatch) | `pocketone remote instance watch unwatch --conn <value> --host <value>` | `POST /api/_c/instance.watch/v1/unwatch` | `instance_watch_unwatch` |
+| [unwatch](https://pocketone.dev/docs/contracts/instance.watch/v1#unwatch) | `pocketone remote instance watch unwatch --conn <value> --host <value> --watch <n>` | `POST /api/_c/instance.watch/v1/unwatch` | `instance_watch_unwatch` |
 
 ## Integrations
 
@@ -32592,6 +32594,7 @@ type Event struct {
 	Standing []sourcev1.Instance `json:"standing,omitempty"` // hello, standing
 	Host     string              `json:"host,omitempty"`     // host
 	Answer   *Answer             `json:"answer,omitempty"`   // host
+	Watch    uint64              `json:"watch,omitempty"`    // host: the number of the latest Watch for Host on the connection
 }
 ```
 
@@ -32613,6 +32616,10 @@ StreamInput names the edge opening the stream (its edge id, such as lax-1). Edge
 type UnwatchInput struct {
 	Conn string `json:"conn"`
 	Host string `json:"host"`
+	// Watch, when set, is the Watch number of the host event that prompted the unwatch: the hostname is unwatched
+	// only if no Watch for it came after that event (a fresh Watch racing a stale unwatch keeps its follow). 0
+	// unwatches it whatever came after.
+	Watch uint64 `json:"watch,omitempty"`
 }
 ```
 

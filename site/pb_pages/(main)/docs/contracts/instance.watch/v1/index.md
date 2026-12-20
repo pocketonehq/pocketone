@@ -87,7 +87,7 @@ Stops changes for a hostname on a stream.
 | | |
 |---|---|
 | REST | `POST /api/_c/instance.watch/v1/unwatch` |
-| CLI | `pocketone remote instance watch unwatch --conn <value> --host <value>` |
+| CLI | `pocketone remote instance watch unwatch --conn <value> --host <value> --watch <n>` |
 | MCP | `instance_watch_unwatch` |
 | Token scope | `instance_watch` |
 
@@ -95,6 +95,7 @@ Stops changes for a hostname on a stream.
 |---|---|---|
 | `conn` | `--conn` | string |
 | `host` | `--host` | string |
+| `watch` | `--watch` | int |
 
 ## Extensions
 
