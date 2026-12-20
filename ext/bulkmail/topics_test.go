@@ -434,3 +434,49 @@ func TestTopicRequiredToSend(t *testing.T) {
 		t.Fatalf("template test-sent without a topic: %v", err)
 	}
 }
+
+// Unsubscribing from everything, by the button or by saving with every topic off, is one suppression, so a topic
+// added later doesn't reach them. A bounced address keeps its reason (which also stops transactional mail).
+func TestUnsubscribeFromEverythingCoversNewTopics(t *testing.T) {
+	app, bm := newApp(t, Config{Rate: 1000})
+	news := newTopic(t, bm, "News")
+	const ann, bob = "ann@example.test", "bob@example.test"
+
+	if err := bm.SetPreferences(ann, nil, "manage"); err != nil {
+		t.Fatal(err)
+	}
+	if reason, _ := bm.suppressionReason(ann); reason != ReasonUnsubscribed {
+		t.Fatalf("saving with every topic off: reason %q", reason)
+	}
+	later := newTopic(t, bm, "Added later")
+	c := newCampaign(t, app, map[string]any{"topic": later.Id})
+	skip, err := bm.skipCheck(false, later.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if why := skip(ann); why != "suppressed" {
+		t.Fatalf("a new topic's campaign %s would reach ann: %q", c.Id, why)
+	}
+
+	// keeping a topic again lifts the unsubscribe from everything
+	if err := bm.SetPreferences(ann, []string{news.Id}, "manage"); err != nil {
+		t.Fatal(err)
+	}
+	if reason, _ := bm.suppressionReason(ann); reason != "" {
+		t.Fatalf("kept a topic, still suppressed: %q", reason)
+	}
+
+	// a bounced address stays bounced, by the button or by saving
+	if _, err := bm.Suppress(bob, ReasonBounced, "ses", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := bm.unsubscribeFromAll(bob, "manage"); err != nil {
+		t.Fatal(err)
+	}
+	if err := bm.SetPreferences(bob, nil, "manage"); err != nil {
+		t.Fatal(err)
+	}
+	if reason, _ := bm.suppressionReason(bob); reason != ReasonBounced {
+		t.Fatalf("bounced address became %q", reason)
+	}
+}

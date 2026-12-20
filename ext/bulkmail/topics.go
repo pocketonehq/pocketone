@@ -189,8 +189,9 @@ func (bm *BulkMail) ResubscribeToTopic(email, topicId string) error {
 	return err
 }
 
-// SetPreferences is the Manage page's Save: email gets exactly the topics in keep. Keeping any topic lifts an
-// unsubscribe from everything (but never a bounce, complaint or manual suppression).
+// SetPreferences is the Manage page's Save: email gets exactly the topics in keep. Keeping none unsubscribes from
+// everything, so a topic added later doesn't reach them either. Keeping any topic lifts an unsubscribe from
+// everything (but never a bounce, complaint or manual suppression).
 func (bm *BulkMail) SetPreferences(email string, keep []string, source string) error {
 	email = NormalizeEmail(email)
 	if email == "" {
@@ -209,14 +210,25 @@ func (bm *BulkMail) SetPreferences(email string, keep []string, source string) e
 			return err
 		}
 	}
-	if len(keep) > 0 {
-		if reason, err := bm.suppressionReason(email); err != nil {
-			return err
-		} else if reason == ReasonUnsubscribed {
-			return bm.Unsuppress(email)
-		}
+	if len(keep) == 0 {
+		return bm.unsubscribeFromAll(email, source)
+	}
+	if reason, err := bm.suppressionReason(email); err != nil {
+		return err
+	} else if reason == ReasonUnsubscribed {
+		return bm.Unsuppress(email)
 	}
 	return nil
+}
+
+// unsubscribeFromAll is the preferences page's "Unsubscribe from everything": one suppression that also covers
+// topics added later. An address already suppressed keeps its row: a bounce or complaint stays one, since those
+// also stop transactional mail and an unsubscribe doesn't.
+func (bm *BulkMail) unsubscribeFromAll(email, source string) error {
+	if reason, err := bm.suppressionReason(email); err != nil || reason != "" {
+		return err
+	}
+	return bm.Unsubscribe(email, "", source)
 }
 
 // SettingsURL is the link to email's preferences page (every topic).

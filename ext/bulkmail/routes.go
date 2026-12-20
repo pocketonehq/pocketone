@@ -363,7 +363,7 @@ func (s suppressions) Manage(_ context.Context, _ extkit.Auth, in extkit.RawIn) 
 		return invalidLink(), nil
 	}
 	if form.Get("action") == "all" {
-		if err := s.bm.Unsubscribe(email, "", "manage"); err != nil {
+		if err := s.bm.unsubscribeFromAll(email, "manage"); err != nil {
 			return extkit.RawOut{}, err
 		}
 		return s.managePage(email, token, "Done: you're unsubscribed from everything.")

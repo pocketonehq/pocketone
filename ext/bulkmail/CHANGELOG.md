@@ -6,6 +6,11 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+- **Unticking every topic on the preferences page unsubscribes from everything**, as the **Unsubscribe from
+  everything** button does, so a topic added later doesn't reach them. Before, it unsubscribed them only from the
+  topics that existed then. Either way, an address that already bounced or complained keeps that reason instead of
+  becoming "unsubscribed" (which would let transactional mail reach it again).
+
 - **A campaign or mail template that isn't transactional needs a topic to send.** Starting, sending and test-sending
   one without a topic are refused ("choose a topic, or mark it transactional"), and a run that loses its topic
   mid-send pauses. Before, such a campaign sent, and its unsubscribe link unsubscribed the reader from everything.
