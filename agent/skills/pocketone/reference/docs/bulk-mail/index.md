@@ -20,21 +20,21 @@ This is on for every PocketOne app. Nothing is sent until a superuser starts a c
 
 1. Open **Mail** in the dashboard menu and click **New campaign**. It starts as a draft for the verified users of
    `users`.
-2. Fill in **Name**, **Subject** and **Body**. Use `{{record.name}}` (any field of the user's record), `{{email}}` and
-   `{{campaign.name}}` to fill in each message. Pick a **Topic**, or **+ New topic** to add one (see
-   [Topics](#topics)).
-3. Under **Audience**, pick who gets it. With **Filter**, choose the **Collection**, an optional **Filter** in the same
+2. The campaign page has a tab for each part. On **General**, fill in **Name** and pick a **Topic**, or **+ New topic**
+   to add one (see [Topics](#topics)). On **Content**, fill in **Subject** and **Body**. Use `{{record.name}}` (any
+   field of the user's record), `{{email}}` and `{{campaign.name}}` to fill in each message. Click **Preview** to see
+   it for one recipient.
+3. On **Audience**, pick who gets it. With **Filter**, choose the **Collection**, an optional **Filter** in the same
    syntax as API rules (such as `verified = true`), and the **Email field**. Click **Count recipients** to see how
    many match, how many are suppressed, and a few sample addresses.
-4. Click **Save changes**. Click **Preview** to see the message for one recipient, or fill in **Test address** and
-   click **Send test**.
+4. Click **Save changes**. To mail yourself a copy, open **Test** and click **Send test**.
 5. Click **Send** and confirm.
 
-The campaign page shows its progress and a **Recipients** table. While it runs, you can **Pause**, **Resume** or
-**Cancel** it.
+The campaign page shows its progress, and the **Runs** tab lists each time it sent. Click a run to see who it went
+to. While it runs, you can **Pause**, **Resume** or **Cancel** it.
 
-To send later, set **Schedule (UTC)** before you save. The button then says **Schedule**. To send slower than your
-app's limit, set **Max per second**.
+To send later, set **Schedule (UTC)** on **Schedule** before you save. The button then says **Schedule**. To send
+slower than your app's limit, set **Max per second** on **General**.
 
 For audiences a filter can't express, choose **SQL** and write a read-only `SELECT` that returns an `email` column.
 Every other column it returns can be used in the message as `{{record.column}}`. A view works too: pick it as the
@@ -42,16 +42,17 @@ Every other column it returns can be used in the message as `{{record.column}}`.
 
 ## Send it again to new users
 
-Each address gets a campaign at most once. Click **Send** on a finished campaign and only users who match now but
-weren't mailed before get it.
+Each address gets a run at most once. Click **Send** on a finished campaign and only users who match now but weren't
+mailed by its last run get it.
 
 ## Repeat it
 
-To mail the same campaign every week (a reminder, a digest), set **Repeat** to **Every week**, and optionally
-**Repeat until (UTC)**. When a run starts, the next one is scheduled as a new campaign with the same content, audience
-and settings, a week after this run's scheduled time. Each run looks up its audience again when it starts, so whoever
-matches then gets it, including people the last run already mailed, and people who stopped matching (say, they did what
-the reminder asked) don't. **Next run** on the campaign page opens it. To stop the series, cancel the scheduled run.
+To mail the same campaign every week (a reminder, a digest), set **Repeat** on **Schedule** to **Every week**, and optionally
+**Repeat until (UTC)**. It stays one campaign: when a run starts, the next run is scheduled a week after this run's
+scheduled time, and the campaign list shows it as **Every week · next** and the time. Each run looks up its audience
+again when it starts, so whoever matches then gets it, including people the last run already mailed, and people who
+stopped matching (say, they did what the reminder asked) don't. Edits to the campaign apply to the runs to come. To
+stop it, click **Cancel**.
 
 ## Topics
 

@@ -3222,21 +3222,21 @@ This is on for every PocketOne app. Nothing is sent until a superuser starts a c
 
 1. Open **Mail** in the dashboard menu and click **New campaign**. It starts as a draft for the verified users of
    `users`.
-2. Fill in **Name**, **Subject** and **Body**. Use `{{record.name}}` (any field of the user's record), `{{email}}` and
-   `{{campaign.name}}` to fill in each message. Pick a **Topic**, or **+ New topic** to add one (see
-   [Topics](#topics)).
-3. Under **Audience**, pick who gets it. With **Filter**, choose the **Collection**, an optional **Filter** in the same
+2. The campaign page has a tab for each part. On **General**, fill in **Name** and pick a **Topic**, or **+ New topic**
+   to add one (see [Topics](#topics)). On **Content**, fill in **Subject** and **Body**. Use `{{record.name}}` (any
+   field of the user's record), `{{email}}` and `{{campaign.name}}` to fill in each message. Click **Preview** to see
+   it for one recipient.
+3. On **Audience**, pick who gets it. With **Filter**, choose the **Collection**, an optional **Filter** in the same
    syntax as API rules (such as `verified = true`), and the **Email field**. Click **Count recipients** to see how
    many match, how many are suppressed, and a few sample addresses.
-4. Click **Save changes**. Click **Preview** to see the message for one recipient, or fill in **Test address** and
-   click **Send test**.
+4. Click **Save changes**. To mail yourself a copy, open **Test** and click **Send test**.
 5. Click **Send** and confirm.
 
-The campaign page shows its progress and a **Recipients** table. While it runs, you can **Pause**, **Resume** or
-**Cancel** it.
+The campaign page shows its progress, and the **Runs** tab lists each time it sent. Click a run to see who it went
+to. While it runs, you can **Pause**, **Resume** or **Cancel** it.
 
-To send later, set **Schedule (UTC)** before you save. The button then says **Schedule**. To send slower than your
-app's limit, set **Max per second**.
+To send later, set **Schedule (UTC)** on **Schedule** before you save. The button then says **Schedule**. To send
+slower than your app's limit, set **Max per second** on **General**.
 
 For audiences a filter can't express, choose **SQL** and write a read-only `SELECT` that returns an `email` column.
 Every other column it returns can be used in the message as `{{record.column}}`. A view works too: pick it as the
@@ -3244,16 +3244,17 @@ Every other column it returns can be used in the message as `{{record.column}}`.
 
 ## Send it again to new users
 
-Each address gets a campaign at most once. Click **Send** on a finished campaign and only users who match now but
-weren't mailed before get it.
+Each address gets a run at most once. Click **Send** on a finished campaign and only users who match now but weren't
+mailed by its last run get it.
 
 ## Repeat it
 
-To mail the same campaign every week (a reminder, a digest), set **Repeat** to **Every week**, and optionally
-**Repeat until (UTC)**. When a run starts, the next one is scheduled as a new campaign with the same content, audience
-and settings, a week after this run's scheduled time. Each run looks up its audience again when it starts, so whoever
-matches then gets it, including people the last run already mailed, and people who stopped matching (say, they did what
-the reminder asked) don't. **Next run** on the campaign page opens it. To stop the series, cancel the scheduled run.
+To mail the same campaign every week (a reminder, a digest), set **Repeat** on **Schedule** to **Every week**, and optionally
+**Repeat until (UTC)**. It stays one campaign: when a run starts, the next run is scheduled a week after this run's
+scheduled time, and the campaign list shows it as **Every week · next** and the time. Each run looks up its audience
+again when it starts, so whoever matches then gets it, including people the last run already mailed, and people who
+stopped matching (say, they did what the reminder asked) don't. Edits to the campaign apply to the runs to come. To
+stop it, click **Cancel**.
 
 ## Topics
 
@@ -18161,21 +18162,25 @@ superusers see them.
 
 ### Write a campaign
 
-1. Open **Mail** and click **New campaign**. It starts as a draft for verified users of `users`.
-2. Fill in **Name**, **Subject** and **Body**, and pick its **Topic** (see [Topics](#topics)): one of yours,
-   **+ New topic** to add one on the spot, or **Transactional (account notice)** (see [Transactional](#transactional)).
-3. Under **Audience**, choose who gets it:
+1. Open **Mail** and click **New campaign**. It starts as a draft for verified users of `users`. The campaign page
+   has tabs: **General**, **Content**, **Audience**, **Variables**, **Schedule**, **Test** and **Runs**; the open tab
+   is in the address (`?tab=content`), and **Save changes** saves every tab's edits.
+2. On **General**, fill in **Name** and pick its **Topic** (see [Topics](#topics)): one of yours, **+ New topic** to
+   add one on the spot, or **Transactional (account notice)** (see [Transactional](#transactional)). **Max per second**
+   sends slower than the app's limit. On **Content**, fill in **Subject** and **Body**; **Preview** saves and shows the
+   message for one recipient below it.
+3. On **Audience**, choose who gets it:
    - **Filter**: a **Collection** (or a view), an optional **Filter** in the same syntax as API rules, and the
      **Email field** that holds the address (an email or text field, or a view's computed column).
    - **SQL**: a read-only `SELECT` that returns an `email` column. Every other column is available to the message
      (`{{record.<column>}}`), as it was when sending started.
 
    Click **Count recipients** to see how many match, how many are suppressed, and a few sample addresses.
-4. Optional: **Vars (JSON)** for values used in the message, a **Schedule (UTC)**, **Max per second** to send
-   slower than the app's limit, and **Repeat** (every day, 3 days, week, 2 weeks, 3 weeks or 30 days) with **Repeat until (UTC)** to send it again on a
-   schedule (see [Repeat](#repeat)).
-5. Click **Save changes**. **Preview** shows the message for one recipient; **Send test** mails it to the
-   **Test address**, or to you (the signed-in superuser) when that's empty.
+4. Optional: **Variables** for values used in the message; on **Schedule**, a **Schedule (UTC)** and **Repeat**
+   (every day, 3 days, week, 2 weeks, 3 weeks or 30 days) with **Repeat until (UTC)** to send it again on a schedule
+   (see [Repeat](#repeat)).
+5. Click **Save changes**. On **Test**, **Send test** mails it to the **Test address**, or to you (the signed-in
+   superuser) when that's empty.
 
 A view is the easy way to build a dynamic audience: it picks who gets mail and computes the columns the message
 uses. The [example](https://github.com/pocketonehq/pocketone/blob/main/ext/bulkmail/example/demo.go) creates one called `newsletter_audience`.
@@ -18187,7 +18192,7 @@ In the subject and body:
 - `{{record.field}}`: a field or column of the recipient's row, for example `{{record.name}}`.
 - `{{email}}`, `{{campaign.name}}`, `{{topic}}` (the topic's name), `{{unsubscribe_url}}` (that topic only) and
   `{{settings_url}}` (every topic).
-- Campaign vars, added under **Vars** with **New var**: a name, a type (Text, Number, SQL or JSON) and its value. A
+- Campaign vars, added on **Variables** with **New var**: a name, a type (Text, Number, SQL or JSON) and its value. A
   var `promo` is `{{promo}}`. An SQL var is a read-only `SELECT` run once when sending starts; its first row's `value`
   column is the var, for example `SELECT COUNT(*) AS value FROM users`. The query runs as written: other vars aren't
   substituted into it. Over the API, vars are `{"promo": "X", "count": {"sql": "SELECT ..."}}`.
@@ -18198,34 +18203,36 @@ added ([Configure](#configure) changes it), except to a [transactional](#transac
 
 ### Send
 
-Click **Send** (or **Schedule** when a time is set) and confirm. The campaign page shows its status and progress
-(sent, queued, skipped, failed), and a **Recipients** table you can filter by status. While it runs you can
-**Pause**, **Resume** or **Cancel** it. Pause and Cancel take effect at once: at most the one message already going
+Click **Send** (or **Schedule** when a time is set) and confirm. Each time a campaign sends is a **run**: a campaign
+that doesn't repeat has one, a repeating one gets a run each time it repeats. The campaign page shows its status and
+its progress so far (sent, queued, skipped, failed, over all its runs), and its **Runs** tab lists each run's status,
+times and progress. Click a run to open it: its own page lists its **Recipients**, which you can filter by status.
+While it runs you can **Pause**, **Resume** or **Cancel** it. Pause and Cancel take effect at once: at most the one message already going
 out is sent, and the sender's own updates (progress counters, finishing the run) never undo them.
 
-- Every address is queued once per campaign. Sending a finished campaign again mails only new matches.
+- Every address is queued once per run. Sending a finished campaign again sends its last run to new matches only.
 - Just before its message goes out, each recipient of a collection or view audience is looked up again: one deleted
   since it was queued, or no longer matching the filter or view, is skipped, not failed. A view's rows are matched by
   address.
 - A message counts as sent only once the mail server accepts it, so a restart doesn't send twice or skip anyone.
 - A permanent error (SMTP 5xx) fails that recipient. Other errors are retried, up to three attempts.
-- A campaign pauses itself when more than 5% of its sends fail after the first 100, or when spam complaints pass
-  0.3% of its sends (at least 3). The reason shows next to its status.
+- A run pauses itself when more than 5% of its sends fail after the first 100, or when spam complaints about the
+  campaign pass 0.3% of what it has sent (at least 3). The reason shows next to its status.
 
 ### Repeat
 
 A campaign with a **Repeat** choice (`repeat_days`: 1, 3, 7, 14, 21 or 30 in the dashboard; any whole number of days
 over the API) sends again every that many days:
 
-- When a run starts, the next run is created: a new campaign with the same content, audience, vars and settings,
-  status `scheduled`, `repeat_days` after this run's scheduled time (or after it started, when it wasn't scheduled). A
-  run that starts late keeps the series' time of day. `repeat_next` holds the next run's id; the campaign page links
-  it as **Next run**.
-- No run is scheduled after **Repeat until** (`repeat_until`). Empty: until you stop it.
+- When a run starts, the campaign's next run is scheduled (`_bulkmail_runs`, status `scheduled`), `repeat_days` after
+  this run's scheduled time (or after it started, when it wasn't scheduled). A run that starts late keeps the series'
+  time of day. The campaign shows `scheduled` with that time as `scheduled_at`; changing `scheduled_at` moves it.
+- No run is scheduled after **Repeat until** (`repeat_until`). Empty: until you cancel the campaign.
 - Each run has its own ledger and resolves its audience when it starts, so everyone who matches then is mailed,
   including addresses an earlier run already mailed. Use the audience to drop the people who are done (a filter or
   SQL that leaves out whoever already acted).
-- Cancel or delete the scheduled run to end the series. Editing the scheduled run changes it and every run after.
+- Every run sends the campaign as it is when the run starts: edit the campaign to change the runs to come.
+- **Cancel** ends the campaign: the run that's sending stops and the scheduled one is canceled.
 
 ### Topics
 
@@ -18299,7 +18306,7 @@ as a billing change, that they should get even if they unsubscribed from your ot
 - has no topic, no unsubscribe footer and no `List-Unsubscribe` headers, and `{{unsubscribe_url}}` is empty;
 - still goes to unsubscribed addresses;
 - still skips bounced, complained and manually suppressed addresses (mailing those hurts your sending reputation);
-- passes the setting on to its next runs when it repeats.
+- stays transactional for every run when it repeats.
 
 Keep it to the account notice itself. A message that also promotes something is marketing, which the law requires
 to carry an unsubscribe link. **Count recipients** counts the way the campaign will send.
@@ -18491,8 +18498,7 @@ func main() {
 
 - Go module `pocketone.dev/ext/bulkmail`, an [`extkit`](https://github.com/pocketonehq/pocketone/blob/main/ext/extkit/extkit.go) extension.
   [`example/main.go`](https://github.com/pocketonehq/pocketone/blob/main/ext/bulkmail/example/main.go) runs one app with Bulk Mail (`go run ./example serve --dev`).
-- The audience is resolved when sending starts and queued into a ledger first (one row per campaign and address,
-  unique). A background sender then mails one message at a time through the app's mail client, at the lower of the
+- The audience is resolved when a run starts and queued into a ledger first (one row per run and address, unique). A background sender then mails one message at a time through the app's mail client, at the lower of the
   app's rate and the campaign's.
 - `send` queues mail template sends in `_bulkmail_template_sends` (one row per address; with a key, unique per
   template, key and address). The same sender takes due template sends before campaign rows, renders them at send time
@@ -18509,8 +18515,9 @@ func main() {
 
 | Collection | What |
 |---|---|
-| `_bulkmail_campaigns` | Content, audience, vars, status, counters, schedule, repeat. |
-| `_bulkmail_sends` | The ledger: campaign, email, status (`queued`, `sent`, `skipped`, `failed`), reason, attempts, and an SQL audience's row (`data`). |
+| `_bulkmail_campaigns` | Content, audience, vars, schedule, repeat; and, set by Bulk Mail from its runs, status (the current run's), started and finished times, and counters (all runs added up). |
+| `_bulkmail_runs` | Each time a campaign sends: campaign, number (`n`), status (`scheduled`, `sending`, `paused`, `done`, `canceled`), reason, scheduled, started and finished times, counters. |
+| `_bulkmail_sends` | The ledger: campaign, run, email, status (`queued`, `sent`, `skipped`, `failed`), reason, attempts, and an SQL audience's row (`data`). |
 | `_bulkmail_suppressions` | Addresses that never receive campaign mail, with the reason. |
 | `_bulkmail_templates` | Mail templates: name, topic, subject, body, default vars, paused. |
 | `_bulkmail_template_sends` | Each mail template send: template, key, email, record, vars, status (`queued`, `held`, `sent`, `skipped`, `failed`, `canceled`), reason, due. |
@@ -18518,7 +18525,10 @@ func main() {
 All are superuser-only system collections with fixed collection and field ids ([`schema.go`](https://github.com/pocketonehq/pocketone/blob/main/ext/bulkmail/schema.go)). Fields a
 newer version adds are added to existing collections when the app starts; bigger changes are native migrations
 ([`migrations.go`](https://github.com/pocketonehq/pocketone/blob/main/ext/bulkmail/migrations.go), recorded in `_extension_migrations`). `0001_mail_templates` creates the mail template
-collections and turns old triggered campaigns (status `template`) into mail templates with the same ids.
+collections and turns old triggered campaigns (status `template`) into mail templates with the same ids. `0002_runs`
+gives each campaign that has sent its runs (each campaign record becomes a run with the same id), merges each old
+repeat series (one campaign per run, linked by `repeat_next`) into one campaign, makes the ledger unique per run and
+address, and drops `repeat_next`. Unsubscribe links and feedback that name an old run's id still find its campaign.
 `LegacyJSMigration()` emits a PocketBase JS migration that creates the same collections, for apps that move onto this
 schema before they run this extension.
 
