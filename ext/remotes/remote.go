@@ -10,6 +10,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/routine"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
+	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
 	remotev1 "pocketone.dev/ext/contracts/remote/v1"
 	"pocketone.dev/ext/extkit"
 )
@@ -62,6 +63,14 @@ func (r *remote) Restart(context.Context, extkit.Auth) (remotev1.RestartResult, 
 	}
 	routine.FireAndForget(func() { // it restarts the app, so the stop can't wait for it
 		time.Sleep(200 * time.Millisecond) // let the answer go out first
+		// a deploy commit in flight finishes first, and none starts while the app restarts
+		if files, ok := fsv1.Contract.Of(r.app); ok {
+			if fs, err := files.Instance(context.Background(), fsv1.Self); err == nil {
+				if unlock, err := fs.Lock(context.Background()); err == nil {
+					defer unlock()
+				}
+			}
+		}
 		if err := restart(r.app); err != nil {
 			r.app.Logger().Error("remote/v1: restart failed", "error", err)
 		}

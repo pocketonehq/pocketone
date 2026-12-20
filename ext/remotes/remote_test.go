@@ -11,6 +11,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	"pocketone.dev/ext/api-tokens"
+	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
 	remotev1 "pocketone.dev/ext/contracts/remote/v1"
 	"pocketone.dev/ext/extkit"
 )
@@ -130,4 +131,51 @@ func TestRemoteLogs(t *testing.T) {
 	if !got("after the stream started") {
 		t.Fatal("the stream didn't send the new entry")
 	}
+}
+
+// remote/v1's restart re-executes the process: it waits for a deploy commit in flight (instance.fs/v1's writers'
+// lock), so the commit isn't cut off mid-apply.
+func TestRemoteRestartWaitsForWriters(t *testing.T) {
+	app, err := tests.NewTestApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(app.Cleanup)
+	local := &fsv1.Local{Folder: func() string { return t.TempDir() }}
+	fsv1.Contract.ProvideDefault(app, selfFiles{local})
+	var restarts atomic.Int32
+	cfg := Config{Restart: func(core.App) error { restarts.Add(1); return nil }}
+	if _, err := extkit.Setup(app, []extkit.Extension{New(cfg), apitokens.New(apitokens.Config{})}, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := apitokens.EnsureSchema(app); err != nil {
+		t.Fatal(err)
+	}
+	url := serve(t, app)
+	ctx := context.Background()
+
+	unlock, _ := local.Lock(ctx) // a commit is applying
+	if r, err := remotev1.NewClient(url, token(t, app, "remote"), nil).Restart(ctx, extkit.Auth{}); err != nil || !r.Restarting {
+		t.Fatalf("restart: %+v %v", r, err)
+	}
+	time.Sleep(600 * time.Millisecond)
+	if restarts.Load() != 0 {
+		unlock()
+		t.Fatal("the app restarted while a commit was applying")
+	}
+	unlock()
+	for deadline := time.Now().Add(3 * time.Second); restarts.Load() == 0; time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("the app wasn't restarted after the commit finished")
+		}
+	}
+}
+
+type selfFiles struct{ fs *fsv1.Local }
+
+func (f selfFiles) Instance(_ context.Context, id string) (fsv1.FS, error) {
+	if id != fsv1.Self {
+		return nil, fsv1.ErrNoInstance
+	}
+	return f.fs, nil
 }

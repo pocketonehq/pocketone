@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- A remote/v1 restart waits for a deploy commit in flight, and no commit starts while the app restarts. Before, it could cut a commit off mid-apply.
+
 ## 0.1.1 (2026-12-20)
 
 ### Fixed

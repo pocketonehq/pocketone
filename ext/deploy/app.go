@@ -48,6 +48,12 @@ type Config struct {
 	DisableServer bool
 }
 
+// restartDelay and restartApp are the default restart's wait and call (tests swap them).
+var (
+	restartDelay = time.Second
+	restartApp   = func(app core.App) error { return app.Restart() }
+)
+
 // MustRegister is [Register] that panics on error.
 func MustRegister(app core.App, cfg Config) *API {
 	a, err := Register(app, cfg)
@@ -70,12 +76,18 @@ func Register(app core.App, cfg Config) (*API, error) {
 		return nil, nil
 	}
 	cfg.Prefix = deployv1.Prefix
+	files := appLocal(app, &cfg)
 	if cfg.Restart == nil {
 		cfg.Restart = func(app core.App) error {
 			go func() {
 				defer extkit.Recover(nil, "deploy: Register")
-				time.Sleep(time.Second) // let the commit response reach the client
-				if err := app.Restart(); err != nil {
+				time.Sleep(restartDelay) // let the commit response reach the client
+				// Hold the writers' lock until the process is replaced: a commit that started in the meantime finishes
+				// first, and none starts (or clears the tmp folder with its backups) while the app restarts. Restart
+				// returns on failure, or when the app is an isolate whose host restarts it (Pocker).
+				unlock, _ := files.Lock(context.Background())
+				defer unlock()
+				if err := restartApp(app); err != nil {
 					app.Logger().Error("deploy: restart", "error", err)
 				}
 			}()
@@ -83,7 +95,7 @@ func Register(app core.App, cfg Config) (*API, error) {
 		}
 	}
 	// instance.fs/v1: the app's own folder, as the default (a host provides it for its instances instead)
-	fsv1.Contract.ProvideDefault(app, AppFiles(app, &cfg))
+	fsv1.Contract.ProvideDefault(app, appFiles{files})
 	api := New(Options{
 		Prefix:  cfg.Prefix,
 		Backend: &AppBackend{App: app},
@@ -167,8 +179,10 @@ func (b *AppBackend) Authenticate(r *http.Request, _ Instance) (Auth, error) {
 // AppFiles is a single app's instance.fs/v1: its own folder (cfg.Dir, set at bootstrap), deploy's cache in
 // cfg.StoreDir and other extensions' in the app's pb_cache. It can't stop itself, so a restart applies the change while it runs (each rename is atomic) and then
 // restarts it (cfg.Restart).
-func AppFiles(app core.App, cfg *Config) fsv1.Files {
-	l := &fsv1.Local{
+func AppFiles(app core.App, cfg *Config) fsv1.Files { return appFiles{appLocal(app, cfg)} }
+
+func appLocal(app core.App, cfg *Config) *fsv1.Local {
+	return &fsv1.Local{
 		Folder: func() string { return cfg.Dir },
 		Cache: func(name string) string {
 			if name == Name && cfg.StoreDir != "" {
@@ -178,7 +192,6 @@ func AppFiles(app core.App, cfg *Config) fsv1.Files {
 		},
 		Start: func(context.Context) error { return cfg.Restart(app) },
 	}
-	return appFiles{l}
 }
 
 type appFiles struct{ fs *fsv1.Local }

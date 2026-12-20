@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- On a single app, a deploy commit that starts during the second before the app restarts finishes before the restart, and no commit starts while the app restarts. Before, the restart cut it off mid-apply and the next commit deleted its backup copies.
+
 ## 0.2.2 (2026-12-20)
 
 ### Fixed
