@@ -145,6 +145,7 @@ type ctr struct {
 	mu        sync.Mutex          // serializes start/stop
 	container string              // container id ("" = not running)
 	last      *multisite.Instance // the instance as last started (nil = adopted, not started by this process)
+	latest    *multisite.Instance // the instance as the source last sent it, when that came after the start
 	port      int
 	hash      string // its LabelSpec ("" = adopted from another manager: kept until the instance changes)
 	dirty     bool   // the instance changed since the container started
@@ -686,8 +687,18 @@ func (rt *Runtime) watchScripts(id, dir string) {
 }
 
 // scriptsChanged restarts an instance's container after its pb_hooks changed. Requests for it wait for the new
-// container (they queue on the instance's lock). A container adopted from an earlier process is stopped instead;
-// its next request starts it with the current configuration.
+// container (they queue on the instance's lock). It starts from the instance as the source last sent it, so a settings
+// change still waiting for the next request isn't lost. A container adopted from an earlier process, with no change
+// sent since, is stopped instead; its next request starts it with the current configuration.
+// restartFrom is the instance a restart that has no request in hand (a pb_hooks change) starts: the latest one
+// the source sent, else the one the container started with (nil: adopted, and nothing sent since).
+func (c *ctr) restartFrom() *multisite.Instance {
+	if c.latest != nil {
+		return c.latest
+	}
+	return c.last
+}
+
 func (rt *Runtime) scriptsChanged(id string) {
 	rt.mu.Lock()
 	c, ok := rt.ctrs[id]
@@ -702,11 +713,12 @@ func (rt *Runtime) scriptsChanged(id string) {
 	}
 	rt.log.Info("docker: pb_hooks changed, restarting", "instance", id)
 	ctx := rt.bg
-	if c.last == nil {
+	from := c.restartFrom()
+	if from == nil {
 		rt.stopLocked(ctx, c, false)
 		return
 	}
-	inst := *c.last
+	inst := *from
 	cfg, version, err := rt.containerConfig(ctx, inst)
 	if err != nil {
 		rt.log.Warn("docker: restart after pb_hooks change", "instance", id, "error", err)
@@ -896,7 +908,7 @@ func (rt *Runtime) startLocked(ctx context.Context, c *ctr, inst multisite.Insta
 	c.health.Store(&healthHint{path: cfg.healthPath, anyStatus: cfg.healthAny})
 	c.running.Store(true)
 	started := inst
-	c.last = &started
+	c.last, c.latest = &started, nil
 	rt.watchScripts(inst.ID, rt.folder(inst))
 	rt.log.Info("docker: instance started", "instance", inst.ID, "version", version, "ms", time.Since(t0).Milliseconds())
 	return port, nil
@@ -1010,6 +1022,8 @@ func (rt *Runtime) Sync(ch multisite.Change, prev *multisite.Instance) {
 	if prev == nil || !reflect.DeepEqual(*prev, ch.Instance) {
 		c.mu.Lock()
 		c.dirty = true
+		latest := ch.Instance
+		c.latest = &latest
 		if c.hash == "" { // adopted from another manager: we can't tell what changed, so restart it
 			c.hash = "unknown"
 		}

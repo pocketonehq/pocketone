@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- A pb_hooks change restarts the container with the instance's latest settings. Before, it restarted with the settings the container started with, and a secrets or settings change made since was dropped until the next change.
+
 ## 0.0.6 (2026-12-20)
 
 ### Fixed
