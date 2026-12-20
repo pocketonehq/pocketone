@@ -43,10 +43,6 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
-### Fixed
-
-- With point-in-time restore on (the default), a transaction that reads and then writes, such as `$app.runInTransaction` saving a record, no longer fails with `database is locked (517)` after a 7.4 s stall when Litestream writes to the database in between. Standard apps, Pocker instances and desktop apps now start transactions with `BEGIN IMMEDIATE`; a custom build that opens its app with `pocketbase.NewWithConfig` or `core.NewBaseApp` and registers `ext/pitr` should pass `DBConnect: standard.DBConnect` (or `pitr.DBConnect`).
-
 ## v0.0.1-alpha.16 (2026-12-20)
 
 ### Highlights
@@ -65,6 +61,9 @@ every extension that got a new version, with a link to its changes. Upstream Poc
   `paymentsv1.SKUTable` and create its collection with `paymentsv1.CreateSKUTable` in a migration
   ([payments/v1](ext/contracts/payments/v1/README.md#provide)).
 - **Bulk Mail campaigns have runs.** Migration `0002_runs` runs on start: each repeat series (one campaign per send, linked by `repeat_next`) becomes one campaign with a run per send, and `repeat_next` is dropped. Code that read `repeat_next`, or a campaign's ledger as one send, reads `_bulkmail_runs` instead ([Bulk Mail](ext/bulkmail/CHANGELOG.md)).
+- **Bulk Mail campaigns and mail templates that aren't transactional need a topic to send.** Give each one a topic, or
+  mark it transactional, before upgrading: one without either is refused, and a repeating campaign without one pauses
+  at its next run until you do ([Bulk Mail](ext/bulkmail/CHANGELOG.md)).
 - **Contract token scopes are named for their contract.** Re-create API tokens that hold `chat`, `search`, `cache`, `suppression` or `fleet` (or their `:read` halves) with `llm_chat`, `llm_search`, `cache_clear`, `mail_suppression` or `instance_watch`. Unchanged: `remote`, `kv`, `bulkmail`, `restore`, `settings`, `vacuum`, `billing`, `llm`, `api_tokens_verify` ([Access and scopes](ext/contracts/ADDING.md#access-and-scopes)).
 - A contract of your own: `//contract:scope` and `//op: ... scope=` are gone. Write `perm=<group>`, `read`, `owner=<field>` or `owned=<field>`, or `public proof=...` on the `//op:` line, then `go generate ./...` ([Access and scopes](ext/contracts/ADDING.md#access-and-scopes)).
 - **Who may call a contract operation is the app's policy, in Settings → Access.** Superusers hold everything, as before. Anyone else holds what the policy's rows grant: Billing's default lets the owners collection manage their own billing, LLM's lets every account read its own usage. Billing's admin operations need `billing:admin` (refund: `billing:refunds`), LLM usage `llm:usage`; give them to a role with a row such as `users where role = 'billing_admin' => billing:refunds` ([Access](ext/access/README.md)).
@@ -96,6 +95,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - A panic in an extension's background work (an embedding worker, a schedule, a restore) no longer stops the process, which on a multisite host stopped every instance: it's logged as `background panic recovered` with the instance id. Stopping or restarting an app now waits (up to 10 s) for its background work to return before closing its databases. Every goroutine in `ext/` now starts with a deferred recover, and a test (`TestNoBareGoroutines` in extkit) fails on a new one that doesn't. Extension authors: start per-app background work with `extkit.Go(app, name, fn)`, other goroutines with `routine.FireAndForget` or `defer extkit.Recover(app, name)` as their first statement.
 - Bulk Mail: a campaign with an SQL audience now renders every column (`{{record.<column>}}`, `{{if record.<column>}}`) in real sends, as Preview and Send test already did; sends used to get only `email` and `id`. Campaigns queued before upgrading keep the old blank columns.
 - Docker hosts: powering off (or suspending) an instance stops its container at once, open connections included. It used to keep running until its last connection closed and the idle timeout passed.
+- With point-in-time restore on (the default), a transaction that reads and then writes, such as `$app.runInTransaction` saving a record, no longer fails with `database is locked (517)` after a 7.4 s stall when Litestream writes to the database in between. Standard apps, Pocker instances and desktop apps now start transactions with `BEGIN IMMEDIATE`; a custom build that opens its app with `pocketbase.NewWithConfig` or `core.NewBaseApp` and registers `ext/pitr` should pass `DBConnect: standard.DBConnect` (or `pitr.DBConnect`).
 
 ### Extensions
 

@@ -1,6 +1,21 @@
 # Mothership changelog
 
-Changes to `ext/mothership`, newest first. A user-visible change adds its line under `## Unreleased
+Changes to `ext/mothership`, newest first. A user-visible change adds its line under `## Unreleased` in the same
+commit. Each PocketOne release raises this extension's `version:` when there's something under `## Unreleased` and
+renames the section to that version ([Changelogs](../../docs/extensions.md#changelogs)).
+
+## Unreleased
+
+## 0.0.2 (2026-12-20)
+
+- instance.watch/v1 calls need the `instance_watch` scope (was `fleet`); edges signing in as superusers with full rights are unaffected.
+
+### Fixed
+
+- A panic on one of its background goroutines is logged (`background panic recovered`) instead of stopping the process, which on a multisite host stopped every instance.
+- An edge's unwatch for a hostname it had asked for again no longer drops the newer watch, which left the edge serving its cached answer with no more changes for that hostname. Host events now carry the latest Watch number, and an unwatch that names an older number leaves the follow in place (instance.watch/v1: `Event.Watch`, `UnwatchInput.Watch`; an unwatch with no number works as before, so edges and the mothership can be upgraded in any order).
+
+## 0.0.1 (2026-12-03)
 
 ### Upgrading
 
@@ -10,25 +25,6 @@ Changes to `ext/mothership`, newest first. A user-visible change adds its line u
 
 - instance.watch/v1 (`Server`): each edge opens one stream, asks for a hostname the first time a request names it, and hears its changes after that; the mothership resolves through instance.resolve/v1 (`Schema` provides the default over its collections).
 - The edge client (`client`): instance.source/v1 and instance.lookup/v1 from the mothership, answers kept in the host's cache bucket `mothership.hosts`, served from cache while the mothership can't be reached.
-` in the same
-commit. Each PocketOne release raises this extension's `version:` when there's something under `## Unreleased` and
-renames the section to that version ([Changelogs](../../docs/extensions.md#changelogs)).
-
-## Unreleased
-
-### Fixed
-
-- An edge's unwatch for a hostname it had asked for again no longer drops the newer watch, which left the edge serving its cached answer with no more changes for that hostname. Host events now carry the latest Watch number, and an unwatch that names an older number leaves the follow in place (instance.watch/v1: `Event.Watch`, `UnwatchInput.Watch`; an unwatch with no number works as before, so edges and the mothership can be upgraded in any order).
-
-## 0.0.2 (2026-12-20)
-
-- instance.watch/v1 calls need the `instance_watch` scope (was `fleet`); edges signing in as superusers with full rights are unaffected.
-
-### Fixed
-
-- A panic on one of its background goroutines is logged (`background panic recovered`) instead of stopping the process, which on a multisite host stopped every instance.
-
-## 0.0.1 (2026-12-03)
 
 ### Fixed
 

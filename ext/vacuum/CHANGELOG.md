@@ -6,15 +6,12 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
-### Fixed
-
-- Two saves of the vacuum settings at the same moment leave one schedule running. Before, each save could start its own, and the extra ones vacuumed the databases again every period (writes wait while a vacuum runs) until the app stopped.
-
 ## 0.0.3 (2026-12-20)
 
 ### Fixed
 
 - The vacuum schedule stops with the app, which waits for a vacuum in progress before closing its databases; a panic in it is logged instead of stopping the process.
+- Two saves of the vacuum settings at the same moment leave one schedule running. Before, each save could start its own, and the extra ones vacuumed the databases again every period (writes wait while a vacuum runs) until the app stopped.
 
 ## 0.0.2 (2026-11-17)
 

@@ -6,13 +6,13 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
-### Fixed
-
-- A chat renamed (or its meta changed) while a send was waiting on the model keeps the new title and meta: the send used to save the chat as it was read before the model call. A summary written meanwhile is kept too, and two sends no longer fold the same messages twice.
-
 ## 0.1.1 (2026-12-20)
 
 - Its token scopes are `llm_chat` and `llm_chat:read` (were `chat` and `chat:read`); `llm_chat` also covers the reads.
+
+### Fixed
+
+- A chat renamed (or its meta changed) while a send was waiting on the model keeps the new title and meta: the send used to save the chat as it was read before the model call. A summary written meanwhile is kept too, and two sends no longer fold the same messages twice.
 
 ## 0.1.0 (2026-11-24)
 

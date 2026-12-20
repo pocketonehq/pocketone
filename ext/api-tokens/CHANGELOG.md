@@ -7,10 +7,6 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
-### Fixed
-
-- A device login can no longer lose its approval: a device poll that read the code before the user approved used to save it back as pending, so the device waited until the code expired. A code now takes one answer, given while it is pending and unexpired; a second answer (another tab, a resubmitted form) gets "no longer waiting" and changes nothing.
-
 ## 0.3.1 (2026-12-20)
 
 - Revoking an OAuth access token now also ends its refresh token, however it's revoked: Settings → API tokens, `DELETE /api/_c/api-tokens/v1/{id}`, revoke-all, `pocketone token revoke`, `Revoke`/`RevokeAll`, a record delete, or the owner's deletion. Before, only `POST /api/_c/oauth/v1/revoke` did, and a client whose access was revoked anywhere else refreshed and kept its access. A token removed because it expired still keeps its refresh token.
@@ -18,6 +14,10 @@ Sections named after a PocketOne release are from before extensions had versions
 - Contract scopes are named for their contract (`llm_chat`, `llm_search`, `cache_clear`, `mail_suppression`, `instance_watch`; `remote`, `kv` and the rest unchanged), and a contract scope also reaches its read operations, so `<name>` covers what `<name>:read` does.
 - `Reaches` asks a scope's `Match` guard about the method and route instead of counting it as reaching everything, so ext/mcp no longer lists every tool on a connection limited to a guarded scope.
 - The consent page leaves out requested scopes the signed-in account can't hold (a scope's `Collections`) instead of sending the client back with `invalid_scope`. A superuser connecting a client that asks for users-only scopes got bounced on every try while signed in; when nothing is left, the consent page offers full access.
+
+### Fixed
+
+- A device login can no longer lose its approval: a device poll that read the code before the user approved used to save it back as pending, so the device waited until the code expired. A code now takes one answer, given while it is pending and unexpired; a second answer (another tab, a resubmitted form) gets "no longer waiting" and changes nothing.
 
 ## 0.3.0 (2026-11-24)
 

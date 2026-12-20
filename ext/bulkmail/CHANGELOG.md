@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.1.0 (2026-12-20)
+
 - **Unsubscribing from everything keeps the topic choices.** On the preferences page it's now a small link beside
   **Save**; afterwards the page shows the topics greyed out with a **Subscribe again** link that brings them back as
   they were. Everything covers topics added later, and so does saving with every topic off (before, that
@@ -24,8 +26,6 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
   caused them by name, linked to its page, and how they got there in words. Search by email, filter by reason or
   topic, remove a row with its trash icon, and export what the tab shows. Each topic's unsubscribe count on **Topics**
   links to its list.
-
-## 0.1.0 (2026-12-20)
 
 - **Delete a campaign** from the campaign list or its page. Its runs and their recipient lists go with it. A campaign
   that's sending can't be deleted; pause or cancel it first.

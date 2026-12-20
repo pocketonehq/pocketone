@@ -6,10 +6,6 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
-### Fixed
-
-- A document replaced while its earlier version was being embedded is no longer marked failed when that earlier embedding fails: the error belonged to the old text, and the new version embeds as usual.
-
 ## 0.1.1 (2026-12-20)
 
 - Its token scopes are `llm_search` and `llm_search:read` (were `search` and `search:read`); `llm_search` also covers the reads.
@@ -17,6 +13,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 ### Fixed
 
 - Stopping or restarting an app while it embedded documents could read its closed database and crash the process (every instance on a multisite host). The embedding worker and source reads now stop with the app, and the app waits for them before closing its databases.
+- A document replaced while its earlier version was being embedded is no longer marked failed when that earlier embedding fails: the error belonged to the old text, and the new version embeds as usual.
 
 ## 0.1.0 (2026-11-24)
 

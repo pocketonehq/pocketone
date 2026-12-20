@@ -7,16 +7,13 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
-### Fixed
-
-- A deployed file that changed before the deploy's copy was kept (so its content no longer matched the manifest) no longer leaves a manifest claiming a copy that isn't there: keeping the manifest fails with a warning in the log naming the file, and the next deploy uploads it again.
-
 ## 0.2.2 (2026-12-20)
 
 ### Fixed
 
 - A panic on one of its background goroutines is logged (`background panic recovered`) instead of stopping the process.
 - On a single app, a deploy commit that starts during the second before the app restarts finishes before the restart, and no commit starts while the app restarts. Before, the restart cut it off mid-apply and the next commit deleted its backup copies.
+- A deployed file that changed before the deploy's copy was kept (so its content no longer matched the manifest) no longer leaves a manifest claiming a copy that isn't there: keeping the manifest fails with a warning in the log naming the file, and the next deploy uploads it again.
 
 ## 0.2.1 (2026-11-24)
 
