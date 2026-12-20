@@ -312,10 +312,14 @@
         return presets.map(([d, label]) => ({ value: String(d), label }));
     }
 
+    const TABS = [["general", "General"], ["content", "Content"], ["audience", "Audience"], ["vars", "Variables"],
+        ["schedule", "Schedule"], ["test", "Test"], ["runs", "Runs"]];
+
     app.routes.superuserOnly("#/bulkmail/campaigns/{id}", (route) => {
         const id = route.params.id;
         app.store.title = "Campaign";
         const data = store({
+            tab: TABS.some(([k]) => k === route.query.tab?.[0]) ? route.query.tab[0] : "general", // query values are lists
             loading: true,
             busy: false,
             c: null,
@@ -331,6 +335,12 @@
             newTopic: "", // the name being typed
         });
         let unsubscribe, unsubscribeRuns;
+
+        // the tab is in the address (?tab=), so a reload or a link back from a run opens it; replaceState keeps edits
+        function pickTab(key) {
+            data.tab = key;
+            history.replaceState(null, "", `#/bulkmail/campaigns/${id}${key === "general" ? "" : "?tab=" + key}`);
+        }
 
         function editable() {
             return data.c && ["draft", "paused", "done", "scheduled"].includes(data.c.status);
@@ -569,169 +579,194 @@
                             () => scheduleText(data.c),
                         ),
 
-                        // content
-                        t.div({ className: "col-lg-6" }, field("Name", text("name", { required: true }))),
-                        t.div({ className: "col-lg-6" }, field("Subject", text("subject"), "Placeholders: {{record.field}}, {{campaign.name}}, vars.")),
-                        topics.fields,
-                        t.div({ className: "col-lg-12" }, field("Body",
-                            app.components.tinymce({
-                                value: () => c.html || "",
-                                disabled: () => !editable(),
-                                onchange: (v) => (data.c.html = v),
-                            }),
-                            "{{record.name}} per recipient, {{if record.field}}…{{else}}…{{end}} blocks, {{topic}}, {{unsubscribe_url}}, {{settings_url}}. An unsubscribe footer is added unless it's transactional.",
+                        t.div({ className: "col-lg-12" }, t.nav({ className: "tabs-header" },
+                            ...TABS.map(([key, label]) => t.button({
+                                type: "button",
+                                className: () => `tab-item ${data.tab === key ? "active" : ""}`,
+                                onclick: () => pickTab(key),
+                            }, t.span({ className: "txt" }, key === "runs" ? () => `${label} (${data.runs.length})` : label))),
                         )),
 
-                        // audience
-                        t.div({ className: "col-lg-12" },
-                            t.div({ className: "flex gap-sm" },
-                                t.h6({}, "Audience"),
-                                t.div({ className: "flex-fill" }),
-                                t.button({ type: "button", className: () => `btn sm ${data.useSQL ? "transparent" : "secondary"}`, onclick: () => (data.useSQL = false) }, "Filter"),
-                                t.button({ type: "button", className: () => `btn sm ${data.useSQL ? "secondary" : "transparent"}`, onclick: () => (data.useSQL = true) }, "SQL"),
-                            ),
-                        ),
-                        () => data.useSQL
-                            ? t.div({ className: "col-lg-12" }, field("Read-only SELECT",
-                                t.textarea({
-                                    rows: 4, className: "txt-mono", disabled: () => !editable(),
-                                    value: () => audience().sql || "",
-                                    oninput: (e) => setAudience({ sql: e.target.value }),
-                                }),
-                                "Must return an email column; id and any other columns are available as {{record.column}}.",
-                            ))
-                            : [
-                                t.div({ className: "col-lg-4" }, field("Collection",
-                                    app.components.select({
-                                        disabled: () => !editable(),
-                                        options: () => data.collections.map((col) => ({ value: col.name, label: col.type === "view" ? `${col.name} (view)` : col.name })),
-                                        value: () => audience().collection || "",
-                                        onchange: (sel) => pickCollection(sel?.[0]?.value || ""),
-                                    }),
-                                    "A collection or a view. A view can join and compute exactly the data a campaign needs; its columns are {{record.column}}.",
-                                )),
-                                t.div({ className: "col-lg-5" }, field("Filter",
-                                    t.input({
-                                        type: "text", disabled: () => !editable(),
-                                        placeholder: () => emailFields(audience().collection).length && data.collections.find((c) => c.name === audience().collection)?.type === "auth" ? "verified = true" : "Optional",
-                                        value: () => audience().filter || "",
-                                        oninput: (e) => setAudience({ filter: e.target.value }),
-                                    }),
-                                    "Same syntax as API rules.",
-                                )),
-                                t.div({ className: "col-lg-3" }, field("Email field",
-                                    app.components.select({
-                                        disabled: () => !editable(),
-                                        options: () => emailFields(audience().collection).map((f) => ({ value: f.name, label: `${f.name} (${f.type})` })),
-                                        value: () => audience().email_field || "email",
-                                        noItemsFoundText: "No email or text fields",
-                                        onchange: (sel) => setAudience({ email_field: sel?.[0]?.value || "" }),
-                                    }),
-                                )),
-                            ],
-                        t.div({ className: "col-lg-12 flex gap-sm" },
-                            t.button({ type: "button", className: "btn secondary sm", onclick: doCount }, "Count recipients"),
-                            () => data.count
-                                ? t.span({ className: "txt-hint" }, `${data.count.count} recipients (${data.count.suppressed} suppressed)${data.count.sample?.length ? ": " + data.count.sample.join(", ") + "…" : ""}`)
-                                : null,
-                        ),
+                        () => data.tab !== "general" ? null : t.div({ className: "col-lg-12" }, t.div({ className: "grid" },
+                            t.div({ className: "col-lg-12" }, field("Name", text("name", { required: true }))),
+                            topics.fields,
+                            t.div({ className: "col-lg-6" }, field("Max per second", t.input({
+                                type: "number", min: 0, step: "any", disabled: () => !editable(),
+                                value: () => data.c.rate_per_sec || "",
+                                oninput: (e) => (data.c.rate_per_sec = parseFloat(e.target.value) || 0),
+                            }), "Can only lower the app's limit.")),
+                        )),
 
-                        // options
-                        t.div({ className: "col-lg-12" }, t.h6({}, "Vars")),
-                        t.div({ className: "col-lg-12" }, t.p({ className: "txt-hint" },
-                            "Values every message can use as {{name}}. An SQL var is a read-only SELECT whose first row's value column is computed once, when sending starts.")),
-                        () => data.vars.map((v, i) => t.div({ className: "col-lg-12" }, t.div({ className: "grid" },
-                            t.div({ className: "col-lg-3" }, field("Name", t.input({
-                                type: "text", placeholder: "promo", disabled: () => !editable(),
-                                value: () => v.name, oninput: (e) => (v.name = e.target.value),
-                            }))),
-                            t.div({ className: "col-lg-2" }, field("Type", app.components.select({
+                        () => data.tab !== "content" ? null : t.div({ className: "col-lg-12" }, t.div({ className: "grid" },
+                            t.div({ className: "col-lg-12" }, field("Subject", text("subject"), "Placeholders: {{record.field}}, {{campaign.name}}, vars.")),
+                            t.div({ className: "col-lg-12" }, field("Body",
+                                app.components.tinymce({
+                                    value: () => c.html || "",
+                                    disabled: () => !editable(),
+                                    onchange: (v) => (data.c.html = v),
+                                }),
+                                "{{record.name}} per recipient, {{if record.field}}…{{else}}…{{end}} blocks, {{topic}}, {{unsubscribe_url}}, {{settings_url}}. An unsubscribe footer is added unless it's transactional.",
+                            )),
+                            t.div({ className: "col-lg-12 flex gap-sm" },
+                                t.button({ type: "button", className: "btn outline", onclick: doPreview },
+                                    t.i({ className: "ri-eye-line", ariaHidden: true }), t.span({ className: "txt" }, () => data.preview ? "Refresh preview" : "Preview")),
+                                t.span({ className: "txt-hint" }, "Saves, then renders it for the first recipient."),
+                            ),
+                            () => data.preview ? previewBox(data.preview) : null,
+                        )),
+
+                        () => data.tab !== "audience" ? null : t.div({ className: "col-lg-12" }, t.div({ className: "grid" },
+                            t.div({ className: "col-lg-12" },
+                                t.div({ className: "flex gap-sm" },
+                                    t.h6({}, "Audience"),
+                                    t.div({ className: "flex-fill" }),
+                                    t.button({ type: "button", className: () => `btn sm ${data.useSQL ? "transparent" : "secondary"}`, onclick: () => (data.useSQL = false) }, "Filter"),
+                                    t.button({ type: "button", className: () => `btn sm ${data.useSQL ? "secondary" : "transparent"}`, onclick: () => (data.useSQL = true) }, "SQL"),
+                                ),
+                            ),
+                            () => data.useSQL
+                                ? t.div({ className: "col-lg-12" }, field("Read-only SELECT",
+                                    t.textarea({
+                                        rows: 4, className: "txt-mono", disabled: () => !editable(),
+                                        value: () => audience().sql || "",
+                                        oninput: (e) => setAudience({ sql: e.target.value }),
+                                    }),
+                                    "Must return an email column; id and any other columns are available as {{record.column}}.",
+                                ))
+                                : [
+                                    t.div({ className: "col-lg-4" }, field("Collection",
+                                        app.components.select({
+                                            disabled: () => !editable(),
+                                            options: () => data.collections.map((col) => ({ value: col.name, label: col.type === "view" ? `${col.name} (view)` : col.name })),
+                                            value: () => audience().collection || "",
+                                            onchange: (sel) => pickCollection(sel?.[0]?.value || ""),
+                                        }),
+                                        "A collection or a view. A view can join and compute exactly the data a campaign needs; its columns are {{record.column}}.",
+                                    )),
+                                    t.div({ className: "col-lg-5" }, field("Filter",
+                                        t.input({
+                                            type: "text", disabled: () => !editable(),
+                                            placeholder: () => emailFields(audience().collection).length && data.collections.find((c) => c.name === audience().collection)?.type === "auth" ? "verified = true" : "Optional",
+                                            value: () => audience().filter || "",
+                                            oninput: (e) => setAudience({ filter: e.target.value }),
+                                        }),
+                                        "Same syntax as API rules.",
+                                    )),
+                                    t.div({ className: "col-lg-3" }, field("Email field",
+                                        app.components.select({
+                                            disabled: () => !editable(),
+                                            options: () => emailFields(audience().collection).map((f) => ({ value: f.name, label: `${f.name} (${f.type})` })),
+                                            value: () => audience().email_field || "email",
+                                            noItemsFoundText: "No email or text fields",
+                                            onchange: (sel) => setAudience({ email_field: sel?.[0]?.value || "" }),
+                                        }),
+                                    )),
+                                ],
+                            t.div({ className: "col-lg-12 flex gap-sm" },
+                                t.button({ type: "button", className: "btn secondary sm", onclick: doCount }, "Count recipients"),
+                                () => data.count
+                                    ? t.span({ className: "txt-hint" }, `${data.count.count} recipients (${data.count.suppressed} suppressed)${data.count.sample?.length ? ": " + data.count.sample.join(", ") + "…" : ""}`)
+                                    : null,
+                            ),
+                        )),
+
+                        () => data.tab !== "vars" ? null : t.div({ className: "col-lg-12" }, t.div({ className: "grid" },
+                            t.div({ className: "col-lg-12" }, t.p({ className: "txt-hint" },
+                                "Values every message can use as {{name}}. An SQL var is a read-only SELECT whose first row's value column is computed once, when sending starts.")),
+                            () => data.vars.map((v, i) => t.div({ className: "col-lg-12" }, t.div({ className: "grid" },
+                                t.div({ className: "col-lg-3" }, field("Name", t.input({
+                                    type: "text", placeholder: "promo", disabled: () => !editable(),
+                                    value: () => v.name, oninput: (e) => (v.name = e.target.value),
+                                }))),
+                                t.div({ className: "col-lg-2" }, field("Type", app.components.select({
+                                    required: true,
+                                    disabled: () => !editable(),
+                                    options: varTypes,
+                                    value: () => v.type,
+                                    onchange: (sel) => (v.type = sel?.[0]?.value || "text"),
+                                }))),
+                                t.div({ className: "col-lg-6" }, () => v.type === "sql"
+                                    ? field("Query", t.textarea({
+                                        rows: 2, className: "txt-mono", disabled: () => !editable(),
+                                        placeholder: "SELECT COUNT(*) AS value FROM users",
+                                        value: () => v.value, oninput: (e) => (v.value = e.target.value),
+                                    }))
+                                    : field("Value", t.input({
+                                        type: "text", className: () => v.type === "json" ? "txt-mono" : "", disabled: () => !editable(),
+                                        placeholder: v.type === "number" ? "10" : v.type === "json" ? '["a", "b"]' : "",
+                                        value: () => v.value, oninput: (e) => (v.value = e.target.value),
+                                    }))),
+                                t.div({ className: "col-lg-1 flex" }, t.button({
+                                    type: "button", className: "btn sm circle transparent danger m-t-sm", title: "Remove",
+                                    disabled: () => !editable(), onclick: () => data.vars.splice(i, 1),
+                                }, t.i({ className: "ri-delete-bin-line", ariaHidden: true }))),
+                            ))),
+                            t.div({ className: "col-lg-12" }, t.button({
+                                type: "button", className: "btn sm secondary", disabled: () => !editable(),
+                                onclick: () => data.vars.push({ name: "", type: "text", value: "" }),
+                            }, t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "New var"))),
+                        )),
+
+                        () => data.tab !== "schedule" ? null : t.div({ className: "col-lg-12" }, t.div({ className: "grid" },
+                            t.div({ className: "col-lg-4" }, field("Schedule (UTC)", t.input({
+                                type: "datetime-local", disabled: () => !editable(),
+                                value: () => (data.c.scheduled_at || "").replace(" ", "T").slice(0, 16),
+                                onchange: (e) => (data.c.scheduled_at = e.target.value ? e.target.value.replace("T", " ") + ":00.000Z" : ""),
+                            }), "Empty sends right away.")),
+                            t.div({ className: "col-lg-4" }, field("Repeat", app.components.select({
                                 required: true,
                                 disabled: () => !editable(),
-                                options: varTypes,
-                                value: () => v.type,
-                                onchange: (sel) => (v.type = sel?.[0]?.value || "text"),
-                            }))),
-                            t.div({ className: "col-lg-6" }, () => v.type === "sql"
-                                ? field("Query", t.textarea({
-                                    rows: 2, className: "txt-mono", disabled: () => !editable(),
-                                    placeholder: "SELECT COUNT(*) AS value FROM users",
-                                    value: () => v.value, oninput: (e) => (v.value = e.target.value),
-                                }))
-                                : field("Value", t.input({
-                                    type: "text", className: () => v.type === "json" ? "txt-mono" : "", disabled: () => !editable(),
-                                    placeholder: v.type === "number" ? "10" : v.type === "json" ? '["a", "b"]' : "",
-                                    value: () => v.value, oninput: (e) => (v.value = e.target.value),
-                                }))),
-                            t.div({ className: "col-lg-1 flex" }, t.button({
-                                type: "button", className: "btn sm circle transparent danger m-t-sm", title: "Remove",
-                                disabled: () => !editable(), onclick: () => data.vars.splice(i, 1),
-                            }, t.i({ className: "ri-delete-bin-line", ariaHidden: true }))),
-                        ))),
-                        t.div({ className: "col-lg-12" }, t.button({
-                            type: "button", className: "btn sm secondary", disabled: () => !editable(),
-                            onclick: () => data.vars.push({ name: "", type: "text", value: "" }),
-                        }, t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "New var"))),
-                        t.div({ className: "col-lg-4" }, field("Schedule (UTC)", t.input({
-                            type: "datetime-local", disabled: () => !editable(),
-                            value: () => (data.c.scheduled_at || "").replace(" ", "T").slice(0, 16),
-                            onchange: (e) => (data.c.scheduled_at = e.target.value ? e.target.value.replace("T", " ") + ":00.000Z" : ""),
-                        }), "Empty sends right away.")),
-                        t.div({ className: "col-lg-4" }, field("Repeat", app.components.select({
-                            required: true,
-                            disabled: () => !editable(),
-                            options: repeatOptions(data.c.repeat_days || 0),
-                            value: () => String(data.c.repeat_days || 0),
-                            onchange: (sel) => (data.c.repeat_days = parseInt(sel?.[0]?.value, 10) || 0),
-                        }), "The next run is scheduled when one starts. Each run checks the audience again when it starts.")),
-                        () => data.c.repeat_days
-                            ? t.div({ className: "col-lg-4" }, field("Repeat until (UTC)", t.input({
-                                type: "datetime-local", disabled: () => !editable(),
-                                value: () => (data.c.repeat_until || "").replace(" ", "T").slice(0, 16),
-                                onchange: (e) => (data.c.repeat_until = e.target.value ? e.target.value.replace("T", " ") + ":00.000Z" : ""),
-                            }), "Empty repeats until you cancel the campaign."))
-                            : t.div({ className: "col-lg-4" }),
-                        t.div({ className: "col-lg-4" }, field("Test address", text("test_to", { placeholder: app.store.superuser?.email || "you@example.com" }), "Empty sends tests to you.")),
-                        t.div({ className: "col-lg-4" }, field("Max per second", t.input({
-                            type: "number", min: 0, step: "any", disabled: () => !editable(),
-                            value: () => data.c.rate_per_sec || "",
-                            oninput: (e) => (data.c.rate_per_sec = parseFloat(e.target.value) || 0),
-                        }), "Can only lower the app's limit.")),
-
-                        t.div({ className: "col-lg-12" }, t.hr()),
-                        t.div({ className: "col-lg-12 flex gap-sm" },
-                            t.button({ type: "button", className: "btn outline", onclick: doPreview },
-                                t.i({ className: "ri-eye-line", ariaHidden: true }), t.span({ className: "txt" }, "Preview")),
-                            t.button({ type: "button", className: "btn outline", onclick: doTest },
-                                t.i({ className: "ri-mail-send-line", ariaHidden: true }), t.span({ className: "txt" }, "Send test")),
-                            t.div({ className: "m-r-auto" }),
-                            t.button({ type: "button", className: "btn expanded", disabled: () => !editable(), onclick: doSave },
-                                t.span({ className: "txt" }, "Save changes")),
-                        ),
-
-                        () => data.preview ? previewBox(data.preview) : null,
-
-                        // runs: each time the campaign sends
-                        t.div({ className: "col-lg-12 flex gap-sm m-t-base" }, t.h6({}, "Runs")),
-                        t.div({ className: "col-lg-12" }, t.table({ className: "responsive-table" },
-                            t.thead(null, t.tr(null, t.th(null, "Run"), t.th(null, "Status"), t.th(null, "Scheduled"),
-                                t.th(null, "Started"), t.th(null, "Finished"), t.th(null, "Progress"))),
-                            t.tbody(null, () => !data.runs.length
-                                ? emptyRow("Not sent yet.")
-                                : data.runs.map((r) => {
-                                    const open = () => (window.location.hash = `#/bulkmail/campaigns/${id}/runs/${r.id}`);
-                                    return t.tr({ tabIndex: 0, className: "handle", onclick: open,
-                                        onkeypress: (e) => { if (e.key == "Enter" || e.key == " ") { e.preventDefault(); open(); } } },
-                                        t.td({ className: "txt-bold" }, "#" + r.n),
-                                        t.td(null, statusLabel(r), r.status_reason ? t.div({ className: "txt-hint txt-sm" }, r.status_reason) : null),
-                                        t.td(null, date(r.scheduled_at)),
-                                        t.td(null, date(r.started_at)),
-                                        t.td(null, date(r.finished_at)),
-                                        t.td(null, progress(r)),
-                                    );
-                                })),
+                                options: repeatOptions(data.c.repeat_days || 0),
+                                value: () => String(data.c.repeat_days || 0),
+                                onchange: (sel) => (data.c.repeat_days = parseInt(sel?.[0]?.value, 10) || 0),
+                            }), "The next run is scheduled when one starts. Each run checks the audience again when it starts.")),
+                            () => data.c.repeat_days
+                                ? t.div({ className: "col-lg-4" }, field("Repeat until (UTC)", t.input({
+                                    type: "datetime-local", disabled: () => !editable(),
+                                    value: () => (data.c.repeat_until || "").replace(" ", "T").slice(0, 16),
+                                    onchange: (e) => (data.c.repeat_until = e.target.value ? e.target.value.replace("T", " ") + ":00.000Z" : ""),
+                                }), "Empty repeats until you cancel the campaign."))
+                                : t.div({ className: "col-lg-4" }),
                         )),
 
+                        () => data.tab !== "test" ? null : t.div({ className: "col-lg-12" }, t.div({ className: "grid" },
+                            t.div({ className: "col-lg-6" }, field("Test address", text("test_to", { placeholder: app.store.superuser?.email || "you@example.com" }), "Empty sends tests to you.")),
+                            t.div({ className: "col-lg-12 flex gap-sm" },
+                                t.button({ type: "button", className: "btn outline", onclick: doTest },
+                                    t.i({ className: "ri-mail-send-line", ariaHidden: true }), t.span({ className: "txt" }, "Send test")),
+                                t.span({ className: "txt-hint" }, "Saves, then sends one message as the first recipient would get it."),
+                            ),
+                        )),
+
+                        () => data.tab !== "runs" ? null : t.div({ className: "col-lg-12" }, t.div({ className: "grid" },
+                            t.div({ className: "col-lg-12" }, t.table({ className: "responsive-table" },
+                                t.thead(null, t.tr(null, t.th(null, "Run"), t.th(null, "Status"), t.th(null, "Scheduled"),
+                                    t.th(null, "Started"), t.th(null, "Finished"), t.th(null, "Progress"))),
+                                t.tbody(null, () => !data.runs.length
+                                    ? emptyRow("Not sent yet.")
+                                    : data.runs.map((r) => {
+                                        const open = () => (window.location.hash = `#/bulkmail/campaigns/${id}/runs/${r.id}`);
+                                        return t.tr({ tabIndex: 0, className: "handle", onclick: open,
+                                            onkeypress: (e) => { if (e.key == "Enter" || e.key == " ") { e.preventDefault(); open(); } } },
+                                            t.td({ className: "txt-bold" }, "#" + r.n),
+                                            t.td(null, statusLabel(r), r.status_reason ? t.div({ className: "txt-hint txt-sm" }, r.status_reason) : null),
+                                            t.td(null, date(r.scheduled_at)),
+                                            t.td(null, date(r.started_at)),
+                                            t.td(null, date(r.finished_at)),
+                                            t.td(null, progress(r)),
+                                        );
+                                    })),
+                            )),
+                        )),
+
+                        () => data.tab === "runs" ? null : [
+                            t.div({ className: "col-lg-12" }, t.hr()),
+                            t.div({ className: "col-lg-12 flex gap-sm" },
+                                t.div({ className: "m-r-auto" }),
+                                t.button({ type: "button", className: "btn expanded", disabled: () => !editable(), onclick: doSave },
+                                    t.span({ className: "txt" }, "Save changes")),
+                            ),
+                        ],
                     );
                 },
             ),
@@ -780,7 +815,7 @@
 
         return t.div({ className: "page-bulkmail-run", onunmount: () => unsubscribe?.() },
             layout({
-                crumbs: [t.a({ href: "#/bulkmail" }, "Mail"), () => data.c ? t.a({ href: "#/bulkmail/campaigns/" + id }, data.c.name) : "Campaign",
+                crumbs: [t.a({ href: "#/bulkmail" }, "Mail"), () => data.c ? t.a({ href: `#/bulkmail/campaigns/${id}?tab=runs` }, data.c.name) : "Campaign",
                     () => data.r ? `Run #${data.r.n}` : "Run"],
             },
                 () => {

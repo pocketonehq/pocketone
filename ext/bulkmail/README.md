@@ -114,21 +114,25 @@ superusers see them.
 
 ### Write a campaign
 
-1. Open **Mail** and click **New campaign**. It starts as a draft for verified users of `users`.
-2. Fill in **Name**, **Subject** and **Body**, and pick its **Topic** (see [Topics](#topics)): one of yours,
-   **+ New topic** to add one on the spot, or **Transactional (account notice)** (see [Transactional](#transactional)).
-3. Under **Audience**, choose who gets it:
+1. Open **Mail** and click **New campaign**. It starts as a draft for verified users of `users`. The campaign page
+   has tabs: **General**, **Content**, **Audience**, **Variables**, **Schedule**, **Test** and **Runs**; the open tab
+   is in the address (`?tab=content`), and **Save changes** saves every tab's edits.
+2. On **General**, fill in **Name** and pick its **Topic** (see [Topics](#topics)): one of yours, **+ New topic** to
+   add one on the spot, or **Transactional (account notice)** (see [Transactional](#transactional)). **Max per second**
+   sends slower than the app's limit. On **Content**, fill in **Subject** and **Body**; **Preview** saves and shows the
+   message for one recipient below it.
+3. On **Audience**, choose who gets it:
    - **Filter**: a **Collection** (or a view), an optional **Filter** in the same syntax as API rules, and the
      **Email field** that holds the address (an email or text field, or a view's computed column).
    - **SQL**: a read-only `SELECT` that returns an `email` column. Every other column is available to the message
      (`{{record.<column>}}`), as it was when sending started.
 
    Click **Count recipients** to see how many match, how many are suppressed, and a few sample addresses.
-4. Optional: **Vars (JSON)** for values used in the message, a **Schedule (UTC)**, **Max per second** to send
-   slower than the app's limit, and **Repeat** (every day, 3 days, week, 2 weeks, 3 weeks or 30 days) with **Repeat until (UTC)** to send it again on a
-   schedule (see [Repeat](#repeat)).
-5. Click **Save changes**. **Preview** shows the message for one recipient; **Send test** mails it to the
-   **Test address**, or to you (the signed-in superuser) when that's empty.
+4. Optional: **Variables** for values used in the message; on **Schedule**, a **Schedule (UTC)** and **Repeat**
+   (every day, 3 days, week, 2 weeks, 3 weeks or 30 days) with **Repeat until (UTC)** to send it again on a schedule
+   (see [Repeat](#repeat)).
+5. Click **Save changes**. On **Test**, **Send test** mails it to the **Test address**, or to you (the signed-in
+   superuser) when that's empty.
 
 A view is the easy way to build a dynamic audience: it picks who gets mail and computes the columns the message
 uses. The [example](example/demo.go) creates one called `newsletter_audience`.
@@ -140,7 +144,7 @@ In the subject and body:
 - `{{record.field}}`: a field or column of the recipient's row, for example `{{record.name}}`.
 - `{{email}}`, `{{campaign.name}}`, `{{topic}}` (the topic's name), `{{unsubscribe_url}}` (that topic only) and
   `{{settings_url}}` (every topic).
-- Campaign vars, added under **Vars** with **New var**: a name, a type (Text, Number, SQL or JSON) and its value. A
+- Campaign vars, added on **Variables** with **New var**: a name, a type (Text, Number, SQL or JSON) and its value. A
   var `promo` is `{{promo}}`. An SQL var is a read-only `SELECT` run once when sending starts; its first row's `value`
   column is the var, for example `SELECT COUNT(*) AS value FROM users`. The query runs as written: other vars aren't
   substituted into it. Over the API, vars are `{"promo": "X", "count": {"sql": "SELECT ..."}}`.
@@ -153,7 +157,7 @@ added ([Configure](#configure) changes it), except to a [transactional](#transac
 
 Click **Send** (or **Schedule** when a time is set) and confirm. Each time a campaign sends is a **run**: a campaign
 that doesn't repeat has one, a repeating one gets a run each time it repeats. The campaign page shows its status and
-its progress so far (sent, queued, skipped, failed, over all its runs), and a **Runs** table with each run's status,
+its progress so far (sent, queued, skipped, failed, over all its runs), and its **Runs** tab lists each run's status,
 times and progress. Click a run to open it: its own page lists its **Recipients**, which you can filter by status.
 While it runs you can **Pause**, **Resume** or **Cancel** it. Pause and Cancel take effect at once: at most the one message already going
 out is sent, and the sender's own updates (progress counters, finishing the run) never undo them.

@@ -9,8 +9,9 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 - **Campaigns have runs**: each time a campaign sends is a run (new `_bulkmail_runs`) with its own ledger, status and
   progress. A repeating campaign stays one campaign and gets a run each time it repeats, instead of a new campaign per
   send. The campaign list shows one row per campaign with its schedule (**Every week · next** and the time), its
-  number of runs and what it has sent so far; the campaign page has a **Runs** table, and each run has its own page with its
-  recipients. **Cancel** ends a repeating campaign. The campaign record keeps `status` (its current run's) and its
+  number of runs and what it has sent so far; the campaign page has a **Runs** tab, and each run has its own page with its
+  recipients. **Cancel** ends a repeating campaign. The campaign page is split into tabs (General, Content, Audience,
+  Variables, Schedule, Test, Runs), with **Preview** on Content. The campaign record keeps `status` (its current run's) and its
   counters (all runs added up), so bulkmail/v1 and the records API read as before.
 
 - **Send test goes to you by default**: a campaign test with no address and no **Test address**, and a mail
