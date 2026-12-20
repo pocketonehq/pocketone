@@ -6649,13 +6649,13 @@ From [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) (generated)
 
 ### pocketone remote bulkmail test
 
-Sends a campaign's message to one address, marked as a test (bulkmail/v1)
+Sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's own email (bulkmail/v1)
 
 ```
 pocketone remote bulkmail test
 ```
 
-Sends a campaign's message to one address, marked as a test.
+Sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's own email.
 
 Calls POST /api/\_c/bulkmail/v1/test on the remote (token scope: bulkmail).
 
@@ -8774,7 +8774,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | `bulkmail_resume` | Carries on sending a paused campaign. |  | `bulkmail` | `campaign` (string) |
 | `bulkmail_cancel` | Stops a campaign for good; recipients not yet sent to are dropped. |  | `bulkmail` | `campaign` (string) |
 | `bulkmail_preview` | Renders a campaign's message for one recipient (the first in its audience when Email is empty). | yes | `bulkmail` | `campaign` (string), `email` (string) |
-| `bulkmail_test` | Sends a campaign's message to one address, marked as a test. |  | `bulkmail` | `campaign` (string), `to` (string) |
+| `bulkmail_test` | Sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's own email. |  | `bulkmail` | `campaign` (string), `to` (string) |
 | `bulkmail_send` | Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now. |  | `bulkmail` | `template` (string), `to` (json), `key` (string), `vars` (json), `hold` (string) |
 
 ## cache.clear/v1
@@ -11056,7 +11056,7 @@ Renders a campaign's message for one recipient (the first in its audience when E
 
 ### test
 
-Sends a campaign's message to one address, marked as a test.
+Sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's own email.
 
 | | |
 |---|---|
@@ -15743,7 +15743,7 @@ Its own API under `/api/_c/api-tokens/v1/`: see [api-tokens/v1](https://pocketon
 | `POST /api/_c/bulkmail/v1/resume` | Carries on sending a paused campaign. | `bulkmail` | `campaign` (string) |
 | `POST /api/_c/bulkmail/v1/cancel` | Stops a campaign for good; recipients not yet sent to are dropped. | `bulkmail` | `campaign` (string) |
 | `POST /api/_c/bulkmail/v1/preview` | Renders a campaign's message for one recipient (the first in its audience when Email is empty). | `bulkmail` | `campaign` (string), `email` (string) |
-| `POST /api/_c/bulkmail/v1/test` | Sends a campaign's message to one address, marked as a test. | `bulkmail` | `campaign` (string), `to` (string) |
+| `POST /api/_c/bulkmail/v1/test` | Sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's own email. | `bulkmail` | `campaign` (string), `to` (string) |
 | `POST /api/_c/bulkmail/v1/send` | Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now. | `bulkmail` | `template` (string), `to` (json), `key` (string), `vars` (json), `hold` (string) |
 
 ## cache.clear/v1
@@ -18175,7 +18175,7 @@ superusers see them.
    slower than the app's limit, and **Repeat** (every day, 3 days, week, 2 weeks, 3 weeks or 30 days) with **Repeat until (UTC)** to send it again on a
    schedule (see [Repeat](#repeat)).
 5. Click **Save changes**. **Preview** shows the message for one recipient; **Send test** mails it to the
-   **Test address**.
+   **Test address**, or to you (the signed-in superuser) when that's empty.
 
 A view is the easy way to build a dynamic audience: it picks who gets mail and computes the columns the message
 uses. The [example](https://github.com/pocketonehq/pocketone/blob/main/ext/bulkmail/example/demo.go) creates one called `newsletter_audience`.
@@ -30258,7 +30258,7 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner BulkMail, g *extkit.Guar
 	},
 	extkit.Op[BulkMail]{
 		Name:   "test",
-		Desc:   "Sends a campaign's message to one address, marked as a test.",
+		Desc:   "Sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's own email.",
 		Method: "POST",
 		Path:   "test",
 		In:     reflect.TypeOf(TestInput{}),
@@ -30393,7 +30393,8 @@ type BulkMail interface {
 	//op: POST preview read
 	Preview(ctx context.Context, a extkit.Auth, in PreviewInput) (Preview, error)
 
-	// Test sends a campaign's message to one address, marked as a test.
+	// Test sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's
+	// own email.
 	//
 	//op: POST test
 	Test(ctx context.Context, a extkit.Auth, in TestInput) (Sent, error)
@@ -43728,7 +43729,8 @@ refuse.
 onBulkmailTest(handler: (e: contracts.CallEvent<contracts.bulkmail.v1.TestInput>) => void): void
 ```
 
-Test sends a campaign's message to one address, marked as a test.
+Test sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's
+own email.
 
 Runs on every test call to bulkmail/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.

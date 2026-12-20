@@ -135,7 +135,7 @@ superusers see them.
    slower than the app's limit, and **Repeat** (every day, 3 days, week, 2 weeks, 3 weeks or 30 days) with **Repeat until (UTC)** to send it again on a
    schedule (see [Repeat](#repeat)).
 5. Click **Save changes**. **Preview** shows the message for one recipient; **Send test** mails it to the
-   **Test address**.
+   **Test address**, or to you (the signed-in superuser) when that's empty.
 
 A view is the easy way to build a dynamic audience: it picks who gets mail and computes the columns the message
 uses. The [example](https://github.com/pocketonehq/pocketone/blob/main/ext/bulkmail/example/demo.go) creates one called `newsletter_audience`.

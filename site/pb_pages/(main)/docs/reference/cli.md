@@ -735,13 +735,13 @@ From [bulkmail/v1](/docs/contracts/bulkmail/v1) (generated).
 
 ### pocketone remote bulkmail test
 
-Sends a campaign's message to one address, marked as a test (bulkmail/v1)
+Sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's own email (bulkmail/v1)
 
 ```
 pocketone remote bulkmail test
 ```
 
-Sends a campaign's message to one address, marked as a test.
+Sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's own email.
 
 Calls POST /api/\_c/bulkmail/v1/test on the remote (token scope: bulkmail).
 

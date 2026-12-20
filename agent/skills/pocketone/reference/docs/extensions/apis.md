@@ -32,7 +32,7 @@ Its own API under `/api/_c/api-tokens/v1/`: see [api-tokens/v1](https://pocketon
 | `POST /api/_c/bulkmail/v1/resume` | Carries on sending a paused campaign. | `bulkmail` | `campaign` (string) |
 | `POST /api/_c/bulkmail/v1/cancel` | Stops a campaign for good; recipients not yet sent to are dropped. | `bulkmail` | `campaign` (string) |
 | `POST /api/_c/bulkmail/v1/preview` | Renders a campaign's message for one recipient (the first in its audience when Email is empty). | `bulkmail` | `campaign` (string), `email` (string) |
-| `POST /api/_c/bulkmail/v1/test` | Sends a campaign's message to one address, marked as a test. | `bulkmail` | `campaign` (string), `to` (string) |
+| `POST /api/_c/bulkmail/v1/test` | Sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's own email. | `bulkmail` | `campaign` (string), `to` (string) |
 | `POST /api/_c/bulkmail/v1/send` | Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now. | `bulkmail` | `template` (string), `to` (json), `key` (string), `vars` (json), `hold` (string) |
 
 ## cache.clear/v1

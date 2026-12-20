@@ -133,7 +133,7 @@ Renders a campaign's message for one recipient (the first in its audience when E
 
 ### test
 
-Sends a campaign's message to one address, marked as a test.
+Sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's own email.
 
 | | |
 |---|---|
