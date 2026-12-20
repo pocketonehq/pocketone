@@ -58,19 +58,55 @@ func (s textService) answer(ctx context.Context, a extkit.Auth, op string, in te
 	if err != nil {
 		return textv1.CompleteResult{}, err
 	}
+	var streamed int // runes of text and reasoning sent so far
+	counted := onDelta
+	if onDelta != nil {
+		counted = func(text, reasoning string) bool {
+			streamed += utf8.RuneCountInString(text) + utf8.RuneCountInString(reasoning)
+			return onDelta(text, reasoning)
+		}
+	}
 	res, err := within(ctx, t, limitText, func(ctx context.Context) (textv1.CompleteResult, error) {
-		return t.d.complete(ctx, t.model, in, onDelta)
+		return t.d.complete(ctx, t.model, in, counted)
 	})
 	res.Model = t.ref()
 	res.Passages = passages
-	if err != nil && !errors.Is(err, errStopped) {
+	stopped := errors.Is(err, errStopped)
+	if err != nil && !stopped {
+		// the caller went away, or the answer was cut off after it began: the provider billed what it produced
+		if ctx.Err() != nil || streamed > 0 || isTimeout(err) {
+			u := abandonedUsage(res.Usage, in, streamed)
+			s.r.fillCostCached(context.WithoutCancel(ctx), t, &u)
+		}
 		return res, err
 	}
-	if errors.Is(err, errStopped) {
+	if stopped {
 		res.StopReason = "cancelled"
 	}
+	res.Usage = abandonedUsage(res.Usage, in, streamed) // a stopped stream ends before the provider's usage
 	s.r.fillCost(ctx, t, &res.Usage, used{})
 	return res, nil
+}
+
+// abandonedUsage estimates the tokens of a call the provider reported no usage for (it sends usage last, so a
+// stream that ended early has none): input from the request and output from what was streamed, about four
+// characters a token, as Count estimates. Usage the provider reported is kept as it is.
+func abandonedUsage(u llmc.Usage, in textv1.CompleteInput, streamed int) llmc.Usage {
+	if u.InputTokens != 0 || u.OutputTokens != 0 {
+		return u
+	}
+	n := utf8.RuneCountInString(in.Prompt) + utf8.RuneCountInString(in.System)
+	for _, m := range in.Messages {
+		n += utf8.RuneCountInString(m.Content) + 4
+	}
+	u.InputTokens = (n + 3) / 4
+	u.OutputTokens = (streamed + 3) / 4
+	return u
+}
+
+func isTimeout(err error) bool {
+	var xe *extkit.Error
+	return errors.As(err, &xe) && xe.Code == llmc.ErrTimeout.Code
 }
 
 // enrich adds the passages in.Enrich asks for after the prompt (or the last message, when there's no prompt).

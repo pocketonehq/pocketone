@@ -27,11 +27,30 @@ func (r *router) fillCost(ctx context.Context, t target, u *llmc.Usage, x used) 
 	r.record(ctx, t.c, *u, "")
 }
 
+// fillCostCached is fillCost for a call that ended early (the caller went away, the provider stalled): it prices it
+// only from a model list already cached, since fetching one could wait out the same provider.
+func (r *router) fillCostCached(ctx context.Context, t target, u *llmc.Usage) {
+	if u.CostMicroUSD == 0 {
+		r.mu.Lock()
+		c, ok := r.lists[fingerprint(t.p)]
+		r.mu.Unlock()
+		if ok {
+			priceFrom(c.models, t, u, used{})
+		}
+	}
+	r.record(ctx, t.c, *u, "")
+}
+
 func (r *router) estimateCost(ctx context.Context, t target, u *llmc.Usage, x used) {
 	ms, err := r.catalog(ctx, t.p, false)
 	if err != nil {
 		return
 	}
+	priceFrom(ms, t, u, x)
+}
+
+// priceFrom sets u's estimated cost from t's model in the list ms, when it lists a price that applies.
+func priceFrom(ms []llmc.ModelInfo, t target, u *llmc.Usage, x used) {
 	for _, m := range ms {
 		if m.ID == t.model {
 			if usd, ok := estimate(m.Prices, *u, x); ok {

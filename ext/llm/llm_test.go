@@ -73,6 +73,15 @@ func (f *fakeCloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if body["stream"] == true {
 			w.Header().Set("Content-Type", "text/event-stream")
 			pieces := []string{"Hel", "lo"}
+			if msgs, _ := body["messages"].([]any); len(msgs) > 0 {
+				if m, _ := msgs[len(msgs)-1].(map[string]any); m["content"] == "slow" {
+					// one piece, then nothing until the caller goes away (no usage is ever sent)
+					_, _ = io.WriteString(w, `data: {"choices":[{"delta":{"content":"Hello there, a slow answer"}}]}`+"\n\n")
+					w.(http.Flusher).Flush()
+					<-r.Context().Done()
+					return
+				}
+			}
 			if body["response_format"] != nil {
 				pieces = []string{`{\"label\":`, `\"billing\"}`}
 			}
