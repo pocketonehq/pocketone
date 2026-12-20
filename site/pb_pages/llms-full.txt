@@ -19512,7 +19512,7 @@ and logs are remote/v1's (`/api/_c/remote/v1`), which deploy requires.
 |---|---|
 | `POST /check` | Takes a manifest, returns the hashes the server is missing. |
 | `POST /blobs` | Gzipped `PHB1` bundles: `[sha256][uint32 length][bytes]`…, every hash verified, 64 MB per request. |
-| `POST /commit` | Stage, swap in, record. `"restartNeeded": true` in the answer when migrations or packages wait for a restart; `"restart": true` in the request restarts after the swap. With `"partial": true` only the listed files (and `"delete"`) change. |
+| `POST /commit` | Stage, swap in, record. `"restartNeeded": true` in the answer when migrations or packages wait for a restart; `"restart": true` in the request restarts after the swap. With `"partial": true` only the listed files (and `"delete"`) change; `"base"` (`{ path: hash, or "" for absent }`, what the client last saw for each) makes it refuse files changed on the server since, with 409 `{"changed": [paths]}`. |
 | `GET`/`DELETE /files` | List or delete files (the code set, `node_modules`, `patches/`; never `pb_data` or `.git*`). |
 | `GET`/`PUT /files/raw` | Download or upload one file (same reach). |
 | `POST /files/bundle` | Download many files at once: `{"paths": [...]}` answers their contents as one gzipped bundle (the upload's format, each entry its sha256; at most 256 MB together). Paths it can't send are left out. |
@@ -22618,8 +22618,10 @@ pocketone pitr restore --at 2026-11-11T14:05:00Z                     # in place
 ```
 
 `--at` takes an RFC 3339 time. With `--to`, you get a copy of the database as it was, to inspect or pull records
-from; the app keeps running. Without `--to`, run it while the server is stopped: the restore is swapped in when it
-next starts. A staged restore is dropped, not swapped in, if the database was written more than five minutes after it
+from; the app keeps running. Without `--to`, run it while the server is stopped (it refuses while a server has the
+data folder open): the restore is swapped in when the server next starts. Only the process that opened the data
+folder first swaps a restore in (it holds `pb_data/litestream/owner.lock`), so other commands run beside a server
+leave the database alone. A staged restore is dropped, not swapped in, if the database was written more than five minutes after it
 was staged (the section's last restore says so): applying it then would lose those writes.
 
 ### What it costs
