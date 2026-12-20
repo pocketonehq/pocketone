@@ -2,6 +2,7 @@ package llm
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -78,5 +79,44 @@ func TestSettleJob(t *testing.T) {
 	r.settleJob(ctx, target{}, "vultr:zzz", &none) // no row: nothing happens, nothing panics
 	if rows, _ := app.FindAllRecords(LedgerCollection); len(rows) != 1 {
 		t.Fatalf("rows: %d", len(rows))
+	}
+}
+
+// Concurrent gets of one finished job settle its row once: OnCallDone (which debits credits) fires once, not once per
+// get that read the row before another saved it.
+func TestSettleJobOnce(t *testing.T) {
+	app, r := ledgerApp(t)
+	ctx := context.Background()
+	var mu sync.Mutex
+	dones := 0
+	llmc.OnCallDone(app).BindFunc(func(e *llmc.CallDoneEvent) error {
+		if e.Job == "vultr:race" {
+			mu.Lock()
+			dones++
+			mu.Unlock()
+		}
+		return e.Next()
+	})
+	r.record(ctx, &call{kind: "video", model: "vultr/vid-1", job: "vultr:race"}, llmc.Usage{}, "")
+
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			j := llmc.Job{ID: "vultr:race", Status: llmc.JobDone, Usage: llmc.Usage{CostMicroUSD: 500000}}
+			<-start
+			r.settleJob(ctx, target{}, "vultr:race", &j)
+		}()
+	}
+	close(start)
+	wg.Wait()
+	if dones != 1 {
+		t.Fatalf("OnCallDone fired %d times for one job", dones)
+	}
+	rec, _ := app.FindFirstRecordByFilter(LedgerCollection, "job = 'vultr:race'")
+	if rec.GetInt("cost") != 500000 {
+		t.Fatalf("cost %d", rec.GetInt("cost"))
 	}
 }

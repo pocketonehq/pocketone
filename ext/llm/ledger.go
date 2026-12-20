@@ -142,14 +142,31 @@ func (r *router) settleJob(ctx context.Context, t target, id string, j *llmc.Job
 	if j.Usage.CostMicroUSD == 0 {
 		return
 	}
-	rec.Set("cost", j.Usage.CostMicroUSD)
-	rec.Set("estimated", j.Usage.CostEstimated)
-	if j.Usage.Seconds > 0 {
-		rec.Set("seconds", j.Usage.Seconds)
-	}
-	if err := r.app.WithContext(ctx).Save(rec); err != nil {
+	// Several gets of one job can get here at once: the row is read again and settled inside a transaction (write
+	// transactions run one at a time), so only the first one saves it and triggers OnCallDone.
+	settled := false
+	err = r.app.WithContext(ctx).RunInTransaction(func(tx core.App) error {
+		cur, err := tx.FindRecordById(LedgerCollection, rec.Id)
+		if err != nil || cur.GetInt("cost") != 0 {
+			return err
+		}
+		cur.Set("cost", j.Usage.CostMicroUSD)
+		cur.Set("estimated", j.Usage.CostEstimated)
+		if j.Usage.Seconds > 0 {
+			cur.Set("seconds", j.Usage.Seconds)
+		}
+		if err := tx.Save(cur); err != nil {
+			return err
+		}
+		settled = true
+		return nil
+	})
+	if err != nil {
 		r.app.Logger().Warn("llm: ledger: job cost not saved", "job", id, "error", err)
 		return
+	}
+	if !settled {
+		return // another get settled it first
 	}
 	u := j.Usage
 	r.done(ctx, &call{kind: rec.GetString("kind"), op: "create", model: rec.GetString("model"), subject: rec.GetString("subject"),

@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Fixed
+
+- A music or video job fetched by several requests at once when it finishes gets its cost recorded once, and `OnCallDone` (`$llm.onCallDone`) fires once for it. Before, each request that read the ledger row before another saved it fired it again, so a credits handler could debit the job more than once.
+
 ## 0.1.1 (2026-12-20)
 
 ### Added
