@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- A call that times out waiting for the JS engine stops only its own task. Before, the timeout set the engine's single interrupt flag, which stopped whatever task was running then: one slow queue failed healthy hooks and requests with "interrupted".
+
 ## 0.2.1 (2026-12-20)
 
 ### Fixed

@@ -65,6 +65,10 @@ type VM struct {
 	// engine is a while the loop runs (nil before and after), for the one thing other goroutines do to it: Do's
 	// timeout sets its interrupt flag (atomic). AVM is Go memory, so a pointer loaded just before teardown stays safe.
 	engine atomic.Pointer[AVM]
+	// running is the task on top of the loop now (tasks nest while a call pumps): Do's timeout interrupts the engine
+	// only when its own task is the one running.
+	running atomic.Pointer[task]
+	intMu   sync.Mutex // orders setting the interrupt flag with changing running
 
 	jobs  chan *task
 	posts chan func() // completions from async Go calls; never refused
@@ -345,10 +349,27 @@ func (vm *VM) guard(f func() error) (err error) {
 }
 
 func (vm *VM) runTask(t *task) {
-	if t.cancelled.Load() {
+	// The interrupt flag is for the running task only. Under intMu, which Do's timeout also takes to interrupt t
+	// only while t is running, a task its caller gave up never runs on and no other task is interrupted for it.
+	vm.intMu.Lock()
+	C.avm_set_interrupt(vm.a, 0)
+	prev := vm.running.Swap(t)
+	cancelled := t.cancelled.Load()
+	vm.intMu.Unlock()
+	defer func() {
+		vm.intMu.Lock()
+		vm.running.Store(prev)
+		// back to the task this one nested in: stop it if its caller gave up meanwhile, else let it run on
+		if prev != nil && prev.cancelled.Load() {
+			C.avm_set_interrupt(vm.a, 1)
+		} else {
+			C.avm_set_interrupt(vm.a, 0)
+		}
+		vm.intMu.Unlock()
+	}()
+	if cancelled {
 		return
 	}
-	C.avm_set_interrupt(vm.a, 0)
 	vm.statTasks.Add(1)
 	prevOwner := vm.cur // t.fn may set it (a handler, an async completion) for itself and the jobs it queues
 	_ = vm.guard(func() error {
@@ -427,9 +448,12 @@ func (vm *VM) Do(f func()) error {
 		return nil
 	case <-timer.C:
 		t.cancelled.Store(true)
-		if a := vm.engine.Load(); a != nil { // never vm.a: the loop frees it in teardown while we're here
-			C.avm_set_interrupt(a, 1) // stop it if it is running now
+		// stop it if it is running now; never another task (a task it nested in is stopped when it's back on top)
+		vm.intMu.Lock()
+		if a := vm.engine.Load(); a != nil && vm.running.Load() == t { // never vm.a: teardown frees it meanwhile
+			C.avm_set_interrupt(a, 1)
 		}
+		vm.intMu.Unlock()
 		return ErrTimeout
 	case <-vm.quit:
 		return ErrClosed
