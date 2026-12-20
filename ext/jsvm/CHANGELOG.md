@@ -9,6 +9,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Fixed
 
+- Concurrent requests that call the sync `$app.runInTransaction` no longer lock up the app until `asyncvm: timed out waiting for JS`. A transaction's callback now runs without serving other requests in the middle of it, so none can stack on top of it and wait for its write lock. Other requests wait for the callback to finish. New `VMConfig.Exclusive` (default `PBExclusive`) marks such calls.
 - A panic on one of its background goroutines is logged (`background panic recovered`) instead of stopping the process.
 
 ## 0.2.0 (2026-12-03)

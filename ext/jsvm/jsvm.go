@@ -67,6 +67,9 @@ func Register(app core.App, config Config) error {
 	if p.config.VM.Blocking == nil {
 		p.config.VM.Blocking = PBBlocking
 	}
+	if p.config.VM.Exclusive == nil {
+		p.config.VM.Exclusive = PBExclusive
+	}
 	if p.config.VM.Shared == nil {
 		p.config.VM.Shared = PBShared
 	}

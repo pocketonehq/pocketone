@@ -44,11 +44,13 @@ type nativeFn func(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue
 
 type entry struct {
 	blocking bool
-	v        reflect.Value
-	bytes    int64
-	kind     kind
-	native   nativeFn
-	ctor     func(args []reflect.Value) any // for `new X(...)` on Go factories
+	// exclusive: a blocking call whose JS callbacks run with no pumping (VMConfig.Exclusive).
+	exclusive bool
+	v         reflect.Value
+	bytes     int64
+	kind      kind
+	native    nativeFn
+	ctor      func(args []reflect.Value) any // for `new X(...)` on Go factories
 }
 
 type VM struct {
@@ -86,8 +88,16 @@ type VM struct {
 
 	pumpDepth     int
 	asyncInFlight int
-	statMaxPump   atomic.Int64
-	statPumped    atomic.Int64
+	// noPump > 0 while JS called back from an exclusive call runs (loop only): Go calls run on the loop, unpumped.
+	noPump int
+	// exclG are the goroutines running exclusive calls (VMConfig.Exclusive), by id: their calls into JS go through
+	// exclJobs and run with noPump. exclN counts them, so Do skips the lookup when there are none.
+	exclMu      sync.Mutex
+	exclG       map[uint64]int
+	exclN       atomic.Int64
+	exclJobs    chan *task
+	statMaxPump atomic.Int64
+	statPumped  atomic.Int64
 
 	timers   map[int64]*jsTimer // setTimeout/setInterval, by id
 	timerSeq int64
@@ -232,6 +242,8 @@ func New(cfg VMConfig, setup func(vm *VM) error) (*VM, error) {
 	vm := &VM{
 		cfg:         cfg,
 		jobs:        make(chan *task, cfg.QueueSize),
+		exclJobs:    make(chan *task, cfg.QueueSize),
+		exclG:       map[uint64]int{},
 		posts:       make(chan func(), 4096),
 		quit:        make(chan struct{}),
 		done:        make(chan struct{}),
@@ -274,6 +286,8 @@ func (vm *VM) loop(setup func(*VM) error, ready chan error) {
 	}
 	for {
 		select {
+		case t := <-vm.exclJobs:
+			vm.runTask(t)
 		case t := <-vm.jobs:
 			vm.runTask(t)
 		case f := <-vm.posts:
@@ -385,8 +399,19 @@ func (vm *VM) Do(f func()) error {
 		return nil
 	}
 	t := &task{fn: f, done: make(chan struct{})}
+	jobs := vm.jobs
+	if vm.exclN.Load() > 0 && vm.isExclusive(curGoroutineID()) {
+		// JS called back by an exclusive call (a sync transaction's callback, a hook it fires): it runs with no
+		// pumping, and through exclJobs, which a pump at MaxPumpDepth still serves.
+		jobs = vm.exclJobs
+		t.fn = func() {
+			vm.noPump++
+			defer func() { vm.noPump-- }()
+			f()
+		}
+	}
 	select {
-	case vm.jobs <- t:
+	case jobs <- t:
 	case <-vm.quit:
 		return ErrClosed
 	default:
@@ -440,6 +465,7 @@ func (vm *VM) waitSettled(ch chan settled) settled {
 		case s := <-ch:
 			vm.a.deadline_ns = saved
 			return s
+		case t = <-vm.exclJobs:
 		case t = <-vm.jobs:
 		case run = <-vm.posts:
 		case <-timer.C:
@@ -458,14 +484,22 @@ func (vm *VM) waitSettled(ch chan settled) settled {
 	}
 }
 
-// pumped runs a blocking Go call on its own goroutine and serves other tasks until it returns.
-func (vm *VM) pumped(call func() []reflect.Value) ([]reflect.Value, error) {
+// pumped runs a blocking Go call on its own goroutine and serves other tasks until it returns. An exclusive call's
+// goroutine is marked so the JS it calls back runs with no pumping (Do). With only set, the loop serves nothing but
+// those callbacks: an exclusive call made at MaxPumpDepth, which may wait for a lock whose holder needs the loop for
+// its own callback.
+func (vm *VM) pumped(call func() []reflect.Value, exclusive, only bool) ([]reflect.Value, error) {
 	type res struct {
 		out []reflect.Value
 		err error
 	}
 	ch := make(chan res, 1)
 	go func() {
+		if exclusive {
+			id := curGoroutineID()
+			vm.markExclusive(id, 1)
+			defer vm.markExclusive(id, -1)
+		}
 		defer func() {
 			if r := recover(); r != nil {
 				ch <- res{err: fmt.Errorf("%v", r)}
@@ -473,6 +507,17 @@ func (vm *VM) pumped(call func() []reflect.Value) ([]reflect.Value, error) {
 		}()
 		ch <- res{out: call()}
 	}()
+	if only {
+		for {
+			vm.runJobs()
+			select {
+			case r := <-ch:
+				return r.out, r.err
+			case t := <-vm.exclJobs:
+				vm.runTask(t)
+			}
+		}
+	}
 	vm.pumpDepth++
 	vm.statPumped.Add(1)
 	if d := int64(vm.pumpDepth); d > vm.statMaxPump.Load() {
@@ -484,12 +529,30 @@ func (vm *VM) pumped(call func() []reflect.Value) ([]reflect.Value, error) {
 		select {
 		case r := <-ch:
 			return r.out, r.err
+		case t := <-vm.exclJobs:
+			vm.runTask(t)
 		case t := <-vm.jobs:
 			vm.runTask(t)
 		case f := <-vm.posts:
 			vm.runTask(&task{fn: f})
 		}
 	}
+}
+
+// markExclusive adds d to the count of exclusive calls goroutine id is running.
+func (vm *VM) markExclusive(id uint64, d int) {
+	vm.exclMu.Lock()
+	defer vm.exclMu.Unlock()
+	if vm.exclG[id] += d; vm.exclG[id] <= 0 {
+		delete(vm.exclG, id)
+	}
+	vm.exclN.Add(int64(d))
+}
+
+func (vm *VM) isExclusive(id uint64) bool {
+	vm.exclMu.Lock()
+	defer vm.exclMu.Unlock()
+	return vm.exclG[id] > 0
 }
 
 // ---- handles ----

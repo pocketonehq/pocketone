@@ -38,6 +38,13 @@ func PBBlocking(recv reflect.Type) bool {
 	return strings.HasPrefix(n, "*dbx.")
 }
 
+// PBExclusive marks an app's sync runInTransaction: its callback runs while the transaction holds SQLite's single
+// write connection, so the callback must finish without other calls stacking above it on the loop (they could wait
+// for that connection).
+func PBExclusive(recv reflect.Type, name string) bool {
+	return name == "runInTransaction" && recv.Implements(appType)
+}
+
 // PBShared: the app and its DB handles are alive no matter what JS holds.
 func PBShared(t reflect.Type) bool {
 	if t.Implements(appType) {

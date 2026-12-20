@@ -2,7 +2,6 @@ package jsvm
 
 import (
 	"fmt"
-	"os"
 	"sync"
 	"testing"
 	"time"
@@ -25,7 +24,7 @@ routerAdd("POST", "/save", (e) => {
 
 // TestSyncTxPumpDeadlock: concurrent requests that call the sync $app.runInTransaction lock up the app's loop.
 //
-// With PumpSyncCalls (on in every app, jsvm.go), a blocking Go call made from sync JS runs on its own goroutine while
+// Before the fix: with PumpSyncCalls (on in every app, jsvm.go), a blocking Go call made from sync JS runs on its own goroutine while
 // the loop serves other tasks nested on the same stack (VM.pumped). runInTransaction is such a call, and so is every
 // tx.* call its callback makes (PBBlocking: anything on an app). So request A's transaction holds SQLite's single
 // write connection while its callback runs on the loop inside a pumped tx.save; that pump picks up request B, whose
@@ -33,19 +32,24 @@ routerAdd("POST", "/save", (e) => {
 // A's callback can't return until B's frame pops, and B's can't pop until A commits. Nothing breaks the cycle until
 // the transaction goroutine's VM.Do gives up after WaitTimeout ("asyncvm: timed out waiting for JS", rolling A back).
 //
-// PocketBase (goja, a VM per request) runs these 20k+ times in 10 s with no error. Leaves the loop stuck for
-// WaitTimeout, so it runs only with ASYNCVM_DEADLOCK=1 until the fix lands.
+// The fix: runInTransaction is exclusive (PBExclusive), so its callback runs with no pumping and nothing stacks above
+// it. PocketBase (goja, a VM per request) runs these 20k+ times in 10 s with no error.
 func TestSyncTxPumpDeadlock(t *testing.T) {
-	if os.Getenv("ASYNCVM_DEADLOCK") == "" {
-		t.Skip("reproduces the sync runInTransaction deadlock (fails until fixed); run with ASYNCVM_DEADLOCK=1")
-	}
-	for _, mix := range [][]string{
-		{"/tx", "/tx", "/tx", "/tx"}, // 4 clients on /tx
-		{"/tx", "/save"},             // /tx while another client saves
+	for _, c := range []struct {
+		mix   []string
+		depth int // MaxPumpDepth; 0 = default
+	}{
+		{[]string{"/tx", "/tx", "/tx", "/tx"}, 0}, // 4 clients on /tx
+		{[]string{"/tx", "/save"}, 0},             // /tx while another client saves
+		// past MaxPumpDepth an exclusive call still pumps, serving only exclusive callbacks: blocking the loop
+		// there would wait for a transaction whose callback needs the loop
+		{[]string{"/tx", "/tx", "/tx", "/tx"}, 1},
 	} {
-		t.Run(fmt.Sprint(mix), func(t *testing.T) {
+		mix := c.mix
+		t.Run(fmt.Sprint(mix, " depth ", c.depth), func(t *testing.T) {
 			// Production settings for pumping (jsvm.go); a short WaitTimeout so a stuck loop frees itself quickly.
-			cfg := VMConfig{WaitTimeout: 3 * time.Second, PumpSyncCalls: true, Blocking: PBBlocking}
+			cfg := VMConfig{WaitTimeout: 3 * time.Second, PumpSyncCalls: true, Blocking: PBBlocking, Exclusive: PBExclusive,
+				MaxPumpDepth: c.depth}
 			_, _, h := pbAppNoClose(t, cfg, syncTxHooksJS)
 			const perClient = 50
 			type result struct {

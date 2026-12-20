@@ -80,6 +80,10 @@ type VMConfig struct {
 	Shared func(t reflect.Type) bool
 	// Blocking says whether a Go method on a receiver of this type may block (I/O); only those get pumped.
 	Blocking func(recv reflect.Type) bool
+	// Exclusive says whether the blocking method name on recv holds a lock other calls may wait for while it calls
+	// back into JS (a sync transaction holds SQLite's write connection). The JS it calls back runs with no pumping:
+	// its Go calls block the loop, so no other call can stack above it on the loop and wait for its lock.
+	Exclusive func(recv reflect.Type, name string) bool
 }
 
 func (c *VMConfig) defaults() {
