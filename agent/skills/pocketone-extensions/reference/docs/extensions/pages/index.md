@@ -118,7 +118,8 @@ Highlights:
 - `ctx.pb()` is the bundled PocketBase JS SDK, called in-process as the visitor.
 - `ctx.res.sse()` streams server-sent events.
 - The `auth` plugin gives cookie sessions on PocketBase auth: password, OTP, anonymous, register, OAuth2 and the email
-  flows (verification, password reset, email change). Accounts that need MFA (the collection's MFA is on and its rule matches) are refused by every pages sign-in method; pages has no second sign-in step yet.
+  flows (verification, password reset, email change). Sign-in goes through PocketBase's own auth API in-process, so
+  MFA (two methods, with `e.response.mfaId` between them), rate limits and auth hooks work as in PocketBase.
 
 ### What you'll see in the log
 

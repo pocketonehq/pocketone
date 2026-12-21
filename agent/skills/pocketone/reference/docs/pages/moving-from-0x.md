@@ -309,8 +309,11 @@ Read it on the next request with `ctx.flash()`. See [flash](https://pocketone.de
   options are gone.
 - `+config.js` must export an object (`module.exports = { ... }`). 0.x's function form, `module.exports = (api) => ({ ... })`, is an error.
 - A `package.json` at the app's root still works: bare `require('pkg')` looks in the app folder's `node_modules` after `pb_pages`.
-- The auth plugin no longer goes through the JS SDK over HTTP (`api.pb()`). Use `ctx.session.*`, which calls the app
-  directly. See [Authentication](https://pocketone.dev/docs/pages/plugins/auth).
+- The auth plugin no longer goes through the JS SDK over HTTP (`api.pb()`). Use `ctx.session.*`, which calls
+  PocketBase's auth API in-process. Errors look as they did with the SDK (`e.status`, `e.response`), and MFA code from
+  `pocketpages-plugin-auth` 0.3 carries over: the first sign-in throws with `e.response.mfaId`, and the second one
+  finishes it. Pages also keeps the `mfaId` in a cookie, so passing `{ mfaId }` to the second call is optional. See
+  [MFA](https://pocketone.dev/docs/pages/plugins/auth#mfa).
 
 See [+config.js](https://pocketone.dev/docs/pages/config) and [Plugins](https://pocketone.dev/docs/pages/plugins).
 
@@ -372,6 +375,7 @@ These don't fail with an error, so check for them when porting:
    | Static files and `asset()` URLs | View a page's source and open a CSS file and an image from it. |
    | A form post | Submit one form, then check the record changed in the admin UI at `/_/`. |
    | Sign in and sign out | If the app has accounts: both work, and a signed-in page shows the user. |
+   | MFA | If the users collection has MFA on: the first sign-in asks for a second step, and the second method signs in. |
    | Flash messages | A redirect that sets one shows it once. |
    | JSON endpoints | Each answers with `Content-Type: application/json`. |
    | Realtime | If the app sends realtime messages: an open page receives one. |

@@ -21680,7 +21680,8 @@ Highlights:
 - `ctx.pb()` is the bundled PocketBase JS SDK, called in-process as the visitor.
 - `ctx.res.sse()` streams server-sent events.
 - The `auth` plugin gives cookie sessions on PocketBase auth: password, OTP, anonymous, register, OAuth2 and the email
-  flows (verification, password reset, email change). Accounts that need MFA (the collection's MFA is on and its rule matches) are refused by every pages sign-in method; pages has no second sign-in step yet.
+  flows (verification, password reset, email change). Sign-in goes through PocketBase's own auth API in-process, so
+  MFA (two methods, with `e.response.mfaId` between them), rate limits and auth hooks work as in PocketBase.
 
 ### What you'll see in the log
 
@@ -22346,34 +22347,46 @@ function that throws or returns something else leaves its URLs out and logs why.
 
 Turned on by name in `+config.js` when no module by that name is found (7).
 
-**`auth`:** cookie sessions on PocketBase auth, without calling the app over HTTP.
+**`auth`:** cookie sessions on PocketBase auth. The sign-in methods (password, OTP, OAuth2, `register`'s sign-in) go
+through PocketBase's own `auth-with-*` endpoints in-process, through the router `ctx.pb()` uses, so MFA, the auth
+rate limits, auth alerts and `onRecordAuth*Request` hooks behave as for any PocketBase client; pages keeps the token
+PocketBase returns.
 - Every request: reads the `pb_auth` cookie, validates the token, sets `ctx.auth` (or clears a bad cookie).
 - The cookie holds `{ token, record }` as JSON (the JS SDK's cookie format), `HttpOnly`, `SameSite=Lax`, `Secure` on
   HTTPS, lasting as long as the collection's auth token.
 - `identity` arguments accept any of the collection's identity fields (email by default).
-- **MFA:** pages has no second sign-in step yet, so every sign-in method (password, OTP, anonymous, OAuth2, and
-  `register`'s sign-in) refuses an account that needs MFA, as PocketBase decides it: the collection has MFA on and its
-  MFA rule matches the record (an empty rule matches everyone; a rule that can't be checked counts as a match). The
-  error says so; nothing is signed in and an OTP isn't used up. A wrong password still says only that the credentials
-  are invalid. `ctx.session.signIn(record)` is the exception: it signs in a record the app authenticated itself.
+- A refused sign-in throws an Error with PocketBase's answer, as the JS SDK's `ClientResponseError`: `status`,
+  `response` (the JSON body) and `data` (the same object).
+- **MFA,** as PocketBase decides it (the collection has MFA on and its MFA rule matches the record): the first method
+  throws with `e.response.mfaId` and signs no one in; a second, different method with that `mfaId` finishes. Pages
+  keeps the pending `mfaId` in the `pb_mfa` cookie (`{ mfaId, collection }`, `HttpOnly`, for the collection's MFA
+  duration; `SameSite=None` on HTTPS, like the OAuth2 state cookie) and sends it with the collection's next sign-in;
+  an `mfaId` option wins. A cookie whose MFA session is gone is dropped. When PocketBase refuses the remembered
+  `mfaId` (another account's, or the same method again), the cookie is dropped and a password sign-in is retried as
+  a new first step; an OTP or OAuth2 sign-in, whose code works once, throws. A successful sign-in and `signOut()`
+  clear the cookie. `signInAnonymously` makes a new account with no second method, so it's refused where MFA applies
+  to it (and leaves no record). `ctx.session.signIn(record)` signs in a record the app authenticated itself, with
+  none of PocketBase's checks.
 - `ctx.session.authMethods({ collection })` → `{ password: { enabled, identityFields }, otp: { enabled }, mfa:
   { enabled }, oauth2: { enabled, providers: [{ name, displayName }] } }`, as PocketBase's auth-methods API.
 - `ctx.session.register(email, password, { collection = 'users', data, verify = true, signIn = true })`: creates the
-  record; sends the verification email when `verify`; signs in when `signIn`.
-- `ctx.session.signInWithPassword(identity, password, { collection })`
+  record through PocketBase's create-record API as a guest (the create rule and record hooks apply); sends the
+  verification email when `verify`; signs in with the password when `signIn` (by email, or the collection's first
+  identity field when email isn't one).
+- `ctx.session.signInWithPassword(identity, password, { collection, identityField, mfaId })`
 - `ctx.session.requestOTP(email, { collection, create = false })` → `otpId`. Always returns an id (unknown emails
   get one that never validates, as PocketBase does); with `create: true` a missing record is created first.
-- `ctx.session.signInWithOTP(otpId, code, { collection })`
+- `ctx.session.signInWithOTP(otpId, code, { collection, mfaId })`
 - `ctx.session.signInAnonymously({ collection })`
 - `ctx.session.requestOAuth2(provider, { collection, redirectPath = '/auth/oauth/confirm', redirect = true })`:
   stores state in a cookie and returns the provider's URL; with `redirect` it also sends the redirect
   (`ctx.res.sent`). `redirectPath` must be a path on this site. PKCE is used when the provider supports it.
-- `ctx.session.signInWithOAuth2(state, code, { createData }?)`: completes it on the redirect path (the state cookie
+- `ctx.session.signInWithOAuth2(state, code, { createData, mfaId }?)`: completes it on the redirect path (the state cookie
   carries the provider, collection and PKCE verifier; it lasts 10 minutes and works once). The sign-in runs through
   PocketBase's own `auth-with-oauth2` endpoint in-process, so sign-up, account linking (to the signed-in account,
   if any), the anti-hijacking checks and `onRecordAuthWithOAuth2Request` hooks behave as in PocketBase. `createData`
   is extra data for a new record. Returns `{ token, record, meta }` (`meta` is PocketBase's OAuth2 meta, with
-  `isNew`). Accounts that need MFA throw an error: pages doesn't do MFA yet.
+  `isNew`).
 - Apple answers with a POST, so read `state` and `code` from `ctx.req.body()` there. On HTTPS the state cookie is
   `SameSite=None` so it survives that cross-site POST.
 - `ctx.session.signIn(record)`: set the cookie for a record you authenticated yourself.
@@ -43142,6 +43155,16 @@ What every sign-in method returns.
 | `token` | `string` |  |
 | `record` | `core.Record` |  |
 
+### pages.SignInError
+
+A sign-in PocketBase refused, shaped like the JS SDK's ClientResponseError.
+
+| Member | Type | |
+|---|---|---|
+| `status` | `number` |  |
+| `response` | `{ mfaId?: string; status?: number; message?: string; data?: { [field: string]: any } }` | PocketBase's JSON answer: `{ status, message, data }`, or `{ mfaId }` when a second sign-in step is needed. |
+| `data` | `SignInError['response']` | The same object as `response`. |
+
 ### pages.Session
 
 `ctx.session`: cookie sessions on PocketBase auth. Present when the `auth` plugin is on.
@@ -43149,14 +43172,14 @@ What every sign-in method returns.
 | Member | Type | |
 |---|---|---|
 | `authMethods()` | `(opts?: { collection?: string }): { password: { enabled: boolean; identityFields: string[] }; otp: { enabled: boolean }; mfa: { enabled: boolean }; oauth2: { enabled: boolean; providers: { name: string; displayName: string }[] }; }` |  |
-| `register()` | `(email: string, password: string, opts?: { collection?: string; data?: { [field: string]: any }; verify?: boolean; signIn?: boolean }): SignedIn` | Creates the record; sends the verification email when `verify`; signs in when `signIn` (else `token` is `''`). |
-| `signInWithPassword()` | `(identity: string, password: string, opts?: { collection?: string }): SignedIn` |  |
+| `register()` | `(email: string, password: string, opts?: { collection?: string; data?: { [field: string]: any }; verify?: boolean; signIn?: boolean }): SignedIn` | Creates the record through PocketBase's create-record API (the create rule applies); sends the verification email when `verify`; signs in with the password when `signIn` (else `token` is `''`). |
+| `signInWithPassword()` | `(identity: string, password: string, opts?: { collection?: string; identityField?: string; mfaId?: string }): SignedIn` | Sign-in methods throw a `SignInError` when PocketBase refuses. With MFA, the first method throws with `e.response.mfaId`; a second, different method finishes (the `pb_mfa` cookie carries the `mfaId`; `opts.mfaId` overrides it). |
 | `requestOTP()` | `(email: string, opts?: { collection?: string; create?: boolean }): string` | Always returns an id (unknown emails get one that never validates). |
-| `signInWithOTP()` | `(otpId: string, code: string, opts?: { collection?: string }): SignedIn` |  |
+| `signInWithOTP()` | `(otpId: string, code: string, opts?: { collection?: string; mfaId?: string }): SignedIn` |  |
 | `signInAnonymously()` | `(opts?: { collection?: string }): SignedIn` |  |
 | `requestOAuth2()` | `(provider: string, opts?: { collection?: string; redirectPath?: string; redirect?: boolean }): string` | Returns the provider's URL; with `redirect` (default) it also sends the redirect. |
-| `signInWithOAuth2()` | `(state: string, code: string, opts?: { createData?: { [field: string]: any } }): SignedIn & { meta: { isNew: boolean; [key: string]: any } }` |  |
-| `signIn()` | `(record: core.Record): SignedIn` | Sets the session cookie for a record the app authenticated itself. |
+| `signInWithOAuth2()` | `(state: string, code: string, opts?: { createData?: { [field: string]: any }; mfaId?: string }): SignedIn & { meta: { isNew: boolean; [key: string]: any } }` |  |
+| `signIn()` | `(record: core.Record): SignedIn` | Sets the session cookie for a record the app authenticated itself, with none of PocketBase's sign-in checks. |
 | `signOut()` | `(): void` |  |
 | `requestVerification()` | `(email: string, opts?: { collection?: string }): void` |  |
 | `confirmVerification()` | `(token: string): void` |  |
@@ -47840,8 +47863,11 @@ Read it on the next request with `ctx.flash()`. See [flash](https://pocketone.de
   options are gone.
 - `+config.js` must export an object (`module.exports = { ... }`). 0.x's function form, `module.exports = (api) => ({ ... })`, is an error.
 - A `package.json` at the app's root still works: bare `require('pkg')` looks in the app folder's `node_modules` after `pb_pages`.
-- The auth plugin no longer goes through the JS SDK over HTTP (`api.pb()`). Use `ctx.session.*`, which calls the app
-  directly. See [Authentication](https://pocketone.dev/docs/pages/plugins/auth).
+- The auth plugin no longer goes through the JS SDK over HTTP (`api.pb()`). Use `ctx.session.*`, which calls
+  PocketBase's auth API in-process. Errors look as they did with the SDK (`e.status`, `e.response`), and MFA code from
+  `pocketpages-plugin-auth` 0.3 carries over: the first sign-in throws with `e.response.mfaId`, and the second one
+  finishes it. Pages also keeps the `mfaId` in a cookie, so passing `{ mfaId }` to the second call is optional. See
+  [MFA](https://pocketone.dev/docs/pages/plugins/auth#mfa).
 
 See [+config.js](https://pocketone.dev/docs/pages/config) and [Plugins](https://pocketone.dev/docs/pages/plugins).
 
@@ -47903,6 +47929,7 @@ These don't fail with an error, so check for them when porting:
    | Static files and `asset()` URLs | View a page's source and open a CSS file and an image from it. |
    | A form post | Submit one form, then check the record changed in the admin UI at `/_/`. |
    | Sign in and sign out | If the app has accounts: both work, and a signed-in page shows the user. |
+   | MFA | If the users collection has MFA on: the first sign-in asks for a second step, and the second method signs in. |
    | Flash messages | A redirect that sets one shows it once. |
    | JSON endpoints | Each answers with `Content-Type: application/json`. |
    | Realtime | If the app sends realtime messages: an open page receives one. |
@@ -49742,7 +49769,9 @@ Source: https://pocketone.dev/docs/pages/plugins/auth
 
 # Authentication Plugin
 
-The `auth` plugin gives you cookie sessions on PocketBase auth. It calls the app directly, not over HTTP.
+The `auth` plugin gives you cookie sessions on PocketBase auth. Its sign-in methods call PocketBase's own auth API
+in-process (no network), so MFA, the auth rate limits, new-device alerts and your `onRecordAuth*Request` hooks apply
+as they do for any PocketBase client. The plugin keeps the token PocketBase returns in a cookie.
 
 ```ts
 // pb_pages/+config.ts
@@ -49761,25 +49790,47 @@ It reads the `pb_auth` cookie, validates the token and sets `ctx.auth` to the au
 
 | Method | |
 |---|---|
-| `register(email, password, { collection = 'users', data, verify = true, signIn = true }?)` | Create an auth record. `data` holds extra fields. `verify` sends the verification email; `signIn` signs the new account in (returns `{ token: '', record }` when `false`). |
-| `signInWithPassword(email, password, { collection }?)` | Sign in with a password. |
+| `register(email, password, { collection = 'users', data, verify = true, signIn = true }?)` | Create an auth record through PocketBase's create-record API, as a guest, so the collection's create rule applies. `data` holds extra fields. `verify` sends the verification email; `signIn` signs the new account in with the password (returns `{ token: '', record }` when `false`). |
+| `signInWithPassword(identity, password, { collection, identityField, mfaId }?)` | Sign in with a password. `identity` is any of the collection's identity fields (email by default). |
 | `requestOTP(email, { collection, create = false }?)` | Send a one-time password. Returns the `otpId`. An unknown email still gets an id, one that never validates; with `create: true` the account is created first. |
-| `signInWithOTP(otpId, code, { collection }?)` | Sign in with a one-time password. |
-| `signInAnonymously({ collection }?)` | Sign in as a new anonymous user. |
+| `signInWithOTP(otpId, code, { collection, mfaId }?)` | Sign in with a one-time password. |
+| `signInAnonymously({ collection }?)` | Sign in as a new anonymous user. Refused where the collection's MFA applies to the account, since it has no second method. |
 | `requestOAuth2(provider, { collection, redirectPath = '/auth/oauth/confirm', redirect = true }?)` | Store state in a cookie and return the provider's URL. With `redirect` it also sends the redirect; pass `redirect: false` to send the URL some other way. `redirectPath` must be a path on this site. |
-| `signInWithOAuth2(state, code, { createData }?)` | Complete an OAuth2 sign-in on the redirect path. Returns `{ token, record, meta }`; `meta.isNew` is `true` for a new account. |
-| `signIn(record)` | Set the cookie for a record you authenticated yourself. It skips the MFA check below. |
+| `signInWithOAuth2(state, code, { createData, mfaId }?)` | Complete an OAuth2 sign-in on the redirect path. Returns `{ token, record, meta }`; `meta.isNew` is `true` for a new account. |
+| `signIn(record)` | Set the cookie for a record you authenticated yourself. It makes none of PocketBase's sign-in checks, MFA included. |
 | `signOut()` | Sign out. |
 | `authMethods({ collection }?)` | The sign-in methods a collection has turned on: `{ password: { enabled, identityFields }, otp: { enabled }, mfa: { enabled }, oauth2: { enabled, providers: [{ name, displayName }] } }`, as PocketBase's auth-methods API. |
 
+Every sign-in method sets `ctx.auth` for the rest of the request and returns `{ token, record }`.
+
+A refused sign-in throws an error that carries PocketBase's answer, as the JS SDK's `ClientResponseError` does:
+`e.message`, `e.status` and `e.response` (PocketBase's JSON body; `e.data` is the same object).
+
 ### MFA
 
-Pages doesn't have a second sign-in step yet. If a collection has MFA turned on (Collections → `users` → Options →
-Multi-factor authentication) and its MFA rule matches the account, every sign-in method above refuses it with "This
-account needs a second sign-in step (MFA), which pages doesn't support yet." An empty rule matches every account. To
-use pages sign-in, turn MFA off for the collection, or give it a rule that leaves out the accounts that sign in here.
+With MFA turned on (Collections → `users` → Options → Multi-factor authentication) and the collection's MFA rule
+matching the account (an empty rule matches every account), signing in takes two different methods, as in PocketBase.
+The first one throws an error whose `e.response.mfaId` is set, and signs no one in. The second one, with another
+method, finishes the sign-in.
 
-Every sign-in method sets `ctx.auth` for the rest of the request and returns `{ token, record }`.
+Pages remembers the pending `mfaId` in the `pb_mfa` cookie for the collection's MFA duration, so the second call
+doesn't have to pass it. Pass `{ mfaId }` yourself to use a different one. Signing in or out clears the cookie.
+
+```ts
+// a password, then a one-time code by email
+try {
+  ctx.session.signInWithPassword(identity, password)
+} catch (e) {
+  if (!e.response?.mfaId) throw e
+  const otpId = ctx.session.requestOTP(identity) // show the code form with this otpId
+}
+
+// on the code form's post
+ctx.session.signInWithOTP(otpId, code) // signed in
+```
+
+The same method twice doesn't count: a second password sign-in starts over with a new `mfaId`. The
+[auth starter](https://pocketone.dev/docs/starters/auth) does password, then an emailed code.
 
 ### Email flows
 
