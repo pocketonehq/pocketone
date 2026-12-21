@@ -8,12 +8,12 @@ import (
 	"strconv"
 	"time"
 
-	llmc "pocketone.dev/ext/contracts/llm"
 	embedv1 "pocketone.dev/ext/contracts/llm/embed/v1"
 	imagev1 "pocketone.dev/ext/contracts/llm/image/v1"
 	speechv1 "pocketone.dev/ext/contracts/llm/speech/v1"
 	textv1 "pocketone.dev/ext/contracts/llm/text/v1"
 	transcribev1 "pocketone.dev/ext/contracts/llm/transcribe/v1"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/llm/providers/oai"
 	"pocketone.dev/ext/llm/providers/openrouter"
@@ -33,17 +33,17 @@ func newOpenRouter(p Provider) *openRouterDriver {
 // openRouterPrices are its per-token price keys in the contract's units (per million tokens). Its other keys are
 // left out: charges for extras a call may not use (web search, cache writes, images or audio sent in), and
 // internal_reasoning, which the contract counts as output.
-var openRouterPrices = map[string]string{"prompt": llmc.UnitInputTokens, "completion": llmc.UnitOutputTokens,
-	"input_cache_read": llmc.UnitCachedTokens}
+var openRouterPrices = map[string]string{"prompt": llmcalltypesv1.UnitInputTokens, "completion": llmcalltypesv1.UnitOutputTokens,
+	"input_cache_read": llmcalltypesv1.UnitCachedTokens}
 
-func (d *openRouterDriver) models(ctx context.Context) ([]llmc.ModelInfo, error) {
+func (d *openRouterDriver) models(ctx context.Context) ([]llmcalltypesv1.ModelInfo, error) {
 	ms, err := d.c.Models(ctx, "all")
 	if err != nil {
 		return nil, err
 	}
-	out := make([]llmc.ModelInfo, 0, len(ms))
+	out := make([]llmcalltypesv1.ModelInfo, 0, len(ms))
 	for _, m := range ms {
-		info := llmc.ModelInfo{ID: m.ID, Name: m.Name, Description: clip(m.Description, 300), Inputs: m.Architecture.Inputs,
+		info := llmcalltypesv1.ModelInfo{ID: m.ID, Name: m.Name, Description: clip(m.Description, 300), Inputs: m.Architecture.Inputs,
 			Reasoning: m.Reasoning != nil, ContextTokens: m.ContextLength, Size: sizeOf(m.ID, m.Name)}
 		for _, o := range m.Architecture.Outputs {
 			if k := kindOfOutput(o); k != "" {
@@ -54,29 +54,29 @@ func (d *openRouterDriver) models(ctx context.Context) ([]llmc.ModelInfo, error)
 			continue
 		}
 		// an image model that reads images draws from them: they go to it in a chat request
-		if slices.Contains(info.Kinds, llmc.KindImage) && slices.Contains(m.Architecture.Inputs, "image") {
-			addFeature(&info, llmc.FeatureReferenceImages)
+		if slices.Contains(info.Kinds, llmcalltypesv1.KindImage) && slices.Contains(m.Architecture.Inputs, "image") {
+			addFeature(&info, llmcalltypesv1.FeatureReferenceImages)
 		}
-		if slices.Contains(info.Kinds, llmc.KindText) {
+		if slices.Contains(info.Kinds, llmcalltypesv1.KindText) {
 			for _, in := range m.Architecture.Inputs {
 				switch in {
 				case "image":
-					addFeature(&info, llmc.FeatureVision)
+					addFeature(&info, llmcalltypesv1.FeatureVision)
 				case "audio":
-					addFeature(&info, llmc.FeatureAudioInput)
+					addFeature(&info, llmcalltypesv1.FeatureAudioInput)
 				}
 			}
 		}
 		for _, p := range m.Params {
 			switch p {
 			case "tools":
-				addFeature(&info, llmc.FeatureTools)
+				addFeature(&info, llmcalltypesv1.FeatureTools)
 			case "structured_outputs":
-				addFeature(&info, llmc.FeatureStructured)
+				addFeature(&info, llmcalltypesv1.FeatureStructured)
 			}
 		}
 		if len(m.Voices) > 0 {
-			addFeature(&info, llmc.FeatureVoices)
+			addFeature(&info, llmcalltypesv1.FeatureVoices)
 		}
 		for key, v := range m.Pricing {
 			s, _ := v.(string)
@@ -87,7 +87,7 @@ func (d *openRouterDriver) models(ctx context.Context) ([]llmc.ModelInfo, error)
 			if unit, ok := openRouterPrices[key]; ok {
 				addPrice(&info, unit, usd*1e6)
 			} else if key == "request" {
-				addPrice(&info, llmc.UnitRequest, usd)
+				addPrice(&info, llmcalltypesv1.UnitRequest, usd)
 			}
 		}
 		out = append(out, info)
@@ -102,7 +102,7 @@ func openRouterReasoning(level string) map[string]any {
 	return map[string]any{"reasoning": map[string]any{"effort": level}}
 }
 
-func (d *openRouterDriver) complete(ctx context.Context, model string, in textv1.CompleteInput, onDelta func(string, string) bool) (textv1.CompleteResult, error) {
+func (d *openRouterDriver) complete(ctx context.Context, model string, in textv1.CompleteInput, onDelta func(string, string) bool) (llmcalltypesv1.CompleteResult, error) {
 	req := chatRequest(model, in, openRouterReasoning)
 	if req.ResponseFormat != nil {
 		req.ResponseFormat.JSONSchema.Strict = true
@@ -186,9 +186,9 @@ func (d *openRouterDriver) embed(ctx context.Context, model string, in embedv1.E
 	return oaiEmbed(ctx, d.c.Client, model, in)
 }
 
-func (d *openRouterDriver) startJob(ctx context.Context, kind, model string, in jobInput) (llmc.Job, error) {
-	if kind != llmc.KindVideo {
-		return llmc.Job{}, d.no(kind)
+func (d *openRouterDriver) startJob(ctx context.Context, kind, model string, in jobInput) (llmcalltypesv1.Job, error) {
+	if kind != llmcalltypesv1.KindVideo {
+		return llmcalltypesv1.Job{}, d.no(kind)
 	}
 	extra := map[string]any{}
 	if in.Image != nil {
@@ -197,29 +197,29 @@ func (d *openRouterDriver) startJob(ctx context.Context, kind, model string, in 
 	j, err := d.c.Video(ctx, openrouter.VideoRequest{Model: model, Prompt: in.Prompt, Duration: int(in.Seconds), Resolution: in.Size,
 		AspectRatio: in.AspectRatio, Extra: merge(extra, in.Options)})
 	if err != nil {
-		return llmc.Job{}, err
+		return llmcalltypesv1.Job{}, err
 	}
 	return jobOf(j), nil
 }
 
-func (d *openRouterDriver) getJob(ctx context.Context, kind, id string) (llmc.Job, error) {
-	if kind != llmc.KindVideo {
-		return llmc.Job{}, d.no(kind)
+func (d *openRouterDriver) getJob(ctx context.Context, kind, id string) (llmcalltypesv1.Job, error) {
+	if kind != llmcalltypesv1.KindVideo {
+		return llmcalltypesv1.Job{}, d.no(kind)
 	}
 	j, err := d.c.GetJob(ctx, "videos", id)
 	if err != nil {
-		return llmc.Job{}, err
+		return llmcalltypesv1.Job{}, err
 	}
 	return jobOf(j), nil
 }
 
-func (d *openRouterDriver) jobContent(ctx context.Context, kind, id string, index int) (llmc.File, error) {
-	if kind != llmc.KindVideo {
-		return llmc.File{}, d.no(kind)
+func (d *openRouterDriver) jobContent(ctx context.Context, kind, id string, index int) (llmcalltypesv1.File, error) {
+	if kind != llmcalltypesv1.KindVideo {
+		return llmcalltypesv1.File{}, d.no(kind)
 	}
 	f, err := d.c.Content(ctx, id, index)
 	if err != nil {
-		return llmc.File{}, err
+		return llmcalltypesv1.File{}, err
 	}
 	return fileOf(f, "video-"+strconv.Itoa(index+1)), nil
 }

@@ -11,9 +11,10 @@ import (
 	"testing"
 	"time"
 
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
-	llmc "pocketone.dev/ext/contracts/llm"
 	chatv1 "pocketone.dev/ext/contracts/llm/chat/v1"
 	textv1 "pocketone.dev/ext/contracts/llm/text/v1"
 	"pocketone.dev/ext/extkit"
@@ -41,7 +42,7 @@ func (f *fakeText) stall(ctx context.Context, in textv1.CompleteInput) bool {
 	return true
 }
 
-func (f *fakeText) answer(in textv1.CompleteInput) textv1.CompleteResult {
+func (f *fakeText) answer(in textv1.CompleteInput) llmcalltypesv1.CompleteResult {
 	f.mu.Lock()
 	during := f.during
 	f.mu.Unlock()
@@ -52,9 +53,9 @@ func (f *fakeText) answer(in textv1.CompleteInput) textv1.CompleteResult {
 	defer f.mu.Unlock()
 	f.inputs = append(f.inputs, in)
 	if strings.HasPrefix(in.System, "Update the summary") {
-		return textv1.CompleteResult{Text: "SUMMARY"}
+		return llmcalltypesv1.CompleteResult{Text: "SUMMARY"}
 	}
-	return textv1.CompleteResult{Text: "answer " + string(rune('0'+len(f.inputs)))}
+	return llmcalltypesv1.CompleteResult{Text: "answer " + string(rune('0'+len(f.inputs)))}
 }
 
 // last is the last answer's input (summaries left out).
@@ -69,9 +70,9 @@ func (f *fakeText) last() textv1.CompleteInput {
 	return textv1.CompleteInput{}
 }
 
-func (f *fakeText) Complete(ctx context.Context, _ extkit.Auth, in textv1.CompleteInput) (textv1.CompleteResult, error) {
+func (f *fakeText) Complete(ctx context.Context, _ extkit.Auth, in textv1.CompleteInput) (llmcalltypesv1.CompleteResult, error) {
 	if f.stall(ctx, in) {
-		return textv1.CompleteResult{}, ctx.Err()
+		return llmcalltypesv1.CompleteResult{}, ctx.Err()
 	}
 	return f.answer(in), nil
 }
@@ -92,8 +93,8 @@ func (f *fakeText) Stream(_ context.Context, _ extkit.Auth, in textv1.CompleteIn
 func (f *fakeText) Count(context.Context, extkit.Auth, textv1.CountInput) (textv1.CountResult, error) {
 	return textv1.CountResult{}, nil
 }
-func (f *fakeText) Models(context.Context, extkit.Auth, llmc.ModelsInput) (llmc.Models, error) {
-	return llmc.Models{}, nil
+func (f *fakeText) Models(context.Context, extkit.Auth, llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
+	return llmcalltypesv1.Models{}, nil
 }
 
 // fakeExt provides the fake as llm.text/v1.

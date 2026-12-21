@@ -9,7 +9,8 @@ package musicv1
 import (
 	"context"
 
-	"pocketone.dev/ext/contracts/llm"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"pocketone.dev/ext/extkit"
 )
 
@@ -23,19 +24,19 @@ type Music interface {
 	// otherwise at once, to follow with Get.
 	//
 	//op: POST create
-	Create(ctx context.Context, a extkit.Auth, in CreateInput) (llm.Job, error)
+	Create(ctx context.Context, a extkit.Auth, in CreateInput) (llmcalltypesv1.Job, error)
 	// Get says how a job is going.
 	//
 	//op: POST get read
-	Get(ctx context.Context, a extkit.Auth, in llm.JobRef) (llm.Job, error)
+	Get(ctx context.Context, a extkit.Auth, in llmcalltypesv1.JobRef) (llmcalltypesv1.Job, error)
 	// Content fetches one of a done job's files.
 	//
 	//op: POST content read
-	Content(ctx context.Context, a extkit.Auth, in llm.ContentInput) (llm.File, error)
+	Content(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ContentInput) (llmcalltypesv1.File, error)
 	// Models lists the music models of every provider in Settings → LLM.
 	//
 	//op: GET models
-	Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error)
+	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
 }
 
 // CreateInput is the music to make.
@@ -46,6 +47,6 @@ type CreateInput struct {
 	// Seconds is how long (the provider's default when 0).
 	Seconds float64 `json:"seconds,omitempty"`
 	// Wait is how long to wait for the job, as a duration ("5m"); "" returns at once.
-	Wait    string      `json:"wait,omitempty"`
-	Options llm.Options `json:"options,omitempty"`
+	Wait    string                 `json:"wait,omitempty"`
+	Options llmcalltypesv1.Options `json:"options,omitempty"`
 }

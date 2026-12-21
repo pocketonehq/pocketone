@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	llmc "pocketone.dev/ext/contracts/llm"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/llm/providers/oai"
 )
@@ -75,6 +75,6 @@ func timeout(t target, why string) error {
 	if t.model != "" {
 		who = t.ref()
 	}
-	return &extkit.Error{Code: llmc.ErrTimeout.Code, Status: llmc.ErrTimeout.Status,
+	return &extkit.Error{Code: llmcalltypesv1.ErrTimeout.Code, Status: llmcalltypesv1.ErrTimeout.Status,
 		Message: who + ": " + why + ", so the call was cancelled"}
 }

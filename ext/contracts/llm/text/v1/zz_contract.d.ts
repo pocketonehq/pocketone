@@ -35,7 +35,7 @@ declare namespace contracts.llm.text.v1 {
     /**
      * Enrich adds the best passages from the app's search buckets after the prompt (search/v1).
      */
-    enrich: LlmEnrich | null;
+    enrich: Llmcalltypesv1Enrich | null;
   }
 
   /**
@@ -51,7 +51,7 @@ declare namespace contracts.llm.text.v1 {
     messages: Array<Message>;
   }
 
-  interface LlmModelsInput {
+  interface Llmcalltypesv1ModelsInput {
     provider: string;
   }
 
@@ -66,14 +66,14 @@ declare namespace contracts.llm.text.v1 {
     content: string;
   }
 
-  interface LlmEnrich {
+  interface Llmcalltypesv1Enrich {
     buckets: Array<string>;
     limit: number;
     query: string;
-    viewer: LlmViewer | null;
+    viewer: Searchtypesv1Viewer | null;
   }
 
-  interface LlmViewer {
+  interface Searchtypesv1Viewer {
     collection: string;
     id: string;
   }
@@ -115,4 +115,4 @@ declare function onLlmTextCount(handler: (e: contracts.CallEvent<contracts.llm.t
  *
  * @group PocketOne
  */
-declare function onLlmTextModels(handler: (e: contracts.CallEvent<contracts.llm.text.v1.LlmModelsInput>) => void): void;
+declare function onLlmTextModels(handler: (e: contracts.CallEvent<contracts.llm.text.v1.Llmcalltypesv1ModelsInput>) => void): void;

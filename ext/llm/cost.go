@@ -3,7 +3,7 @@ package llm
 import (
 	"context"
 
-	llmc "pocketone.dev/ext/contracts/llm"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
 )
 
 // Cost: every result's usage.costMicroUSD, filled in when the provider didn't report one, from the model's listed prices
@@ -17,7 +17,7 @@ type used struct {
 
 // fillCost sets u.CostMicroUSD from t's listed prices when the provider didn't report a cost, then writes the call's
 // ledger row. It never fails a call: without a list, a listed price or a unit it can count, the cost stays empty.
-func (r *router) fillCost(ctx context.Context, t target, u *llmc.Usage, x used) {
+func (r *router) fillCost(ctx context.Context, t target, u *llmcalltypesv1.Usage, x used) {
 	if u == nil {
 		return
 	}
@@ -29,7 +29,7 @@ func (r *router) fillCost(ctx context.Context, t target, u *llmc.Usage, x used) 
 
 // fillCostCached is fillCost for a call that ended early (the caller went away, the provider stalled): it prices it
 // only from a model list already cached, since fetching one could wait out the same provider.
-func (r *router) fillCostCached(ctx context.Context, t target, u *llmc.Usage) {
+func (r *router) fillCostCached(ctx context.Context, t target, u *llmcalltypesv1.Usage) {
 	if u.CostMicroUSD == 0 {
 		r.mu.Lock()
 		c, ok := r.lists[fingerprint(t.p)]
@@ -41,7 +41,7 @@ func (r *router) fillCostCached(ctx context.Context, t target, u *llmc.Usage) {
 	r.record(ctx, t.c, *u, "")
 }
 
-func (r *router) estimateCost(ctx context.Context, t target, u *llmc.Usage, x used) {
+func (r *router) estimateCost(ctx context.Context, t target, u *llmcalltypesv1.Usage, x used) {
 	ms, err := r.catalog(ctx, t.p, false)
 	if err != nil {
 		return
@@ -50,11 +50,11 @@ func (r *router) estimateCost(ctx context.Context, t target, u *llmc.Usage, x us
 }
 
 // priceFrom sets u's estimated cost from t's model in the list ms, when it lists a price that applies.
-func priceFrom(ms []llmc.ModelInfo, t target, u *llmc.Usage, x used) {
+func priceFrom(ms []llmcalltypesv1.ModelInfo, t target, u *llmcalltypesv1.Usage, x used) {
 	for _, m := range ms {
 		if m.ID == t.model {
 			if usd, ok := estimate(m.Prices, *u, x); ok {
-				u.CostMicroUSD, u.CostEstimated = llmc.MicroUSD(&usd), true
+				u.CostMicroUSD, u.CostEstimated = llmcalltypesv1.MicroUSD(&usd), true
 			}
 			return
 		}
@@ -63,7 +63,7 @@ func priceFrom(ms []llmc.ModelInfo, t target, u *llmc.Usage, x used) {
 
 // estimate works out a cost from listed prices (in the contract's units). ok is false when no price applied to
 // anything the call used. A price per megapixel isn't counted: the call doesn't say how many pixels it made.
-func estimate(prices []llmc.Price, u llmc.Usage, x used) (usd float64, ok bool) {
+func estimate(prices []llmcalltypesv1.Price, u llmcalltypesv1.Usage, x used) (usd float64, ok bool) {
 	var input, cachedInput, output float64
 	var haveInput, haveCached, haveOutput bool
 	add := func(price float64, n float64) {
@@ -74,19 +74,19 @@ func estimate(prices []llmc.Price, u llmc.Usage, x used) (usd float64, ok bool) 
 	}
 	for _, p := range prices {
 		switch p.Unit {
-		case llmc.UnitSecond:
+		case llmcalltypesv1.UnitSecond:
 			add(p.USD, u.Seconds)
-		case llmc.UnitCharacters:
+		case llmcalltypesv1.UnitCharacters:
 			add(p.USD/1e3, float64(x.chars))
-		case llmc.UnitRequest:
+		case llmcalltypesv1.UnitRequest:
 			add(p.USD, 1)
-		case llmc.UnitImage:
+		case llmcalltypesv1.UnitImage:
 			add(p.USD, float64(x.files))
-		case llmc.UnitCachedTokens:
+		case llmcalltypesv1.UnitCachedTokens:
 			cachedInput, haveCached = p.USD/1e6, true
-		case llmc.UnitInputTokens:
+		case llmcalltypesv1.UnitInputTokens:
 			input, haveInput = p.USD/1e6, true
-		case llmc.UnitOutputTokens:
+		case llmcalltypesv1.UnitOutputTokens:
 			output, haveOutput = p.USD/1e6, true
 		}
 	}

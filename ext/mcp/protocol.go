@@ -9,6 +9,7 @@ import (
 	"net/url"
 	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
 	mcpv1 "pocketone.dev/ext/contracts/mcp/v1"
+	"pocketone.dev/ext/contracts/types/grant/v1"
 	"pocketone.dev/ext/extkit"
 	"slices"
 	"strings"
@@ -286,7 +287,7 @@ func scopeAllows(g *Grant, scope string, readOnly bool) bool {
 	if g == nil || len(g.Scopes) == 0 || scope == "" {
 		return true
 	}
-	return apitokensv1.HoldsScope(g.Scopes, scope) || readOnly && apitokensv1.HoldsScope(g.Scopes, scope+extkit.ReadSuffix)
+	return granttypesv1.HoldsScope(g.Scopes, scope) || readOnly && granttypesv1.HoldsScope(g.Scopes, scope+extkit.ReadSuffix)
 }
 
 // grantAuth is who an MCP connection acts as, the way contracts see a caller.

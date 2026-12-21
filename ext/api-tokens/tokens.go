@@ -20,6 +20,7 @@ import (
 	issuev1 "pocketone.dev/ext/contracts/api-tokens/issue/v1"
 	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
 	verifyv1 "pocketone.dev/ext/contracts/api-tokens/verify/v1"
+	"pocketone.dev/ext/contracts/types/grant/v1"
 	"pocketone.dev/ext/extkit"
 	"slices"
 	"strings"
@@ -288,9 +289,9 @@ func (t *Tokens) normalizeScopes(owner *core.Record, in []string) ([]string, err
 	col := owner.Collection()
 	out := []string{}
 	for _, raw := range in {
-		name, value := apitokensv1.SplitScope(strings.TrimSpace(raw))
+		name, value := granttypesv1.SplitScope(strings.TrimSpace(raw))
 		name = strings.ToLower(name)
-		s := apitokensv1.JoinScope(name, value)
+		s := granttypesv1.JoinScope(name, value)
 		if name == "" || slices.Contains(out, s) {
 			continue
 		}
@@ -301,7 +302,7 @@ func (t *Tokens) normalizeScopes(owner *core.Record, in []string) ([]string, err
 		if len(sc.Collections) > 0 && !slices.Contains(sc.Collections, col.Name) {
 			return nil, fmt.Errorf("api-tokens: %s records can't hold the %q scope", col.Name, name)
 		}
-		if strings.Contains(raw, apitokensv1.ScopeValueSep) {
+		if strings.Contains(raw, granttypesv1.ScopeValueSep) {
 			if sc.Values == nil {
 				return nil, fmt.Errorf("api-tokens: the %q scope takes no value", name)
 			}
@@ -317,7 +318,7 @@ func (t *Tokens) normalizeScopes(owner *core.Record, in []string) ([]string, err
 		out = append(out, s)
 	}
 	out = slices.DeleteFunc(out, func(s string) bool {
-		name, value := apitokensv1.SplitScope(s)
+		name, value := granttypesv1.SplitScope(s)
 		return value != "" && slices.Contains(out, name)
 	})
 	slices.Sort(out)
@@ -334,11 +335,11 @@ type Info struct {
 
 // HasScope reports whether the token may act with scope: unscoped tokens have every scope. A bare name is held by
 // the name or any "name=value"; "name=value" by the bare name or that value.
-func (i *Info) HasScope(scope string) bool { return apitokensv1.HoldsScope(i.Scopes, scope) }
+func (i *Info) HasScope(scope string) bool { return granttypesv1.HoldsScope(i.Scopes, scope) }
 
 // HasScopeFor reports whether the token may act with scope on value (see [HasScopeFor]).
 func (i *Info) HasScopeFor(scope, value string) bool {
-	return apitokensv1.HoldsScope(i.Scopes, apitokensv1.JoinScope(scope, value))
+	return granttypesv1.HoldsScope(i.Scopes, granttypesv1.JoinScope(scope, value))
 }
 
 // Verify resolves a secret to its token and owner. It doesn't record the use (the middleware does).

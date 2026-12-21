@@ -551,7 +551,7 @@ func mainNav(root string, m *manifest) (string, error) {
 			owned[l.URL] = true
 		}
 	}
-	exists := map[string]bool{"/docs/extensions/all": true, "/docs/extensions/apis": true} // every extension's page, and the two pages beside them
+	exists := map[string]bool{"/docs/extensions/apis": true} // every extension's page, and the page beside them
 	for _, p := range m.Extensions {
 		exists["/docs/extensions/"+p.Name] = true
 	}
@@ -569,8 +569,8 @@ func mainNav(root string, m *manifest) (string, error) {
 var navLanding = []struct{ prefix, landing string }{
 	{"/docs/extensions", "/docs/extensions"},
 	{"/docs/writing-an-extension", "/docs/extensions"},
-	{"/docs/how-pocketone-fits-together", "/docs/extensions"},
 	{"/docs/contracts", "/docs/contracts"},
+	{"/docs/types", "/docs/types"},
 	{"/docs/reference/javascript", "/docs/reference/javascript"},
 	{"/docs/reference/go", "/docs/reference/go"},
 	{"/docs/rest", "/docs/rest"},

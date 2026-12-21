@@ -11,6 +11,8 @@ import (
 	"net/url"
 	"path"
 
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
 
@@ -36,14 +38,14 @@ import (
 // runs each provider call with the engine's .async, off the VM.
 func (*Extension) BindJS(app core.App, rt js.Runtime) {
 	invokers := map[string]func(ctx context.Context, op string, raw json.RawMessage) (any, error){
-		llmc.KindText:       invoker(app, textv1.Contract, textv1.W),
-		llmc.KindImage:      invoker(app, imagev1.Contract, imagev1.W),
-		llmc.KindSpeech:     invoker(app, speechv1.Contract, speechv1.W),
-		llmc.KindTranscribe: invoker(app, transcribev1.Contract, transcribev1.W),
-		llmc.KindAlign:      invoker(app, alignv1.Contract, alignv1.W),
-		llmc.KindMusic:      invoker(app, musicv1.Contract, musicv1.W),
-		llmc.KindVideo:      invoker(app, videov1.Contract, videov1.W),
-		llmc.KindEmbed:      invoker(app, embedv1.Contract, embedv1.W),
+		llmcalltypesv1.KindText:       invoker(app, textv1.Contract, textv1.W),
+		llmcalltypesv1.KindImage:      invoker(app, imagev1.Contract, imagev1.W),
+		llmcalltypesv1.KindSpeech:     invoker(app, speechv1.Contract, speechv1.W),
+		llmcalltypesv1.KindTranscribe: invoker(app, transcribev1.Contract, transcribev1.W),
+		llmcalltypesv1.KindAlign:      invoker(app, alignv1.Contract, alignv1.W),
+		llmcalltypesv1.KindMusic:      invoker(app, musicv1.Contract, musicv1.W),
+		llmcalltypesv1.KindVideo:      invoker(app, videov1.Contract, videov1.W),
+		llmcalltypesv1.KindEmbed:      invoker(app, embedv1.Contract, embedv1.W),
 		// $llm.search: whoever provides llm.search/v1 (the llm-search extension); ext/llm imports only the contract
 		"search": func(ctx context.Context, op string, raw json.RawMessage) (any, error) {
 			if _, ok := searchv1.Contract.Of(app); !ok {
@@ -74,7 +76,7 @@ func (*Extension) BindJS(app core.App, rt js.Runtime) {
 	// file(f, download): a generated file as a PocketBase file, for record.set("field", ...). Plain $llm.file takes only
 	// a file with its bytes; fileAsync may download one the provider only gave a URL for.
 	_ = n.Set("file", func(f string, download bool) (*filesystem.File, error) {
-		var v llmc.File
+		var v llmcalltypesv1.File
 		if err := json.Unmarshal([]byte(f), &v); err != nil {
 			return nil, errors.New("$llm.file: " + err.Error())
 		}
@@ -130,7 +132,7 @@ func invoker[T any](app core.App, c *extkit.Contract[T], w *extkit.Wire[T]) func
 	return func(ctx context.Context, op string, raw json.RawMessage) (any, error) {
 		impl, ok := c.Of(app)
 		if !ok {
-			return nil, llmc.ErrNotConfigured
+			return nil, llmcalltypesv1.ErrNotConfigured
 		}
 		for _, o := range w.Ops {
 			if (o.Name != op && o.Path != op) || o.Out != extkit.OutJSON { // by name ("follow") or path ("add-url")
@@ -298,34 +300,34 @@ var jsPrelude = `(() => {
 })()`
 
 // fileFromRecord reads the first file in a record's file field, with its name and media type.
-func fileFromRecord(app core.App, rec *core.Record, field string) (llmc.File, error) {
+func fileFromRecord(app core.App, rec *core.Record, field string) (llmcalltypesv1.File, error) {
 	if rec == nil {
-		return llmc.File{}, errors.New("no record")
+		return llmcalltypesv1.File{}, errors.New("no record")
 	}
 	name := rec.GetString(field)
 	if names := rec.GetStringSlice(field); len(names) > 0 {
 		name = names[0]
 	}
 	if name == "" {
-		return llmc.File{}, fmt.Errorf("%s has no file in %q", rec.Id, field)
+		return llmcalltypesv1.File{}, fmt.Errorf("%s has no file in %q", rec.Id, field)
 	}
 	fsys, err := app.NewFilesystem()
 	if err != nil {
-		return llmc.File{}, err
+		return llmcalltypesv1.File{}, err
 	}
 	defer fsys.Close()
 	r, err := fsys.GetReader(rec.BaseFilesPath() + "/" + name)
 	if err != nil {
-		return llmc.File{}, err
+		return llmcalltypesv1.File{}, err
 	}
 	defer r.Close()
 	data, err := io.ReadAll(r)
 	if err != nil {
-		return llmc.File{}, err
+		return llmcalltypesv1.File{}, err
 	}
 	typ := mime.TypeByExtension(path.Ext(name))
 	if typ == "" {
 		typ = http.DetectContentType(data)
 	}
-	return llmc.File{Name: name, Type: typ, Data: data}, nil
+	return llmcalltypesv1.File{Name: name, Type: typ, Data: data}, nil
 }

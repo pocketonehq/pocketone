@@ -14,8 +14,8 @@ import (
 	"encoding/json"
 	"time"
 
-	"pocketone.dev/ext/contracts/llm"
-	textv1 "pocketone.dev/ext/contracts/llm/text/v1"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"pocketone.dev/ext/extkit"
 )
 
@@ -107,13 +107,13 @@ type SendInput struct {
 	// Reasoning is how much a reasoning model thinks first: "", "off", "low", "medium" or "high".
 	Reasoning string `json:"reasoning,omitempty"` // Enrich adds the best passages from the app's search buckets after the question, beside Context (search/v1);
 	// the answer's Passages lists them.
-	Enrich *llm.Enrich `json:"enrich,omitempty"`
+	Enrich *llmcalltypesv1.Enrich `json:"enrich,omitempty"`
 }
 
 // SendResult is the answer, and whether this turn folded older messages into the summary.
 type SendResult struct {
-	Answer     textv1.CompleteResult `json:"answer"`
-	Summarized bool                  `json:"summarized,omitempty"`
+	Answer     llmcalltypesv1.CompleteResult `json:"answer"`
+	Summarized bool                          `json:"summarized,omitempty"`
 }
 
 // HistoryInput picks a page of a chat's messages.

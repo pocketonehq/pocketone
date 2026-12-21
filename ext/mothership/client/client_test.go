@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http/httptest"
+	"pocketone.dev/ext/contracts/types/instance/v1"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -16,7 +17,6 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 
 	cachev1 "pocketone.dev/ext/contracts/cache/v1"
-	sourcev1 "pocketone.dev/ext/contracts/instance/source/v1"
 	watchv1 "pocketone.dev/ext/contracts/instance/watch/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/mothership"
@@ -143,11 +143,11 @@ func (b *memBucket) len() int {
 
 var _ cachev1.Bucket = (*memBucket)(nil)
 
-func newClient(t *testing.T, m *ms, self string) (*Client, *memBucket, <-chan sourcev1.Change, context.CancelFunc) {
+func newClient(t *testing.T, m *ms, self string) (*Client, *memBucket, <-chan instancetypesv1.Change, context.CancelFunc) {
 	return newClientCfg(t, m, self, Config{})
 }
 
-func newClientCfg(t *testing.T, m *ms, self string, extra Config) (*Client, *memBucket, <-chan sourcev1.Change, context.CancelFunc) {
+func newClientCfg(t *testing.T, m *ms, self string, extra Config) (*Client, *memBucket, <-chan instancetypesv1.Change, context.CancelFunc) {
 	t.Helper()
 	c := New(Config{URL: m.url, Email: "ms@test.local", Password: "pw-12345678", Self: self, InternalURL: "http://10.0.0.5:8080",
 		Heartbeat: time.Hour, HelloWait: 5 * time.Second, AskTimeout: 5 * time.Second, StreamIdle: extra.StreamIdle, Logger: quiet})
@@ -162,7 +162,7 @@ func newClientCfg(t *testing.T, m *ms, self string, extra Config) (*Client, *mem
 	return c, b, ch, cancel
 }
 
-func lookup(t *testing.T, c *Client, host string) (sourcev1.Instance, bool) {
+func lookup(t *testing.T, c *Client, host string) (instancetypesv1.Instance, bool) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -182,7 +182,7 @@ func waitFor(t *testing.T, what string, ok func() bool) {
 	}
 }
 
-func nextChange(t *testing.T, ch <-chan sourcev1.Change, id string) sourcev1.Change {
+func nextChange(t *testing.T, ch <-chan instancetypesv1.Change, id string) instancetypesv1.Change {
 	t.Helper()
 	timeout := time.After(5 * time.Second)
 	for {
@@ -220,7 +220,7 @@ func TestLazyMirror(t *testing.T) {
 	if !ok || ia.ID != a.Id || ia.Remote != "" || ia.Secrets["API_KEY"] != "k" || ia.Limits.MaxSleep != 5*time.Second || len(ia.Hosts) != 2 {
 		t.Fatalf("a: %+v %v", ia, ok)
 	}
-	if got := nextChange(t, changes, a.Id); got.Kind != sourcev1.Upsert {
+	if got := nextChange(t, changes, a.Id); got.Kind != instancetypesv1.Upsert {
 		t.Fatalf("the host isn't told about a: %+v", got)
 	}
 	if ic, ok := lookup(t, c, "a.custom.test"); !ok || ic.ID != a.Id {
@@ -257,7 +257,10 @@ func TestLazyMirror(t *testing.T) {
 	waitFor(t, "new instance", func() bool { i, ok := lookup(t, c, "new.example.test"); return ok && i.ID == n.Id })
 	// moved here: remote becomes full
 	save(t, m.app, "instances", b.Id, map[string]any{"edge": self})
-	waitFor(t, "b moved here", func() bool { i, _ := lookup(t, c, "b.example.test"); return i.Remote == "" && i.Secrets["B"] == "secret" })
+	waitFor(t, "b moved here", func() bool {
+		i, _ := lookup(t, c, "b.example.test")
+		return i.Remote == "" && i.Secrets["B"] == "secret"
+	})
 	// renamed away: the old name is gone, a's custom host still answers
 	save(t, m.app, "instances", a.Id, map[string]any{"name": "a2"})
 	waitFor(t, "a renamed", func() bool { _, ok := lookup(t, c, "a.example.test"); return !ok })
@@ -269,9 +272,9 @@ func TestLazyMirror(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitFor(t, "new deleted", func() bool { _, ok := lookup(t, c, "new.example.test"); return !ok })
-	if got := nextChange(t, changes, n.Id); got.Kind != sourcev1.Delete {
+	if got := nextChange(t, changes, n.Id); got.Kind != instancetypesv1.Delete {
 		// the first change for n is its upsert; the delete follows
-		if got = nextChange(t, changes, n.Id); got.Kind != sourcev1.Delete {
+		if got = nextChange(t, changes, n.Id); got.Kind != instancetypesv1.Delete {
 			t.Fatalf("host not told of the delete: %+v", got)
 		}
 	}

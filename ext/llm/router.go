@@ -10,6 +10,8 @@ import (
 	"sync"
 	"time"
 
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
 	llmc "pocketone.dev/ext/contracts/llm"
@@ -28,7 +30,7 @@ type router struct {
 
 type cachedList struct {
 	at     time.Time
-	models []llmc.ModelInfo
+	models []llmcalltypesv1.ModelInfo
 }
 
 // listTTL is how long a provider's model list is kept before it's listed again.
@@ -63,20 +65,20 @@ func (r *router) resolve(kind, ref string) (target, error) {
 		return target{}, err
 	}
 	if len(s.Providers) == 0 {
-		return target{}, llmc.ErrNotConfigured
+		return target{}, llmcalltypesv1.ErrNotConfigured
 	}
 	if strings.TrimSpace(ref) == "" {
-		return target{}, &extkit.Error{Code: llmc.ErrUnknownModel.Code, Status: 400,
+		return target{}, &extkit.Error{Code: llmcalltypesv1.ErrUnknownModel.Code, Status: 400,
 			Message: fmt.Sprintf("name the %s model as provider/model, like vultr/glm-5.3", kind)}
 	}
-	name, model, ok := llmc.SplitModel(ref)
+	name, model, ok := llmcalltypesv1.SplitModel(ref)
 	if !ok {
-		return target{}, &extkit.Error{Code: llmc.ErrUnknownModel.Code, Status: 400,
+		return target{}, &extkit.Error{Code: llmcalltypesv1.ErrUnknownModel.Code, Status: 400,
 			Message: fmt.Sprintf("model %q: name it as provider/model, like vultr/glm-5.3", ref)}
 	}
 	p, ok := s.provider(name)
 	if !ok {
-		return target{}, &extkit.Error{Code: llmc.ErrUnknownModel.Code, Status: 400,
+		return target{}, &extkit.Error{Code: llmcalltypesv1.ErrUnknownModel.Code, Status: 400,
 			Message: fmt.Sprintf("model %q: no provider named %q in Settings → LLM", ref, name)}
 	}
 	d, err := newDriver(p)
@@ -87,7 +89,7 @@ func (r *router) resolve(kind, ref string) (target, error) {
 }
 
 // errNoNext refuses a call whose OnCall chain stopped without refusing: a handler that didn't call e.Next().
-var errNoNext = &extkit.Error{Code: llmc.ErrLimit.Code, Status: llmc.ErrLimit.Status,
+var errNoNext = &extkit.Error{Code: llmcalltypesv1.ErrLimit.Code, Status: llmcalltypesv1.ErrLimit.Status,
 	Message: "a limits handler ($llm.onCall) didn't call e.next(), so the call was refused"}
 
 // begin starts a billable call: it works out whom the call is for (the subject its context carries, else the auth
@@ -110,8 +112,8 @@ func (r *router) begin(ctx context.Context, a extkit.Auth, kind, op, ref string,
 	}
 	if err != nil {
 		var xe *extkit.Error
-		if errors.As(err, &xe) && xe.Code == llmc.ErrLimit.Code {
-			r.record(ctx, &call{kind: kind, op: op, model: e.Model, subject: e.Subject, via: a.Via}, llmc.Usage{}, xe.Message)
+		if errors.As(err, &xe) && xe.Code == llmcalltypesv1.ErrLimit.Code {
+			r.record(ctx, &call{kind: kind, op: op, model: e.Model, subject: e.Subject, via: a.Via}, llmcalltypesv1.Usage{}, xe.Message)
 		}
 		return target{}, err
 	}
@@ -141,7 +143,7 @@ func fingerprint(p Provider) string {
 }
 
 // catalog lists every model the provider has of a kind PocketOne supports, cached for listTTL unless fresh.
-func (r *router) catalog(ctx context.Context, p Provider, fresh bool) ([]llmc.ModelInfo, error) {
+func (r *router) catalog(ctx context.Context, p Provider, fresh bool) ([]llmcalltypesv1.ModelInfo, error) {
 	key := fingerprint(p)
 	r.mu.Lock()
 	c, ok := r.lists[key]
@@ -173,12 +175,12 @@ func (r *router) catalog(ctx context.Context, p Provider, fresh bool) ([]llmc.Mo
 
 // models is a kind's models operation: the models of that kind across providers (or one), ids made full.
 // A provider whose list fails is left out; when they all fail, the first error is the answer.
-func (r *router) models(ctx context.Context, kind string, in llmc.ModelsInput) (llmc.Models, error) {
+func (r *router) models(ctx context.Context, kind string, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
 	s, err := r.settings()
 	if err != nil {
-		return llmc.Models{}, err
+		return llmcalltypesv1.Models{}, err
 	}
-	out := llmc.Models{Models: []llmc.ModelInfo{}}
+	out := llmcalltypesv1.Models{Models: []llmcalltypesv1.ModelInfo{}}
 	measured := r.measured(kind)
 	var firstErr error
 	for _, p := range s.Providers {
@@ -220,18 +222,18 @@ func providerError(p Provider, err error) error {
 		return err
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
-		return &extkit.Error{Code: llmc.ErrTimeout.Code, Status: llmc.ErrTimeout.Status,
+		return &extkit.Error{Code: llmcalltypesv1.ErrTimeout.Code, Status: llmcalltypesv1.ErrTimeout.Status,
 			Message: p.Name + ": the provider didn't answer before the caller's deadline"}
 	}
 	if errors.Is(err, context.Canceled) {
 		return err
 	}
-	status := llmc.ErrProvider.Status
+	status := llmcalltypesv1.ErrProvider.Status
 	var oe *oai.Error
 	if errors.As(err, &oe) && (oe.Status == 400 || oe.Status == 404 || oe.Status == 413 || oe.Status == 422) {
 		status = 400 // the request was wrong, not the provider
 	}
-	return &extkit.Error{Code: llmc.ErrProvider.Code, Status: status, Message: p.Name + ": " + err.Error()}
+	return &extkit.Error{Code: llmcalltypesv1.ErrProvider.Code, Status: status, Message: p.Name + ": " + err.Error()}
 }
 
 // Jobs: a job's id is "<provider>:<the provider's id>", so get and content find the provider again.
@@ -260,7 +262,7 @@ func (r *router) job(id string) (target, string, error) {
 }
 
 // waitJob polls a job until it stops or wait runs out; a job that's done comes back with its files downloaded.
-func (r *router) waitJob(ctx context.Context, t target, kind string, j llmc.Job, wait string) (llmc.Job, error) {
+func (r *router) waitJob(ctx context.Context, t target, kind string, j llmcalltypesv1.Job, wait string) (llmcalltypesv1.Job, error) {
 	d, err := time.ParseDuration(wait)
 	if err != nil || d <= 0 {
 		return j, nil
@@ -269,7 +271,7 @@ func (r *router) waitJob(ctx context.Context, t target, kind string, j llmc.Job,
 	defer cancel()
 	pid := strings.TrimPrefix(j.ID, t.p.Name+":")
 	interval := t.d.pollInterval()
-	for j.Status == llmc.JobQueued || j.Status == llmc.JobRunning {
+	for j.Status == llmcalltypesv1.JobQueued || j.Status == llmcalltypesv1.JobRunning {
 		select {
 		case <-ctx.Done():
 			return j, nil // still running: the caller follows it with get
@@ -285,7 +287,7 @@ func (r *router) waitJob(ctx context.Context, t target, kind string, j llmc.Job,
 		next.ID, next.Model = j.ID, j.Model
 		j = next
 	}
-	if j.Status == llmc.JobDone && len(j.Files) == 0 {
+	if j.Status == llmcalltypesv1.JobDone && len(j.Files) == 0 {
 		n := max(j.Outputs, 1)
 		for i := range n {
 			f, err := t.d.jobContent(ctx, kind, pid, i)

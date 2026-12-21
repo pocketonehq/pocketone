@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"pocketone.dev/ext/contracts/types/grant/v1"
 	"testing"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -16,15 +17,15 @@ import (
 // fakeIssuer is an instance's api-tokens/v1 (pocker can't import ext/api-tokens): it knows one token per instance.
 type fakeIssuer struct{ id string }
 
-func (f fakeIssuer) Verify(_ context.Context, secret string) (apitokensv1.Grant, error) {
+func (f fakeIssuer) Verify(_ context.Context, secret string) (granttypesv1.Grant, error) {
 	switch secret {
 	case "pbt_" + f.id:
-		return apitokensv1.Grant{TokenID: "t1", OwnerCollection: core.CollectionNameSuperusers, OwnerID: "su1",
+		return granttypesv1.Grant{TokenID: "t1", OwnerCollection: core.CollectionNameSuperusers, OwnerID: "su1",
 			Scopes: []string{"deploy"}}, nil
 	case "pbt_old":
-		return apitokensv1.Grant{}, apitokensv1.ErrExpired
+		return granttypesv1.Grant{}, apitokensv1.ErrExpired
 	}
-	return apitokensv1.Grant{}, apitokensv1.ErrInvalid
+	return granttypesv1.Grant{}, apitokensv1.ErrInvalid
 }
 func (fakeIssuer) RegisterScope(apitokensv1.Scope) error             { return nil }
 func (fakeIssuer) Scopes() []apitokensv1.Scope                       { return nil }

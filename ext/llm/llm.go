@@ -9,7 +9,9 @@ package llm
 import (
 	"embed"
 	"io/fs"
+
 	accessv1 "pocketone.dev/ext/contracts/access/v1"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
@@ -86,8 +88,8 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 	transcribev1.Contract.Provide(app, transcribeService{r})
 	alignv1.Contract.Provide(app, alignService{r})
 	embedv1.Contract.Provide(app, embedService{r})
-	musicv1.Contract.Provide(app, musicService{jobService{r, llmc.KindMusic}})
-	videov1.Contract.Provide(app, videoService{jobService{r, llmc.KindVideo}})
+	musicv1.Contract.Provide(app, musicService{jobService{r, llmcalltypesv1.KindMusic}})
+	videov1.Contract.Provide(app, videoService{jobService{r, llmcalltypesv1.KindVideo}})
 	ledgerv1.Contract.Provide(app, ledgerService{r})
 	return nil
 }

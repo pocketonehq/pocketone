@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"reflect"
 
-	"pocketone.dev/ext/contracts/llm"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
 	"pocketone.dev/ext/extkit"
 )
 
@@ -52,10 +52,10 @@ var W = extkit.NewWire(Contract, "llm", func(inner Music, g *extkit.Guard[Music]
 		Method: "POST",
 		Path:   "get",
 		Read:   true,
-		In:     reflect.TypeOf(llm.JobRef{}),
+		In:     reflect.TypeOf(llmcalltypesv1.JobRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Music, a extkit.Auth, req extkit.OpRequest) (any, error) {
-			var in llm.JobRef
+			var in llmcalltypesv1.JobRef
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
 				return nil, err
 			}
@@ -68,10 +68,10 @@ var W = extkit.NewWire(Contract, "llm", func(inner Music, g *extkit.Guard[Music]
 		Method: "POST",
 		Path:   "content",
 		Read:   true,
-		In:     reflect.TypeOf(llm.ContentInput{}),
+		In:     reflect.TypeOf(llmcalltypesv1.ContentInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Music, a extkit.Auth, req extkit.OpRequest) (any, error) {
-			var in llm.ContentInput
+			var in llmcalltypesv1.ContentInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
 				return nil, err
 			}
@@ -83,10 +83,10 @@ var W = extkit.NewWire(Contract, "llm", func(inner Music, g *extkit.Guard[Music]
 		Desc:   "Lists the music models of every provider in Settings → LLM.",
 		Method: "GET",
 		Path:   "models",
-		In:     reflect.TypeOf(llm.ModelsInput{}),
+		In:     reflect.TypeOf(llmcalltypesv1.ModelsInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Music, a extkit.Auth, req extkit.OpRequest) (any, error) {
-			var in llm.ModelsInput
+			var in llmcalltypesv1.ModelsInput
 			if err := extkit.DecodeQuery(req.Query, &in); err != nil {
 				return nil, err
 			}
@@ -102,8 +102,8 @@ type guardMusic struct {
 	g     *extkit.Guard[Music]
 }
 
-func (d *guardMusic) Create(ctx context.Context, a extkit.Auth, in CreateInput) (llm.Job, error) {
-	return extkit.Run(ctx, d.g, a, "create", &in, func(in *CreateInput) (llm.Job, error) {
+func (d *guardMusic) Create(ctx context.Context, a extkit.Auth, in CreateInput) (llmcalltypesv1.Job, error) {
+	return extkit.Run(ctx, d.g, a, "create", &in, func(in *CreateInput) (llmcalltypesv1.Job, error) {
 		return d.inner.Create(ctx, a, *in)
 	})
 }
@@ -116,45 +116,45 @@ func OnCreate(owner any, fn func(e *extkit.CallEvent, in *CreateInput) error) {
 	})
 }
 
-func (d *guardMusic) Get(ctx context.Context, a extkit.Auth, in llm.JobRef) (llm.Job, error) {
-	return extkit.Run(ctx, d.g, a, "get", &in, func(in *llm.JobRef) (llm.Job, error) {
+func (d *guardMusic) Get(ctx context.Context, a extkit.Auth, in llmcalltypesv1.JobRef) (llmcalltypesv1.Job, error) {
+	return extkit.Run(ctx, d.g, a, "get", &in, func(in *llmcalltypesv1.JobRef) (llmcalltypesv1.Job, error) {
 		return d.inner.Get(ctx, a, *in)
 	})
 }
 
 // OnGet binds fn to get calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
 // to continue; return an error to refuse. in is the call's input; changes reach the provider.
-func OnGet(owner any, fn func(e *extkit.CallEvent, in *llm.JobRef) error) {
+func OnGet(owner any, fn func(e *extkit.CallEvent, in *llmcalltypesv1.JobRef) error) {
 	W.On(owner, "get").BindFunc(func(e *extkit.CallEvent) error {
-		return fn(e, e.Input.(*llm.JobRef))
+		return fn(e, e.Input.(*llmcalltypesv1.JobRef))
 	})
 }
 
-func (d *guardMusic) Content(ctx context.Context, a extkit.Auth, in llm.ContentInput) (llm.File, error) {
-	return extkit.Run(ctx, d.g, a, "content", &in, func(in *llm.ContentInput) (llm.File, error) {
+func (d *guardMusic) Content(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ContentInput) (llmcalltypesv1.File, error) {
+	return extkit.Run(ctx, d.g, a, "content", &in, func(in *llmcalltypesv1.ContentInput) (llmcalltypesv1.File, error) {
 		return d.inner.Content(ctx, a, *in)
 	})
 }
 
 // OnContent binds fn to content calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
 // to continue; return an error to refuse. in is the call's input; changes reach the provider.
-func OnContent(owner any, fn func(e *extkit.CallEvent, in *llm.ContentInput) error) {
+func OnContent(owner any, fn func(e *extkit.CallEvent, in *llmcalltypesv1.ContentInput) error) {
 	W.On(owner, "content").BindFunc(func(e *extkit.CallEvent) error {
-		return fn(e, e.Input.(*llm.ContentInput))
+		return fn(e, e.Input.(*llmcalltypesv1.ContentInput))
 	})
 }
 
-func (d *guardMusic) Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error) {
-	return extkit.Run(ctx, d.g, a, "models", &in, func(in *llm.ModelsInput) (llm.Models, error) {
+func (d *guardMusic) Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
+	return extkit.Run(ctx, d.g, a, "models", &in, func(in *llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
 		return d.inner.Models(ctx, a, *in)
 	})
 }
 
 // OnModels binds fn to models calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
 // to continue; return an error to refuse. in is the call's input; changes reach the provider.
-func OnModels(owner any, fn func(e *extkit.CallEvent, in *llm.ModelsInput) error) {
+func OnModels(owner any, fn func(e *extkit.CallEvent, in *llmcalltypesv1.ModelsInput) error) {
 	W.On(owner, "models").BindFunc(func(e *extkit.CallEvent) error {
-		return fn(e, e.Input.(*llm.ModelsInput))
+		return fn(e, e.Input.(*llmcalltypesv1.ModelsInput))
 	})
 }
 
@@ -169,22 +169,22 @@ func NewClient(baseURL, token string, hc *http.Client) *Client {
 
 var _ Music = (*Client)(nil)
 
-func (c *Client) Create(ctx context.Context, _ extkit.Auth, in CreateInput) (llm.Job, error) {
-	var out llm.Job
+func (c *Client) Create(ctx context.Context, _ extkit.Auth, in CreateInput) (llmcalltypesv1.Job, error) {
+	var out llmcalltypesv1.Job
 	return out, c.c.Call(ctx, "POST", "create", in, &out)
 }
 
-func (c *Client) Get(ctx context.Context, _ extkit.Auth, in llm.JobRef) (llm.Job, error) {
-	var out llm.Job
+func (c *Client) Get(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.JobRef) (llmcalltypesv1.Job, error) {
+	var out llmcalltypesv1.Job
 	return out, c.c.Call(ctx, "POST", "get", in, &out)
 }
 
-func (c *Client) Content(ctx context.Context, _ extkit.Auth, in llm.ContentInput) (llm.File, error) {
-	var out llm.File
+func (c *Client) Content(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ContentInput) (llmcalltypesv1.File, error) {
+	var out llmcalltypesv1.File
 	return out, c.c.Call(ctx, "POST", "content", in, &out)
 }
 
-func (c *Client) Models(ctx context.Context, _ extkit.Auth, in llm.ModelsInput) (llm.Models, error) {
-	var out llm.Models
+func (c *Client) Models(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
+	var out llmcalltypesv1.Models
 	return out, c.c.Call(ctx, "GET", "models", in, &out)
 }

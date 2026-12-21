@@ -1,11 +1,11 @@
-# Extensions
+# How extensions work
 
 PocketOne is PocketBase plus extensions. An extension is a Go module in [`ext/`](../ext) that adds one feature to an
 app: point-in-time restore, deploys, API tokens, MCP, bulk mail, AI models, server-rendered pages. Each is compiled into
 the binary, registers itself on every app, and is configured in `pocketone.yaml`. PocketBase's own code ("core")
 changes only where an extension needs a place to hook in.
 
-This page is how extensions work in an app you build. To write one, see [Writing an extension](extensions.md); for the
+This page covers how extensions work in an app you build. To write one, see [Adding an extension](extensions.md); for the
 idea behind contracts, [How contracts work](contracts.md).
 
 ## Kinds
@@ -13,7 +13,7 @@ idea behind contracts, [How contracts work](contracts.md).
 | Kind | What it is | Where |
 |---|---|---|
 | **Standard** | ships in every `pocketone` binary and runs on every app unless turned off | the [standard set](../ext/standard/README.md) |
-| **Community** | in `ext/`, added to a custom Go build | the [catalogue](/docs/extensions/all) |
+| **Community** | in `ext/`, added to a custom Go build | the [catalogue](/docs/extensions) |
 | **Host** | runs many apps on one server (isolates, docker, edges) | in the standard set, on only in that mode |
 
 Every extension has its own README (its page in the catalogue), a version, a changelog and owners.
@@ -113,8 +113,8 @@ The [Contracts JavaScript API](/docs/reference/javascript/contracts) lists every
 
 ## Find your way
 
-- [All extensions](/docs/extensions/all): every extension, by group, each with its reference page.
+- [Extension catalogue](/docs/extensions#all-extensions): every extension, by group, each with its reference page.
 - [Contracts](/docs/contracts): every contract, who provides it and who uses it.
 - [Extension APIs](/docs/extensions/apis): every endpoint under `/api/_c/`.
-- [Writing an extension](extensions.md): build one, step by step.
+- [Adding an extension](extensions.md): build one, step by step.
 - [How contracts work](contracts.md): why everything is a contract.

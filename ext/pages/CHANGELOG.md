@@ -31,6 +31,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Changed
 
+- Docs: the Overview of Pages (`/docs/pages/overview`) is now part of the Pages page (`/docs/pages`), the Pages group's Overview in the docs sidebar; the minimal starter kit links there.
 - `signInWithPassword`, `signInWithOTP`, `register`'s sign-in and `signInWithOAuth2` call PocketBase's own
   `auth-with-*` endpoints in-process instead of checking credentials in pages. PocketBase's auth rate limits,
   new-device alerts and `onRecordAuthWithPasswordRequest` / `onRecordAuthWithOTPRequest` / `onRecordAuthRequest`

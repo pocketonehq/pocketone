@@ -23,6 +23,8 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"pocketone.dev/ext/contracts/types/edge/v1"
+	"pocketone.dev/ext/contracts/types/instance/v1"
 	"reflect"
 	"strconv"
 	"strings"
@@ -93,18 +95,18 @@ type Client struct {
 	pending   map[string]*ask            // hostname -> its ask in flight (this generation)
 	delivered atomic.Int32               // asks answered but not yet reconciled (see reconcile)
 	byID      map[string]map[string]bool // instance id -> cached hostnames that answer it (this generation)
-	edges     []watchv1.Edge
-	self      *watchv1.Edge
-	standing  []sourcev1.Instance
-	served    map[string]sourcev1.Instance // what the host was told (Snapshot and changes), by id
-	hello     chan struct{}                // closed at the first hello
+	edges     []edgetypesv1.Edge
+	self      *edgetypesv1.Edge
+	standing  []instancetypesv1.Instance
+	served    map[string]instancetypesv1.Instance // what the host was told (Snapshot and changes), by id
+	hello     chan struct{}                       // closed at the first hello
 	helloOnce sync.Once
 
 	started atomic.Bool
 	runOnce sync.Once
-	out     chan sourcev1.Change
+	out     chan instancetypesv1.Change
 	done    <-chan struct{}
-	onStand []func([]sourcev1.Instance)
+	onStand []func([]instancetypesv1.Instance)
 }
 
 // ask is one hostname's ask: the answer arrives on the stream.
@@ -157,7 +159,7 @@ func New(cfg Config) *Client {
 	}
 	cfg.URL = strings.TrimRight(cfg.URL, "/")
 	return &Client{cfg: cfg, log: log, hc: hc, pending: map[string]*ask{}, byID: map[string]map[string]bool{},
-		served: map[string]sourcev1.Instance{}, hello: make(chan struct{}), out: make(chan sourcev1.Change, 1024)}
+		served: map[string]instancetypesv1.Instance{}, hello: make(chan struct{}), out: make(chan instancetypesv1.Change, 1024)}
 }
 
 // FromSection returns a client for pocketone.yaml's `mothership` section, or nil when the section names no
@@ -229,8 +231,8 @@ const entryVersion = "mhost/1"
 
 // entry is one cached answer.
 type entry struct {
-	Found    bool               `json:"found"`
-	Instance *sourcev1.Instance `json:"instance,omitempty"`
+	Found    bool                      `json:"found"`
+	Instance *instancetypesv1.Instance `json:"instance,omitempty"`
 	size     int64
 }
 
@@ -438,7 +440,7 @@ func (c *Client) noteServedLocked(gen uint64, host string, e *entry) {
 				delete(c.byID, id)
 				if _, ok := c.served[id]; ok && !c.isStandingLocked(id) {
 					delete(c.served, id)
-					c.emitLocked(sourcev1.Change{Kind: sourcev1.Delete, Instance: sourcev1.Instance{ID: id}})
+					c.emitLocked(instancetypesv1.Change{Kind: instancetypesv1.Delete, Instance: instancetypesv1.Instance{ID: id}})
 				}
 			}
 		}
@@ -453,7 +455,7 @@ func (c *Client) noteServedLocked(gen uint64, host string, e *entry) {
 	c.byID[inst.ID][host] = true
 	if prev, ok := c.served[inst.ID]; !ok || !reflect.DeepEqual(prev, inst) {
 		c.served[inst.ID] = inst
-		c.emitLocked(sourcev1.Change{Kind: sourcev1.Upsert, Instance: inst})
+		c.emitLocked(instancetypesv1.Change{Kind: instancetypesv1.Upsert, Instance: inst})
 	}
 }
 
@@ -467,7 +469,7 @@ func (c *Client) isStandingLocked(id string) bool {
 }
 
 // emitLocked tells the host about a change (after Watch; before it, Snapshot's list carries the state).
-func (c *Client) emitLocked(ch sourcev1.Change) {
+func (c *Client) emitLocked(ch instancetypesv1.Change) {
 	if !c.started.Load() {
 		return
 	}
@@ -485,7 +487,7 @@ func (c *Client) emitLocked(ch sourcev1.Change) {
 
 // Snapshot implements [sourcev1.Source]: it starts following the mothership, waits up to HelloWait for the first
 // stream and returns the standing set (empty if the mothership can't be reached yet; it arrives as changes then).
-func (c *Client) Snapshot(ctx context.Context) ([]sourcev1.Instance, error) {
+func (c *Client) Snapshot(ctx context.Context) ([]instancetypesv1.Instance, error) {
 	if c.cfg.URL == "" || c.cfg.Self == "" {
 		return nil, errors.New("mothership: url and self are required")
 	}
@@ -514,7 +516,7 @@ func (c *Client) Snapshot(ctx context.Context) ([]sourcev1.Instance, error) {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	out := append([]sourcev1.Instance(nil), c.standing...)
+	out := append([]instancetypesv1.Instance(nil), c.standing...)
 	for _, s := range out {
 		c.served[s.ID] = s
 	}
@@ -523,20 +525,20 @@ func (c *Client) Snapshot(ctx context.Context) ([]sourcev1.Instance, error) {
 
 // Watch implements [sourcev1.Source]: changes to instances the host was handed (an answer changed, the standing set
 // changed) until ctx is done.
-func (c *Client) Watch(ctx context.Context) (<-chan sourcev1.Change, error) {
+func (c *Client) Watch(ctx context.Context) (<-chan instancetypesv1.Change, error) {
 	c.started.Store(true)
 	return c.out, nil
 }
 
 // Standing is this edge's standing set as last sent (instances it must hold whatever its traffic).
-func (c *Client) Standing() []sourcev1.Instance {
+func (c *Client) Standing() []instancetypesv1.Instance {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return append([]sourcev1.Instance(nil), c.standing...)
+	return append([]instancetypesv1.Instance(nil), c.standing...)
 }
 
 // OnStanding calls fn (on the stream's goroutine; it must not block) each time the standing set arrives.
-func (c *Client) OnStanding(fn func([]sourcev1.Instance)) {
+func (c *Client) OnStanding(fn func([]instancetypesv1.Instance)) {
 	c.mu.Lock()
 	c.onStand = append(c.onStand, fn)
 	c.mu.Unlock()
@@ -566,10 +568,10 @@ func (c *Client) SelfRecord() string {
 func (c *Client) Self() string { return c.cfg.Self }
 
 // EdgeRecords returns the edges as the stream last sent them (with record ids).
-func (c *Client) EdgeRecords() []watchv1.Edge {
+func (c *Client) EdgeRecords() []edgetypesv1.Edge {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return append([]watchv1.Edge(nil), c.edges...)
+	return append([]edgetypesv1.Edge(nil), c.edges...)
 }
 
 // Resolve implements [edge.EdgeSource]: "edge:<record id>", "edge:@<edge_id>" or "<edge_id>".
@@ -604,7 +606,7 @@ func (c *Client) Edges() []edge.Edge {
 	return out
 }
 
-func toEdge(e watchv1.Edge) edge.Edge {
+func toEdge(e edgetypesv1.Edge) edge.Edge {
 	id := e.Name
 	if id == "" {
 		id = e.ID
@@ -784,16 +786,16 @@ func (c *Client) apply(ctx context.Context, ev watchv1.Event) {
 	}
 }
 
-func (c *Client) setStanding(list []sourcev1.Instance) {
+func (c *Client) setStanding(list []instancetypesv1.Instance) {
 	c.mu.Lock()
 	c.standing = list
 	for _, inst := range list {
 		if prev, ok := c.served[inst.ID]; !ok || !reflect.DeepEqual(prev, inst) {
 			c.served[inst.ID] = inst
-			c.emitLocked(sourcev1.Change{Kind: sourcev1.Upsert, Instance: inst})
+			c.emitLocked(instancetypesv1.Change{Kind: instancetypesv1.Upsert, Instance: inst})
 		}
 	}
-	fns := append([]func([]sourcev1.Instance){}, c.onStand...)
+	fns := append([]func([]instancetypesv1.Instance){}, c.onStand...)
 	c.mu.Unlock()
 	for _, fn := range fns {
 		fn(list)

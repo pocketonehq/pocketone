@@ -8,6 +8,7 @@ import (
 	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
 	deployv1 "pocketone.dev/ext/contracts/deploy/v1"
 	fsv1 "pocketone.dev/ext/contracts/instance/fs/v1"
+	"pocketone.dev/ext/contracts/types/grant/v1"
 	"pocketone.dev/ext/extkit"
 	"slices"
 	"time"
@@ -137,7 +138,7 @@ type requestAuthKey struct{}
 
 type requestAuth struct {
 	record *core.Record
-	token  *apitokensv1.Grant
+	token  *granttypesv1.Grant
 }
 
 // AppBackend is the default backend on a single app: one instance (the app), superusers only. A superuser JWT

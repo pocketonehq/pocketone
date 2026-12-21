@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"ganigeorgiev.com/pocketbase/dbx"
 
 	llmc "pocketone.dev/ext/contracts/llm"
@@ -56,8 +58,8 @@ type Limit struct {
 	Model  string  `json:"model,omitempty"` // only calls to this provider/model; "" for all
 }
 
-var kinds = []string{llmc.KindText, llmc.KindImage, llmc.KindSpeech, llmc.KindTranscribe, llmc.KindAlign,
-	llmc.KindMusic, llmc.KindVideo, llmc.KindEmbed}
+var kinds = []string{llmcalltypesv1.KindText, llmcalltypesv1.KindImage, llmcalltypesv1.KindSpeech, llmcalltypesv1.KindTranscribe, llmcalltypesv1.KindAlign,
+	llmcalltypesv1.KindMusic, llmcalltypesv1.KindVideo, llmcalltypesv1.KindEmbed}
 
 // checkLimit validates a rule from Settings → LLM, trimming its strings.
 func checkLimit(l *Limit, i int) error {
@@ -89,7 +91,7 @@ func checkLimit(l *Limit, i int) error {
 		return badRequest(where + ": kind must be one of " + strings.Join(kinds, ", "))
 	}
 	if l.Model != "" {
-		if _, _, ok := llmc.SplitModel(l.Model); !ok {
+		if _, _, ok := llmcalltypesv1.SplitModel(l.Model); !ok {
 			return badRequest(where + ": name the model as provider/model")
 		}
 	}
@@ -151,7 +153,7 @@ func (r *router) used(ctx context.Context, l Limit, c *call, since time.Time) (f
 }
 
 // errGuestsUncapped refuses a guest's call when no all-guests rule covers it.
-var errGuestsUncapped = &extkit.Error{Code: llmc.ErrLimit.Code, Status: llmc.ErrLimit.Status,
+var errGuestsUncapped = &extkit.Error{Code: llmcalltypesv1.ErrLimit.Code, Status: llmcalltypesv1.ErrLimit.Status,
 	Message: "guest calls are off until the app caps what all guests together may spend: add a limit for all guests in Settings → LLM"}
 
 // admit checks every rule that applies to c. The first one used up refuses it with ErrLimit's code, naming the
@@ -180,7 +182,7 @@ func (r *router) admit(ctx context.Context, limits []Limit, c *call, guestsCappe
 			return err
 		}
 		if n >= l.Amount {
-			return &extkit.Error{Code: llmc.ErrLimit.Code, Status: llmc.ErrLimit.Status,
+			return &extkit.Error{Code: llmcalltypesv1.ErrLimit.Code, Status: llmcalltypesv1.ErrLimit.Status,
 				Message: fmt.Sprintf("limit reached: %s (used %s); it resets %s", l.describe(), l.amount(n), resets(next))}
 		}
 	}

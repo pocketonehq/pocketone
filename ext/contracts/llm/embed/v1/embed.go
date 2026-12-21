@@ -8,7 +8,8 @@ package embedv1
 import (
 	"context"
 
-	"pocketone.dev/ext/contracts/llm"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"pocketone.dev/ext/extkit"
 )
 
@@ -25,7 +26,7 @@ type Embed interface {
 	// Models lists the embedding models of every provider in Settings → LLM.
 	//
 	//op: GET models
-	Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error)
+	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
 }
 
 // EmbedInput is the texts.
@@ -33,13 +34,13 @@ type EmbedInput struct {
 	Model string   `json:"model"` // "provider/model", required
 	Input []string `json:"input"`
 	// Dimensions shortens the vectors, for models that allow it.
-	Dimensions int         `json:"dimensions,omitempty"`
-	Options    llm.Options `json:"options,omitempty"`
+	Dimensions int                    `json:"dimensions,omitempty"`
+	Options    llmcalltypesv1.Options `json:"options,omitempty"`
 }
 
 // Result is the vectors, one per input.
 type Result struct {
-	Vectors [][]float64 `json:"vectors"`
-	Model   string      `json:"model"`
-	Usage   llm.Usage   `json:"usage"`
+	Vectors [][]float64          `json:"vectors"`
+	Model   string               `json:"model"`
+	Usage   llmcalltypesv1.Usage `json:"usage"`
 }

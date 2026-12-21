@@ -10,23 +10,23 @@ import (
 	"strings"
 	"time"
 
-	llmc "pocketone.dev/ext/contracts/llm"
 	alignv1 "pocketone.dev/ext/contracts/llm/align/v1"
 	embedv1 "pocketone.dev/ext/contracts/llm/embed/v1"
 	imagev1 "pocketone.dev/ext/contracts/llm/image/v1"
 	speechv1 "pocketone.dev/ext/contracts/llm/speech/v1"
 	textv1 "pocketone.dev/ext/contracts/llm/text/v1"
 	transcribev1 "pocketone.dev/ext/contracts/llm/transcribe/v1"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/llm/providers/oai"
 )
 
 // driver is one provider type's way of doing each kind, over its client in providers/. Models are the provider's own
-// ids here; the router adds the provider's name. A kind the type can't do answers llmc.ErrNotSupported (unsupported).
+// ids here; the router adds the provider's name. A kind the type can't do answers llmcalltypesv1.ErrNotSupported (unsupported).
 type driver interface {
-	models(ctx context.Context) ([]llmc.ModelInfo, error)
+	models(ctx context.Context) ([]llmcalltypesv1.ModelInfo, error)
 	// complete answers; onDelta, when set, gets the text and reasoning as they're written (false stops it).
-	complete(ctx context.Context, model string, in textv1.CompleteInput, onDelta func(text, reasoning string) bool) (textv1.CompleteResult, error)
+	complete(ctx context.Context, model string, in textv1.CompleteInput, onDelta func(text, reasoning string) bool) (llmcalltypesv1.CompleteResult, error)
 	image(ctx context.Context, model string, in imagev1.GenerateInput) (imagev1.Result, error)
 	speak(ctx context.Context, model string, in speechv1.SpeakInput) (speechv1.Result, error)
 	voices(ctx context.Context, model string) ([]speechv1.Voice, error)
@@ -34,9 +34,9 @@ type driver interface {
 	embed(ctx context.Context, model string, in embedv1.EmbedInput) (embedv1.Result, error)
 	align(ctx context.Context, model string, in alignv1.AlignInput) (alignv1.Result, error)
 	// startJob starts music or video (kind); the job's id is the provider's own.
-	startJob(ctx context.Context, kind, model string, in jobInput) (llmc.Job, error)
-	getJob(ctx context.Context, kind, id string) (llmc.Job, error)
-	jobContent(ctx context.Context, kind, id string, index int) (llmc.File, error)
+	startJob(ctx context.Context, kind, model string, in jobInput) (llmcalltypesv1.Job, error)
+	getJob(ctx context.Context, kind, id string) (llmcalltypesv1.Job, error)
+	jobContent(ctx context.Context, kind, id string, index int) (llmcalltypesv1.File, error)
 	pollInterval() time.Duration
 	// checkKey checks the key with a call that needs one and costs nothing, for a provider whose model list answers
 	// without a key (nil: listing the models already checks it).
@@ -45,13 +45,13 @@ type driver interface {
 
 // jobInput is music's and video's create input, merged.
 type jobInput struct {
-	Prompt      string       `json:"prompt"`
-	Lyrics      string       `json:"lyrics,omitempty"`
-	Seconds     float64      `json:"seconds,omitempty"`
-	Size        string       `json:"size,omitempty"`
-	AspectRatio string       `json:"aspectRatio,omitempty"`
-	Image       *llmc.File   `json:"image,omitempty"`
-	Options     llmc.Options `json:"options,omitempty"`
+	Prompt      string                 `json:"prompt"`
+	Lyrics      string                 `json:"lyrics,omitempty"`
+	Seconds     float64                `json:"seconds,omitempty"`
+	Size        string                 `json:"size,omitempty"`
+	AspectRatio string                 `json:"aspectRatio,omitempty"`
+	Image       *llmcalltypesv1.File   `json:"image,omitempty"`
+	Options     llmcalltypesv1.Options `json:"options,omitempty"`
 }
 
 func newDriver(p Provider) (driver, error) {
@@ -72,11 +72,11 @@ func newDriver(p Provider) (driver, error) {
 type unsupported struct{ name string }
 
 func (u unsupported) no(what string) error {
-	return &extkit.Error{Code: llmc.ErrNotSupported.Code, Status: 400, Message: u.name + " doesn't do " + what}
+	return &extkit.Error{Code: llmcalltypesv1.ErrNotSupported.Code, Status: 400, Message: u.name + " doesn't do " + what}
 }
 
-func (u unsupported) complete(context.Context, string, textv1.CompleteInput, func(string, string) bool) (textv1.CompleteResult, error) {
-	return textv1.CompleteResult{}, u.no("text")
+func (u unsupported) complete(context.Context, string, textv1.CompleteInput, func(string, string) bool) (llmcalltypesv1.CompleteResult, error) {
+	return llmcalltypesv1.CompleteResult{}, u.no("text")
 }
 func (u unsupported) image(context.Context, string, imagev1.GenerateInput) (imagev1.Result, error) {
 	return imagev1.Result{}, u.no("images")
@@ -96,14 +96,14 @@ func (u unsupported) embed(context.Context, string, embedv1.EmbedInput) (embedv1
 func (u unsupported) align(context.Context, string, alignv1.AlignInput) (alignv1.Result, error) {
 	return alignv1.Result{}, u.no("alignment")
 }
-func (u unsupported) startJob(_ context.Context, kind, _ string, _ jobInput) (llmc.Job, error) {
-	return llmc.Job{}, u.no(kind)
+func (u unsupported) startJob(_ context.Context, kind, _ string, _ jobInput) (llmcalltypesv1.Job, error) {
+	return llmcalltypesv1.Job{}, u.no(kind)
 }
-func (u unsupported) getJob(_ context.Context, kind, _ string) (llmc.Job, error) {
-	return llmc.Job{}, u.no(kind)
+func (u unsupported) getJob(_ context.Context, kind, _ string) (llmcalltypesv1.Job, error) {
+	return llmcalltypesv1.Job{}, u.no(kind)
 }
-func (u unsupported) jobContent(_ context.Context, kind, _ string, _ int) (llmc.File, error) {
-	return llmc.File{}, u.no(kind)
+func (u unsupported) jobContent(_ context.Context, kind, _ string, _ int) (llmcalltypesv1.File, error) {
+	return llmcalltypesv1.File{}, u.no(kind)
 }
 func (u unsupported) pollInterval() time.Duration    { return 2 * time.Second }
 func (u unsupported) checkKey(context.Context) error { return nil }
@@ -159,7 +159,7 @@ func reasoningEffort(level string) map[string]any {
 
 // chatComplete answers over c. It always streams from the provider, even when the caller wants no pieces (onDelta
 // nil), so idle ends an answer that stops arriving (see idleText) instead of waiting out the call's whole limit.
-func chatComplete(ctx context.Context, c chatClient, req oai.ChatRequest, idle time.Duration, onDelta func(text, reasoning string) bool) (textv1.CompleteResult, error) {
+func chatComplete(ctx context.Context, c chatClient, req oai.ChatRequest, idle time.Duration, onDelta func(text, reasoning string) bool) (llmcalltypesv1.CompleteResult, error) {
 	req.IdleTimeout = idle
 	var each func(oai.Delta) bool
 	if onDelta != nil {
@@ -167,24 +167,24 @@ func chatComplete(ctx context.Context, c chatClient, req oai.ChatRequest, idle t
 	}
 	r, err := c.ChatStream(ctx, req, each)
 	if err != nil {
-		return textv1.CompleteResult{}, err
+		return llmcalltypesv1.CompleteResult{}, err
 	}
 	return chatResult(r, req.ResponseFormat != nil)
 }
 
 // chatWhole answers over c without streaming, for a provider that can't stream this request; only the call's limit
 // bounds it.
-func chatWhole(ctx context.Context, c chatClient, req oai.ChatRequest) (textv1.CompleteResult, error) {
+func chatWhole(ctx context.Context, c chatClient, req oai.ChatRequest) (llmcalltypesv1.CompleteResult, error) {
 	r, err := c.Chat(ctx, req)
 	if err != nil {
-		return textv1.CompleteResult{}, err
+		return llmcalltypesv1.CompleteResult{}, err
 	}
 	return chatResult(r, req.ResponseFormat != nil)
 }
 
 // chatResult is the contract's answer from an OpenAI chat response; with a schema, Data is the parsed answer.
-func chatResult(r oai.ChatResponse, schema bool) (textv1.CompleteResult, error) {
-	out := textv1.CompleteResult{Text: r.Text(), Usage: usageOf(r.Usage)}
+func chatResult(r oai.ChatResponse, schema bool) (llmcalltypesv1.CompleteResult, error) {
+	out := llmcalltypesv1.CompleteResult{Text: r.Text(), Usage: usageOf(r.Usage)}
 	if len(r.Choices) > 0 {
 		out.Reasoning = r.Choices[0].Message.Reasoning
 		out.StopReason = r.Choices[0].FinishReason
@@ -221,13 +221,13 @@ func chatResult(r oai.ChatResponse, schema bool) (textv1.CompleteResult, error) 
 	return out, nil
 }
 
-func usageOf(u oai.Usage) llmc.Usage {
-	return llmc.Usage{InputTokens: u.PromptTokens, OutputTokens: u.CompletionTokens, CostMicroUSD: llmc.MicroUSD(u.Cost),
+func usageOf(u oai.Usage) llmcalltypesv1.Usage {
+	return llmcalltypesv1.Usage{InputTokens: u.PromptTokens, OutputTokens: u.CompletionTokens, CostMicroUSD: llmcalltypesv1.MicroUSD(u.Cost),
 		CachedTokens: u.PromptTokensDetails.CachedTokens, ReasoningTokens: u.CompletionTokensDetails.ReasoningTokens}
 }
 
 // usageJSON reads a media answer's usage object (cost, seconds), as Vultr and OpenRouter send it.
-func usageJSON(raw json.RawMessage) llmc.Usage {
+func usageJSON(raw json.RawMessage) llmcalltypesv1.Usage {
 	var v struct {
 		Cost            *float64 `json:"cost"`
 		DurationSeconds float64  `json:"duration_seconds"`
@@ -238,9 +238,9 @@ func usageJSON(raw json.RawMessage) llmc.Usage {
 		Completion      int      `json:"completion_tokens"`
 	}
 	if len(raw) == 0 || json.Unmarshal(raw, &v) != nil {
-		return llmc.Usage{}
+		return llmcalltypesv1.Usage{}
 	}
-	u := llmc.Usage{CostMicroUSD: llmc.MicroUSD(v.Cost), Seconds: v.BilledSeconds, InputTokens: max(v.InputTokens, v.PromptTokens),
+	u := llmcalltypesv1.Usage{CostMicroUSD: llmcalltypesv1.MicroUSD(v.Cost), Seconds: v.BilledSeconds, InputTokens: max(v.InputTokens, v.PromptTokens),
 		OutputTokens: max(v.OutputTokens, v.Completion)}
 	if u.Seconds == 0 {
 		u.Seconds = v.DurationSeconds
@@ -249,12 +249,12 @@ func usageJSON(raw json.RawMessage) llmc.Usage {
 }
 
 // fileOf names a driver's file for the contract: base plus the extension its type has.
-func fileOf(f oai.File, base string) llmc.File {
+func fileOf(f oai.File, base string) llmcalltypesv1.File {
 	ct := f.ContentType
 	if ct == "" && len(f.Data) > 0 {
 		ct = http.DetectContentType(f.Data)
 	}
-	return llmc.File{Name: base + extFor(ct), Type: ct, Data: f.Data, URL: f.URL}
+	return llmcalltypesv1.File{Name: base + extFor(ct), Type: ct, Data: f.Data, URL: f.URL}
 }
 
 func extFor(ct string) string {
@@ -273,23 +273,23 @@ func extFor(ct string) string {
 }
 
 // jobOf is the contract's job from an OpenAI-style job (Vultr's and OpenRouter's), with the provider's id.
-func jobOf(j oai.Job) llmc.Job {
-	out := llmc.Job{ID: j.ID, Progress: float64(j.Progress) / 100, Usage: usageJSON(j.Usage), Outputs: len(j.Outputs)}
+func jobOf(j oai.Job) llmcalltypesv1.Job {
+	out := llmcalltypesv1.Job{ID: j.ID, Progress: float64(j.Progress) / 100, Usage: usageJSON(j.Usage), Outputs: len(j.Outputs)}
 	if out.Outputs == 0 {
 		out.Outputs = len(j.URLs)
 	}
 	switch j.Status {
 	case "completed", "succeeded":
-		out.Status, out.Progress = llmc.JobDone, 1
+		out.Status, out.Progress = llmcalltypesv1.JobDone, 1
 	case "failed", "cancelled", "canceled", "expired":
-		out.Status = llmc.JobFailed
+		out.Status = llmcalltypesv1.JobFailed
 		if err := j.Err(); err != nil {
 			out.Error = err.Error()
 		}
 	case "in_progress", "running", "processing", "generating":
-		out.Status = llmc.JobRunning
+		out.Status = llmcalltypesv1.JobRunning
 	default:
-		out.Status = llmc.JobQueued
+		out.Status = llmcalltypesv1.JobQueued
 	}
 	return out
 }
@@ -311,17 +311,17 @@ func clip(s string, n int) string {
 func kindOfOutput(o string) string {
 	switch o {
 	case "text":
-		return llmc.KindText
+		return llmcalltypesv1.KindText
 	case "image":
-		return llmc.KindImage
+		return llmcalltypesv1.KindImage
 	case "speech":
-		return llmc.KindSpeech
+		return llmcalltypesv1.KindSpeech
 	case "transcription":
-		return llmc.KindTranscribe
+		return llmcalltypesv1.KindTranscribe
 	case "embeddings":
-		return llmc.KindEmbed
+		return llmcalltypesv1.KindEmbed
 	case "video":
-		return llmc.KindVideo
+		return llmcalltypesv1.KindVideo
 	}
 	return ""
 }

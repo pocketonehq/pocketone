@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
@@ -72,7 +74,7 @@ type call struct {
 
 // record writes c's ledger row with what the call used. refused is the limit's reason when one refused it. A failed
 // write is logged, never the call's error: the provider already answered.
-func (r *router) record(ctx context.Context, c *call, u llmc.Usage, refused string) {
+func (r *router) record(ctx context.Context, c *call, u llmcalltypesv1.Usage, refused string) {
 	if c == nil {
 		return
 	}
@@ -104,7 +106,7 @@ func (r *router) record(ctx context.Context, c *call, u llmc.Usage, refused stri
 }
 
 // done triggers OnCallDone for a call that reached a provider. Handlers' errors are logged: the call has happened.
-func (r *router) done(ctx context.Context, c *call, u llmc.Usage) {
+func (r *router) done(ctx context.Context, c *call, u llmcalltypesv1.Usage) {
 	e := &llmc.CallDoneEvent{App: r.app, Context: ctx, Kind: c.kind, Op: c.op, Model: c.model, Subject: c.subject, Usage: u, Job: c.job}
 	if err := llmc.OnCallDone(r.app).Trigger(e); err != nil {
 		r.app.Logger().Warn("llm: an onCallDone handler failed", "model", c.model, "error", err)
@@ -125,15 +127,15 @@ func pruneLedger(app core.App) error {
 
 // settleJob fills in a finished job's cost: on its ledger row (written when the job was created, before its cost was
 // known) and on j. A job whose row already has a cost, or that has no row, is left alone.
-func (r *router) settleJob(ctx context.Context, t target, id string, j *llmc.Job) {
-	if j.Status != llmc.JobDone {
+func (r *router) settleJob(ctx context.Context, t target, id string, j *llmcalltypesv1.Job) {
+	if j.Status != llmcalltypesv1.JobDone {
 		return
 	}
 	rec, err := r.app.FindFirstRecordByFilter(LedgerCollection, "job = {:job}", dbx.Params{"job": id})
 	if err != nil || rec.GetInt("cost") != 0 {
 		return
 	}
-	if _, model, ok := llmc.SplitModel(rec.GetString("model")); ok {
+	if _, model, ok := llmcalltypesv1.SplitModel(rec.GetString("model")); ok {
 		t.model = model
 	}
 	if j.Usage.CostMicroUSD == 0 {

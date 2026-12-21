@@ -9,7 +9,8 @@ package videov1
 import (
 	"context"
 
-	"pocketone.dev/ext/contracts/llm"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"pocketone.dev/ext/extkit"
 )
 
@@ -23,19 +24,19 @@ type Video interface {
 	// follow with Get. A done job lists how many files it made (Outputs); Content fetches each.
 	//
 	//op: POST create
-	Create(ctx context.Context, a extkit.Auth, in CreateInput) (llm.Job, error)
+	Create(ctx context.Context, a extkit.Auth, in CreateInput) (llmcalltypesv1.Job, error)
 	// Get says how a job is going.
 	//
 	//op: POST get read
-	Get(ctx context.Context, a extkit.Auth, in llm.JobRef) (llm.Job, error)
+	Get(ctx context.Context, a extkit.Auth, in llmcalltypesv1.JobRef) (llmcalltypesv1.Job, error)
 	// Content fetches one of a done job's files.
 	//
 	//op: POST content read
-	Content(ctx context.Context, a extkit.Auth, in llm.ContentInput) (llm.File, error)
+	Content(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ContentInput) (llmcalltypesv1.File, error)
 	// Models lists the video models of every provider in Settings → LLM.
 	//
 	//op: GET models
-	Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error)
+	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
 }
 
 // CreateInput is the video to make.
@@ -43,12 +44,12 @@ type CreateInput struct {
 	Model  string `json:"model"` // "provider/model", required
 	Prompt string `json:"prompt"`
 	// Image is a first frame to start from, for models that take one.
-	Image   *llm.File `json:"image,omitempty"`
-	Seconds float64   `json:"seconds,omitempty"`
-	Size    string    `json:"size,omitempty"` // "1280x720"
+	Image   *llmcalltypesv1.File `json:"image,omitempty"`
+	Seconds float64              `json:"seconds,omitempty"`
+	Size    string               `json:"size,omitempty"` // "1280x720"
 	// AspectRatio is "16:9", "9:16"... for models that take one instead of a size.
 	AspectRatio string `json:"aspectRatio,omitempty"`
 	// Wait is how long to wait for the job, as a duration ("10m"); "" returns at once.
-	Wait    string      `json:"wait,omitempty"`
-	Options llm.Options `json:"options,omitempty"`
+	Wait    string                 `json:"wait,omitempty"`
+	Options llmcalltypesv1.Options `json:"options,omitempty"`
 }

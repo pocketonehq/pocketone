@@ -1,9 +1,7 @@
-package mcpv1
+package extkit
 
 import (
 	"testing"
-
-	"pocketone.dev/ext/extkit"
 )
 
 func TestToolName(t *testing.T) {
@@ -15,7 +13,7 @@ func TestToolName(t *testing.T) {
 		{"llm.chat/v1", "send_stream", "llm_chat_send_stream"},
 		{"remote/v1", "status", "remote_status"},
 	} {
-		if got := ToolName(extkit.ContractID(c.id), c.op); got != c.want {
+		if got := ToolName(ContractID(c.id), c.op); got != c.want {
 			t.Errorf("ToolName(%s, %s) = %s, want %s", c.id, c.op, got, c.want)
 		}
 	}

@@ -353,11 +353,19 @@ func goRefIndex(pkgs, pbpkgs []goRefPackage) string {
 		"interface, the types its operations take and return, and the helpers it ships, for a custom build or an extension " +
 		"that calls one. Generated from the source with `go/doc`, examples included. An extension's JavaScript side is in the " +
 		"[JavaScript API](/docs/reference/javascript).\n\n")
+	contracts, types := splitTypes(pkgs)
 	b.WriteString("## Contracts\n\n| Package | |\n|---|---|\n")
-	for _, p := range pkgs {
+	for _, p := range contracts {
 		fmt.Fprintf(&b, "| [`%s`](%s) | %s |\n", strings.TrimPrefix(p.Import, "pocketone.dev/ext/contracts/"), p.URL, cell(strings.TrimSpace(p.Synopsis)))
 	}
 	b.WriteString("\n")
+	if len(types) > 0 {
+		b.WriteString("## Types\n\nData two or more contracts share ([Contracts and types](/docs/types)).\n\n| Package | |\n|---|---|\n")
+		for _, p := range types {
+			fmt.Fprintf(&b, "| [`%s`](%s) | %s |\n", strings.TrimPrefix(p.Import, "pocketone.dev/ext/contracts/"), p.URL, cell(strings.TrimSpace(p.Synopsis)))
+		}
+		b.WriteString("\n")
+	}
 	if len(pbpkgs) > 0 {
 		b.WriteString("## PocketBase\n\nPocketOne's core: the app (`core`), its HTTP API (`apis`), the tools it's built from, and the " +
 			"test helpers (`tests`). A custom build or an extension imports these by the module path in each page's import line.\n\n")
@@ -439,9 +447,28 @@ func goRefNav(pkgs, pbpkgs []goRefPackage) string {
 			}
 		}
 	}
+	contracts, types := splitTypes(pkgs)
 	b.WriteString("\n# Contracts\n\n")
-	for _, p := range pkgs {
+	for _, p := range contracts {
 		fmt.Fprintf(&b, "- [%s](%s)\n", strings.TrimPrefix(p.Import, "pocketone.dev/ext/contracts/"), p.URL)
 	}
+	if len(types) > 0 {
+		b.WriteString("\n# Types\n\n")
+		for _, p := range types {
+			fmt.Fprintf(&b, "- [%s](%s)\n", strings.TrimPrefix(p.Import, "pocketone.dev/ext/contracts/"), p.URL)
+		}
+	}
 	return b.String()
+}
+
+// splitTypes separates the contract packages from the types packages (ext/contracts/types/...).
+func splitTypes(pkgs []goRefPackage) (contracts, types []goRefPackage) {
+	for _, p := range pkgs {
+		if strings.HasPrefix(p.Import, "pocketone.dev/ext/contracts/types/") {
+			types = append(types, p)
+		} else {
+			contracts = append(contracts, p)
+		}
+	}
+	return contracts, types
 }

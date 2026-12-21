@@ -5,12 +5,12 @@ import (
 	"strconv"
 	"strings"
 
-	llmc "pocketone.dev/ext/contracts/llm"
 	embedv1 "pocketone.dev/ext/contracts/llm/embed/v1"
 	imagev1 "pocketone.dev/ext/contracts/llm/image/v1"
 	speechv1 "pocketone.dev/ext/contracts/llm/speech/v1"
 	textv1 "pocketone.dev/ext/contracts/llm/text/v1"
 	transcribev1 "pocketone.dev/ext/contracts/llm/transcribe/v1"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
 	"pocketone.dev/ext/llm/providers/oai"
 )
 
@@ -31,37 +31,37 @@ func guessKind(id string) string {
 	s := strings.ToLower(id)
 	switch {
 	case strings.Contains(s, "embed"):
-		return llmc.KindEmbed
+		return llmcalltypesv1.KindEmbed
 	case strings.Contains(s, "whisper") || strings.Contains(s, "transcribe"):
-		return llmc.KindTranscribe
+		return llmcalltypesv1.KindTranscribe
 	case strings.Contains(s, "tts") || strings.Contains(s, "speech"):
-		return llmc.KindSpeech
+		return llmcalltypesv1.KindSpeech
 	case strings.Contains(s, "dall-e") || strings.Contains(s, "gpt-image") || strings.Contains(s, "flux") ||
 		strings.Contains(s, "diffusion") || strings.Contains(s, "imagen"):
-		return llmc.KindImage
+		return llmcalltypesv1.KindImage
 	case strings.Contains(s, "sora") || strings.Contains(s, "veo"):
 		return "" // video lives elsewhere on these APIs
 	case strings.Contains(s, "moderation") || strings.Contains(s, "rerank") || strings.Contains(s, "guard"):
 		return ""
 	}
-	return llmc.KindText
+	return llmcalltypesv1.KindText
 }
 
-func (d *openAIDriver) models(ctx context.Context) ([]llmc.ModelInfo, error) {
+func (d *openAIDriver) models(ctx context.Context) ([]llmcalltypesv1.ModelInfo, error) {
 	ms, err := d.c.Models(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]llmc.ModelInfo, 0, len(ms))
+	out := make([]llmcalltypesv1.ModelInfo, 0, len(ms))
 	for _, m := range ms {
 		if k := guessKind(m.ID); k != "" {
-			out = append(out, llmc.ModelInfo{ID: m.ID, Kinds: []string{k}})
+			out = append(out, llmcalltypesv1.ModelInfo{ID: m.ID, Kinds: []string{k}})
 		}
 	}
 	return out, nil
 }
 
-func (d *openAIDriver) complete(ctx context.Context, model string, in textv1.CompleteInput, onDelta func(string, string) bool) (textv1.CompleteResult, error) {
+func (d *openAIDriver) complete(ctx context.Context, model string, in textv1.CompleteInput, onDelta func(string, string) bool) (llmcalltypesv1.CompleteResult, error) {
 	return chatComplete(ctx, d.c, chatRequest(model, in, reasoningEffort), idleText(TypeOpenAI), onDelta)
 }
 

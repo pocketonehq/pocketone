@@ -10,7 +10,6 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
-	mcpv1 "pocketone.dev/ext/contracts/mcp/v1"
 	"pocketone.dev/ext/extkit"
 )
 
@@ -127,7 +126,7 @@ func BuildReference(app core.App, root *cobra.Command) Reference {
 				or.Command = PathOf(api.ID, op.Name)
 			}
 			if op.HasTool() {
-				or.Tool = mcpv1.ToolName(api.ID, op.Name)
+				or.Tool = extkit.ToolName(api.ID, op.Name)
 			}
 			for _, f := range inputFields(op.In) {
 				or.Input = append(or.Input, FieldRef{Name: f.json, Flag: f.flag, Type: f.kind.String()})

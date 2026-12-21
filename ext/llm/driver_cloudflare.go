@@ -5,12 +5,12 @@ import (
 	"strconv"
 	"strings"
 
-	llmc "pocketone.dev/ext/contracts/llm"
 	embedv1 "pocketone.dev/ext/contracts/llm/embed/v1"
 	imagev1 "pocketone.dev/ext/contracts/llm/image/v1"
 	speechv1 "pocketone.dev/ext/contracts/llm/speech/v1"
 	textv1 "pocketone.dev/ext/contracts/llm/text/v1"
 	transcribev1 "pocketone.dev/ext/contracts/llm/transcribe/v1"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
 	"pocketone.dev/ext/llm/providers/cloudflare"
 )
 
@@ -31,18 +31,18 @@ func newCloudflare(p Provider) *cloudflareDriver {
 	return &cloudflareDriver{unsupported{p.Name}, c}
 }
 
-func (d *cloudflareDriver) models(ctx context.Context) ([]llmc.ModelInfo, error) {
+func (d *cloudflareDriver) models(ctx context.Context) ([]llmcalltypesv1.ModelInfo, error) {
 	ms, err := d.c.Models(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]llmc.ModelInfo, 0, len(ms))
+	out := make([]llmcalltypesv1.ModelInfo, 0, len(ms))
 	for _, m := range ms {
 		k := kindOfOutput(m.Kind())
 		if k == "" {
 			continue
 		}
-		info := llmc.ModelInfo{ID: m.ID, Description: m.Description, Kinds: []string{k}, Size: sizeOf(m.ID)}
+		info := llmcalltypesv1.ModelInfo{ID: m.ID, Description: m.Description, Kinds: []string{k}, Size: sizeOf(m.ID)}
 		info.Prices = cloudflarePrices(m.Prices())
 		if v, ok := m.Properties["context_window"]; ok {
 			info.ContextTokens, _ = strconv.Atoi(strings.Trim(string(v), `"`))
@@ -55,7 +55,7 @@ func (d *cloudflareDriver) models(ctx context.Context) ([]llmc.ModelInfo, error)
 	return out, nil
 }
 
-func (d *cloudflareDriver) complete(ctx context.Context, model string, in textv1.CompleteInput, onDelta func(string, string) bool) (textv1.CompleteResult, error) {
+func (d *cloudflareDriver) complete(ctx context.Context, model string, in textv1.CompleteInput, onDelta func(string, string) bool) (llmcalltypesv1.CompleteResult, error) {
 	req := chatRequest(model, in, reasoningEffort)
 	if req.ResponseFormat != nil {
 		// Workers AI's JSON mode doesn't stream: answer whole, then send it as one piece
@@ -110,24 +110,24 @@ func (d *cloudflareDriver) embed(ctx context.Context, model string, in embedv1.E
 // cloudflarePrices are a model's prices in the contract's units. Live-stream prices ("(websocket)") are left out; a
 // price that can't be put in those units ("per step") leaves the model with none, since the others alone would make
 // it look cheaper than it is.
-func cloudflarePrices(ps []cloudflare.Price) []llmc.Price {
-	info := llmc.ModelInfo{}
+func cloudflarePrices(ps []cloudflare.Price) []llmcalltypesv1.Price {
+	info := llmcalltypesv1.ModelInfo{}
 	for _, p := range ps {
 		unit := strings.ToLower(strings.TrimSpace(p.Unit))
 		switch {
 		case strings.Contains(unit, "websocket"):
 		case unit == "per m input tokens":
-			addPrice(&info, llmc.UnitInputTokens, p.Price)
+			addPrice(&info, llmcalltypesv1.UnitInputTokens, p.Price)
 		case unit == "per m cached input tokens":
-			addPrice(&info, llmc.UnitCachedTokens, p.Price)
+			addPrice(&info, llmcalltypesv1.UnitCachedTokens, p.Price)
 		case unit == "per m output tokens":
-			addPrice(&info, llmc.UnitOutputTokens, p.Price)
+			addPrice(&info, llmcalltypesv1.UnitOutputTokens, p.Price)
 		case unit == "per 1k characters":
-			addPrice(&info, llmc.UnitCharacters, p.Price)
+			addPrice(&info, llmcalltypesv1.UnitCharacters, p.Price)
 		case unit == "per audio minute":
-			addPrice(&info, llmc.UnitSecond, p.Price/60)
+			addPrice(&info, llmcalltypesv1.UnitSecond, p.Price/60)
 		case unit == "per 512 by 512 tile":
-			addPrice(&info, llmc.UnitMegapixel, p.Price/(512*512/1e6))
+			addPrice(&info, llmcalltypesv1.UnitMegapixel, p.Price/(512*512/1e6))
 		default:
 			return nil
 		}

@@ -9,15 +9,15 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"pocketone.dev/ext/access"
 	"strings"
 	"sync"
 	"testing"
 
+	"pocketone.dev/ext/access"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
-
-	llmc "pocketone.dev/ext/contracts/llm"
 	alignv1 "pocketone.dev/ext/contracts/llm/align/v1"
 	embedv1 "pocketone.dev/ext/contracts/llm/embed/v1"
 	imagev1 "pocketone.dev/ext/contracts/llm/image/v1"
@@ -160,7 +160,7 @@ func TestText(t *testing.T) {
 		t.Fatal(err)
 	}
 	var pieces []string
-	var done *textv1.CompleteResult
+	var done *llmcalltypesv1.CompleteResult
 	if err := s.Run(ctx, func(e any) error {
 		ch := e.(textv1.Chunk)
 		if ch.Done {
@@ -181,7 +181,7 @@ func TestText(t *testing.T) {
 		}
 	}
 
-	ms, err := tx.Models(ctx, extkit.Internal, llmc.ModelsInput{})
+	ms, err := tx.Models(ctx, extkit.Internal, llmcalltypesv1.ModelsInput{})
 	if err != nil || len(ms.Models) != 2 || ms.Models[0].ID != "fake/chat-1" || ms.Models[0].Provider != "fake" {
 		t.Fatalf("models: %+v %v", ms, err)
 	}
@@ -215,17 +215,17 @@ func TestMediaAndErrors(t *testing.T) {
 	}
 	// alignment: inputs checked first, then an OpenAI-compatible API says it can't
 	al := alignv1.Contract.Must(app)
-	if _, err := al.Align(ctx, extkit.Internal, alignv1.AlignInput{Model: "fake/x", Audio: llmc.File{Data: []byte("a")}}); err == nil ||
+	if _, err := al.Align(ctx, extkit.Internal, alignv1.AlignInput{Model: "fake/x", Audio: llmcalltypesv1.File{Data: []byte("a")}}); err == nil ||
 		!strings.Contains(err.Error(), "text") {
 		t.Fatalf("align without text: %v", err)
 	}
-	_, err = al.Align(ctx, extkit.Internal, alignv1.AlignInput{Model: "fake/x", Audio: llmc.File{Data: []byte("a")}, Text: "hi"})
+	_, err = al.Align(ctx, extkit.Internal, alignv1.AlignInput{Model: "fake/x", Audio: llmcalltypesv1.File{Data: []byte("a")}, Text: "hi"})
 	if xe, ok := err.(*extkit.Error); !ok || xe.Code != "not_supported" {
 		t.Fatalf("align: %v", err)
 	}
 	// voice cloning: the clip and its rules are checked for every provider, then an OpenAI-compatible API says it can't
 	sp := speechv1.Contract.Must(app)
-	clip := &speechv1.VoiceReference{Audio: llmc.File{Name: "me.wav", Data: []byte("RIFF")}, Text: "Once upon a time"}
+	clip := &speechv1.VoiceReference{Audio: llmcalltypesv1.File{Name: "me.wav", Data: []byte("RIFF")}, Text: "Once upon a time"}
 	if _, err := sp.Speak(ctx, extkit.Internal, speechv1.SpeakInput{Model: "fake/tts", Text: "hi", Reference: &speechv1.VoiceReference{}}); err == nil ||
 		!strings.Contains(err.Error(), "clip") {
 		t.Fatalf("clone without a clip: %v", err)

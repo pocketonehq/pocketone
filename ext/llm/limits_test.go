@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 
@@ -55,7 +57,7 @@ func complete(app core.App, subject string) error {
 
 func isLimit(err error) bool {
 	var xe *extkit.Error
-	return errors.As(err, &xe) && xe.Code == llmc.ErrLimit.Code && xe.Status == 429
+	return errors.As(err, &xe) && xe.Code == llmcalltypesv1.ErrLimit.Code && xe.Status == 429
 }
 
 func TestLedger(t *testing.T) {

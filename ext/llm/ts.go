@@ -45,8 +45,9 @@ type LlmTextInput = {
   options?: Record<string, any>
 }
 
-/** A passage enrich added to the prompt, from a search bucket. */
-type LlmPassage = { bucket: string; document: string; heading?: string; text: string; score: number }
+/** A search hit enrich added to the prompt: what was searched (for LLM Search, the bucket), the item it's in, and the matched text. */
+type LlmPassage = { index: string; id: string; title?: string; heading?: string; text: string; url?: string;
+  record?: { collection: string; id: string }; score: number }
 
 /** Adds the best passages from the app's search buckets after the prompt: the buckets, or { buckets, limit?, query? }. */
 type LlmEnrich = string[] | { buckets: string[]; limit?: number; query?: string;

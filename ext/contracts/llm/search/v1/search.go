@@ -17,7 +17,10 @@ import (
 	"context"
 	"time"
 
-	"pocketone.dev/ext/contracts/llm"
+	"pocketone.dev/ext/contracts/types/search/v1"
+
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"pocketone.dev/ext/extkit"
 )
 
@@ -365,18 +368,12 @@ type Document struct {
 	Error  string `json:"error,omitempty"`
 	Chunks int    `json:"chunks"`
 	// Embedded is how many of its chunks have the app's model's vectors (Chunks when it's ready).
-	Embedded     int        `json:"embedded"`
-	Record       *RecordRef `json:"record,omitempty"` // the record it was made from, in a collection source
-	Tokens       int        `json:"tokens"`           // the text's estimated size in tokens
-	CostMicroUSD int64      `json:"costMicroUSD"`     // what embedding it has cost so far
-	Created      time.Time  `json:"created"`
-	Updated      time.Time  `json:"updated"`
-}
-
-// RecordRef names a record.
-type RecordRef struct {
-	Collection string `json:"collection"`
-	ID         string `json:"id"`
+	Embedded     int                      `json:"embedded"`
+	Record       *searchtypesv1.RecordRef `json:"record,omitempty"` // the record it was made from, in a collection source
+	Tokens       int                      `json:"tokens"`           // the text's estimated size in tokens
+	CostMicroUSD int64                    `json:"costMicroUSD"`     // what embedding it has cost so far
+	Created      time.Time                `json:"created"`
+	Updated      time.Time                `json:"updated"`
 }
 
 // DocumentsInput picks a bucket's documents.
@@ -391,14 +388,6 @@ type DocumentList struct {
 	Documents []Document `json:"documents"`
 }
 
-// Viewer is who a search is for. Matches from records they can't view (the collection's view rule, as PocketBase
-// checks it) are left out; documents that aren't records are for everyone. A search without one sees everything.
-type Viewer struct {
-	// Collection and ID are the signed-in auth record; both empty is a guest (signed out).
-	Collection string `json:"collection,omitempty"`
-	ID         string `json:"id,omitempty"`
-}
-
 // SearchInput is a query.
 type SearchInput struct {
 	// Buckets are searched together; none searches every bucket. Bucket is one more, for a single-bucket search.
@@ -407,8 +396,10 @@ type SearchInput struct {
 	Query   string   `json:"query"`
 	Limit   int      `json:"limit,omitempty"` // default 5, at most 50
 	// Prefix keeps matches from documents whose name starts with it.
-	Prefix string  `json:"prefix,omitempty"`
-	Viewer *Viewer `json:"viewer,omitempty"`
+	Prefix string `json:"prefix,omitempty"`
+	// Viewer is who the search is for: matches from records they can't view (the collection's view rule, as PocketBase
+	// checks it) are left out; documents that aren't records are for everyone. None sees everything.
+	Viewer *searchtypesv1.Viewer `json:"viewer,omitempty"`
 }
 
 // SampleInput is where to draw random chunks from.
@@ -423,9 +414,9 @@ type SampleInput struct {
 
 // Results are the best matches, best first (a Sample's are in no order, with no score).
 type Results struct {
-	Results []Result  `json:"results"`
-	Model   string    `json:"model,omitempty"` // the model that embedded the query
-	Usage   llm.Usage `json:"usage"`           // what embedding the query cost
+	Results []Result             `json:"results"`
+	Model   string               `json:"model,omitempty"` // the model that embedded the query
+	Usage   llmcalltypesv1.Usage `json:"usage"`           // what embedding the query cost
 }
 
 // Result is one matching chunk and where it came from.
@@ -435,14 +426,25 @@ type Result struct {
 	Document string `json:"document"`
 	Text     string `json:"text"`
 	// Heading is the section the chunk is in ("Install › macOS"), for Markdown, records and commits.
-	Heading   string     `json:"heading,omitempty"`
-	StartLine int        `json:"startLine"`
-	EndLine   int        `json:"endLine"`
-	Record    *RecordRef `json:"record,omitempty"`
+	Heading   string                   `json:"heading,omitempty"`
+	StartLine int                      `json:"startLine"`
+	EndLine   int                      `json:"endLine"`
+	Record    *searchtypesv1.RecordRef `json:"record,omitempty"`
 	// URL links to where the passage is published, when its source knows: a web page's URL, or a server folder's URL
 	// pattern with the section's anchor ("/docs/guides/install#macos").
 	URL   string  `json:"url,omitempty"`
 	Score float64 `json:"score"` // orders the results; higher is better
+}
+
+// Hit is the result as any search's hit: Index is its bucket, ID its document, and Title names the document with
+// its source when they differ ("https://example.com › docs/install.md").
+func (r Result) Hit() searchtypesv1.Hit {
+	title := r.Document
+	if r.Source != "" && r.Source != r.Document {
+		title = r.Source + " › " + r.Document
+	}
+	return searchtypesv1.Hit{Index: r.Bucket, ID: r.Document, Title: title, Heading: r.Heading, Text: r.Text, URL: r.URL,
+		Record: r.Record, Score: r.Score}
 }
 
 // Errors.

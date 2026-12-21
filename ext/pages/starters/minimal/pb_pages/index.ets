@@ -126,7 +126,7 @@
         <div
           class="flex flex-col sm:flex-row gap-4 justify-center items-center mt-12"
         >
-          <a href="https://pocketone.dev/docs/pages/overview" class="btn-primary"
+          <a href="https://pocketone.dev/docs/pages" class="btn-primary"
             >Get Started →</a
           >
           <a

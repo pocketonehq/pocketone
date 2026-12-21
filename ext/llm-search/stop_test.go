@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
-
-	llmc "pocketone.dev/ext/contracts/llm"
 	embedv1 "pocketone.dev/ext/contracts/llm/embed/v1"
 	searchv1 "pocketone.dev/ext/contracts/llm/search/v1"
 	"pocketone.dev/ext/extkit"
@@ -39,7 +39,7 @@ func (g *gatedEmbed) Embed(ctx context.Context, a extkit.Auth, in embedv1.EmbedI
 	return g.fakeEmbed.Embed(ctx, a, in)
 }
 
-func (g *gatedEmbed) Models(ctx context.Context, a extkit.Auth, in llmc.ModelsInput) (llmc.Models, error) {
+func (g *gatedEmbed) Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
 	return g.fakeEmbed.Models(ctx, a, in)
 }
 

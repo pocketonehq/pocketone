@@ -1,9 +1,14 @@
+// Package llm holds the call hooks every llm.* contract's provider triggers (OnCall, OnCallDone: limits, billing)
+// and the subject helpers. It isn't a contract. The types the llm.* contracts share are in
+// pocketone.dev/ext/contracts/types/llm/call/v1.
 package llm
 
 import (
 	"context"
 	"strings"
 	"sync"
+
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
@@ -52,7 +57,7 @@ type CallEvent struct {
 // Refuse returns the error that refuses the call with message, the way a used-up limit does (code "limit", 429).
 // Return it from a handler instead of calling e.Next().
 func (e *CallEvent) Refuse(message string) error {
-	return &extkit.Error{Code: ErrLimit.Code, Status: ErrLimit.Status, Message: message}
+	return &extkit.Error{Code: llmcalltypesv1.ErrLimit.Code, Status: llmcalltypesv1.ErrLimit.Status, Message: message}
 }
 
 // CallDoneEvent is a call that reached a provider, with what it used. A music or video job's comes once its cost is
@@ -66,7 +71,7 @@ type CallDoneEvent struct {
 	Op      string
 	Model   string
 	Subject string
-	Usage   Usage
+	Usage   llmcalltypesv1.Usage
 	Job     string // a job's id, for music and video
 }
 

@@ -10,7 +10,8 @@ import (
 	"context"
 	"encoding/json"
 
-	"pocketone.dev/ext/contracts/llm"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"pocketone.dev/ext/extkit"
 )
 
@@ -23,7 +24,7 @@ type Text interface {
 	// Complete answers a prompt or a conversation.
 	//
 	//op: POST complete
-	Complete(ctx context.Context, a extkit.Auth, in CompleteInput) (CompleteResult, error)
+	Complete(ctx context.Context, a extkit.Auth, in CompleteInput) (llmcalltypesv1.CompleteResult, error)
 	// Stream answers like Complete, sending the answer as it's written: a chunk with text (or reasoning) for each
 	// piece, then one with done and the whole result.
 	//
@@ -36,7 +37,7 @@ type Text interface {
 	// Models lists the text models of every provider in Settings → LLM.
 	//
 	//op: GET models
-	Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error)
+	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
 }
 
 // CompleteInput is a prompt: Prompt, or Messages for a conversation (Prompt is then added as the last user message).
@@ -54,10 +55,10 @@ type CompleteInput struct {
 	Stop        []string `json:"stop,omitempty"`
 	// Reasoning is how much a reasoning model thinks first: "" (its default), "off", "low" or "high". A model that
 	// doesn't reason ignores it.
-	Reasoning string      `json:"reasoning,omitempty"`
-	Options   llm.Options `json:"options,omitempty"`
+	Reasoning string                 `json:"reasoning,omitempty"`
+	Options   llmcalltypesv1.Options `json:"options,omitempty"`
 	// Enrich adds the best passages from the app's search buckets after the prompt (search/v1).
-	Enrich *llm.Enrich `json:"enrich,omitempty"`
+	Enrich *llmcalltypesv1.Enrich `json:"enrich,omitempty"`
 }
 
 // Message is one turn of a conversation.
@@ -66,26 +67,13 @@ type Message struct {
 	Content string `json:"content"`
 }
 
-// CompleteResult is the model's answer.
-type CompleteResult struct {
-	Text string          `json:"text"`
-	Data json.RawMessage `json:"data,omitempty"` // the parsed answer, when a Schema was given
-	// Reasoning is the model's thinking, when the provider returns it separately.
-	Reasoning  string    `json:"reasoning,omitempty"`
-	StopReason string    `json:"stopReason,omitempty"` // "stop", "length" or "cancelled"
-	Model      string    `json:"model"`                // the provider/model that answered
-	Usage      llm.Usage `json:"usage"`
-	// Passages are what Enrich added to the prompt, best first (cite them, or show where the answer came from).
-	Passages []llm.Passage `json:"passages,omitempty"`
-}
-
 // Chunk is one entry of a streamed answer: a piece of text (or of reasoning) as it's written, or, last, done with the
 // whole result.
 type Chunk struct {
-	Text      string          `json:"text,omitempty"`
-	Reasoning string          `json:"reasoning,omitempty"`
-	Done      bool            `json:"done,omitempty"`
-	Result    *CompleteResult `json:"result,omitempty"`
+	Text      string                         `json:"text,omitempty"`
+	Reasoning string                         `json:"reasoning,omitempty"`
+	Done      bool                           `json:"done,omitempty"`
+	Result    *llmcalltypesv1.CompleteResult `json:"result,omitempty"`
 }
 
 // CountInput is a text, or a conversation as a call would send it.

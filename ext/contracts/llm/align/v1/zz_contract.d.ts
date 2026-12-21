@@ -13,7 +13,7 @@ declare namespace contracts.llm.align.v1 {
     /**
      * its Name's extension (story.mp3) or Type tells the provider the format
      */
-    audio: LlmFile;
+    audio: Llmcalltypesv1File;
     /**
      * Text is the words in the audio, one line per line. A line in square brackets ([Chorus]) labels the lines under it
      * and isn't timed.
@@ -31,11 +31,11 @@ declare namespace contracts.llm.align.v1 {
     options: Record<string, any>;
   }
 
-  interface LlmModelsInput {
+  interface Llmcalltypesv1ModelsInput {
     provider: string;
   }
 
-  interface LlmFile {
+  interface Llmcalltypesv1File {
     name: string;
     type: string;
     data: any;
@@ -60,4 +60,4 @@ declare function onLlmAlignAlign(handler: (e: contracts.CallEvent<contracts.llm.
  *
  * @group PocketOne
  */
-declare function onLlmAlignModels(handler: (e: contracts.CallEvent<contracts.llm.align.v1.LlmModelsInput>) => void): void;
+declare function onLlmAlignModels(handler: (e: contracts.CallEvent<contracts.llm.align.v1.Llmcalltypesv1ModelsInput>) => void): void;

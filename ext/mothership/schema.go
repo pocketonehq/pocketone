@@ -14,6 +14,8 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"pocketone.dev/ext/contracts/types/edge/v1"
+	"pocketone.dev/ext/contracts/types/instance/v1"
 	"sort"
 	"strings"
 
@@ -22,8 +24,6 @@ import (
 	"gopkg.in/yaml.v3"
 
 	resolvev1 "pocketone.dev/ext/contracts/instance/resolve/v1"
-	sourcev1 "pocketone.dev/ext/contracts/instance/source/v1"
-	watchv1 "pocketone.dev/ext/contracts/instance/watch/v1"
 	"pocketone.dev/ext/extkit"
 )
 
@@ -187,7 +187,7 @@ func (r *Resolver) Resolve(ctx context.Context, q resolvev1.Query) (resolvev1.Re
 		return res, nil // not placed: not served anywhere
 	}
 	self, _ := r.App.FindFirstRecordByData("edges", "edge_id", q.Edge)
-	inst := sourcev1.Instance{ID: rec.Id, Hosts: r.hosts(rec)}
+	inst := instancetypesv1.Instance{ID: rec.Id, Hosts: r.hosts(rec)}
 	if self == nil || owner != self.Id {
 		inst.Remote = "edge:" + owner
 		res.Instance = &inst
@@ -202,9 +202,9 @@ func (r *Resolver) Resolve(ctx context.Context, q resolvev1.Query) (resolvev1.Re
 	decode(rec, "plugins", &inst.Extensions) // extension settings; the stored field is still named "plugins"
 	switch {
 	case rec.GetString("suspension") != "":
-		inst.Blocked = &sourcev1.Blocked{Status: http.StatusForbidden, Message: rec.GetString("suspension")}
+		inst.Blocked = &instancetypesv1.Blocked{Status: http.StatusForbidden, Message: rec.GetString("suspension")}
 	case !rec.GetBool("power"):
-		inst.Blocked = &sourcev1.Blocked{Status: http.StatusConflict, Message: "instance is powered off"}
+		inst.Blocked = &instancetypesv1.Blocked{Status: http.StatusConflict, Message: "instance is powered off"}
 	}
 	res.Instance = &inst
 	return res, nil
@@ -225,7 +225,7 @@ func (r *Resolver) hosts(rec *core.Record) []string {
 	return out
 }
 
-// decode converts a JSON field into out through YAML, so types with yaml tags (sourcev1.Limits' durations and sizes)
+// decode converts a JSON field into out through YAML, so types with yaml tags (instancetypesv1.Limits' durations and sizes)
 // decode as they would from a config file. A missing or null field leaves out unchanged.
 func decode(rec *core.Record, field string, out any) {
 	raw, err := json.Marshal(rec.Get(field))
@@ -246,9 +246,9 @@ func (r *Resolver) Edges(context.Context) (resolvev1.EdgeList, error) {
 	if err != nil {
 		return resolvev1.EdgeList{}, err
 	}
-	out := resolvev1.EdgeList{Deps: []string{resolvev1.Collection("edges")}, Edges: make([]watchv1.Edge, 0, len(recs))}
+	out := resolvev1.EdgeList{Deps: []string{resolvev1.Collection("edges")}, Edges: make([]edgetypesv1.Edge, 0, len(recs))}
 	for _, e := range recs {
-		out.Edges = append(out.Edges, watchv1.Edge{ID: e.Id, Name: e.GetString("edge_id"), InternalURL: e.GetString("internal_url"),
+		out.Edges = append(out.Edges, edgetypesv1.Edge{ID: e.Id, Name: e.GetString("edge_id"), InternalURL: e.GetString("internal_url"),
 			Region: e.GetString("region"), Status: e.GetString("status"), LastSeen: e.GetDateTime("last_seen").Time()})
 	}
 	sort.Slice(out.Edges, func(i, j int) bool { return out.Edges[i].Name < out.Edges[j].Name })

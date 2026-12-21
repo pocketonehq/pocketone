@@ -7,13 +7,14 @@ import (
 	"encoding/json"
 	"hash/fnv"
 	"log/slog"
+	"pocketone.dev/ext/contracts/types/edge/v1"
+	"pocketone.dev/ext/contracts/types/instance/v1"
 	"sync"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
 	resolvev1 "pocketone.dev/ext/contracts/instance/resolve/v1"
-	sourcev1 "pocketone.dev/ext/contracts/instance/source/v1"
 	watchv1 "pocketone.dev/ext/contracts/instance/watch/v1"
 	"pocketone.dev/ext/extkit"
 )
@@ -309,7 +310,7 @@ func (w *watchServer) build(ctx context.Context, t target) (resolved, error) {
 		}
 		out.event.Standing, out.deps = st.Instances, st.Deps
 		if out.event.Standing == nil {
-			out.event.Standing = []sourcev1.Instance{} // "none" is sent as an empty list, not left out
+			out.event.Standing = []instancetypesv1.Instance{} // "none" is sent as an empty list, not left out
 		}
 	case watchv1.KindEdges:
 		el, err := r.Edges(ctx)
@@ -318,7 +319,7 @@ func (w *watchServer) build(ctx context.Context, t target) (resolved, error) {
 		}
 		out.event.Edges, out.deps = el.Edges, el.Deps
 		if out.event.Edges == nil {
-			out.event.Edges = []watchv1.Edge{}
+			out.event.Edges = []edgetypesv1.Edge{}
 		}
 	}
 	p, _ := json.Marshal(out.event)

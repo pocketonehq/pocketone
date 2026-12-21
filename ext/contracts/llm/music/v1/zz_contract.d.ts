@@ -26,16 +26,16 @@ declare namespace contracts.llm.music.v1 {
     options: Record<string, any>;
   }
 
-  interface LlmJobRef {
+  interface Llmcalltypesv1JobRef {
     id: string;
   }
 
-  interface LlmContentInput {
+  interface Llmcalltypesv1ContentInput {
     id: string;
     index: number;
   }
 
-  interface LlmModelsInput {
+  interface Llmcalltypesv1ModelsInput {
     provider: string;
   }
 }
@@ -58,7 +58,7 @@ declare function onLlmMusicCreate(handler: (e: contracts.CallEvent<contracts.llm
  *
  * @group PocketOne
  */
-declare function onLlmMusicGet(handler: (e: contracts.CallEvent<contracts.llm.music.v1.LlmJobRef>) => void): void;
+declare function onLlmMusicGet(handler: (e: contracts.CallEvent<contracts.llm.music.v1.Llmcalltypesv1JobRef>) => void): void;
 /**
  * Content fetches one of a done job's files.
  *
@@ -67,7 +67,7 @@ declare function onLlmMusicGet(handler: (e: contracts.CallEvent<contracts.llm.mu
  *
  * @group PocketOne
  */
-declare function onLlmMusicContent(handler: (e: contracts.CallEvent<contracts.llm.music.v1.LlmContentInput>) => void): void;
+declare function onLlmMusicContent(handler: (e: contracts.CallEvent<contracts.llm.music.v1.Llmcalltypesv1ContentInput>) => void): void;
 /**
  * Models lists the music models of every provider in Settings → LLM.
  *
@@ -76,4 +76,4 @@ declare function onLlmMusicContent(handler: (e: contracts.CallEvent<contracts.ll
  *
  * @group PocketOne
  */
-declare function onLlmMusicModels(handler: (e: contracts.CallEvent<contracts.llm.music.v1.LlmModelsInput>) => void): void;
+declare function onLlmMusicModels(handler: (e: contracts.CallEvent<contracts.llm.music.v1.Llmcalltypesv1ModelsInput>) => void): void;

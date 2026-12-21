@@ -14,7 +14,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"sort"
-	"strings"
 	"sync"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
@@ -152,24 +151,12 @@ func Instructions(app core.App) []string {
 	return append([]string(nil), r.instructions...)
 }
 
-// ToolName is the MCP tool of operation op of contract id: the contract's name with dots and dashes as "_", then the
-// op, without repeating a last word the name already ends with (mail.suppression/v1's check is
-// mail_suppression_check, cache.clear/v1's clear is cache_clear). Naming is MCP's business, not the contract's.
-func ToolName(id extkit.ContractID, op string) string {
-	base := strings.NewReplacer(".", "_", "-", "_").Replace(strings.SplitN(string(id), "/", 2)[0])
-	op = strings.ReplaceAll(op, "-", "_")
-	if base == op || strings.HasSuffix(base, "_"+op) {
-		return base
-	}
-	return base + "_" + op
-}
-
 // Tools are the tools every provider serves on app, by name: every provided wire contract's operations, then the
 // ones extensions added (which win on a name clash).
 func Tools(app core.App) []Tool {
 	byName := map[string]Tool{}
 	for _, t := range extkit.ProvidedTools(app) {
-		name := ToolName(t.Contract, t.Op)
+		name := extkit.ToolName(t.Contract, t.Op)
 		byName[name] = Tool{Name: name, Description: t.Description, InputSchema: t.InputSchema, ReadOnly: t.ReadOnly,
 			Scope: t.Scope, Contract: t.Contract, Public: t.Public, Call: t.Call}
 	}

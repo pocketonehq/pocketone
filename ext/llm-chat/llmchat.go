@@ -14,9 +14,12 @@ import (
 	"regexp"
 	"strings"
 
+	"pocketone.dev/ext/contracts/types/search/v1"
+
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"pocketone.dev/ext/contracts/llm"
 	chatv1 "pocketone.dev/ext/contracts/llm/chat/v1"
 	searchv1 "pocketone.dev/ext/contracts/llm/search/v1"
 	textv1 "pocketone.dev/ext/contracts/llm/text/v1"
@@ -139,9 +142,9 @@ type prepared struct {
 	next     int // the question's seq
 	window   int
 	every    int
-	pending  []*core.Record // the messages since the last fold
-	sent     string         // the question as sent, with its context
-	passages []llm.Passage  // what enrich added, for the answer
+	pending  []*core.Record          // the messages since the last fold
+	sent     string                  // the question as sent, with its context
+	passages []searchtypesv1.Hit // what enrich added, for the answer
 }
 
 func (c *chats) prepare(ctx context.Context, in chatv1.SendInput) (*prepared, error) {
@@ -325,7 +328,7 @@ func (c *chats) SendStream(ctx context.Context, _ extkit.Auth, in chatv1.SendInp
 		return extkit.Stream{}, err
 	}
 	return extkit.Stream{Close: s.Close, Run: func(ctx context.Context, send func(any) error) error {
-		var res *textv1.CompleteResult
+		var res *llmcalltypesv1.CompleteResult
 		err := s.Run(ctx, func(e any) error {
 			ch, _ := e.(textv1.Chunk)
 			if ch.Done {

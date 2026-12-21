@@ -8,7 +8,8 @@ package imagev1
 import (
 	"context"
 
-	"pocketone.dev/ext/contracts/llm"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"pocketone.dev/ext/extkit"
 )
 
@@ -25,7 +26,7 @@ type Image interface {
 	// Models lists the image models of every provider in Settings → LLM.
 	//
 	//op: GET models
-	Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error)
+	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
 }
 
 // GenerateInput is what to draw.
@@ -38,14 +39,14 @@ type GenerateInput struct {
 	AspectRatio string `json:"aspectRatio,omitempty"`
 	// References are pictures the model draws from: one to change as the prompt says, or one whose style and
 	// characters a new scene keeps ("same style and characters; show them ..."). Only a model whose ModelInfo lists
-	// llm.FeatureReferenceImages takes them; any other answers not_supported or the provider's own error.
-	References []llm.File  `json:"references,omitempty"`
-	Options    llm.Options `json:"options,omitempty"`
+	// llmcalltypesv1.FeatureReferenceImages takes them; any other answers not_supported or the provider's own error.
+	References []llmcalltypesv1.File  `json:"references,omitempty"`
+	Options    llmcalltypesv1.Options `json:"options,omitempty"`
 }
 
 // Result is the pictures made.
 type Result struct {
-	Files []llm.File `json:"files"`
-	Model string     `json:"model"`
-	Usage llm.Usage  `json:"usage"`
+	Files []llmcalltypesv1.File `json:"files"`
+	Model string                `json:"model"`
+	Usage llmcalltypesv1.Usage  `json:"usage"`
 }

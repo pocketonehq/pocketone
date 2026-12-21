@@ -6,19 +6,20 @@ import (
 	sourcev1 "pocketone.dev/ext/contracts/instance/source/v1"
 	runtimev1 "pocketone.dev/ext/contracts/runtime/v1"
 	tlsv1 "pocketone.dev/ext/contracts/tls/v1"
+	"pocketone.dev/ext/contracts/types/instance/v1"
 )
 
 // The instance record and the host's extension points are contracts (ext/contracts); these are their names here.
 type (
 	// Instance is one app a host serves: instance.source/v1's record.
-	Instance   = sourcev1.Instance
-	Access     = sourcev1.Access
-	Superuser  = sourcev1.Superuser
-	Blocked    = sourcev1.Blocked
-	ChangeKind = sourcev1.ChangeKind
-	Change     = sourcev1.Change
-	Limits     = sourcev1.Limits
-	ByteSize   = sourcev1.ByteSize
+	Instance   = instancetypesv1.Instance
+	Access     = instancetypesv1.Access
+	Superuser  = instancetypesv1.Superuser
+	Blocked    = instancetypesv1.Blocked
+	ChangeKind = instancetypesv1.ChangeKind
+	Change     = instancetypesv1.Change
+	Limits     = instancetypesv1.Limits
+	ByteSize   = instancetypesv1.ByteSize
 
 	// InstanceSource provides the instances: instance.source/v1.
 	InstanceSource = sourcev1.Source
@@ -44,9 +45,9 @@ type (
 
 // Kinds of instance changes.
 const (
-	Upsert = sourcev1.Upsert
-	Delete = sourcev1.Delete
+	Upsert = instancetypesv1.Upsert
+	Delete = instancetypesv1.Delete
 )
 
 // ParseByteSize reads a size like "512MB".
-var ParseByteSize = sourcev1.ParseByteSize
+var ParseByteSize = instancetypesv1.ParseByteSize

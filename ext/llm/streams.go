@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
 
-	llmc "pocketone.dev/ext/contracts/llm"
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	chatv1 "pocketone.dev/ext/contracts/llm/chat/v1"
 	textv1 "pocketone.dev/ext/contracts/llm/text/v1"
 	"pocketone.dev/ext/extkit"
@@ -70,7 +70,7 @@ func streamStart(app core.App, kind, opts string) (string, error) {
 		}
 		t, ok := textv1.Contract.Of(app)
 		if !ok {
-			return "", llmc.ErrNotConfigured
+			return "", llmcalltypesv1.ErrNotConfigured
 		}
 		s, err = t.Stream(subjectCtx(context.Background(), opts), extkit.Internal, in)
 	case "chat":
@@ -127,10 +127,10 @@ func streamStart(app core.App, kind, opts string) (string, error) {
 
 // streamStep is what streamNext answers: the pieces since the last call, and, at the end, the result or the error.
 type streamStep struct {
-	Pieces []textv1.Chunk         `json:"pieces"`
-	Done   bool                   `json:"done,omitempty"`
-	Result *textv1.CompleteResult `json:"result,omitempty"`
-	Error  string                 `json:"error,omitempty"`
+	Pieces []textv1.Chunk                 `json:"pieces"`
+	Done   bool                           `json:"done,omitempty"`
+	Result *llmcalltypesv1.CompleteResult `json:"result,omitempty"`
+	Error  string                         `json:"error,omitempty"`
 }
 
 // streamNext waits for the stream's next pieces (at least one, or its end) and returns everything buffered by then.

@@ -1,4 +1,4 @@
-package apitokensv1
+package granttypesv1
 
 import (
 	"slices"

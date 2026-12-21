@@ -1,12 +1,7 @@
-// Package sourcev1 is the instance.source/v1 contract: the instance record a multisite host serves (its id,
-// hostnames, version, folder, secrets, limits, ...) and where the records come from. The default source is the
-// host's instances file (ext/multisite); a control plane's mirror (ext/mothership) provides it instead. Runtimes,
-// gates and the host itself read the same record.
-package sourcev1
-
-//go:generate go run pocketone.dev/ext/contracts/cmd/contractgen
-
-import "context"
+// Package instancetypesv1 holds the instance record: what a multisite host knows about one PocketBase app (its id,
+// hostnames, version, folder, secrets, limits, ...) and a change to it. It isn't a contract: instance.source/v1
+// serves these records, and the runtime, gate, watch, lookup and resolve contracts take them.
+package instancetypesv1
 
 // Instance describes one PocketBase app an edge serves.
 type Instance struct {
@@ -99,17 +94,6 @@ const (
 type Change struct {
 	Kind     ChangeKind
 	Instance Instance // for Delete only Instance.ID is used
-}
-
-// Source provides the instances a host serves.
-//
-//contract:id instance.source/v1
-type Source interface {
-	// Snapshot returns the full current list of instances.
-	Snapshot(ctx context.Context) ([]Instance, error)
-
-	// Watch streams changes after the snapshot until ctx is done. Sources that never change may return a nil channel.
-	Watch(ctx context.Context) (<-chan Change, error)
 }
 
 // ExtensionConfig returns an instance's settings for the named extension (its `extensions.<name>` value), or nil.

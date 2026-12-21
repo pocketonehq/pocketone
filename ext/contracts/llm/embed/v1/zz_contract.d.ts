@@ -18,7 +18,7 @@ declare namespace contracts.llm.embed.v1 {
     options: Record<string, any>;
   }
 
-  interface LlmModelsInput {
+  interface Llmcalltypesv1ModelsInput {
     provider: string;
   }
 }
@@ -40,4 +40,4 @@ declare function onLlmEmbedEmbed(handler: (e: contracts.CallEvent<contracts.llm.
  *
  * @group PocketOne
  */
-declare function onLlmEmbedModels(handler: (e: contracts.CallEvent<contracts.llm.embed.v1.LlmModelsInput>) => void): void;
+declare function onLlmEmbedModels(handler: (e: contracts.CallEvent<contracts.llm.embed.v1.Llmcalltypesv1ModelsInput>) => void): void;

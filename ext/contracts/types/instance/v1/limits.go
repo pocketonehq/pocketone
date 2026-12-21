@@ -1,4 +1,4 @@
-package sourcev1
+package instancetypesv1
 
 import (
 	"fmt"

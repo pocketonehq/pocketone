@@ -4,10 +4,11 @@ import (
 	"context"
 	"strings"
 
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"ganigeorgiev.com/pocketbase/dbx"
 
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
-	"pocketone.dev/ext/contracts/llm"
 	embedv1 "pocketone.dev/ext/contracts/llm/embed/v1"
 	searchv1 "pocketone.dev/ext/contracts/llm/search/v1"
 	"pocketone.dev/ext/extkit"
@@ -63,7 +64,7 @@ func (s *service) pickModel(ctx context.Context) (string, error) {
 	if !ok {
 		return "", searchv1.ErrNoModel
 	}
-	list, err := embed.Models(ctx, extkit.Internal, llm.ModelsInput{})
+	list, err := embed.Models(ctx, extkit.Internal, llmcalltypesv1.ModelsInput{})
 	if err != nil || len(list.Models) == 0 {
 		return "", searchv1.ErrNoModel
 	}
@@ -81,7 +82,7 @@ func (s *service) pickModel(ctx context.Context) (string, error) {
 }
 
 // inputPrice is a model's USD per 1M input tokens, or -1 when it lists none.
-func inputPrice(m llm.ModelInfo) float64 {
+func inputPrice(m llmcalltypesv1.ModelInfo) float64 {
 	for _, p := range m.Prices {
 		if strings.Contains(strings.ToLower(p.Unit), "token") {
 			return p.USD
@@ -114,7 +115,7 @@ func (s *service) SetModel(ctx context.Context, a extkit.Auth, in searchv1.Model
 			return searchv1.Status{}, err
 		}
 		m = picked
-	} else if _, _, ok := llm.SplitModel(m); !ok {
+	} else if _, _, ok := llmcalltypesv1.SplitModel(m); !ok {
 		return searchv1.Status{}, badRequest("name the model as provider/model")
 	}
 	if m != s.knownModel() {

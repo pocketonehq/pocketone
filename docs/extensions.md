@@ -1,4 +1,4 @@
-# Create your own extension
+# Adding an extension
 
 A PocketOne extension is Go code compiled into your build. There are two kinds, by where they run:
 

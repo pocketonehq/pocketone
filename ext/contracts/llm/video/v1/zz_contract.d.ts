@@ -14,7 +14,7 @@ declare namespace contracts.llm.video.v1 {
     /**
      * Image is a first frame to start from, for models that take one.
      */
-    image: LlmFile | null;
+    image: Llmcalltypesv1File | null;
     seconds: number;
     /**
      * "1280x720"
@@ -31,20 +31,20 @@ declare namespace contracts.llm.video.v1 {
     options: Record<string, any>;
   }
 
-  interface LlmJobRef {
+  interface Llmcalltypesv1JobRef {
     id: string;
   }
 
-  interface LlmContentInput {
+  interface Llmcalltypesv1ContentInput {
     id: string;
     index: number;
   }
 
-  interface LlmModelsInput {
+  interface Llmcalltypesv1ModelsInput {
     provider: string;
   }
 
-  interface LlmFile {
+  interface Llmcalltypesv1File {
     name: string;
     type: string;
     data: any;
@@ -70,7 +70,7 @@ declare function onLlmVideoCreate(handler: (e: contracts.CallEvent<contracts.llm
  *
  * @group PocketOne
  */
-declare function onLlmVideoGet(handler: (e: contracts.CallEvent<contracts.llm.video.v1.LlmJobRef>) => void): void;
+declare function onLlmVideoGet(handler: (e: contracts.CallEvent<contracts.llm.video.v1.Llmcalltypesv1JobRef>) => void): void;
 /**
  * Content fetches one of a done job's files.
  *
@@ -79,7 +79,7 @@ declare function onLlmVideoGet(handler: (e: contracts.CallEvent<contracts.llm.vi
  *
  * @group PocketOne
  */
-declare function onLlmVideoContent(handler: (e: contracts.CallEvent<contracts.llm.video.v1.LlmContentInput>) => void): void;
+declare function onLlmVideoContent(handler: (e: contracts.CallEvent<contracts.llm.video.v1.Llmcalltypesv1ContentInput>) => void): void;
 /**
  * Models lists the video models of every provider in Settings → LLM.
  *
@@ -88,4 +88,4 @@ declare function onLlmVideoContent(handler: (e: contracts.CallEvent<contracts.ll
  *
  * @group PocketOne
  */
-declare function onLlmVideoModels(handler: (e: contracts.CallEvent<contracts.llm.video.v1.LlmModelsInput>) => void): void;
+declare function onLlmVideoModels(handler: (e: contracts.CallEvent<contracts.llm.video.v1.Llmcalltypesv1ModelsInput>) => void): void;

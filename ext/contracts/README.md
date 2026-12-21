@@ -2,7 +2,7 @@
 
 Every contract in PocketOne, standard or community: what it promises, and the extensions that provide, require and
 work with it. New to the idea? Read [How contracts work](../../docs/contracts.md). Writing one? See
-[Adding a contract](ADDING.md).
+[Adding a contract](ADDING.md). Data that several contracts share is in [types packages](types/README.md).
 
 Each contract is a package named for its id and major version: `deploy/v1` is `pocketone.dev/ext/contracts/deploy/v1`,
 `mail.fallback/v1` is `.../mail/fallback/v1`.

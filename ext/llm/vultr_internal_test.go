@@ -10,8 +10,8 @@ import (
 	"slices"
 	"testing"
 
-	llmc "pocketone.dev/ext/contracts/llm"
 	imagev1 "pocketone.dev/ext/contracts/llm/image/v1"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
 )
 
 // References make a Vultr image call an edit: /images/edits with each picture as a data: URL (or its own URL), the
@@ -29,8 +29,8 @@ func TestVultrImageEdit(t *testing.T) {
 	d := newVultr(Provider{Name: "vultr", Type: TypeVultr, Endpoint: srv.URL + "/v1", Key: "k"})
 	ctx := context.Background()
 
-	in := imagev1.GenerateInput{Prompt: "same style; the fox asleep", AspectRatio: "4:3", Options: llmc.Options{"seed": 7},
-		References: []llmc.File{{Type: "image/png", Data: []byte("anchor")}, {URL: "https://example.com/b.png"}}}
+	in := imagev1.GenerateInput{Prompt: "same style; the fox asleep", AspectRatio: "4:3", Options: llmcalltypesv1.Options{"seed": 7},
+		References: []llmcalltypesv1.File{{Type: "image/png", Data: []byte("anchor")}, {URL: "https://example.com/b.png"}}}
 	r, err := d.image(ctx, "qwen-image-2.1", in)
 	if err != nil || len(r.Files) != 1 || r.Files[0].Type != "image/png" || r.Usage.CostMicroUSD != 20000 {
 		t.Fatalf("%+v %v", r, err)
@@ -70,12 +70,14 @@ func TestVultrReferenceImagesFeature(t *testing.T) {
 	if err != nil || len(ms) != 4 {
 		t.Fatalf("%+v %v", ms, err)
 	}
-	refs := func(m llmc.ModelInfo) bool { return slices.Contains(m.Features, llmc.FeatureReferenceImages) }
-	image := func(m llmc.ModelInfo) bool { return slices.Contains(m.Kinds, llmc.KindImage) }
+	refs := func(m llmcalltypesv1.ModelInfo) bool {
+		return slices.Contains(m.Features, llmcalltypesv1.FeatureReferenceImages)
+	}
+	image := func(m llmcalltypesv1.ModelInfo) bool { return slices.Contains(m.Kinds, llmcalltypesv1.KindImage) }
 	if !refs(ms[0]) || !image(ms[0]) {
 		t.Fatalf("qwen: %+v", ms[0])
 	}
-	if !refs(ms[1]) || !image(ms[1]) || !slices.Contains(ms[1].Kinds, llmc.KindVideo) {
+	if !refs(ms[1]) || !image(ms[1]) || !slices.Contains(ms[1].Kinds, llmcalltypesv1.KindVideo) {
 		t.Fatalf("minimax: %+v", ms[1])
 	}
 	if refs(ms[2]) || image(ms[2]) {

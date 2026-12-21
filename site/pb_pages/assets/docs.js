@@ -47,7 +47,8 @@
     }
     if (here === '/docs') best = '/docs'
     for (const a of links) {
-      if (best && trim(a.getAttribute('href').split(/[?#]/)[0]) === best) a.setAttribute('aria-current', 'page')
+      // a group heading links its Overview child: the child is marked, not the heading
+      if (best && !a.closest('summary') && trim(a.getAttribute('href').split(/[?#]/)[0]) === best) a.setAttribute('aria-current', 'page')
       else a.removeAttribute('aria-current')
     }
     // open the groups that hold it, so the reader sees where they are
@@ -251,8 +252,8 @@
 
   // Sidebar groups (_private/sidebar.ejs): the reader's open groups are remembered across visits, and the sidebar's
   // scroll position across full page loads (docs links only swap the page, so the sidebar normally stays as it is).
-  // A click on a group's link opens the page, not the group (the swap prevents the default); the arrow beside it
-  // opens and closes it.
+  // A group has no page of its own: a click on its heading opens its Overview, the group's first child, which is marked
+  // and opens the group (the swap prevents the default); the arrow beside it opens and closes it.
   const groupsKey = 'docs-open-groups'
   const scrollKey = 'docs-sidebar-scroll'
   try {

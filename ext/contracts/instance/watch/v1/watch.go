@@ -21,10 +21,11 @@ package watchv1
 
 import (
 	"context"
+	"pocketone.dev/ext/contracts/types/instance/v1"
+	"pocketone.dev/ext/extkit"
 	"time"
 
-	sourcev1 "pocketone.dev/ext/contracts/instance/source/v1"
-	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/contracts/types/edge/v1"
 )
 
 // Watcher lets edges follow the instances behind the hostnames they serve.
@@ -102,30 +103,20 @@ type Event struct {
 	// Seq numbers a connection's events from 1, so an edge can tell it missed nothing.
 	Seq uint64 `json:"seq"`
 
-	Conn     string              `json:"conn,omitempty"`     // hello
-	Self     *Edge               `json:"self,omitempty"`     // hello: this edge's record, if it has one
-	Edges    []Edge              `json:"edges,omitempty"`    // hello, edges
-	Standing []sourcev1.Instance `json:"standing,omitempty"` // hello, standing
-	Host     string              `json:"host,omitempty"`     // host
-	Answer   *Answer             `json:"answer,omitempty"`   // host
-	Watch    uint64              `json:"watch,omitempty"`    // host: the number of the latest Watch for Host on the connection
+	Conn     string                     `json:"conn,omitempty"`     // hello
+	Self     *edgetypesv1.Edge          `json:"self,omitempty"`     // hello: this edge's record, if it has one
+	Edges    []edgetypesv1.Edge         `json:"edges,omitempty"`    // hello, edges
+	Standing []instancetypesv1.Instance `json:"standing,omitempty"` // hello, standing
+	Host     string                     `json:"host,omitempty"`     // host
+	Answer   *Answer                    `json:"answer,omitempty"`   // host
+	Watch    uint64                     `json:"watch,omitempty"`    // host: the number of the latest Watch for Host on the connection
 }
 
 // Answer is what a hostname serves: an instance, or nothing (Found false; "no such host" is an answer too, watched
 // like any other, so the instance that later takes the name reaches the edge).
 type Answer struct {
-	Found    bool               `json:"found"`
-	Instance *sourcev1.Instance `json:"instance,omitempty"`
-}
-
-// Edge is one edge of the fleet, as the stream sends it. A Remote of "edge:<ID>" or "edge:@<Name>" names it.
-type Edge struct {
-	ID          string    `json:"id"`   // the control plane's record id
-	Name        string    `json:"name"` // the edge id, such as lax-1
-	InternalURL string    `json:"internal_url,omitempty"`
-	Region      string    `json:"region,omitempty"`
-	Status      string    `json:"status,omitempty"`
-	LastSeen    time.Time `json:"last_seen,omitzero"`
+	Found    bool                      `json:"found"`
+	Instance *instancetypesv1.Instance `json:"instance,omitempty"`
 }
 
 // ErrUnknownConn: the connection named isn't open (on Unwatch; Watch answers in its reply instead).

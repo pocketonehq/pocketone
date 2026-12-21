@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
-
-	llmc "pocketone.dev/ext/contracts/llm"
 	chatv1 "pocketone.dev/ext/contracts/llm/chat/v1"
 	searchv1 "pocketone.dev/ext/contracts/llm/search/v1"
 	"pocketone.dev/ext/extkit"
@@ -51,7 +51,7 @@ func TestEnrich(t *testing.T) {
 	ctx := context.Background()
 	chat, _ := c.New(ctx, extkit.Internal, chatv1.NewInput{})
 	r, err := c.Send(ctx, extkit.Internal, chatv1.SendInput{ID: chat.ID, Text: "Where does the fox sleep?", Model: "p/m",
-		Enrich: &llmc.Enrich{Buckets: []string{"stories"}}})
+		Enrich: &llmcalltypesv1.Enrich{Buckets: []string{"stories"}}})
 	if err != nil || len(r.Answer.Passages) != 1 {
 		t.Fatalf("send: %+v %v", r, err)
 	}

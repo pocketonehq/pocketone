@@ -143,7 +143,7 @@ listed in its README, and all are MIT.
 
 ## Contribute an extension
 
-Extensions are welcome. Read [Create your own extension](docs/extensions.md), then open a pull request that adds
+Extensions are welcome. Read [Adding an extension](docs/extensions.md), then open a pull request that adds
 `ext/<your-extension>/`. Write it with [`extkit`](ext/extkit/extkit.go) and the same extension works on a single app
 and on every instance of a multisite host. Its API is [contracts](docs/contracts.md): use the ones that exist, and if
 yours needs a new one, add it to `ext/contracts/` first; you own both. Keep changes to PocketBase's own code to the

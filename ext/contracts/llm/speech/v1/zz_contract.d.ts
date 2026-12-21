@@ -25,7 +25,7 @@ declare namespace contracts.llm.speech.v1 {
     /**
      * Reference clones a voice: the model reads Text in the voice of this clip. Leave Voice empty (or the model's
      * clone voice, Voices' Mode "clone"). Models that clone list a voice with that mode; a provider that doesn't clone
-     * refuses the call with llm.ErrNotSupported. Nothing is saved at the provider: send the clip with every call.
+     * refuses the call with llmcalltypesv1.ErrNotSupported. Nothing is saved at the provider: send the clip with every call.
      */
     reference: VoiceReference | null;
     options: Record<string, any>;
@@ -41,7 +41,7 @@ declare namespace contracts.llm.speech.v1 {
     model: string;
   }
 
-  interface LlmModelsInput {
+  interface Llmcalltypesv1ModelsInput {
     provider: string;
   }
 
@@ -53,14 +53,14 @@ declare namespace contracts.llm.speech.v1 {
      * Audio is the clip, with its data: a short, clean recording (10 to 30 seconds) read the way the model should
      * speak. Its Name's extension (me.wav) or Type tells the provider the format.
      */
-    audio: LlmFile;
+    audio: Llmcalltypesv1File;
     /**
      * Text is what the clip says, word for word. Optional, but most models match the voice more closely with it.
      */
     text: string;
   }
 
-  interface LlmFile {
+  interface Llmcalltypesv1File {
     name: string;
     type: string;
     data: any;
@@ -94,4 +94,4 @@ declare function onLlmSpeechVoices(handler: (e: contracts.CallEvent<contracts.ll
  *
  * @group PocketOne
  */
-declare function onLlmSpeechModels(handler: (e: contracts.CallEvent<contracts.llm.speech.v1.LlmModelsInput>) => void): void;
+declare function onLlmSpeechModels(handler: (e: contracts.CallEvent<contracts.llm.speech.v1.Llmcalltypesv1ModelsInput>) => void): void;

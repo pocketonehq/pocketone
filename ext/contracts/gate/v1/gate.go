@@ -7,9 +7,8 @@ package gatev1
 import (
 	"net/http"
 	"net/netip"
+	"pocketone.dev/ext/contracts/types/instance/v1"
 	"pocketone.dev/ext/extkit"
-
-	sourcev1 "pocketone.dev/ext/contracts/instance/source/v1"
 )
 
 // Gate admits requests. AllowPeer runs before routing and refuses with 403; Admit runs before an instance's request
@@ -17,7 +16,7 @@ import (
 // function called when the response ends (long-lived responses hold it until they end).
 type Gate interface {
 	AllowPeer(r *http.Request) bool
-	Admit(w http.ResponseWriter, r *http.Request, inst sourcev1.Instance) (release func(), ok bool)
+	Admit(w http.ResponseWriter, r *http.Request, inst instancetypesv1.Instance) (release func(), ok bool)
 }
 
 // ClientIPResolver is an optional [Gate] extension: the request's real client (e.g. from CF-Connecting-IP when the

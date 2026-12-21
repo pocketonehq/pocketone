@@ -10,7 +10,7 @@ package verifyv1
 import (
 	"context"
 
-	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
+	"pocketone.dev/ext/contracts/types/grant/v1"
 	"pocketone.dev/ext/extkit"
 )
 
@@ -22,7 +22,7 @@ type Verifier interface {
 	// that isn't valid is an answer (Valid false), not an error, so callers can tell a refused token from an outage.
 	//
 	//op: POST /
-	Verify(ctx context.Context, a extkit.Auth, in Input) (Result, error)
+	Verify(ctx context.Context, a extkit.Auth, in Input) (granttypesv1.Verification, error)
 }
 
 // Input is the token to check.
@@ -31,17 +31,3 @@ type Input struct {
 	// IP is the client's address, recorded as the token's last use; "" leaves the last use alone.
 	IP string `json:"ip,omitempty"`
 }
-
-// Result is whether the token is valid and, when it is, what it grants.
-type Result struct {
-	Valid bool `json:"valid"`
-	// Reason says why a token isn't valid: "invalid" (unknown, malformed or revoked) or "expired".
-	Reason string             `json:"reason,omitempty"`
-	Grant  *apitokensv1.Grant `json:"grant,omitempty"`
-}
-
-// Reasons a token isn't valid.
-const (
-	Invalid = "invalid"
-	Expired = "expired"
-)

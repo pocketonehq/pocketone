@@ -82,7 +82,9 @@
 - [MCP tools](/docs/reference/mcp)
 - [pocketone.yaml](/docs/config-reference)
 
-# Extensions
+# Internals
 
+- [Overview](/docs/internals)
 - [Extensions](/docs/extensions)
 - [Contracts](/docs/contracts)
+- [Types](/docs/types)

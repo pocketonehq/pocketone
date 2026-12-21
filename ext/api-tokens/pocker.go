@@ -3,6 +3,7 @@ package apitokens
 import (
 	"context"
 	_ "embed"
+	"pocketone.dev/ext/contracts/types/grant/v1"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
@@ -55,10 +56,10 @@ func (p *Extension) Contracts() extkit.Contracts {
 // issuer is api-tokens/v1 over this app's tokens.
 type issuer struct{ t *Tokens }
 
-func (i issuer) Verify(_ context.Context, secret string) (apitokensv1.Grant, error) {
+func (i issuer) Verify(_ context.Context, secret string) (granttypesv1.Grant, error) {
 	info, err := i.t.Verify(secret)
 	if err != nil {
-		return apitokensv1.Grant{}, err
+		return granttypesv1.Grant{}, err
 	}
 	return info.grant(), nil
 }
@@ -79,8 +80,8 @@ func (i issuer) Reaches(scopes []string, method, path string) bool {
 }
 
 // grant is the token as api-tokens/v1 describes it.
-func (info *Info) grant() apitokensv1.Grant {
-	return apitokensv1.Grant{
+func (info *Info) grant() granttypesv1.Grant {
+	return granttypesv1.Grant{
 		TokenID:         info.Token.Id,
 		Name:            info.Token.GetString("name"),
 		OwnerCollection: info.Owner.Collection().Name,

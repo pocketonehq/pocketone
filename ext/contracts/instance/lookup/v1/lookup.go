@@ -9,8 +9,7 @@ package lookupv1
 
 import (
 	"context"
-
-	sourcev1 "pocketone.dev/ext/contracts/instance/source/v1"
+	"pocketone.dev/ext/contracts/types/instance/v1"
 )
 
 // Lookup answers what a hostname serves.
@@ -25,5 +24,5 @@ type Lookup interface {
 // Result is a lookup's answer.
 type Result struct {
 	Found    bool
-	Instance sourcev1.Instance
+	Instance instancetypesv1.Instance
 }

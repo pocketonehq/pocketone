@@ -4,11 +4,11 @@ import (
 	"encoding/json"
 	"testing"
 
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
-
-	llmc "pocketone.dev/ext/contracts/llm"
 	speechv1 "pocketone.dev/ext/contracts/llm/speech/v1"
 )
 
@@ -18,12 +18,12 @@ func TestSpeechReferences(t *testing.T) {
 	if speechReferences(nil) != nil {
 		t.Fatal("no reference should send nothing")
 	}
-	got, _ := json.Marshal(speechReferences(&speechv1.VoiceReference{Audio: llmc.File{Name: "Ben.WAV", Data: []byte("hi")}, Text: " Once upon a time "}))
+	got, _ := json.Marshal(speechReferences(&speechv1.VoiceReference{Audio: llmcalltypesv1.File{Name: "Ben.WAV", Data: []byte("hi")}, Text: " Once upon a time "}))
 	want := `[{"type":"input_audio","input_audio":{"data":"aGk=","format":"wav"}},{"type":"text","text":"Once upon a time"}]`
 	if string(got) != want {
 		t.Fatalf("got %s", got)
 	}
-	got, _ = json.Marshal(speechReferences(&speechv1.VoiceReference{Audio: llmc.File{Type: "audio/mpeg", Data: []byte("hi")}}))
+	got, _ = json.Marshal(speechReferences(&speechv1.VoiceReference{Audio: llmcalltypesv1.File{Type: "audio/mpeg", Data: []byte("hi")}}))
 	want = `[{"type":"input_audio","input_audio":{"data":"aGk=","format":"mp3"}}]`
 	if string(got) != want {
 		t.Fatalf("got %s", got)

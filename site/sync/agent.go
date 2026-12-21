@@ -61,7 +61,7 @@ var docsSites = []docsSite{
 		Name:     "PocketOne extensions",
 		URL:      "https://pocketone.dev",
 		Pages:    "site/pb_pages",
-		Pick:     []string{"/docs/writing-an-extension", "/docs/how-pocketone-fits-together", "/docs/contracts", "/docs/extensions", "/docs/config-reference"},
+		Pick:     []string{"/docs/writing-an-extension", "/docs/internals", "/docs/contracts", "/docs/types", "/docs/extensions", "/docs/config-reference"},
 		SkillRef: "agent/skills/pocketone-extensions/reference",
 	},
 }

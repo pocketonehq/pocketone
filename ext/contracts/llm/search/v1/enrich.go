@@ -5,9 +5,12 @@ import (
 	"fmt"
 	"strings"
 
+	"pocketone.dev/ext/contracts/types/search/v1"
+
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
-	"pocketone.dev/ext/contracts/llm"
 	"pocketone.dev/ext/extkit"
 )
 
@@ -23,7 +26,7 @@ var ErrNoSearch = &extkit.Error{Code: "not_configured", Status: 503, Message: "e
 // Enrich runs e's search on app (with query when e.Query is empty) and returns the text a model call sends after its
 // prompt, and the passages in it. It's how llm.text/v1 and llm.chat/v1 providers fulfil `enrich`, so every provider
 // adds passages the same way. With no buckets named it returns nothing; with no matches, no text.
-func Enrich(ctx context.Context, app core.App, e *llm.Enrich, query string) (string, []llm.Passage, error) {
+func Enrich(ctx context.Context, app core.App, e *llmcalltypesv1.Enrich, query string) (string, []searchtypesv1.Hit, error) {
 	if e == nil || len(e.Buckets) == 0 {
 		return "", nil, nil
 	}
@@ -44,28 +47,22 @@ func Enrich(ctx context.Context, app core.App, e *llm.Enrich, query string) (str
 	limit = min(limit, EnrichMax)
 	in := SearchInput{Buckets: e.Buckets, Query: query, Limit: limit}
 	if e.Viewer != nil {
-		in.Viewer = &Viewer{Collection: e.Viewer.Collection, ID: e.Viewer.ID}
+		in.Viewer = &searchtypesv1.Viewer{Collection: e.Viewer.Collection, ID: e.Viewer.ID}
 	}
 	res, err := s.Search(ctx, extkit.Internal, in)
 	if err != nil {
 		return "", nil, fmt.Errorf("enrich: %w", err)
 	}
 	if len(res.Results) == 0 {
-		return "", []llm.Passage{}, nil
+		return "", []searchtypesv1.Hit{}, nil
 	}
 	var b strings.Builder
 	b.WriteString("Passages from the app's own content that may help with this (cite them by number when you use them):")
-	passages := make([]llm.Passage, 0, len(res.Results))
+	passages := make([]searchtypesv1.Hit, 0, len(res.Results))
 	for i, r := range res.Results {
-		where := r.Document
-		if r.Source != "" && r.Source != r.Document {
-			where = r.Source + " › " + where
-		}
-		if r.Heading != "" {
-			where += " › " + r.Heading
-		}
-		fmt.Fprintf(&b, "\n\n[%d] %s\n%s", i+1, where, r.Text)
-		passages = append(passages, llm.Passage{Bucket: r.Bucket, Source: r.Source, Document: r.Document, Heading: r.Heading, Text: r.Text, Score: r.Score})
+		h := r.Hit()
+		fmt.Fprintf(&b, "\n\n[%d] %s\n%s", i+1, h.Label(), h.Text)
+		passages = append(passages, h)
 	}
 	return b.String(), passages, nil
 }

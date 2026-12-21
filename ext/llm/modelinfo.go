@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/dbx"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
 
-	llmc "pocketone.dev/ext/contracts/llm"
+	"ganigeorgiev.com/pocketbase/dbx"
 )
 
 // What drivers share to describe a model in the contract's terms: its size from its names, and its prices in the
@@ -34,14 +34,14 @@ func sizeOf(names ...string) string {
 }
 
 // addFeature adds f to info's features once.
-func addFeature(info *llmc.ModelInfo, f string) {
+func addFeature(info *llmcalltypesv1.ModelInfo, f string) {
 	if !slices.Contains(info.Features, f) {
 		info.Features = append(info.Features, f)
 	}
 }
 
 // addPrice adds a price in the contract's units, once per unit (the first one given wins).
-func addPrice(info *llmc.ModelInfo, unit string, usd float64) {
+func addPrice(info *llmcalltypesv1.ModelInfo, unit string, usd float64) {
 	if usd <= 0 {
 		return
 	}
@@ -50,13 +50,13 @@ func addPrice(info *llmc.ModelInfo, unit string, usd float64) {
 			return
 		}
 	}
-	info.Prices = append(info.Prices, llmc.Price{Unit: unit, USD: usd, Source: llmc.SourceListed})
+	info.Prices = append(info.Prices, llmcalltypesv1.Price{Unit: unit, USD: usd, Source: llmcalltypesv1.SourceListed})
 }
 
 // measured is, for each model of kind that this app's calls have been billed for, its price as measured from the
 // ledger: what the provider billed divided by what the calls used, in the kind's own unit. Only billed costs count
 // (not ones estimated from listed prices), so a measured price is never a listed one read back.
-func (r *router) measured(kind string) map[string]llmc.Price {
+func (r *router) measured(kind string) map[string]llmcalltypesv1.Price {
 	var rows []struct {
 		Model   string  `db:"model"`
 		Calls   int     `db:"calls"`
@@ -71,31 +71,31 @@ func (r *router) measured(kind string) map[string]llmc.Price {
 		FROM {{` + LedgerCollection + `}}
 		WHERE [[kind]] = {:kind} AND [[refused]] = '' AND [[estimated]] = FALSE AND [[cost]] > 0
 		GROUP BY [[model]]`).Bind(dbx.Params{"kind": kind}).All(&rows)
-	out := map[string]llmc.Price{}
+	out := map[string]llmcalltypesv1.Price{}
 	if err != nil {
 		return out
 	}
 	for _, row := range rows {
 		usd := float64(row.Cost) / 1e6
-		p := llmc.Price{Source: llmc.SourceMeasured, Calls: row.Calls}
+		p := llmcalltypesv1.Price{Source: llmcalltypesv1.SourceMeasured, Calls: row.Calls}
 		switch kind {
-		case llmc.KindText:
+		case llmcalltypesv1.KindText:
 			if row.Tokens == 0 {
 				continue
 			}
-			p.Unit, p.USD = llmc.UnitTokens, usd/float64(row.Tokens)*1e6
-		case llmc.KindEmbed:
+			p.Unit, p.USD = llmcalltypesv1.UnitTokens, usd/float64(row.Tokens)*1e6
+		case llmcalltypesv1.KindEmbed:
 			if row.Input == 0 {
 				continue
 			}
-			p.Unit, p.USD = llmc.UnitInputTokens, usd/float64(row.Input)*1e6
-		case llmc.KindImage:
-			p.Unit, p.USD = llmc.UnitRequest, usd/float64(row.Calls)
+			p.Unit, p.USD = llmcalltypesv1.UnitInputTokens, usd/float64(row.Input)*1e6
+		case llmcalltypesv1.KindImage:
+			p.Unit, p.USD = llmcalltypesv1.UnitRequest, usd/float64(row.Calls)
 		default: // speech, transcribe, align, music, video: by the second
 			if row.Seconds == 0 {
-				p.Unit, p.USD = llmc.UnitRequest, usd/float64(row.Calls)
+				p.Unit, p.USD = llmcalltypesv1.UnitRequest, usd/float64(row.Calls)
 			} else {
-				p.Unit, p.USD = llmc.UnitSecond, usd/row.Seconds
+				p.Unit, p.USD = llmcalltypesv1.UnitSecond, usd/row.Seconds
 			}
 		}
 		out[row.Model] = p

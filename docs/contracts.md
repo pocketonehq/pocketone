@@ -120,6 +120,18 @@ A contract's id carries its major version only: `restore/v1`. Within `v1` the pr
 means a `restore/v2` beside `v1`, so whatever relies on `v1` keeps working. A new optional ability is usually a new,
 small contract rather than a change to an old one.
 
+While PocketOne is in alpha, `v1` contracts and types packages still change in place: a rename, a removed field or a
+different shape lands in `v1`, with an **Upgrading** step in the changelog, and no `v2` is made. The version rules
+apply from the first stable release.
+
+## Contracts and types
+
+A contract is behavior. The data that goes in and out of it is Go types, and most of those live in the contract's own
+package. Types that two or more contracts share, such as the instance record or what an API token grants, live in
+**types packages** under `ext/contracts/types/<name>/vN/`, apart from every contract. A contract imports no other
+contract, so which features need which is declared only in extensions' `Contracts()`. The rules for adding, naming,
+versioning and checking types packages are in [How types work](types.md).
+
 ## Where contracts live, and who owns them
 
 Every contract, from the standard set or the community, lives in one place: `ext/contracts/<id path>/vN/`
@@ -134,6 +146,7 @@ covers when and how.
 | Word | Meaning |
 |---|---|
 | **Contract** | A named, versioned promise: a Go interface plus the API, commands, tools and hooks generated from it. |
+| **Types package** | Versioned data two or more contracts share, in `ext/contracts/types/<name>/vN/`. Never provided or required. |
 | **Provide** | An extension keeps the promise for an app. |
 | **Require** | An extension can't work without the contract; without a provider it's turned off, and the startup lines say why. |
 | **Works with** | An extension uses the contract when something provides it. |
@@ -143,5 +156,5 @@ covers when and how.
 ## Next
 
 - [Contract catalogue](../ext/contracts/README.md): what each one promises, and who provides, requires and works with it.
-- [Writing an extension](extensions.md): declare, provide and use contracts in your extension.
+- [Adding an extension](extensions.md): declare, provide and use contracts in your extension.
 - [Adding a contract](../ext/contracts/ADDING.md): when to add one, its folder and README, and the generated code.

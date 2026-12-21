@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
-
-	llmc "pocketone.dev/ext/contracts/llm"
 	searchv1 "pocketone.dev/ext/contracts/llm/search/v1"
 	textv1 "pocketone.dev/ext/contracts/llm/text/v1"
 	"pocketone.dev/ext/extkit"
@@ -52,8 +52,8 @@ func TestEnrich(t *testing.T) {
 	}
 	fc := withFakeCloud(t, app)
 	r, err := textv1.Contract.Must(app).Complete(context.Background(), extkit.Internal, textv1.CompleteInput{
-		Model: "fake/chat-1", Prompt: "Where does the fox sleep?", Enrich: &llmc.Enrich{Buckets: []string{"stories"}, Limit: 3}})
-	if err != nil || len(r.Passages) != 1 || r.Passages[0].Document != "fox.md" {
+		Model: "fake/chat-1", Prompt: "Where does the fox sleep?", Enrich: &llmcalltypesv1.Enrich{Buckets: []string{"stories"}, Limit: 3}})
+	if err != nil || len(r.Passages) != 1 || r.Passages[0].ID != "fox.md" || r.Passages[0].Index != "stories" {
 		t.Fatalf("complete: %+v %v", r, err)
 	}
 	if len(fs.got) != 1 || fs.got[0].Query != "Where does the fox sleep?" || fs.got[0].Limit != 3 {

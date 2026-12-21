@@ -12,10 +12,10 @@ import (
 	"sync"
 	"time"
 
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-
-	"pocketone.dev/ext/contracts/llm"
 	embedv1 "pocketone.dev/ext/contracts/llm/embed/v1"
 	"pocketone.dev/ext/extkit"
 )
@@ -340,7 +340,7 @@ func isPermanent(err error) bool {
 	var e *extkit.Error
 	if errors.As(err, &e) {
 		switch e.Code {
-		case llm.ErrNotConfigured.Code, llm.ErrUnknownModel.Code, llm.ErrNotSupported.Code, "bad_request", "forbidden":
+		case llmcalltypesv1.ErrNotConfigured.Code, llmcalltypesv1.ErrUnknownModel.Code, llmcalltypesv1.ErrNotSupported.Code, "bad_request", "forbidden":
 			return true
 		}
 	}

@@ -13,8 +13,7 @@ package tokensv1
 import (
 	"context"
 	"errors"
-
-	verifyv1 "pocketone.dev/ext/contracts/api-tokens/verify/v1"
+	"pocketone.dev/ext/contracts/types/grant/v1"
 )
 
 // Tokens checks the API tokens a host's instances issued.
@@ -24,7 +23,7 @@ type Tokens interface {
 	// Verify checks a token with the instance's own API tokens. A token the instance didn't issue (or revoked, or that
 	// expired) is an answer (Valid false), not an error. ErrNoInstance: the provider doesn't run that instance, or the
 	// instance has no API tokens. It may start an instance that isn't running.
-	Verify(ctx context.Context, in Input) (verifyv1.Result, error)
+	Verify(ctx context.Context, in Input) (granttypesv1.Verification, error)
 }
 
 // Input names the instance and the token.

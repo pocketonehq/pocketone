@@ -19,11 +19,13 @@ import (
 	"sync"
 	"testing"
 
+	"pocketone.dev/ext/contracts/types/search/v1"
+
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
-
-	llmc "pocketone.dev/ext/contracts/llm"
 	embedv1 "pocketone.dev/ext/contracts/llm/embed/v1"
 	searchv1 "pocketone.dev/ext/contracts/llm/search/v1"
 	"pocketone.dev/ext/extkit"
@@ -70,7 +72,7 @@ func (f *fakeEmbed) Embed(_ context.Context, _ extkit.Auth, in embedv1.EmbedInpu
 	if f.fail != nil {
 		return embedv1.Result{}, f.fail
 	}
-	res := embedv1.Result{Model: in.Model, Usage: llmc.Usage{CostMicroUSD: int64(len(in.Input))}}
+	res := embedv1.Result{Model: in.Model, Usage: llmcalltypesv1.Usage{CostMicroUSD: int64(len(in.Input))}}
 	for _, text := range in.Input {
 		f.inputs = append(f.inputs, text)
 		f.models = append(f.models, in.Model)
@@ -85,13 +87,13 @@ func (f *fakeEmbed) Embed(_ context.Context, _ extkit.Auth, in embedv1.EmbedInpu
 	return res, nil
 }
 
-func (f *fakeEmbed) Models(context.Context, extkit.Auth, llmc.ModelsInput) (llmc.Models, error) {
+func (f *fakeEmbed) Models(context.Context, extkit.Auth, llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
 	if f.none {
-		return llmc.Models{}, nil
+		return llmcalltypesv1.Models{}, nil
 	}
-	return llmc.Models{Models: []llmc.ModelInfo{
-		{ID: "p/dear", Provider: "p", Kinds: []string{"embed"}, Prices: []llmc.Price{{Unit: "1M input tokens", USD: 0.13}}},
-		{ID: "p/cheap", Provider: "p", Kinds: []string{"embed"}, Prices: []llmc.Price{{Unit: "1M input tokens", USD: 0.05}}},
+	return llmcalltypesv1.Models{Models: []llmcalltypesv1.ModelInfo{
+		{ID: "p/dear", Provider: "p", Kinds: []string{"embed"}, Prices: []llmcalltypesv1.Price{{Unit: "1M input tokens", USD: 0.13}}},
+		{ID: "p/cheap", Provider: "p", Kinds: []string{"embed"}, Prices: []llmcalltypesv1.Price{{Unit: "1M input tokens", USD: 0.05}}},
 	}}, nil
 }
 
@@ -407,7 +409,7 @@ func TestLimitsRemoveDelete(t *testing.T) {
 		Body: strings.NewReader("a\x00b")}); !errors.Is(err, searchv1.ErrNotText) {
 		t.Fatalf("binary upload: %v", err)
 	}
-	fe.fail = llmc.ErrUnknownModel
+	fe.fail = llmcalltypesv1.ErrUnknownModel
 	drain(t, app)
 	docs, _ := s.Documents(ctx, extkit.Internal, searchv1.DocumentsInput{Bucket: "kb"})
 	if docs.Documents[0].Status != StatusError || docs.Documents[0].Error == "" || fe.calls != 1 {
@@ -634,17 +636,17 @@ func TestFollowCollection(t *testing.T) {
 		return strings.Join(out, ",")
 	}
 	all := mustSearch(t, s, searchv1.SearchInput{Bucket: "notes", Query: "fox"})
-	asAnn := mustSearch(t, s, searchv1.SearchInput{Bucket: "notes", Query: "fox", Viewer: &searchv1.Viewer{Collection: "members", ID: ann.Id}})
-	asGuest := mustSearch(t, s, searchv1.SearchInput{Bucket: "notes", Query: "fox", Viewer: &searchv1.Viewer{}})
+	asAnn := mustSearch(t, s, searchv1.SearchInput{Bucket: "notes", Query: "fox", Viewer: &searchtypesv1.Viewer{Collection: "members", ID: ann.Id}})
+	asGuest := mustSearch(t, s, searchv1.SearchInput{Bucket: "notes", Query: "fox", Viewer: &searchtypesv1.Viewer{}})
 	if len(all.Results) != 2 || ids(asAnn) != n1.Id || len(asGuest.Results) != 0 {
 		t.Fatalf("viewers: all %s, ann %s, guest %s", ids(all), ids(asAnn), ids(asGuest))
 	}
 
 	// enrich follows the same rules: a guest gets no passages from these records, ann gets hers
-	if _, p, err := searchv1.Enrich(ctx, app, &llmc.Enrich{Buckets: []string{"notes"}, Viewer: &llmc.Viewer{}}, "fox"); err != nil || len(p) != 0 {
+	if _, p, err := searchv1.Enrich(ctx, app, &llmcalltypesv1.Enrich{Buckets: []string{"notes"}, Viewer: &searchtypesv1.Viewer{}}, "fox"); err != nil || len(p) != 0 {
 		t.Fatalf("enrich as a guest: %+v %v", p, err)
 	}
-	if _, p, err := searchv1.Enrich(ctx, app, &llmc.Enrich{Buckets: []string{"notes"}, Viewer: &llmc.Viewer{Collection: "members", ID: ann.Id}}, "fox"); err != nil || len(p) != 1 {
+	if _, p, err := searchv1.Enrich(ctx, app, &llmcalltypesv1.Enrich{Buckets: []string{"notes"}, Viewer: &searchtypesv1.Viewer{Collection: "members", ID: ann.Id}}, "fox"); err != nil || len(p) != 1 {
 		t.Fatalf("enrich as ann: %+v %v", p, err)
 	}
 
@@ -671,11 +673,11 @@ func TestEnrich(t *testing.T) {
 	_, _ = s.Ensure(ctx, extkit.Internal, searchv1.EnsureInput{Name: "kb"})
 	add(t, s, "kb", "a.md", guide)
 	drain(t, app)
-	var e llmc.Enrich
+	var e llmcalltypesv1.Enrich
 	if err := json.Unmarshal([]byte(`["kb"]`), &e); err != nil || len(e.Buckets) != 1 {
 		t.Fatalf("shorthand: %+v %v", e, err)
 	}
-	text, passages, err := searchv1.Enrich(ctx, app, &llmc.Enrich{Buckets: []string{"kb"}, Limit: 2}, "where does the fox live?")
+	text, passages, err := searchv1.Enrich(ctx, app, &llmcalltypesv1.Enrich{Buckets: []string{"kb"}, Limit: 2}, "where does the fox live?")
 	if err != nil || len(passages) != 2 || passages[0].Heading != "Lighthouse › The fox" || !strings.Contains(text, "[1] a.md › Lighthouse › The fox\nA red fox") {
 		t.Fatalf("enrich: %q %+v %v", text, passages, err)
 	}

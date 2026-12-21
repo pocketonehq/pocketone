@@ -10,6 +10,7 @@ package oauthserver
 
 import (
 	"context"
+	"pocketone.dev/ext/contracts/types/grant/v1"
 
 	"crypto/hmac"
 	"crypto/sha256"
@@ -311,9 +312,9 @@ func (s *Server) resolveScopes(raw string, owner *core.Collection) ([]ScopeInfo,
 	var out []ScopeInfo
 	seen := map[string]bool{}
 	for _, field := range strings.Fields(raw) {
-		name, value := apitokensv1.SplitScope(field)
+		name, value := granttypesv1.SplitScope(field)
 		name = strings.ToLower(name)
-		full := apitokensv1.JoinScope(name, value)
+		full := granttypesv1.JoinScope(name, value)
 		if seen[full] || name == OfflineAccess {
 			continue
 		}
@@ -328,9 +329,9 @@ func (s *Server) resolveScopes(raw string, owner *core.Collection) ([]ScopeInfo,
 			continue
 		}
 		desc := sc.Description
-		if strings.Contains(field, apitokensv1.ScopeValueSep) {
+		if strings.Contains(field, granttypesv1.ScopeValueSep) {
 			// the value itself is checked when the token is created (Values.Check needs the account)
-			if sc.Values == nil || !apitokensv1.ValidScopeValue(value) {
+			if sc.Values == nil || !granttypesv1.ValidScopeValue(value) {
 				return nil, fmt.Errorf("invalid scope %q", field)
 			}
 			desc += " (only " + value + ")"

@@ -225,7 +225,7 @@ se.Router.POST("/api/notes/archive", h).Bind(apis.RequireAuth(), tokens.RequireS
 - **Scope values.** `Values: &tokens.ScopeValues{Description, Check}` lets a token hold a scope for some values only
   (`notes=abc123`). `Check(owner, value)` runs when a token is created; an error refuses it. Routes check the value
   with `tokens.HasScopeFor(e, "notes", id)`, or list them with `tokens.ValuesFor(e, "notes")` (`all` is true for every
-  value). Through the contract: `grant.HasScopeFor`, `grant.ScopeValues`, and `apitokensv1.SplitScope` /
+  value). Through the contract: `grant.HasScopeFor`, `grant.ScopeValues`, and `granttypesv1.SplitScope` /
   `JoinScope` for the `name=value` form.
 - **Read the token on a request.** `tokens.FromRequest(e)` returns the token a request used (nil for a PocketBase
   auth token), with its `Owner`, `Scopes` and `Audience`. `tokens.HasScope(e, "x")` is true for PocketBase auth

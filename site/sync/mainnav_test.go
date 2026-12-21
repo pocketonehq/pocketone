@@ -65,7 +65,7 @@ func TestIntoOtherNavs(t *testing.T) {
 	for nav, ok := range map[string]bool{
 		"- [Pages](/docs/pages)\n- [KV](/docs/kv)\n- [Hooks](/docs/hooks)\n- [Extensions](/docs/extensions)": true,
 		"- [htmx](/docs/pages/htmx)":                                      false,
-		"- [All extensions](/docs/extensions/all)":                        false,
+		"- [Adding a type](/docs/types/adding)":                           false,
 		"- [Adding a contract](/docs/contracts/adding)":                   false,
 		"- [Writing an extension](/docs/writing-an-extension)":            false,
 		"- [JS hooks](/docs/reference/javascript/hooks#on-record-create)": false,

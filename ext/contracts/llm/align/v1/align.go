@@ -11,7 +11,8 @@ package alignv1
 import (
 	"context"
 
-	"pocketone.dev/ext/contracts/llm"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"pocketone.dev/ext/extkit"
 )
 
@@ -28,13 +29,13 @@ type Align interface {
 	// Models lists the alignment models of every provider in Settings → LLM.
 	//
 	//op: GET models
-	Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error)
+	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
 }
 
 // AlignInput is the recording and its words.
 type AlignInput struct {
-	Model string   `json:"model"` // "provider/model", required
-	Audio llm.File `json:"audio"` // its Name's extension (story.mp3) or Type tells the provider the format
+	Model string              `json:"model"` // "provider/model", required
+	Audio llmcalltypesv1.File `json:"audio"` // its Name's extension (story.mp3) or Type tells the provider the format
 	// Text is the words in the audio, one line per line. A line in square brackets ([Chorus]) labels the lines under it
 	// and isn't timed.
 	Text string `json:"text"`
@@ -42,8 +43,8 @@ type AlignInput struct {
 	// music first.
 	Mode string `json:"mode,omitempty"`
 	// Language is the text's language as an ISO 639-1 code ("en"); empty lets the model tell.
-	Language string      `json:"language,omitempty"`
-	Options  llm.Options `json:"options,omitempty"`
+	Language string                 `json:"language,omitempty"`
+	Options  llmcalltypesv1.Options `json:"options,omitempty"`
 }
 
 // Result is when each line and word is said.
@@ -55,9 +56,9 @@ type Result struct {
 	// Words are every word of those lines, in order.
 	Words []Word `json:"words"`
 	// Unaligned are lines the model couldn't place, listed instead of left out.
-	Unaligned []Unaligned `json:"unaligned,omitempty"`
-	Model     string      `json:"model"`
-	Usage     llm.Usage   `json:"usage"`
+	Unaligned []Unaligned          `json:"unaligned,omitempty"`
+	Model     string               `json:"model"`
+	Usage     llmcalltypesv1.Usage `json:"usage"`
 }
 
 // Line is one line's place in the audio.

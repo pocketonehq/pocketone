@@ -13,7 +13,7 @@ declare namespace contracts.llm.transcribe.v1 {
     /**
      * its Name's extension (story.mp3) or Type tells the provider the format
      */
-    audio: LlmFile;
+    audio: Llmcalltypesv1File;
     /**
      * Language is the spoken language as an ISO code ("en"), when known; empty lets the model tell.
      */
@@ -25,11 +25,11 @@ declare namespace contracts.llm.transcribe.v1 {
     options: Record<string, any>;
   }
 
-  interface LlmModelsInput {
+  interface Llmcalltypesv1ModelsInput {
     provider: string;
   }
 
-  interface LlmFile {
+  interface Llmcalltypesv1File {
     name: string;
     type: string;
     data: any;
@@ -54,4 +54,4 @@ declare function onLlmTranscribeTranscribe(handler: (e: contracts.CallEvent<cont
  *
  * @group PocketOne
  */
-declare function onLlmTranscribeModels(handler: (e: contracts.CallEvent<contracts.llm.transcribe.v1.LlmModelsInput>) => void): void;
+declare function onLlmTranscribeModels(handler: (e: contracts.CallEvent<contracts.llm.transcribe.v1.Llmcalltypesv1ModelsInput>) => void): void;

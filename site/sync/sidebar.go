@@ -21,6 +21,7 @@ const sidebarFile = "site/pb_pages/(main)/_private/sidebar.ejs"
 var sectionLanding = map[string]string{
 	"extensions": "/docs/extensions",
 	"contracts":  "/docs/contracts",
+	"types":      "/docs/types",
 	"javascript": "/docs/reference/javascript",
 	"go":         "/docs/reference/go",
 	"rest":       "/docs/rest",
@@ -97,7 +98,30 @@ func sidebar(root string, m *manifest, out map[string]string) (string, error) {
 	if open {
 		b.WriteString("</ul>\n")
 	}
+	if err := sidebarDuplicates(b.String()); err != nil {
+		return "", err
+	}
 	return b.String(), nil
+}
+
+var sidebarHrefRe = regexp.MustCompile(`<li><a href="([^"]+)">([^<]*)</a>`) // a group heading's link is its Overview child's
+
+// sidebarDuplicates fails when the sidebar links one page more than once: each page has one place in it. Two navs
+// (toc-*.md, or a docs tree's _private/toc.md) listing the same page, or one nav listing it twice, is the usual cause.
+func sidebarDuplicates(html string) error {
+	seen := map[string]string{} // URL -> the title it was first linked with
+	var dups []string
+	for _, m := range sidebarHrefRe.FindAllStringSubmatch(html, -1) {
+		if first, ok := seen[m[1]]; ok {
+			dups = append(dups, fmt.Sprintf("%s (as %q and %q)", m[1], first, m[2]))
+			continue
+		}
+		seen[m[1]] = m[2]
+	}
+	if len(dups) > 0 {
+		return fmt.Errorf("the docs sidebar links a page more than once; keep each in one nav: %s", strings.Join(dups, "; "))
+	}
+	return nil
 }
 
 // writeLink writes one link, or, when it's the landing page of a nav (and that nav isn't already open around it), a
@@ -137,7 +161,9 @@ func writeLink(b *strings.Builder, it navItem, navs map[string][]navItem, within
 	}
 	fmt.Fprintf(b, "<li class=\"nav-group\"><details data-group=\"%s\"><summary><a href=\"%s\">%s</a></summary>\n<div class=\"nav-sub\">\n",
 		html.EscapeString(url), html.EscapeString(it.URL), inline(it.Title))
-	list := false
+	// A group has no page of its own: its heading opens its first child, Overview, which is the landing page.
+	fmt.Fprintf(b, "<ul>\n<li><a href=\"%s\">Overview</a></li>\n", html.EscapeString(it.URL))
+	list := true
 	for i, x := range kept {
 		if x.URL == "" {
 			if list {

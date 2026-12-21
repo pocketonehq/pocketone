@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
+	"pocketone.dev/ext/contracts/types/grant/v1"
 	"slices"
 	"strings"
 
@@ -88,9 +89,9 @@ func (t *Tokens) scopeHeadersMiddleware() *hook.Handler[*core.RequestEvent] {
 			if e.Auth != nil {
 				held := t.heldScopes(e)
 				for _, s := range held {
-					name, _ := apitokensv1.SplitScope(s)
+					name, _ := granttypesv1.SplitScope(s)
 					v := "1"
-					if vals, all := apitokensv1.ValuesOf(held, name); !all {
+					if vals, all := granttypesv1.ValuesOf(held, name); !all {
 						v = strings.Join(vals, ",")
 					}
 					e.Request.Header.Set(ScopeHeader(name), v)
@@ -106,7 +107,7 @@ func (t *Tokens) scopeHeadersMiddleware() *hook.Handler[*core.RequestEvent] {
 func (t *Tokens) heldScopes(e *core.RequestEvent) []string {
 	held := t.ownScopes(e)
 	if limit, ok := requestLimit(e); ok {
-		held = apitokensv1.IntersectScopes(held, limit)
+		held = granttypesv1.IntersectScopes(held, limit)
 	}
 	return held
 }
@@ -195,7 +196,7 @@ func HasScope(e *core.RequestEvent, scope string) bool {
 	if e.Auth == nil {
 		return false
 	}
-	if limit, ok := requestLimit(e); ok && (len(limit) == 0 || !apitokensv1.HoldsScope(limit, scope)) {
+	if limit, ok := requestLimit(e); ok && (len(limit) == 0 || !granttypesv1.HoldsScope(limit, scope)) {
 		return false
 	}
 	if i := FromRequest(e); i != nil {
@@ -207,7 +208,7 @@ func HasScope(e *core.RequestEvent, scope string) bool {
 // HasScopeFor reports whether an authenticated request may act with scope on value: as [HasScope], where a token
 // holding the scope for some values only must hold this one ("instances=abc123").
 func HasScopeFor(e *core.RequestEvent, scope, value string) bool {
-	return HasScope(e, apitokensv1.JoinScope(scope, value))
+	return HasScope(e, granttypesv1.JoinScope(scope, value))
 }
 
 // ValuesFor lists the values an authenticated request holds scope for; all is true when it may use every value
@@ -224,13 +225,13 @@ func ValuesFor(e *core.RequestEvent, scope string) (values []string, all bool) {
 		if held == nil {
 			held = limit
 		} else {
-			held = apitokensv1.IntersectScopes(held, limit)
+			held = granttypesv1.IntersectScopes(held, limit)
 		}
 		if len(held) == 0 {
 			return nil, false
 		}
 	}
-	return apitokensv1.ValuesOf(held, scope)
+	return granttypesv1.ValuesOf(held, scope)
 }
 
 // RequireScope requires an authenticated request (JWT or API token) whose token, if any, has scope. Combine with

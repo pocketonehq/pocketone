@@ -44,6 +44,10 @@ Rules every extension follows:
   `/mcp`, and the fallback `/llms.txt`, `/robots.txt`, `/sitemap.xml`, which an app's own files replace).
 - **Never import another extension's module** (tests and examples may). Anything shared, such as helpers, scopes or a
   client, belongs in the contract package.
+- **A contract stands alone:** its package imports no other contract's package. Types two contracts share live in
+  `ext/contracts/types/<name>/vN/`, named for what they are (no contract id, imports no contract; Go package
+  `<parts>types<vN>`, as `llmcalltypesv1`); dependencies are only what extensions declare
+  ([How types work](docs/types.md), [Adding a type](ext/contracts/types/ADDING.md)).
 - **Declare by contract id, never by extension name**, in `Contracts()` (`Implements`, `Defaults`, `Wraps`, `Requires`,
   `WorksWith`). Provide in `Register` (`Provide` / `ProvideDefault`); look contracts up only after registration
   (`Of`, `Must` in hooks or at serve time). A lookup inside `Register` panics.

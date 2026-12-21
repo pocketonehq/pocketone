@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
+	"pocketone.dev/ext/contracts/types/grant/v1"
 	"regexp"
 	"slices"
 	"sort"
@@ -53,7 +54,7 @@ type Scope struct {
 type ScopeValues = apitokensv1.ScopeValues
 
 // ValidScopeValue reports whether value may follow a scope name ("name=value"): 1–200 letters, digits and . _ : @ / + -.
-func ValidScopeValue(value string) bool { return apitokensv1.ValidScopeValue(value) }
+func ValidScopeValue(value string) bool { return granttypesv1.ValidScopeValue(value) }
 
 // Infrastructure reports whether the scope only reaches PocketOne's own routes (contract APIs under /api/_c/): a
 // client that needs one asks for it; consent pages and MCP don't offer it otherwise.
@@ -185,7 +186,7 @@ func (r *registry) allows(scopes []string, e *core.RequestEvent) bool {
 		return true
 	}
 	for _, scope := range scopes {
-		name, _ := apitokensv1.SplitScope(scope)
+		name, _ := granttypesv1.SplitScope(scope)
 		s, ok := r.get(name)
 		if ok && s.matches(e) {
 			return true
@@ -245,7 +246,7 @@ func (t *Tokens) Reaches(scopes []string, method, pattern string) bool {
 		return true
 	}
 	for _, scope := range scopes {
-		name, _ := apitokensv1.SplitScope(scope)
+		name, _ := granttypesv1.SplitScope(scope)
 		s, ok := t.registry.get(name)
 		if !ok {
 			continue

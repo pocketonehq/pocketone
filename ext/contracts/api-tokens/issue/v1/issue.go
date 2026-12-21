@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
+	granttypesv1 "pocketone.dev/ext/contracts/types/grant/v1"
 	"pocketone.dev/ext/extkit"
 )
 
@@ -43,7 +43,7 @@ type Options struct {
 	Scopes []string
 	// Expires is when the token stops working (zero: never, unless the app caps lifetimes).
 	Expires time.Time
-	// ClientID is the OAuth client the token is issued to, if any (apitokensv1.Grant.ClientID).
+	// ClientID is the OAuth client the token is issued to, if any (granttypesv1.Grant.ClientID).
 	ClientID string
 	// Audience binds the token to a resource URL (RFC 8707): it authenticates only under that URL's path. Empty:
 	// anywhere its scopes allow.
@@ -53,7 +53,7 @@ type Options struct {
 // Issued is a new token.
 type Issued struct {
 	Secret  string            // "pbt_...": the only time it's seen
-	Grant   apitokensv1.Grant // what it grants (TokenID identifies it for Revoke)
+	Grant   granttypesv1.Grant // what it grants (TokenID identifies it for Revoke)
 	Expires time.Time         // zero: never
 }
 

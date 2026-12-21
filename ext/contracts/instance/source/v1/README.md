@@ -15,7 +15,7 @@ A host-scope service contract ([instance.go](instance.go), [limits.go](limits.go
 
 A host takes its records from whichever extension provides this contract: by default its `instances` file
 (`instances: { file: instances.yaml }`), or a control plane's mirror (ext/mothership). In Go the record is
-`sourcev1.Instance` (`multisite.Instance` is the same type).
+`instancetypesv1.Instance` from `pocketone.dev/ext/contracts/types/instance/v1` (`multisite.Instance` is the same type).
 
 ## Provide
 

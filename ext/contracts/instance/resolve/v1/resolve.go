@@ -11,10 +11,10 @@ package resolvev1
 
 import (
 	"context"
+	"pocketone.dev/ext/contracts/types/edge/v1"
+	"pocketone.dev/ext/contracts/types/instance/v1"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	sourcev1 "pocketone.dev/ext/contracts/instance/source/v1"
-	watchv1 "pocketone.dev/ext/contracts/instance/watch/v1"
 )
 
 // Resolver builds answers from a control plane's records. Every answer lists its Deps: the records it read (see
@@ -51,20 +51,20 @@ type Query struct {
 
 // Resolution is an answer and what it was built from.
 type Resolution struct {
-	Instance *sourcev1.Instance `json:"instance,omitempty"` // nil: no such host
-	Deps     []string           `json:"deps"`
+	Instance *instancetypesv1.Instance `json:"instance,omitempty"` // nil: no such host
+	Deps     []string                  `json:"deps"`
 }
 
 // Standing is an edge's standing set and what it was built from.
 type Standing struct {
-	Instances []sourcev1.Instance `json:"instances,omitempty"`
-	Deps      []string            `json:"deps"`
+	Instances []instancetypesv1.Instance `json:"instances,omitempty"`
+	Deps      []string                   `json:"deps"`
 }
 
 // EdgeList is every edge and what the list was built from.
 type EdgeList struct {
-	Edges []watchv1.Edge `json:"edges"`
-	Deps  []string       `json:"deps"`
+	Edges []edgetypesv1.Edge `json:"edges"`
+	Deps  []string           `json:"deps"`
 }
 
 // Record is the dep on one record: a write to it re-resolves.

@@ -3,6 +3,7 @@ package apitokens
 import (
 	"context"
 	"errors"
+	"pocketone.dev/ext/contracts/types/grant/v1"
 
 	verifyv1 "pocketone.dev/ext/contracts/api-tokens/verify/v1"
 	"pocketone.dev/ext/extkit"
@@ -12,15 +13,15 @@ import (
 // checks a token a client handed it.
 type verifier struct{ t *Tokens }
 
-func (v verifier) Verify(_ context.Context, _ extkit.Auth, in verifyv1.Input) (verifyv1.Result, error) {
+func (v verifier) Verify(_ context.Context, _ extkit.Auth, in verifyv1.Input) (granttypesv1.Verification, error) {
 	info, err := v.t.Verify(in.Token)
 	switch {
 	case errors.Is(err, ErrInvalid):
-		return verifyv1.Result{Reason: verifyv1.Invalid}, nil
+		return granttypesv1.Verification{Reason: granttypesv1.Invalid}, nil
 	case errors.Is(err, ErrExpired):
-		return verifyv1.Result{Reason: verifyv1.Expired}, nil
+		return granttypesv1.Verification{Reason: granttypesv1.Expired}, nil
 	case err != nil:
-		return verifyv1.Result{}, err
+		return granttypesv1.Verification{}, err
 	}
 	if in.IP != "" {
 		v.t.touch(info.Token, in.IP)
@@ -29,5 +30,5 @@ func (v verifier) Verify(_ context.Context, _ extkit.Auth, in verifyv1.Input) (v
 	if g.Scopes == nil {
 		g.Scopes = []string{}
 	}
-	return verifyv1.Result{Valid: true, Grant: &g}, nil
+	return granttypesv1.Verification{Valid: true, Grant: &g}, nil
 }

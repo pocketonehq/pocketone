@@ -1,15 +1,17 @@
-// Package llm holds what the llm.* contracts share: a model reference, generated files, usage, model info, jobs and
-// errors. It isn't a contract itself; llm.text/v1, llm.image/v1 and the others import it.
+// Package llmcalltypesv1 holds the types the llm.* contracts share: a model reference, generated files, usage, model info,
+// jobs, results and errors. It isn't a contract; llm.text/v1, llm.image/v1 and the others take and return these.
 //
 // A model is named "provider/model": the name an app's admins gave a provider in Settings → LLM, a slash, and that
 // provider's own id for the model ("vultr/glm-5.2", "or/z-ai/glm-5.2", "cf/@cf/black-forest-labs/flux-1-schnell").
 // It's split on the first slash. Every call names one: there are no defaults.
-package llm
+package llmcalltypesv1
 
 import (
 	"encoding/json"
 	"math"
 	"strings"
+
+	"pocketone.dev/ext/contracts/types/search/v1"
 
 	"pocketone.dev/ext/extkit"
 )
@@ -217,13 +219,7 @@ type Enrich struct {
 	Query   string   `json:"query,omitempty"`
 	// Viewer is who the answer is for: passages from records they can't view (the collection's view rule) are left
 	// out. Nil sees everything, as the app's own server code.
-	Viewer *Viewer `json:"viewer,omitempty"`
-}
-
-// Viewer is a signed-in auth record (Collection and ID), or a guest (both empty).
-type Viewer struct {
-	Collection string `json:"collection,omitempty"`
-	ID         string `json:"id,omitempty"`
+	Viewer *searchtypesv1.Viewer `json:"viewer,omitempty"`
 }
 
 // UnmarshalJSON takes the object form or a list of bucket names.
@@ -235,14 +231,4 @@ func (e *Enrich) UnmarshalJSON(b []byte) error {
 	}
 	type plain Enrich
 	return json.Unmarshal(b, (*plain)(e))
-}
-
-// Passage is a piece of a search bucket that was added to a prompt, and where it came from.
-type Passage struct {
-	Bucket   string  `json:"bucket"`
-	Source   string  `json:"source,omitempty"`
-	Document string  `json:"document"`
-	Heading  string  `json:"heading,omitempty"`
-	Text     string  `json:"text"`
-	Score    float64 `json:"score"`
 }

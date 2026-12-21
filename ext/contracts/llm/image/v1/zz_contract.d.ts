@@ -26,17 +26,17 @@ declare namespace contracts.llm.image.v1 {
     /**
      * References are pictures the model draws from: one to change as the prompt says, or one whose style and
      * characters a new scene keeps ("same style and characters; show them ..."). Only a model whose ModelInfo lists
-     * llm.FeatureReferenceImages takes them; any other answers not_supported or the provider's own error.
+     * llmcalltypesv1.FeatureReferenceImages takes them; any other answers not_supported or the provider's own error.
      */
-    references: Array<LlmFile>;
+    references: Array<Llmcalltypesv1File>;
     options: Record<string, any>;
   }
 
-  interface LlmModelsInput {
+  interface Llmcalltypesv1ModelsInput {
     provider: string;
   }
 
-  interface LlmFile {
+  interface Llmcalltypesv1File {
     name: string;
     type: string;
     data: any;
@@ -61,4 +61,4 @@ declare function onLlmImageGenerate(handler: (e: contracts.CallEvent<contracts.l
  *
  * @group PocketOne
  */
-declare function onLlmImageModels(handler: (e: contracts.CallEvent<contracts.llm.image.v1.LlmModelsInput>) => void): void;
+declare function onLlmImageModels(handler: (e: contracts.CallEvent<contracts.llm.image.v1.Llmcalltypesv1ModelsInput>) => void): void;

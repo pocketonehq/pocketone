@@ -43,6 +43,11 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+### Upgrading
+
+- Go code that imports contract packages for their shared types moves to the new types packages (no aliases are kept): `sourcev1.Instance`, `Access`, `Superuser`, `Blocked`, `Limits`, `ByteSize`, `ParseByteSize`, `Change`, `ChangeKind`, `Upsert` and `Delete` are now in `pocketone.dev/ext/contracts/types/instance/v1` (`instancetypesv1`); `watchv1.Edge` in `types/edge/v1`; `apitokensv1.Grant` and the scope helpers (`SplitScope`, `JoinScope`, `HoldsScope`, `CoversScope`, `ValuesOf`, `IntersectScopes`, `ScopeValueSep`) in `types/grant/v1`, with `verifyv1.Result` renamed `granttypesv1.Verification` (and `Invalid`, `Expired`); `mcpv1.ToolName` is `extkit.ToolName`; the types in `pocketone.dev/ext/contracts/llm` (`Usage`, `Price`, `File`, `Job`, `ModelInfo`, `Enrich`, the `Kind*`, `Unit*`, `Feature*` and `Job*` constants, `SplitModel`, `MicroUSD` and the `Err*` errors) and `textv1.CompleteResult` are in `types/llm/call/v1` (`llmcalltypesv1`), `Viewer` (with `searchv1.Viewer`) is in `types/search/v1`, and `Passage` is now `Hit` there; `llm.OnCall`, `OnCallDone` and the subject helpers stay in `ext/contracts/llm`. Change the import and the qualifier; the types themselves are unchanged.
+- An answer's `passages` (from `enrich` on `$llm.text` and LLM Chat calls) are search hits with neutral fields: `index` (the bucket), `id` (the document), `title` (source and document), `heading`, `text`, `url`, `record` and `score`, instead of `bucket`, `source` and `document`. In Go they're `searchtypesv1.Hit`, and `searchv1.RecordRef` is `searchtypesv1.RecordRef`.
+
 ### Changed
 
 - The OAuth server is its own extension, [OAuth Server](ext/oauth-server/README.md) (`oauth-server`), split out of API
@@ -52,6 +57,8 @@ every extension that got a new version, with a link to its changes. Upstream Poc
   "API tokens and OAuth" page is now [API tokens](ext/api-tokens/docs/index.md) and
   [Sign in with OAuth](ext/oauth-server/docs/index.md). Go builds: see the **Upgrading** step in
   [oauth-server's changelog](ext/oauth-server/CHANGELOG.md).
+- A contract stands alone: its package imports no other contract's package, and types two contracts share live in `ext/contracts/types/<name>/vN/`, named for what they are ([Adding a contract](ext/contracts/ADDING.md#the-folder)). `go run ./.github/extensions check` fails a contract that imports another.
+- pocketone.dev: Extensions, Contracts and Types are each a group under Internals in the docs nav, after an Overview page on how they fit together. Every sidebar group's first item is now Overview, its landing page, and the group heading opens it; a group has no other page of its own. Extensions, Contracts and Types each have one Overview that explains how they work and then lists every one (`/docs/extensions`, `/docs/contracts`, `/docs/types`), plus Adding an extension, Adding a contract and Adding a type: `/docs/how-pocketone-fits-together` and `/docs/extensions/all` are gone (their pages are those Overviews). Each types package has a page at `/docs/types/<name>/vN` (from its README: what it holds, how to import it, what uses it). site/sync fails when the sidebar links one page twice. The Go API reference lists types packages apart from contracts.
 
 ## v0.0.1-alpha.16 (2026-12-20)
 

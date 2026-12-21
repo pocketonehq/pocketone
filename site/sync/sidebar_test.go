@@ -52,3 +52,15 @@ func TestSidebar(t *testing.T) {
 		t.Errorf("a nested nav repeated its outer nav's page:\n%s", got)
 	}
 }
+
+// TestSidebarDuplicates: a page linked twice in the sidebar, from two navs or one, fails site/sync.
+func TestSidebarDuplicates(t *testing.T) {
+	ok := `<li><a href="/docs/a">A</a></li><li><a href="/docs/b">B</a></li>`
+	if err := sidebarDuplicates(ok); err != nil {
+		t.Errorf("distinct links: %v", err)
+	}
+	dup := `<li><a href="/docs/extensions/apis">Extension APIs</a></li><li><a href="/docs/extensions/apis">Extension APIs</a></li>`
+	if err := sidebarDuplicates(dup); err == nil || !strings.Contains(err.Error(), "/docs/extensions/apis") {
+		t.Errorf("duplicate link: err = %v, want one naming /docs/extensions/apis", err)
+	}
+}

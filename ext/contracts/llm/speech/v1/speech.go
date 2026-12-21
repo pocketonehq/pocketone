@@ -8,7 +8,8 @@ package speechv1
 import (
 	"context"
 
-	"pocketone.dev/ext/contracts/llm"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"pocketone.dev/ext/extkit"
 )
 
@@ -29,7 +30,7 @@ type Speech interface {
 	// Models lists the speech models of every provider in Settings → LLM.
 	//
 	//op: GET models
-	Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error)
+	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
 }
 
 // SpeakInput is what to say and how.
@@ -45,25 +46,25 @@ type SpeakInput struct {
 	Instructions string `json:"instructions,omitempty"`
 	// Reference clones a voice: the model reads Text in the voice of this clip. Leave Voice empty (or the model's
 	// clone voice, Voices' Mode "clone"). Models that clone list a voice with that mode; a provider that doesn't clone
-	// refuses the call with llm.ErrNotSupported. Nothing is saved at the provider: send the clip with every call.
-	Reference *VoiceReference `json:"reference,omitempty"`
-	Options   llm.Options     `json:"options,omitempty"`
+	// refuses the call with llmcalltypesv1.ErrNotSupported. Nothing is saved at the provider: send the clip with every call.
+	Reference *VoiceReference        `json:"reference,omitempty"`
+	Options   llmcalltypesv1.Options `json:"options,omitempty"`
 }
 
 // VoiceReference is a clip of the voice to imitate.
 type VoiceReference struct {
 	// Audio is the clip, with its data: a short, clean recording (10 to 30 seconds) read the way the model should
 	// speak. Its Name's extension (me.wav) or Type tells the provider the format.
-	Audio llm.File `json:"audio"`
+	Audio llmcalltypesv1.File `json:"audio"`
 	// Text is what the clip says, word for word. Optional, but most models match the voice more closely with it.
 	Text string `json:"text,omitempty"`
 }
 
 // Result is the audio.
 type Result struct {
-	File  llm.File  `json:"file"`
-	Model string    `json:"model"`
-	Usage llm.Usage `json:"usage"`
+	File  llmcalltypesv1.File  `json:"file"`
+	Model string               `json:"model"`
+	Usage llmcalltypesv1.Usage `json:"usage"`
 }
 
 // VoicesInput names the model whose voices to list.

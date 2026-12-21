@@ -9,10 +9,12 @@ import (
 	"sort"
 	"strings"
 
+	"pocketone.dev/ext/contracts/types/search/v1"
+
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-
-	"pocketone.dev/ext/contracts/llm"
 	embedv1 "pocketone.dev/ext/contracts/llm/embed/v1"
 	searchv1 "pocketone.dev/ext/contracts/llm/search/v1"
 	"pocketone.dev/ext/extkit"
@@ -70,24 +72,24 @@ func (s *service) vectors(bucketID, model string) (*vecCache, error) {
 }
 
 // queryVector embeds a query (cached).
-func (s *service) queryVector(ctx context.Context, model, q string) ([]float32, llm.Usage, error) {
+func (s *service) queryVector(ctx context.Context, model, q string) ([]float32, llmcalltypesv1.Usage, error) {
 	key := model + "|" + q
 	s.mu.Lock()
 	v, ok := s.queries[key]
 	s.mu.Unlock()
 	if ok {
-		return v, llm.Usage{}, nil
+		return v, llmcalltypesv1.Usage{}, nil
 	}
 	embed, ok := embedv1.Contract.Of(s.app)
 	if !ok {
-		return nil, llm.Usage{}, searchv1.ErrNoModel
+		return nil, llmcalltypesv1.Usage{}, searchv1.ErrNoModel
 	}
 	res, err := embed.Embed(ctx, extkit.Internal, embedv1.EmbedInput{Model: model, Input: []string{q}})
 	if err != nil {
-		return nil, llm.Usage{}, err
+		return nil, llmcalltypesv1.Usage{}, err
 	}
 	if len(res.Vectors) != 1 {
-		return nil, llm.Usage{}, fmt.Errorf("llm-search: the model returned %d vectors for one query", len(res.Vectors))
+		return nil, llmcalltypesv1.Usage{}, fmt.Errorf("llm-search: the model returned %d vectors for one query", len(res.Vectors))
 	}
 	f := make([]float32, len(res.Vectors[0]))
 	for i, x := range res.Vectors[0] {
@@ -338,7 +340,7 @@ func (s *service) Search(ctx context.Context, _ extkit.Auth, in searchv1.SearchI
 // viewerAuth is who a search is for: auth is nil for a guest.
 type viewerAuth struct{ auth *core.Record }
 
-func (s *service) viewer(v *searchv1.Viewer) (*viewerAuth, error) {
+func (s *service) viewer(v *searchtypesv1.Viewer) (*viewerAuth, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -353,7 +355,7 @@ func (s *service) viewer(v *searchv1.Viewer) (*viewerAuth, error) {
 }
 
 // canView checks the record's collection's view rule for the viewer, as PocketBase's record API does.
-func (s *service) canView(v *viewerAuth, ref *searchv1.RecordRef) bool {
+func (s *service) canView(v *viewerAuth, ref *searchtypesv1.RecordRef) bool {
 	rec, err := s.app.FindRecordById(ref.Collection, ref.ID)
 	if err != nil {
 		return false

@@ -42,11 +42,12 @@ const (
 	extensionsOut = "site/pb_pages/(main)/docs/extensions"
 	mainDir       = "site/pb_pages/(main)" // the site's main pages: a URL /docs/x is the file mainDir+"/docs/x"
 	contractsOut  = "site/pb_pages/(main)/docs/contracts"
+	typesOut      = "site/pb_pages/(main)/docs/types"        // the types catalogue, Adding a type, and a page per types package under it
+	internalsOut  = "site/pb_pages/(main)/docs/internals.md" // docs/internals.md: extensions, contracts and types together
 	// docs/contracts.md, a tutorial: the main nav lists it under Tutorials, so it isn't under /docs/contracts
-	fitsTogetherOut = "site/pb_pages/(main)/docs/how-pocketone-fits-together.md"
-	authorsOut      = "site/pb_pages/(main)/docs/writing-an-extension.md"
-	configOut       = "site/pb_pages/(main)/docs/config-reference.md"
-	tocFile         = "site/pb_pages/(main)/_private/toc.md"
+	authorsOut = "site/pb_pages/(main)/docs/writing-an-extension.md"
+	configOut  = "site/pb_pages/(main)/docs/config-reference.md"
+	tocFile    = "site/pb_pages/(main)/_private/toc.md"
 )
 
 type group struct {
@@ -70,6 +71,7 @@ type manifest struct {
 	Extensions []*extension `json:"-"` // every ext/<name> folder: its README's front matter, or its entry in Links
 	trees      []*docsTree  // every folder's docs/ that docsTreeGlobs finds (docstree.go)
 	contracts  []contractPage
+	types      []contractPage      // types packages: ID is the path under ext/contracts, such as types/llm/call/v1
 	ref        *reference          // `pocketone reference`: the standard binary's commands and contract APIs
 	provides   map[string][]string // extension → the contracts it provides (each contract README's index)
 }
@@ -98,7 +100,7 @@ func run(root string, check, validate bool) error {
 	if err != nil {
 		return err
 	}
-	if m.contracts, err = loadContracts(root); err != nil {
+	if m.contracts, m.types, err = loadContracts(root); err != nil {
 		return err
 	}
 	secs, ref, err := loadBinary(root)
@@ -273,14 +275,22 @@ func readFront(src string) map[string]string {
 func generate(root string, m *manifest, secs []section) (map[string]string, error) {
 	out := map[string]string{}
 	pages := map[string]string{"docs/extensions.md": "/docs/writing-an-extension"} // repo path -> site URL
-	pages["docs/contracts.md"] = "/docs/how-pocketone-fits-together"
+	pages["docs/contracts.md"] = "/docs/contracts"
 	pages["docs/extensions-overview.md"] = "/docs/extensions"
-	pages["ext/contracts/README.md"] = "/docs/contracts"
+	pages["ext/contracts/README.md"] = "/docs/contracts#all-contracts" // the catalogue is on the Overview
 	pages["ext/contracts/ADDING.md"] = "/docs/contracts/adding"
+	pages["docs/types.md"] = "/docs/types"
+	pages["ext/contracts/types/README.md"] = "/docs/types#all-types"
+	pages["ext/contracts/types/ADDING.md"] = "/docs/types/adding"
+	pages["docs/internals.md"] = "/docs/internals"
 	pages["ext/contracts"] = "/docs/contracts"
 	for _, c := range m.contracts {
 		pages[c.Src] = "/docs/contracts/" + c.ID
 		pages[path.Dir(c.Src)] = "/docs/contracts/" + c.ID
+	}
+	for _, t := range m.types { // t.ID is types/<name>/vN
+		pages[t.Src] = "/docs/" + t.ID
+		pages[path.Dir(t.Src)] = "/docs/" + t.ID
 	}
 	for _, p := range m.Extensions {
 		if p.Link != "" {
@@ -387,14 +397,49 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 		body = insertBefore(stripFront(body), "Extensions", contractSurfaces(m.ref, c.ID))
 		out[contractsOut+"/"+c.ID+"/index.md"] = frontMatter(title, c.Summary, c.Src) + body
 	}
-	if body, title, err := rw.page("docs/contracts.md", ""); err == nil {
-		out[fitsTogetherOut] = frontMatter(title, "How PocketOne extensions work together: every extension API is a named, versioned contract that any extension can provide.", "docs/contracts.md") + body
+	for _, t := range m.types {
+		body, title, err := rw.page(t.Src, "")
+		if err != nil {
+			return nil, err
+		}
+		goRef := "## Go reference\n\nEvery type, field and function, with its doc comment: [`pocketone.dev/" + path.Dir(t.Src) +
+			"`](/docs/reference/go/" + t.ID + ").\n\n"
+		body = insertBefore(stripFront(body), "Used by", goRef)
+		out[mainDir+"/docs/"+t.ID+"/index.md"] = frontMatter(title, t.Summary, t.Src) + body
+	}
+	if body, title, err := rw.page("docs/internals.md", ""); err == nil {
+		out[internalsOut] = frontMatter(title, "How PocketOne is built: extensions do the work, contracts are how they meet, types are the data they share, and the principles that keep them apart.", "docs/internals.md") + body
 	} else {
 		return nil, err
 	}
-	if body, _, err := rw.page("ext/contracts/README.md", "Contracts"); err == nil {
-		out[contractsOut+"/index.md"] = frontMatter("Contracts", "Every contract in PocketOne: what it promises and which extensions provide, require and work with it.", "ext/contracts/README.md") + body
-	} else {
+	// Extensions, Contracts and Types each have one Overview page, the landing page of its sidebar group: how it works
+	// (docs/...), then the catalogue (the README, or the generated extension index) before the page's last links.
+	overview := func(how, catalogue, heading, desc, src, before string, demote bool) (string, error) {
+		body, _, err := rw.page(how, heading)
+		if err != nil {
+			return "", err
+		}
+		tail := catalogue
+		if !strings.HasPrefix(catalogue, "---") {
+			if tail, _, err = rw.page(catalogue, ""); err != nil {
+				return "", err
+			}
+		}
+		return frontMatter(heading, desc, src) + insertBefore(body, before, catalogueTail(tail, "All "+strings.ToLower(heading), demote)), nil
+	}
+	if out[contractsOut+"/index.md"], err = overview("docs/contracts.md", "ext/contracts/README.md", "Contracts",
+		"How PocketOne extensions work together through contracts, and every contract: what it promises and which extensions provide, require and work with it.",
+		"docs/contracts.md", "Next", false); err != nil {
+		return nil, err
+	}
+	if out[typesOut+"/index.md"], err = overview("docs/types.md", "ext/contracts/types/README.md", "Types",
+		"How PocketOne keeps the data contracts share in types packages, and every types package with the contracts that use it.",
+		"docs/types.md", "", false); err != nil {
+		return nil, err
+	}
+	if out[extensionsOut+"/index.md"], err = overview("docs/extensions-overview.md", index(m), "Extensions",
+		"What a PocketOne extension is and how extensions work, and every extension, grouped by what it's for.",
+		"docs/extensions-overview.md", "Find your way", true); err != nil {
 		return nil, err
 	}
 	if body, title, err := rw.page("ext/contracts/ADDING.md", ""); err == nil {
@@ -402,19 +447,16 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 	} else {
 		return nil, err
 	}
-
-	body, title, err := rw.page("docs/extensions.md", "")
-	if err != nil {
-		return nil, err
-	}
-	out[authorsOut] = frontMatter(title, "How to write a PocketOne extension.", "docs/extensions.md") + body
-	// /docs/extensions: what extensions are and how they work (docs/extensions-overview.md); the catalogue is under it
-	if body, title, err := rw.page("docs/extensions-overview.md", ""); err == nil {
-		out[extensionsOut+"/index.md"] = frontMatter(title, "What a PocketOne extension is and how extensions work: kinds, settings, contracts, extension APIs and JavaScript.", "docs/extensions-overview.md") + body
+	if body, title, err := rw.page("ext/contracts/types/ADDING.md", ""); err == nil {
+		out[typesOut+"/adding.md"] = frontMatter(title, "How to add a types package to PocketOne: when a type is shared, the steps to move it, and its README.", "ext/contracts/types/ADDING.md") + body
 	} else {
 		return nil, err
 	}
-	out[extensionsOut+"/all.md"] = index(m)
+	if body, title, err := rw.page("docs/extensions.md", ""); err == nil {
+		out[authorsOut] = frontMatter(title, "How to write a PocketOne extension.", "docs/extensions.md") + body
+	} else {
+		return nil, err
+	}
 
 	sectionNavs(m, out)
 	siteNavs(m.trees, out)
@@ -445,8 +487,8 @@ func link(p *extension) string {
 
 func index(m *manifest) string {
 	var b strings.Builder
-	b.WriteString(frontMatter("All extensions", "Every extension in PocketOne, grouped by what it's for.", ""))
-	b.WriteString("# All extensions\n\nEach extension is a Go module in [`ext/`](" + repoURL + "/tree/main/ext) with its own README; the pages here are those READMEs. Want to add one? Read [Writing an extension](/docs/writing-an-extension).\n")
+	b.WriteString(frontMatter("Extension catalogue", "Every extension in PocketOne, grouped by what it's for.", ""))
+	b.WriteString("# Extension catalogue\n\nEach extension is a Go module in [`ext/`](" + repoURL + "/tree/main/ext) with its own README; the pages here are those READMEs. New to the idea? Read [How extensions work](/docs/how-extensions-work). Making one? See [Adding an extension](/docs/writing-an-extension).\n")
 	for _, g := range m.Groups {
 		fmt.Fprintf(&b, "\n## %s\n\n%s\n\n| Extension | What it does |\n|---|---|\n", g.Title, g.Intro)
 		for _, p := range m.Extensions {
@@ -463,6 +505,7 @@ func index(m *manifest) string {
 // toc-extensions.md every extension, by group.
 const (
 	contractsNav  = "site/pb_pages/(main)/_private/toc-contracts.md"
+	typesNav      = "site/pb_pages/(main)/_private/toc-types.md"
 	extensionsNav = "site/pb_pages/(main)/_private/toc-extensions.md"
 	backLink      = "- [← PocketOne docs](/docs)\n"
 )
@@ -470,16 +513,23 @@ const (
 func sectionNavs(m *manifest, out map[string]string) {
 	var b strings.Builder
 	b.WriteString("<!-- Generated by site/sync from ext/contracts. Edit those READMEs, then run site/sync. -->\n\n# Contracts\n\n" + backLink +
-		"- [Contract catalogue](/docs/contracts)\n- [Adding a contract](/docs/contracts/adding)\n\n# By name\n\n")
+		"- [Overview](/docs/contracts)\n- [Adding a contract](/docs/contracts/adding)\n\n# By name\n\n")
 	for _, c := range m.contracts {
 		fmt.Fprintf(&b, "- [%s](/docs/contracts/%s)\n", c.ID, c.ID)
 	}
 	out[contractsNav] = b.String()
 
 	b.Reset()
+	b.WriteString("<!-- Generated by site/sync from ext/contracts/types. Edit those READMEs, then run site/sync. -->\n\n# Types\n\n" + backLink +
+		"- [Overview](/docs/types)\n- [Adding a type](/docs/types/adding)\n\n# By name\n\n")
+	for _, t := range m.types {
+		fmt.Fprintf(&b, "- [%s](/docs/%s)\n", strings.TrimPrefix(t.ID, "types/"), t.ID)
+	}
+	out[typesNav] = b.String()
+
+	b.Reset()
 	b.WriteString("<!-- Generated by site/sync from site/extensions.json and each extension's README front matter. -->\n\n# Extensions\n\n" + backLink +
-		"- [What extensions are](/docs/extensions)\n- [All extensions](/docs/extensions/all)\n- [Extension APIs](/docs/extensions/apis)\n\n" +
-		"# Build an extension\n\n- [How contracts work](/docs/how-pocketone-fits-together)\n- [Writing an extension](/docs/writing-an-extension)\n- [Contracts](/docs/contracts)\n")
+		"- [Overview](/docs/extensions)\n- [Adding an extension](/docs/writing-an-extension)\n- [Extension APIs](/docs/extensions/apis)\n")
 	for _, g := range m.Groups {
 		fmt.Fprintf(&b, "\n# %s\n\n", g.Title)
 		for _, p := range m.Extensions {
@@ -707,8 +757,8 @@ var frontStripRe = regexp.MustCompile(`(?s)\A---\n.*?\n---\n\s*`)
 func stripFront(s string) string { return frontStripRe.ReplaceAllString(s, "") }
 
 // loadContracts finds every contract README (ext/contracts/<id path>/vN/README.md), sorted by id.
-func loadContracts(root string) ([]contractPage, error) {
-	var out []contractPage
+func loadContracts(root string) ([]contractPage, []contractPage, error) {
+	var out, types []contractPage
 	base := filepath.Join(root, "ext/contracts")
 	err := filepath.WalkDir(base, func(full string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -732,6 +782,9 @@ func loadContracts(root string) ([]contractPage, error) {
 			return err
 		}
 		c := contractPage{ID: strings.Join(parts[:len(parts)-1], ".") + "/" + parts[len(parts)-1], Src: "ext/contracts/" + rel}
+		if parts[0] == "types" { // a types package, not a contract (docs/types.md)
+			c.ID = dir
+		}
 		if m := frontStripRe.FindString(string(raw)); m != "" {
 			for _, line := range strings.Split(m, "\n") {
 				if v, ok := strings.CutPrefix(line, "summary:"); ok {
@@ -744,11 +797,16 @@ func loadContracts(root string) ([]contractPage, error) {
 				}
 			}
 		}
-		out = append(out, c)
+		if parts[0] == "types" {
+			types = append(types, c)
+		} else {
+			out = append(out, c)
+		}
 		return nil
 	})
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
-	return out, err
+	sort.Slice(types, func(i, j int) bool { return types[i].ID < types[j].ID })
+	return out, types, err
 }
 
 var versionRe = regexp.MustCompile(`^v[0-9]+$`)
@@ -757,4 +815,38 @@ var versionRe = regexp.MustCompile(`^v[0-9]+$`)
 func readFile(root, rel string) string {
 	raw, _ := os.ReadFile(filepath.Join(root, rel))
 	return string(raw)
+}
+
+// catalogueTail is a catalogue page (a README or the generated extension index) without its front matter, title, first
+// paragraph and License section, under heading: what an Overview page adds after how the thing works. demote turns
+// its own sections into subsections of heading (the extension index's groups).
+func catalogueTail(page, heading string, demote bool) string {
+	lines := strings.Split(stripFront(page), "\n")
+	i := 0
+	for i < len(lines) && !strings.HasPrefix(lines[i], "# ") {
+		i++
+	}
+	i++ // the title
+	for i < len(lines) && strings.TrimSpace(lines[i]) == "" {
+		i++
+	}
+	for i < len(lines) && strings.TrimSpace(lines[i]) != "" { // the first paragraph: what the catalogue is
+		i++
+	}
+	var b strings.Builder
+	b.WriteString("## " + heading + "\n")
+	fence := false
+	for _, l := range lines[i:] {
+		if strings.HasPrefix(strings.TrimSpace(l), "```") {
+			fence = !fence
+		}
+		if !fence && strings.TrimSpace(l) == "## License" {
+			break
+		}
+		if !fence && demote && strings.HasPrefix(l, "## ") {
+			l = "#" + l
+		}
+		b.WriteString(l + "\n")
+	}
+	return strings.TrimRight(b.String(), "\n") + "\n"
 }

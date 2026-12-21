@@ -231,7 +231,11 @@ declare namespace contracts.llm.search.v1 {
      * Prefix keeps matches from documents whose name starts with it.
      */
     prefix: string;
-    viewer: Viewer | null;
+    /**
+     * Viewer is who the search is for: matches from records they can't view (the collection's view rule, as PocketBase
+     * checks it) are left out; documents that aren't records are for everyone. None sees everything.
+     */
+    viewer: Searchtypesv1Viewer | null;
   }
 
   /**
@@ -253,14 +257,7 @@ declare namespace contracts.llm.search.v1 {
     prefix: string;
   }
 
-  /**
-   * Viewer is who a search is for. Matches from records they can't view (the collection's view rule, as PocketBase
-   * checks it) are left out; documents that aren't records are for everyone. A search without one sees everything.
-   */
-  interface Viewer {
-    /**
-     * Collection and ID are the signed-in auth record; both empty is a guest (signed out).
-     */
+  interface Searchtypesv1Viewer {
     collection: string;
     id: string;
   }

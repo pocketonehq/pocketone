@@ -1238,7 +1238,7 @@ func (c *Caller) CallStreamMethod(ctx context.Context, method, path string, in a
 // Tool is one MCP tool of a wire contract.
 type Tool struct {
 	Contract    ContractID // the contract it calls
-	Op          string     // the operation's name; an MCP server names the tool from both (mcp/v1's ToolName)
+	Op          string     // the operation's name; an MCP server names the tool from both ([ToolName])
 	Description string
 	Public      bool           // needs no caller
 	Scope       string         // the token scope it needs ("" when Public); ReadOnly tools also take its read half

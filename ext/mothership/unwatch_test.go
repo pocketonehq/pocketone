@@ -2,13 +2,13 @@ package mothership_test
 
 import (
 	"context"
+	"pocketone.dev/ext/contracts/types/instance/v1"
 	"testing"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
 	resolvev1 "pocketone.dev/ext/contracts/instance/resolve/v1"
-	sourcev1 "pocketone.dev/ext/contracts/instance/source/v1"
 	watchv1 "pocketone.dev/ext/contracts/instance/watch/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/mothership"
@@ -18,7 +18,7 @@ import (
 type fixedResolver struct{}
 
 func (fixedResolver) Resolve(_ context.Context, q resolvev1.Query) (resolvev1.Resolution, error) {
-	return resolvev1.Resolution{Instance: &sourcev1.Instance{ID: "i1", Hosts: []string{q.Host}}, Deps: []string{"rec:i1"}}, nil
+	return resolvev1.Resolution{Instance: &instancetypesv1.Instance{ID: "i1", Hosts: []string{q.Host}}, Deps: []string{"rec:i1"}}, nil
 }
 func (fixedResolver) Standing(context.Context, string) (resolvev1.Standing, error) {
 	return resolvev1.Standing{}, nil

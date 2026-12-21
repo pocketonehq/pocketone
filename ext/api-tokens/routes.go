@@ -2,14 +2,12 @@ package apitokens
 
 import (
 	"errors"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
-	"net/http"
-	"time"
-
-	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
-
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
+	"net/http"
+	"pocketone.dev/ext/contracts/types/grant/v1"
+	"time"
 )
 
 // TokenView is a token as the API returns it (never the hash).
@@ -138,7 +136,7 @@ func (t *Tokens) bindAPI(g *router.RouterGroup[*core.RequestEvent]) {
 				body.Scopes = i.Scopes
 			}
 			for _, s := range body.Scopes {
-				if !apitokensv1.CoversScope(i.Scopes, s) {
+				if !granttypesv1.CoversScope(i.Scopes, s) {
 					return e.ForbiddenError("A scoped token can't create a token with more scopes.", nil)
 				}
 			}

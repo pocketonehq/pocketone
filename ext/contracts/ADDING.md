@@ -45,6 +45,11 @@ A contract is a folder `ext/contracts/<id path>/vN/` (`mail.fallback/v1` → `ma
   ## License    MIT
   ```
 
+A contract's package imports no other contract's package. A contract's own types stay in its
+package; once a second contract needs one, it moves to a types package in `ext/contracts/types/<name>/vN/`, named for
+what it is, so dependencies between features are only the ones extensions declare (`Requires`, `WorksWith`).
+[How types work](../../docs/types.md) has the rules, and [Adding a type](types/ADDING.md) the steps.
+
 The catalogue table and each README's Extensions section are generated from the READMEs and every extension's
 `Contracts()`: run `go run ./.github/extensions contracts` (CI fails when they're stale, or when an extension names a
 contract that doesn't exist).
@@ -151,5 +156,5 @@ way.
 
 ## Next
 
-- [Writing an extension](../../docs/extensions.md#working-together-contracts): declare, provide and use your contract.
+- [Adding an extension](../../docs/extensions.md#working-together-contracts): declare, provide and use your contract.
 - [`internal/example/v1`](internal/example/v1/example.go): a test-only contract with operations that exercises the generated code.

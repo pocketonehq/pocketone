@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"pocketone.dev/ext/contracts/types/grant/v1"
 	"strings"
 	"testing"
 
@@ -104,8 +105,8 @@ func wrapExt(name string) *ext {
 
 type sender struct{ name string }
 
-func (s sender) Verify(context.Context, string) (apitokensv1.Grant, error) {
-	return apitokensv1.Grant{}, nil
+func (s sender) Verify(context.Context, string) (granttypesv1.Grant, error) {
+	return granttypesv1.Grant{}, nil
 }
 func (s sender) RegisterScope(apitokensv1.Scope) error { return nil }
 func (s sender) Scopes() []apitokensv1.Scope           { return nil }

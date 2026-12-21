@@ -47,7 +47,7 @@ declare namespace contracts.llm.chat.v1 {
     /**
      * the answer's Passages lists them.
      */
-    enrich: LlmEnrich | null;
+    enrich: Llmcalltypesv1Enrich | null;
   }
 
   /**
@@ -90,14 +90,14 @@ declare namespace contracts.llm.chat.v1 {
     offset: number;
   }
 
-  interface LlmEnrich {
+  interface Llmcalltypesv1Enrich {
     buckets: Array<string>;
     limit: number;
     query: string;
-    viewer: LlmViewer | null;
+    viewer: Searchtypesv1Viewer | null;
   }
 
-  interface LlmViewer {
+  interface Searchtypesv1Viewer {
     collection: string;
     id: string;
   }

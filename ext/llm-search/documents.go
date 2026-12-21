@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"path"
+	"pocketone.dev/ext/contracts/types/search/v1"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -26,12 +27,12 @@ func (s *service) findDocument(srcID, name string) (*core.Record, error) {
 }
 
 // recordRef parses a document's "collection/id".
-func recordRef(s string) *searchv1.RecordRef {
+func recordRef(s string) *searchtypesv1.RecordRef {
 	c, id, ok := strings.Cut(s, "/")
 	if !ok || c == "" || id == "" {
 		return nil
 	}
-	return &searchv1.RecordRef{Collection: c, ID: id}
+	return &searchtypesv1.RecordRef{Collection: c, ID: id}
 }
 
 func documentOf(bucket, source string, r *core.Record) searchv1.Document {

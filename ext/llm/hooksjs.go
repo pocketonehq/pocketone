@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
 	llmc "pocketone.dev/ext/contracts/llm"
@@ -44,14 +46,14 @@ type jsCallChanges struct {
 }
 
 type jsDoneEvent struct {
-	Kind    string     `json:"kind"`
-	Op      string     `json:"op"`
-	Model   string     `json:"model"`
-	Subject string     `json:"subject"`
-	User    *jsUser    `json:"user"`
-	Guest   bool       `json:"guest"`
-	Usage   llmc.Usage `json:"usage"`
-	Job     string     `json:"job,omitempty"`
+	Kind    string               `json:"kind"`
+	Op      string               `json:"op"`
+	Model   string               `json:"model"`
+	Subject string               `json:"subject"`
+	User    *jsUser              `json:"user"`
+	Guest   bool                 `json:"guest"`
+	Usage   llmcalltypesv1.Usage `json:"usage"`
+	Job     string               `json:"job,omitempty"`
 }
 
 func userOf(subject string) *jsUser {

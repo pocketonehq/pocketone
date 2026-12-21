@@ -8,9 +8,8 @@ package runtimev1
 import (
 	"context"
 	"net/http"
+	"pocketone.dev/ext/contracts/types/instance/v1"
 	"pocketone.dev/ext/extkit"
-
-	sourcev1 "pocketone.dev/ext/contracts/instance/source/v1"
 )
 
 // Runtime runs instances on this host.
@@ -18,10 +17,10 @@ type Runtime interface {
 	// Name identifies the runtime ("pocker", "docker"), for logs and the host's startup lines.
 	Name() string
 	// Serves reports whether this runtime can run inst (e.g. its PocketBase version); the host refuses one it can't.
-	Serves(inst sourcev1.Instance) bool
+	Serves(inst instancetypesv1.Instance) bool
 	// ServeInstance serves a request for inst, starting it on demand. The host has already resolved the instance,
 	// admitted the request (gates) and decided it runs here.
-	ServeInstance(w http.ResponseWriter, r *http.Request, inst sourcev1.Instance)
+	ServeInstance(w http.ResponseWriter, r *http.Request, inst instancetypesv1.Instance)
 	// Ready reports whether the runtime can take requests.
 	Ready() bool
 }
@@ -31,12 +30,12 @@ type Runtime interface {
 // Prechecker runs before the gates admit a request for a local instance, e.g. to answer 503 for an instance under
 // maintenance, without counting it against rate limits. false = answered.
 type Prechecker interface {
-	Precheck(w http.ResponseWriter, r *http.Request, inst sourcev1.Instance) bool
+	Precheck(w http.ResponseWriter, r *http.Request, inst instancetypesv1.Instance) bool
 }
 
 // Syncer hears directory changes (stop removed instances, restart changed ones).
 type Syncer interface {
-	Sync(c sourcev1.Change, prev *sourcev1.Instance)
+	Sync(c instancetypesv1.Change, prev *instancetypesv1.Instance)
 }
 
 // Starter runs once before the host listens, e.g. to adopt containers that kept running across a restart. An error

@@ -8,13 +8,13 @@ import (
 	"strconv"
 	"strings"
 
-	llmc "pocketone.dev/ext/contracts/llm"
 	alignv1 "pocketone.dev/ext/contracts/llm/align/v1"
 	embedv1 "pocketone.dev/ext/contracts/llm/embed/v1"
 	imagev1 "pocketone.dev/ext/contracts/llm/image/v1"
 	speechv1 "pocketone.dev/ext/contracts/llm/speech/v1"
 	textv1 "pocketone.dev/ext/contracts/llm/text/v1"
 	transcribev1 "pocketone.dev/ext/contracts/llm/transcribe/v1"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
 	"pocketone.dev/ext/llm/providers/oai"
 	"pocketone.dev/ext/llm/providers/vultr"
 )
@@ -29,14 +29,14 @@ func newVultr(p Provider) *vultrDriver {
 	return &vultrDriver{unsupported{p.Name}, vultr.New(p.endpoint(), p.Key)}
 }
 
-func (d *vultrDriver) models(ctx context.Context) ([]llmc.ModelInfo, error) {
+func (d *vultrDriver) models(ctx context.Context) ([]llmcalltypesv1.ModelInfo, error) {
 	ms, err := d.c.Models(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]llmc.ModelInfo, 0, len(ms))
+	out := make([]llmcalltypesv1.ModelInfo, 0, len(ms))
 	for _, m := range ms {
-		info := llmc.ModelInfo{ID: m.ID, Name: m.Name, Description: m.Description, Reasoning: m.Reasoning != nil,
+		info := llmcalltypesv1.ModelInfo{ID: m.ID, Name: m.Name, Description: m.Description, Reasoning: m.Reasoning != nil,
 			Size: sizeOf(m.HuggingFace, m.ID)}
 		video := slices.ContainsFunc(m.Outputs, func(o vultr.Output) bool { return o.Type == "video" })
 		references := slices.ContainsFunc(m.Inputs, func(in vultr.Input) bool { return in.Type == "image" && in.Supported.References != nil })
@@ -49,30 +49,30 @@ func (d *vultrDriver) models(ctx context.Context) ([]llmc.ModelInfo, error) {
 		for _, o := range m.Outputs {
 			k := kindOfOutput(o.Type)
 			if o.Type == "audio" {
-				k = llmc.KindMusic
+				k = llmcalltypesv1.KindMusic
 			}
 			// a model that makes video is a video model, though it can make a still too; it's an image model as well
 			// when it draws stills from reference images (minimax-h3)
-			if k == "" || (k == llmc.KindImage && video && !references) {
+			if k == "" || (k == llmcalltypesv1.KindImage && video && !references) {
 				continue
 			}
-			if k == llmc.KindImage && references {
-				addFeature(&info, llmc.FeatureReferenceImages)
+			if k == llmcalltypesv1.KindImage && references {
+				addFeature(&info, llmcalltypesv1.FeatureReferenceImages)
 			}
 			info.Kinds = append(info.Kinds, k)
 			for _, pr := range o.Pricing {
 				usd, _ := strconv.ParseFloat(pr.USD, 64)
 				switch pr.Unit {
 				case "token":
-					if k == llmc.KindEmbed { // an embedding's tokens are the text it reads
-						addPrice(&info, llmc.UnitInputTokens, usd*1e6)
+					if k == llmcalltypesv1.KindEmbed { // an embedding's tokens are the text it reads
+						addPrice(&info, llmcalltypesv1.UnitInputTokens, usd*1e6)
 					} else {
-						addPrice(&info, llmc.UnitOutputTokens, usd*1e6)
+						addPrice(&info, llmcalltypesv1.UnitOutputTokens, usd*1e6)
 					}
 				case "second":
-					addPrice(&info, llmc.UnitSecond, usd)
+					addPrice(&info, llmcalltypesv1.UnitSecond, usd)
 				case "megapixel":
-					addPrice(&info, llmc.UnitMegapixel, usd)
+					addPrice(&info, llmcalltypesv1.UnitMegapixel, usd)
 				}
 			}
 			vultrFeatures(&info, k, o.Params)
@@ -86,19 +86,19 @@ func (d *vultrDriver) models(ctx context.Context) ([]llmc.ModelInfo, error) {
 				usd, _ := strconv.ParseFloat(pr.USD, 64)
 				switch {
 				case in.Type == "text" && pr.Unit == "token":
-					addPrice(&info, llmc.UnitInputTokens, usd*1e6)
-				case in.Type == "audio" && pr.Unit == "second" && slices.Contains(info.Kinds, llmc.KindTranscribe):
-					addPrice(&info, llmc.UnitSecond, usd)
+					addPrice(&info, llmcalltypesv1.UnitInputTokens, usd*1e6)
+				case in.Type == "audio" && pr.Unit == "second" && slices.Contains(info.Kinds, llmcalltypesv1.KindTranscribe):
+					addPrice(&info, llmcalltypesv1.UnitSecond, usd)
 				}
 			}
 			switch in.Type {
 			case "image":
-				if slices.Contains(info.Kinds, llmc.KindText) {
-					addFeature(&info, llmc.FeatureVision)
+				if slices.Contains(info.Kinds, llmcalltypesv1.KindText) {
+					addFeature(&info, llmcalltypesv1.FeatureVision)
 				}
 			case "audio":
-				if slices.Contains(info.Kinds, llmc.KindText) {
-					addFeature(&info, llmc.FeatureAudioInput)
+				if slices.Contains(info.Kinds, llmcalltypesv1.KindText) {
+					addFeature(&info, llmcalltypesv1.FeatureAudioInput)
 				}
 			}
 		}
@@ -109,7 +109,7 @@ func (d *vultrDriver) models(ctx context.Context) ([]llmc.ModelInfo, error) {
 		if cat, err := d.c.Catalog(ctx); err == nil {
 			for _, m := range cat {
 				if m.Has("AudioAlignment") {
-					out = append(out, llmc.ModelInfo{ID: m.ID, Kinds: []string{llmc.KindAlign}, Inputs: []string{"audio", "text"},
+					out = append(out, llmcalltypesv1.ModelInfo{ID: m.ID, Kinds: []string{llmcalltypesv1.KindAlign}, Inputs: []string{"audio", "text"},
 						Description: "Forced alignment: when each line and word of a known text is said in its audio."})
 				}
 			}
@@ -135,7 +135,7 @@ func (d *vultrDriver) align(ctx context.Context, model string, in alignv1.AlignI
 		return alignv1.Result{}, err
 	}
 	out := alignv1.Result{Duration: a.Duration, Lines: []alignv1.Line{}, Words: []alignv1.Word{},
-		Usage: llmc.Usage{Seconds: a.Usage.Seconds, CostMicroUSD: llmc.MicroUSD(a.Usage.Cost)}}
+		Usage: llmcalltypesv1.Usage{Seconds: a.Usage.Seconds, CostMicroUSD: llmcalltypesv1.MicroUSD(a.Usage.Cost)}}
 	for _, l := range a.Lines {
 		line := alignv1.Line{Index: l.Index, Text: l.Text, Start: l.Start, End: l.End, Score: l.Score, Certain: l.Certain}
 		if l.Tag != nil {
@@ -152,7 +152,7 @@ func (d *vultrDriver) align(ctx context.Context, model string, in alignv1.AlignI
 	return out, nil
 }
 
-func (d *vultrDriver) complete(ctx context.Context, model string, in textv1.CompleteInput, onDelta func(string, string) bool) (textv1.CompleteResult, error) {
+func (d *vultrDriver) complete(ctx context.Context, model string, in textv1.CompleteInput, onDelta func(string, string) bool) (llmcalltypesv1.CompleteResult, error) {
 	return chatComplete(ctx, d.c, chatRequest(model, in, reasoningEffort), idleText(TypeVultr), onDelta)
 }
 
@@ -197,7 +197,7 @@ func (d *vultrDriver) speak(ctx context.Context, model string, in speechv1.Speak
 		return speechv1.Result{}, err
 	}
 	// Vultr bills speech per second of audio and says so in headers
-	return speechv1.Result{File: fileOf(f, "speech"), Usage: llmc.Usage{Seconds: f.Seconds, CostMicroUSD: llmc.MicroUSD(f.Cost)}}, nil
+	return speechv1.Result{File: fileOf(f, "speech"), Usage: llmcalltypesv1.Usage{Seconds: f.Seconds, CostMicroUSD: llmcalltypesv1.MicroUSD(f.Cost)}}, nil
 }
 
 func (d *vultrDriver) voices(ctx context.Context, model string) ([]speechv1.Voice, error) {
@@ -220,14 +220,14 @@ func (d *vultrDriver) embed(ctx context.Context, model string, in embedv1.EmbedI
 	return oaiEmbed(ctx, d.c.Client, model, in)
 }
 
-func (d *vultrDriver) startJob(ctx context.Context, kind, model string, in jobInput) (llmc.Job, error) {
+func (d *vultrDriver) startJob(ctx context.Context, kind, model string, in jobInput) (llmcalltypesv1.Job, error) {
 	var j oai.Job
 	var err error
 	switch kind {
-	case llmc.KindMusic:
+	case llmcalltypesv1.KindMusic:
 		j, err = d.c.Music(ctx, vultr.MusicRequest{Model: model, Prompt: in.Prompt, Lyrics: in.Lyrics, Duration: int(in.Seconds),
 			Instrumental: in.Lyrics == "", Extra: in.Options})
-	case llmc.KindVideo:
+	case llmcalltypesv1.KindVideo:
 		extra := map[string]any{}
 		if in.Size != "" {
 			extra["size"] = in.Size
@@ -238,26 +238,26 @@ func (d *vultrDriver) startJob(ctx context.Context, kind, model string, in jobIn
 		j, err = d.c.Video(ctx, vultr.VideoRequest{Model: model, Prompt: in.Prompt, Duration: int(in.Seconds), AspectRatio: in.AspectRatio,
 			Extra: merge(extra, in.Options)})
 	default:
-		return llmc.Job{}, d.no(kind)
+		return llmcalltypesv1.Job{}, d.no(kind)
 	}
 	if err != nil {
-		return llmc.Job{}, err
+		return llmcalltypesv1.Job{}, err
 	}
 	return jobOf(j), nil
 }
 
-func (d *vultrDriver) getJob(ctx context.Context, kind, id string) (llmc.Job, error) {
+func (d *vultrDriver) getJob(ctx context.Context, kind, id string) (llmcalltypesv1.Job, error) {
 	j, err := d.c.GetJob(ctx, vultrJobPath(kind), id)
 	if err != nil {
-		return llmc.Job{}, err
+		return llmcalltypesv1.Job{}, err
 	}
 	return jobOf(j), nil
 }
 
-func (d *vultrDriver) jobContent(ctx context.Context, kind, id string, index int) (llmc.File, error) {
+func (d *vultrDriver) jobContent(ctx context.Context, kind, id string, index int) (llmcalltypesv1.File, error) {
 	f, err := d.c.Content(ctx, kind, id, index)
 	if err != nil {
-		return llmc.File{}, err
+		return llmcalltypesv1.File{}, err
 	}
 	return fileOf(f, kind+"-"+strconv.Itoa(index+1)), nil
 }
@@ -269,7 +269,7 @@ func (d *vultrDriver) checkKey(ctx context.Context) error {
 }
 
 func vultrJobPath(kind string) string {
-	if kind == llmc.KindVideo {
+	if kind == llmcalltypesv1.KindVideo {
 		return "videos"
 	}
 	return "music"
@@ -365,7 +365,7 @@ func voiceOrNil(v string) any {
 }
 
 // dataURL is a file as a data: URL (or its URL when it has no bytes).
-func dataURL(f llmc.File) string {
+func dataURL(f llmcalltypesv1.File) string {
 	if len(f.Data) == 0 {
 		return f.URL
 	}
@@ -373,15 +373,15 @@ func dataURL(f llmc.File) string {
 }
 
 // vultrFeatures reads what a model can do from the parameters its output takes.
-func vultrFeatures(info *llmc.ModelInfo, kind string, params map[string]json.RawMessage) {
+func vultrFeatures(info *llmcalltypesv1.ModelInfo, kind string, params map[string]json.RawMessage) {
 	if _, ok := params["tools"]; ok {
-		addFeature(info, llmc.FeatureTools)
+		addFeature(info, llmcalltypesv1.FeatureTools)
 	}
 	if _, ok := params["structured_outputs"]; ok {
-		addFeature(info, llmc.FeatureStructured)
+		addFeature(info, llmcalltypesv1.FeatureStructured)
 	}
-	if _, ok := params["lyrics"]; ok && kind == llmc.KindMusic {
-		addFeature(info, llmc.FeatureLyrics)
+	if _, ok := params["lyrics"]; ok && kind == llmcalltypesv1.KindMusic {
+		addFeature(info, llmcalltypesv1.FeatureLyrics)
 	}
 	var enum struct {
 		Values []string `json:"values"`
@@ -390,17 +390,17 @@ func vultrFeatures(info *llmc.ModelInfo, kind string, params map[string]json.Raw
 		for _, voice := range enum.Values {
 			switch voice {
 			case "clone":
-				addFeature(info, llmc.FeatureVoiceCloning)
+				addFeature(info, llmcalltypesv1.FeatureVoiceCloning)
 			case "design":
-				addFeature(info, llmc.FeatureVoiceDesign)
+				addFeature(info, llmcalltypesv1.FeatureVoiceDesign)
 			case "default":
 			default:
-				addFeature(info, llmc.FeatureVoices)
+				addFeature(info, llmcalltypesv1.FeatureVoices)
 			}
 		}
 	}
-	if _, ok := params["input_references"]; ok && kind == llmc.KindSpeech {
-		addFeature(info, llmc.FeatureVoiceCloning)
+	if _, ok := params["input_references"]; ok && kind == llmcalltypesv1.KindSpeech {
+		addFeature(info, llmcalltypesv1.FeatureVoiceCloning)
 	}
 	enum.Values = nil
 	if v, ok := params["language"]; ok && json.Unmarshal(v, &enum) == nil {

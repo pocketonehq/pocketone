@@ -7,6 +7,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"pocketone.dev/ext/contracts/types/search/v1"
+
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
+
 	llmc "pocketone.dev/ext/contracts/llm"
 	alignv1 "pocketone.dev/ext/contracts/llm/align/v1"
 	embedv1 "pocketone.dev/ext/contracts/llm/embed/v1"
@@ -46,17 +50,17 @@ func checkText(in textv1.CompleteInput) error {
 	return nil
 }
 
-func (s textService) answer(ctx context.Context, a extkit.Auth, op string, in textv1.CompleteInput, onDelta func(text, reasoning string) bool) (textv1.CompleteResult, error) {
+func (s textService) answer(ctx context.Context, a extkit.Auth, op string, in textv1.CompleteInput, onDelta func(text, reasoning string) bool) (llmcalltypesv1.CompleteResult, error) {
 	if err := checkText(in); err != nil {
-		return textv1.CompleteResult{}, err
+		return llmcalltypesv1.CompleteResult{}, err
 	}
-	t, err := s.r.begin(ctx, a, llmc.KindText, op, in.Model, &in)
+	t, err := s.r.begin(ctx, a, llmcalltypesv1.KindText, op, in.Model, &in)
 	if err != nil {
-		return textv1.CompleteResult{}, err
+		return llmcalltypesv1.CompleteResult{}, err
 	}
 	in, passages, err := s.enrich(ctx, in)
 	if err != nil {
-		return textv1.CompleteResult{}, err
+		return llmcalltypesv1.CompleteResult{}, err
 	}
 	var streamed int // runes of text and reasoning sent so far
 	counted := onDelta
@@ -66,7 +70,7 @@ func (s textService) answer(ctx context.Context, a extkit.Auth, op string, in te
 			return onDelta(text, reasoning)
 		}
 	}
-	res, err := within(ctx, t, limitText, func(ctx context.Context) (textv1.CompleteResult, error) {
+	res, err := within(ctx, t, limitText, func(ctx context.Context) (llmcalltypesv1.CompleteResult, error) {
 		return t.d.complete(ctx, t.model, in, counted)
 	})
 	res.Model = t.ref()
@@ -91,7 +95,7 @@ func (s textService) answer(ctx context.Context, a extkit.Auth, op string, in te
 // abandonedUsage estimates the tokens of a call the provider reported no usage for (it sends usage last, so a
 // stream that ended early has none): input from the request and output from what was streamed, about four
 // characters a token, as Count estimates. Usage the provider reported is kept as it is.
-func abandonedUsage(u llmc.Usage, in textv1.CompleteInput, streamed int) llmc.Usage {
+func abandonedUsage(u llmcalltypesv1.Usage, in textv1.CompleteInput, streamed int) llmcalltypesv1.Usage {
 	if u.InputTokens != 0 || u.OutputTokens != 0 {
 		return u
 	}
@@ -106,11 +110,11 @@ func abandonedUsage(u llmc.Usage, in textv1.CompleteInput, streamed int) llmc.Us
 
 func isTimeout(err error) bool {
 	var xe *extkit.Error
-	return errors.As(err, &xe) && xe.Code == llmc.ErrTimeout.Code
+	return errors.As(err, &xe) && xe.Code == llmcalltypesv1.ErrTimeout.Code
 }
 
 // enrich adds the passages in.Enrich asks for after the prompt (or the last message, when there's no prompt).
-func (s textService) enrich(ctx context.Context, in textv1.CompleteInput) (textv1.CompleteInput, []llmc.Passage, error) {
+func (s textService) enrich(ctx context.Context, in textv1.CompleteInput) (textv1.CompleteInput, []searchtypesv1.Hit, error) {
 	if in.Enrich == nil {
 		return in, nil, nil
 	}
@@ -138,7 +142,7 @@ func (s textService) enrich(ctx context.Context, in textv1.CompleteInput) (textv
 	return in, passages, nil
 }
 
-func (s textService) Complete(ctx context.Context, a extkit.Auth, in textv1.CompleteInput) (textv1.CompleteResult, error) {
+func (s textService) Complete(ctx context.Context, a extkit.Auth, in textv1.CompleteInput) (llmcalltypesv1.CompleteResult, error) {
 	return s.answer(ctx, a, "complete", in, nil)
 }
 
@@ -148,7 +152,7 @@ func (s textService) Stream(ctx context.Context, a extkit.Auth, in textv1.Comple
 	}
 	// only the model is checked here: the limits run where the answer does, off the JS VM (a $llm.onCall handler run
 	// here, when page code starts a stream, would wait for its own VM)
-	if _, err := s.r.resolve(llmc.KindText, in.Model); err != nil {
+	if _, err := s.r.resolve(llmcalltypesv1.KindText, in.Model); err != nil {
 		return extkit.Stream{}, err // before the stream starts, as a plain error
 	}
 	subject := llmc.SubjectOf(ctx)
@@ -176,8 +180,8 @@ func (s textService) Count(_ context.Context, _ extkit.Auth, in textv1.CountInpu
 	return textv1.CountResult{Tokens: (n + 3) / 4}, nil
 }
 
-func (s textService) Models(ctx context.Context, _ extkit.Auth, in llmc.ModelsInput) (llmc.Models, error) {
-	return s.r.models(ctx, llmc.KindText, in)
+func (s textService) Models(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
+	return s.r.models(ctx, llmcalltypesv1.KindText, in)
 }
 
 type imageService struct{ r *router }
@@ -188,7 +192,7 @@ func (s imageService) Generate(ctx context.Context, a extkit.Auth, in imagev1.Ge
 	if strings.TrimSpace(in.Prompt) == "" {
 		return imagev1.Result{}, badInput("give a prompt")
 	}
-	t, err := s.r.begin(ctx, a, llmc.KindImage, "generate", in.Model, &in)
+	t, err := s.r.begin(ctx, a, llmcalltypesv1.KindImage, "generate", in.Model, &in)
 	if err != nil {
 		return imagev1.Result{}, err
 	}
@@ -197,7 +201,7 @@ func (s imageService) Generate(ctx context.Context, a extkit.Auth, in imagev1.Ge
 	})
 	res.Model = t.ref()
 	if res.Files == nil {
-		res.Files = []llmc.File{}
+		res.Files = []llmcalltypesv1.File{}
 	}
 	if err != nil {
 		return res, err
@@ -206,8 +210,8 @@ func (s imageService) Generate(ctx context.Context, a extkit.Auth, in imagev1.Ge
 	return res, nil
 }
 
-func (s imageService) Models(ctx context.Context, _ extkit.Auth, in llmc.ModelsInput) (llmc.Models, error) {
-	return s.r.models(ctx, llmc.KindImage, in)
+func (s imageService) Models(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
+	return s.r.models(ctx, llmcalltypesv1.KindImage, in)
 }
 
 type speechService struct{ r *router }
@@ -226,7 +230,7 @@ func (s speechService) Speak(ctx context.Context, a extkit.Auth, in speechv1.Spe
 			return speechv1.Result{}, badInput("a cloned voice takes no instructions: its delivery comes from the reference clip")
 		}
 	}
-	t, err := s.r.begin(ctx, a, llmc.KindSpeech, "speak", in.Model, &in)
+	t, err := s.r.begin(ctx, a, llmcalltypesv1.KindSpeech, "speak", in.Model, &in)
 	if err != nil {
 		return speechv1.Result{}, err
 	}
@@ -242,7 +246,7 @@ func (s speechService) Speak(ctx context.Context, a extkit.Auth, in speechv1.Spe
 }
 
 func (s speechService) Voices(ctx context.Context, _ extkit.Auth, in speechv1.VoicesInput) (speechv1.VoiceList, error) {
-	t, err := s.r.resolve(llmc.KindSpeech, in.Model)
+	t, err := s.r.resolve(llmcalltypesv1.KindSpeech, in.Model)
 	if err != nil {
 		return speechv1.VoiceList{}, err
 	}
@@ -255,8 +259,8 @@ func (s speechService) Voices(ctx context.Context, _ extkit.Auth, in speechv1.Vo
 	return speechv1.VoiceList{Voices: vs}, err
 }
 
-func (s speechService) Models(ctx context.Context, _ extkit.Auth, in llmc.ModelsInput) (llmc.Models, error) {
-	return s.r.models(ctx, llmc.KindSpeech, in)
+func (s speechService) Models(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
+	return s.r.models(ctx, llmcalltypesv1.KindSpeech, in)
 }
 
 type transcribeService struct{ r *router }
@@ -267,7 +271,7 @@ func (s transcribeService) Transcribe(ctx context.Context, a extkit.Auth, in tra
 	if len(in.Audio.Data) == 0 {
 		return transcribev1.Result{}, badInput("give the audio's data")
 	}
-	t, err := s.r.begin(ctx, a, llmc.KindTranscribe, "transcribe", in.Model, &in)
+	t, err := s.r.begin(ctx, a, llmcalltypesv1.KindTranscribe, "transcribe", in.Model, &in)
 	if err != nil {
 		return transcribev1.Result{}, err
 	}
@@ -282,8 +286,8 @@ func (s transcribeService) Transcribe(ctx context.Context, a extkit.Auth, in tra
 	return res, nil
 }
 
-func (s transcribeService) Models(ctx context.Context, _ extkit.Auth, in llmc.ModelsInput) (llmc.Models, error) {
-	return s.r.models(ctx, llmc.KindTranscribe, in)
+func (s transcribeService) Models(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
+	return s.r.models(ctx, llmcalltypesv1.KindTranscribe, in)
 }
 
 type embedService struct{ r *router }
@@ -294,7 +298,7 @@ func (s embedService) Embed(ctx context.Context, a extkit.Auth, in embedv1.Embed
 	if len(in.Input) == 0 {
 		return embedv1.Result{}, badInput("give the texts to embed")
 	}
-	t, err := s.r.begin(ctx, a, llmc.KindEmbed, "embed", in.Model, &in)
+	t, err := s.r.begin(ctx, a, llmcalltypesv1.KindEmbed, "embed", in.Model, &in)
 	if err != nil {
 		return embedv1.Result{}, err
 	}
@@ -312,8 +316,8 @@ func (s embedService) Embed(ctx context.Context, a extkit.Auth, in embedv1.Embed
 	return res, nil
 }
 
-func (s embedService) Models(ctx context.Context, _ extkit.Auth, in llmc.ModelsInput) (llmc.Models, error) {
-	return s.r.models(ctx, llmc.KindEmbed, in)
+func (s embedService) Models(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
+	return s.r.models(ctx, llmcalltypesv1.KindEmbed, in)
 }
 
 type alignService struct{ r *router }
@@ -332,7 +336,7 @@ func (s alignService) Align(ctx context.Context, a extkit.Auth, in alignv1.Align
 	default:
 		return alignv1.Result{}, badInput(`mode must be "speech" or "lyrics"`)
 	}
-	t, err := s.r.begin(ctx, a, llmc.KindAlign, "align", in.Model, &in)
+	t, err := s.r.begin(ctx, a, llmcalltypesv1.KindAlign, "align", in.Model, &in)
 	if err != nil {
 		return alignv1.Result{}, err
 	}
@@ -347,8 +351,8 @@ func (s alignService) Align(ctx context.Context, a extkit.Auth, in alignv1.Align
 	return res, nil
 }
 
-func (s alignService) Models(ctx context.Context, _ extkit.Auth, in llmc.ModelsInput) (llmc.Models, error) {
-	return s.r.models(ctx, llmc.KindAlign, in)
+func (s alignService) Models(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
+	return s.r.models(ctx, llmcalltypesv1.KindAlign, in)
 }
 
 // jobService is music and video: the same job operations for kind.
@@ -357,24 +361,24 @@ type jobService struct {
 	kind string
 }
 
-func (s jobService) create(ctx context.Context, a extkit.Auth, model, wait string, in jobInput) (llmc.Job, error) {
+func (s jobService) create(ctx context.Context, a extkit.Auth, model, wait string, in jobInput) (llmcalltypesv1.Job, error) {
 	if strings.TrimSpace(in.Prompt) == "" {
-		return llmc.Job{}, badInput("give a prompt")
+		return llmcalltypesv1.Job{}, badInput("give a prompt")
 	}
 	t, err := s.r.begin(ctx, a, s.kind, "create", model, &in)
 	if err != nil {
-		return llmc.Job{}, err
+		return llmcalltypesv1.Job{}, err
 	}
-	j, err := within(ctx, t, limitJobStart, func(ctx context.Context) (llmc.Job, error) {
+	j, err := within(ctx, t, limitJobStart, func(ctx context.Context) (llmcalltypesv1.Job, error) {
 		return t.d.startJob(ctx, s.kind, t.model, in)
 	})
 	if err != nil {
-		return llmc.Job{}, err
+		return llmcalltypesv1.Job{}, err
 	}
 	j.ID, j.Model = jobID(t.p, j.ID), t.ref()
 	t.c.job = j.ID // so get can fill in its cost once it's done
 	j, err = s.r.waitJob(ctx, t, s.kind, j, wait)
-	if err == nil && j.Status == llmc.JobDone {
+	if err == nil && j.Status == llmcalltypesv1.JobDone {
 		s.r.fillCost(ctx, t, &j.Usage, used{files: len(j.Files)})
 	} else {
 		s.r.record(ctx, t.c, j.Usage, "") // counted as a call now; a job's cost is known only once it's done
@@ -382,28 +386,28 @@ func (s jobService) create(ctx context.Context, a extkit.Auth, model, wait strin
 	return j, err
 }
 
-func (s jobService) get(ctx context.Context, in llmc.JobRef) (llmc.Job, error) {
+func (s jobService) get(ctx context.Context, in llmcalltypesv1.JobRef) (llmcalltypesv1.Job, error) {
 	t, pid, err := s.r.job(in.ID)
 	if err != nil {
-		return llmc.Job{}, err
+		return llmcalltypesv1.Job{}, err
 	}
-	j, err := within(ctx, t, limitJobFollow, func(ctx context.Context) (llmc.Job, error) {
+	j, err := within(ctx, t, limitJobFollow, func(ctx context.Context) (llmcalltypesv1.Job, error) {
 		return t.d.getJob(ctx, s.kind, pid)
 	})
 	if err != nil {
-		return llmc.Job{}, err
+		return llmcalltypesv1.Job{}, err
 	}
 	j.ID = in.ID
 	s.r.settleJob(ctx, t, in.ID, &j)
 	return j, nil
 }
 
-func (s jobService) content(ctx context.Context, in llmc.ContentInput) (llmc.File, error) {
+func (s jobService) content(ctx context.Context, in llmcalltypesv1.ContentInput) (llmcalltypesv1.File, error) {
 	t, pid, err := s.r.job(in.ID)
 	if err != nil {
-		return llmc.File{}, err
+		return llmcalltypesv1.File{}, err
 	}
-	return within(ctx, t, limitJobFollow, func(ctx context.Context) (llmc.File, error) {
+	return within(ctx, t, limitJobFollow, func(ctx context.Context) (llmcalltypesv1.File, error) {
 		return t.d.jobContent(ctx, s.kind, pid, in.Index)
 	})
 }
@@ -412,33 +416,33 @@ type musicService struct{ jobService }
 
 var _ musicv1.Music = musicService{}
 
-func (s musicService) Create(ctx context.Context, a extkit.Auth, in musicv1.CreateInput) (llmc.Job, error) {
+func (s musicService) Create(ctx context.Context, a extkit.Auth, in musicv1.CreateInput) (llmcalltypesv1.Job, error) {
 	return s.create(ctx, a, in.Model, in.Wait, jobInput{Prompt: in.Prompt, Lyrics: in.Lyrics, Seconds: in.Seconds, Options: in.Options})
 }
-func (s musicService) Get(ctx context.Context, _ extkit.Auth, in llmc.JobRef) (llmc.Job, error) {
+func (s musicService) Get(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.JobRef) (llmcalltypesv1.Job, error) {
 	return s.get(ctx, in)
 }
-func (s musicService) Content(ctx context.Context, _ extkit.Auth, in llmc.ContentInput) (llmc.File, error) {
+func (s musicService) Content(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ContentInput) (llmcalltypesv1.File, error) {
 	return s.content(ctx, in)
 }
-func (s musicService) Models(ctx context.Context, _ extkit.Auth, in llmc.ModelsInput) (llmc.Models, error) {
-	return s.r.models(ctx, llmc.KindMusic, in)
+func (s musicService) Models(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
+	return s.r.models(ctx, llmcalltypesv1.KindMusic, in)
 }
 
 type videoService struct{ jobService }
 
 var _ videov1.Video = videoService{}
 
-func (s videoService) Create(ctx context.Context, a extkit.Auth, in videov1.CreateInput) (llmc.Job, error) {
+func (s videoService) Create(ctx context.Context, a extkit.Auth, in videov1.CreateInput) (llmcalltypesv1.Job, error) {
 	return s.create(ctx, a, in.Model, in.Wait, jobInput{Prompt: in.Prompt, Seconds: in.Seconds, Size: in.Size, AspectRatio: in.AspectRatio,
 		Image: in.Image, Options: in.Options})
 }
-func (s videoService) Get(ctx context.Context, _ extkit.Auth, in llmc.JobRef) (llmc.Job, error) {
+func (s videoService) Get(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.JobRef) (llmcalltypesv1.Job, error) {
 	return s.get(ctx, in)
 }
-func (s videoService) Content(ctx context.Context, _ extkit.Auth, in llmc.ContentInput) (llmc.File, error) {
+func (s videoService) Content(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ContentInput) (llmcalltypesv1.File, error) {
 	return s.content(ctx, in)
 }
-func (s videoService) Models(ctx context.Context, _ extkit.Auth, in llmc.ModelsInput) (llmc.Models, error) {
-	return s.r.models(ctx, llmc.KindVideo, in)
+func (s videoService) Models(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
+	return s.r.models(ctx, llmcalltypesv1.KindVideo, in)
 }

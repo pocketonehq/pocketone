@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"reflect"
 
-	"pocketone.dev/ext/contracts/llm"
+	"pocketone.dev/ext/contracts/types/llm/call/v1"
 	"pocketone.dev/ext/extkit"
 )
 
@@ -82,10 +82,10 @@ var W = extkit.NewWire(Contract, "llm", func(inner Text, g *extkit.Guard[Text]) 
 		Desc:   "Lists the text models of every provider in Settings → LLM.",
 		Method: "GET",
 		Path:   "models",
-		In:     reflect.TypeOf(llm.ModelsInput{}),
+		In:     reflect.TypeOf(llmcalltypesv1.ModelsInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Text, a extkit.Auth, req extkit.OpRequest) (any, error) {
-			var in llm.ModelsInput
+			var in llmcalltypesv1.ModelsInput
 			if err := extkit.DecodeQuery(req.Query, &in); err != nil {
 				return nil, err
 			}
@@ -101,8 +101,8 @@ type guardText struct {
 	g     *extkit.Guard[Text]
 }
 
-func (d *guardText) Complete(ctx context.Context, a extkit.Auth, in CompleteInput) (CompleteResult, error) {
-	return extkit.Run(ctx, d.g, a, "complete", &in, func(in *CompleteInput) (CompleteResult, error) {
+func (d *guardText) Complete(ctx context.Context, a extkit.Auth, in CompleteInput) (llmcalltypesv1.CompleteResult, error) {
+	return extkit.Run(ctx, d.g, a, "complete", &in, func(in *CompleteInput) (llmcalltypesv1.CompleteResult, error) {
 		return d.inner.Complete(ctx, a, *in)
 	})
 }
@@ -143,17 +143,17 @@ func OnCount(owner any, fn func(e *extkit.CallEvent, in *CountInput) error) {
 	})
 }
 
-func (d *guardText) Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error) {
-	return extkit.Run(ctx, d.g, a, "models", &in, func(in *llm.ModelsInput) (llm.Models, error) {
+func (d *guardText) Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
+	return extkit.Run(ctx, d.g, a, "models", &in, func(in *llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
 		return d.inner.Models(ctx, a, *in)
 	})
 }
 
 // OnModels binds fn to models calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
 // to continue; return an error to refuse. in is the call's input; changes reach the provider.
-func OnModels(owner any, fn func(e *extkit.CallEvent, in *llm.ModelsInput) error) {
+func OnModels(owner any, fn func(e *extkit.CallEvent, in *llmcalltypesv1.ModelsInput) error) {
 	W.On(owner, "models").BindFunc(func(e *extkit.CallEvent) error {
-		return fn(e, e.Input.(*llm.ModelsInput))
+		return fn(e, e.Input.(*llmcalltypesv1.ModelsInput))
 	})
 }
 
@@ -168,8 +168,8 @@ func NewClient(baseURL, token string, hc *http.Client) *Client {
 
 var _ Text = (*Client)(nil)
 
-func (c *Client) Complete(ctx context.Context, _ extkit.Auth, in CompleteInput) (CompleteResult, error) {
-	var out CompleteResult
+func (c *Client) Complete(ctx context.Context, _ extkit.Auth, in CompleteInput) (llmcalltypesv1.CompleteResult, error) {
+	var out llmcalltypesv1.CompleteResult
 	return out, c.c.Call(ctx, "POST", "complete", in, &out)
 }
 
@@ -182,7 +182,7 @@ func (c *Client) Count(ctx context.Context, _ extkit.Auth, in CountInput) (Count
 	return out, c.c.Call(ctx, "POST", "count", in, &out)
 }
 
-func (c *Client) Models(ctx context.Context, _ extkit.Auth, in llm.ModelsInput) (llm.Models, error) {
-	var out llm.Models
+func (c *Client) Models(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
+	var out llmcalltypesv1.Models
 	return out, c.c.Call(ctx, "GET", "models", in, &out)
 }

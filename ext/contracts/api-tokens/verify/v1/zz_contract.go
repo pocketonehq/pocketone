@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"reflect"
 
+	"pocketone.dev/ext/contracts/types/grant/v1"
 	"pocketone.dev/ext/extkit"
 )
 
@@ -48,8 +49,8 @@ type guardVerifier struct {
 	g     *extkit.Guard[Verifier]
 }
 
-func (d *guardVerifier) Verify(ctx context.Context, a extkit.Auth, in Input) (Result, error) {
-	return extkit.Run(ctx, d.g, a, "verify", &in, func(in *Input) (Result, error) {
+func (d *guardVerifier) Verify(ctx context.Context, a extkit.Auth, in Input) (granttypesv1.Verification, error) {
+	return extkit.Run(ctx, d.g, a, "verify", &in, func(in *Input) (granttypesv1.Verification, error) {
 		return d.inner.Verify(ctx, a, *in)
 	})
 }
@@ -73,7 +74,7 @@ func NewClient(baseURL, token string, hc *http.Client) *Client {
 
 var _ Verifier = (*Client)(nil)
 
-func (c *Client) Verify(ctx context.Context, _ extkit.Auth, in Input) (Result, error) {
-	var out Result
+func (c *Client) Verify(ctx context.Context, _ extkit.Auth, in Input) (granttypesv1.Verification, error) {
+	var out granttypesv1.Verification
 	return out, c.c.Call(ctx, "POST", "", in, &out)
 }
