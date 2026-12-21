@@ -7,6 +7,16 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+- The OAuth server moved out to its own extension, [oauth-server](../oauth-server/README.md), with its own switch
+  (`oauth-server: {enabled: false}`). API Tokens no longer provides oauth/v1; it provides the new api-tokens.issue/v1,
+  through which oauth-server issues and revokes its access tokens (revoking one still ends its refresh token, however
+  it's revoked). Turning api-tokens off turns oauth-server off too.
+
+  **Upgrading** (Go builds): `apitokens.Config.OAuth`, `apitokens.OAuthConfig`, `apitokens.OAuth(app)` and the
+  `apitokenstest` helper are gone: see [oauth-server's changelog](../oauth-server/CHANGELOG.md). A build that registers
+  API tokens without the standard set and wants OAuth adds `oauthserver.MustRegister(app, oauthserver.Config{})` after
+  it.
+
 ## 0.3.1 (2026-12-20)
 
 - Revoking an OAuth access token now also ends its refresh token, however it's revoked: Settings → API tokens, `DELETE /api/_c/api-tokens/v1/{id}`, revoke-all, `pocketone token revoke`, `Revoke`/`RevokeAll`, a record delete, or the owner's deletion. Before, only `POST /api/_c/oauth/v1/revoke` did, and a client whose access was revoked anywhere else refreshed and kept its access. A token removed because it expired still keeps its refresh token.

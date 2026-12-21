@@ -21,6 +21,7 @@ import (
 	"pocketone.dev/ext/extkit/js"
 	"pocketone.dev/ext/jsvm"
 	"pocketone.dev/ext/mcp"
+	oauthserver "pocketone.dev/ext/oauth-server"
 )
 
 func main() {
@@ -29,7 +30,8 @@ func main() {
 
 	// OAuth sign-in: API tokens + the authorization server. ext/mcp picks it up on serve and turns on dynamic client
 	// registration.
-	apitokens.MustRegister(app, apitokens.Config{}) // its OAuth server comes with it
+	apitokens.MustRegister(app, apitokens.Config{})
+	oauthserver.MustRegister(app, oauthserver.Config{})
 
 	server := mcp.MustRegister(app, mcp.Config{
 		Name:        "pb-example",

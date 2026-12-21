@@ -16,6 +16,7 @@ import (
 	"pocketone.dev/ext/api-tokens"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	oauthserver "pocketone.dev/ext/oauth-server"
 	"pocketone.dev/ext/remotes"
 )
 
@@ -24,9 +25,10 @@ func main() {
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
 	// registered through their contracts (the standard set does this for you): remotes provides remote/v1 (whoami at
-	// /api/_c/remote/v1, status, restart, logs) and the remote/login/logout/link commands; tokens adds API tokens
-	// and the OAuth server login signs in through
-	if _, err := extkit.Setup(app, []extkit.Extension{apitokens.New(apitokens.Config{}), remotes.New(remotes.Config{})}, nil, nil); err != nil {
+	// /api/_c/remote/v1, status, restart, logs) and the remote/login/logout/link commands; api-tokens adds API tokens
+	// and oauth-server the OAuth server login signs in through
+	exts := []extkit.Extension{apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{}), remotes.New(remotes.Config{})}
+	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 

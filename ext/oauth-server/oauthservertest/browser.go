@@ -1,6 +1,6 @@
-// Package tokenstest plays the user in the browser for the OAuth server in ext/api-tokens, so tests can run the CLI's
+// Package oauthservertest plays the user in the browser for the OAuth server in ext/oauth-server, so tests can run the CLI's
 // browser sign-in (`login`, `link`) end to end without a browser.
-package apitokenstest
+package oauthservertest
 
 import (
 	"errors"

@@ -1,4 +1,4 @@
-package apitokens
+package oauthserver
 
 import (
 	"encoding/json"
@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	apitokens "pocketone.dev/ext/api-tokens"
 	"regexp"
 	"strings"
 	"testing"
@@ -50,7 +51,7 @@ func hasRecipient(m *mailer.Message, email string) bool {
 }
 
 func TestSignInForms(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
+	e := newEnv(t, Config{})
 	b := newBrowser(t)
 	b.get(e.url + "/api/_c/oauth/v1/authorize?" + authorizeQuery().Encode())
 	// users by default: the user collections with a sign-in method (users first), their methods, the superuser link
@@ -106,7 +107,7 @@ func TestSignInForms(t *testing.T) {
 
 func TestSignInNarrowed(t *testing.T) {
 	// superusers only: their form is the only one, no link
-	e := newEnv(t, OAuthConfig{Collections: []string{core.CollectionNameSuperusers}})
+	e := newEnv(t, Config{Collections: []string{core.CollectionNameSuperusers}})
 	b := newBrowser(t)
 	b.get(e.url + "/api/_c/oauth/v1/authorize?" + authorizeQuery().Encode())
 	if !b.has("Superuser sign-in") || b.has("Sign in as a user") || b.has("Sign in as a superuser") {
@@ -117,7 +118,7 @@ func TestSignInNarrowed(t *testing.T) {
 		t.Fatalf("users posted anyway: %d %s", b.status, b.page)
 	}
 	// users only: no superuser link, superusers refused
-	e = newEnv(t, OAuthConfig{Collections: []string{"clients"}})
+	e = newEnv(t, Config{Collections: []string{"clients"}})
 	b = newBrowser(t)
 	b.get(e.url + "/api/_c/oauth/v1/authorize?" + authorizeQuery().Encode())
 	if !b.has(`name="collection" value="clients"`) || b.has("Sign in as a superuser") || b.has(`class="tabs"`) {
@@ -131,7 +132,7 @@ func TestSignInNarrowed(t *testing.T) {
 
 // When ext/api-tokens is narrowed to superusers, the user form says signing in isn't set up.
 func TestSignInUsersWithoutTokens(t *testing.T) {
-	e := newEnvTokens(t, OAuthConfig{}, Config{Collections: []string{core.CollectionNameSuperusers}})
+	e := newEnvTokens(t, Config{}, apitokens.Config{Collections: []string{core.CollectionNameSuperusers}})
 	b := newBrowser(t)
 	b.get(e.url + "/api/_c/oauth/v1/authorize?" + authorizeQuery().Encode())
 	if !b.has("isn&#39;t set up on this server") || b.has(`value="password"`) || !b.has("Sign in as a superuser") {
@@ -149,7 +150,7 @@ func TestSignInUsersWithoutTokens(t *testing.T) {
 
 // The collection's auth rule applies: clients requires verified = true.
 func TestSignInAuthRule(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
+	e := newEnv(t, Config{})
 	b := newBrowser(t)
 	b.get(e.url + "/api/_c/oauth/v1/authorize?" + authorizeQuery().Encode())
 	b.submit("password", map[string]string{"collection": "clients", "email": "test2@example.com", "password": "1234567890"})
@@ -164,7 +165,7 @@ func TestSignInAuthRule(t *testing.T) {
 
 // A method turned off disappears, and posting it anyway fails in PocketBase.
 func TestSignInMethodOff(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
+	e := newEnv(t, Config{})
 	col, _ := e.app.FindCollectionByNameOrId("clients")
 	col.PasswordAuth.Enabled = false
 	col.OTP.Enabled = true
@@ -185,7 +186,7 @@ func TestSignInMethodOff(t *testing.T) {
 
 // OTP alone, then MFA (users has it on): password → code, and code → password.
 func TestSignInOTPAndMFA(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
+	e := newEnv(t, Config{})
 	col, _ := e.app.FindCollectionByNameOrId("clients")
 	col.OTP.Enabled = true
 	if err := e.app.Save(col); err != nil {
@@ -288,7 +289,7 @@ func fakeOIDC(t *testing.T, sub, email string) *httptest.Server {
 }
 
 func TestSignInOAuth2(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
+	e := newEnv(t, Config{})
 	oidc := fakeOIDC(t, "oidc-1", "oidc@example.com")
 	users, _ := e.app.FindCollectionByNameOrId("users")
 	users.MFA.Enabled = false
@@ -392,7 +393,7 @@ func TestSignInOAuth2(t *testing.T) {
 // A client that names the account type it needs ("account"): the sign-in page shows that form, with no switching, a
 // session of another type doesn't skip to consent, and only that type is issued a token.
 func TestSignInAccountParameter(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
+	e := newEnv(t, Config{})
 	b := newBrowser(t)
 
 	// signed in as a user (an earlier sign-in, still in its 15-minute session)
@@ -453,7 +454,7 @@ func TestSignInAccountParameter(t *testing.T) {
 
 // A device code that names the account type: its verification page asks for that account, whatever the session.
 func TestDeviceAccountParameter(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
+	e := newEnv(t, Config{})
 	res, err := http.PostForm(e.url+"/api/_c/oauth/v1/device", url.Values{"client_id": {CLIClientId}, "account": {core.CollectionNameSuperusers}})
 	if err != nil {
 		t.Fatal(err)

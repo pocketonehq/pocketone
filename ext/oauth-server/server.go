@@ -1,13 +1,12 @@
-// The OAuth server (oauth/v1): it makes the app an OAuth 2.1 authorization server whose access tokens are this
-// package's API tokens. `pocketone login` signs in through it in the browser (loopback redirect + PKCE) or with a device
-// code, and MCP clients can register themselves and connect. It's on with tokens
-// (Config.OAuth; OAuthConfig.Disabled leaves it out).
+// Package oauthserver is the OAuth server (oauth/v1): it makes the app an OAuth 2.1 authorization server whose access
+// tokens are the app's API tokens (api-tokens/v1, issued through api-tokens.issue/v1). `pocketone login` signs in
+// through it in the browser (loopback redirect + PKCE) or with a device code, and MCP clients can register themselves
+// and connect.
 //
 // Endpoints: /.well-known/oauth-authorization-server (RFC 8414), and under /api/_c/oauth/v1/: authorize (sign-in +
 // consent pages), token (authorization code + PKCE S256, refresh, device code), device (RFC 8628), revoke (RFC 7009),
 // register (RFC 7591, off by default).
-
-package apitokens
+package oauthserver
 
 import (
 	"context"
@@ -19,6 +18,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	issuev1 "pocketone.dev/ext/contracts/api-tokens/issue/v1"
 	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
 	templatesv1 "pocketone.dev/ext/contracts/templates/v1"
 	"pocketone.dev/ext/extkit"
@@ -31,6 +31,7 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
@@ -39,11 +40,15 @@ import (
 
 const (
 	oauthStoreKey = "oauthServer"
-	// keyName is where the server's HMAC key lives in the app's key-value store (kv/v1), private to Go.
+	// keyName is where the server's HMAC key lives in the app's key-value store (kv/v1), private to Go. The name is
+	// from when the server was part of ext/api-tokens; it stays so existing apps keep their key.
 	keyName = "_api-tokens/oauth-server"
 	// legacyParam is the _params row the key had before kv/v1; the first load moves it to keyName.
 	// Remove once every app has started on a release with kv/v1.
 	legacyParam = "oauth_server"
+
+	// refreshPrefix starts a refresh token's secret (access tokens are API tokens: pbt_...).
+	refreshPrefix = "pbr_"
 
 	// CLIClientId is the built-in public client `pocketone login` uses: loopback redirects and device codes.
 	CLIClientId = "pocketone-cli"
@@ -64,15 +69,12 @@ type Branding struct {
 	Footer string
 }
 
-// OAuthConfig is set by whoever builds the binary.
-type OAuthConfig struct {
-	// Disabled leaves the OAuth server out (on by default with tokens): no oauth/v1, sign-in only with pasted tokens.
-	Disabled bool
-
+// Config is set by whoever builds the binary.
+type Config struct {
 	// Collections are the auth collections (names) whose records may sign in and authorize clients. Default (empty):
 	// _superusers and every auth collection, resolved on each request. The sign-in page signs in app users (the
 	// collections other than _superusers) by default and _superusers behind a "Sign in as a superuser" link. Their
-	// records must also be allowed to own API tokens: when Config.Collections is narrowed, list them
+	// records must also be allowed to own API tokens: when api-tokens' Collections is narrowed, list them
 	// there too (its default is every auth collection). A collection that can't hold tokens shows an error on the
 	// page and logs a warning.
 	Collections []string
@@ -83,7 +85,7 @@ type OAuthConfig struct {
 	RefreshTTL time.Duration
 
 	// DynamicRegistration turns on POST /oauth/register (RFC 7591), e.g. for MCP connectors. An extension can also turn
-	// it on later with [OAuthServer.EnableDynamicRegistration].
+	// it on later with [Server.EnableDynamicRegistration].
 	DynamicRegistration bool
 
 	// CIMDHosts are the hosts whose https client ids are trusted as client ID metadata documents (the client id is
@@ -107,10 +109,10 @@ type OAuthConfig struct {
 	Now func() time.Time
 }
 
-// OAuthServer is the OAuth server of one app. Get it with [For].
-type OAuthServer struct {
+// Server is the OAuth server of one app. Get it with [For].
+type Server struct {
 	app core.App
-	cfg OAuthConfig
+	cfg Config
 
 	router  *router.Router[*core.RequestEvent] // for in-process calls to the auth API
 	muxOnce sync.Once
@@ -130,13 +132,13 @@ type OAuthServer struct {
 }
 
 // SetAccessTTL sets the lifetime of access tokens issued for a resource on this server (by its URL path, e.g.
-// "/mcp"); 0 means they never expire (revoke them instead). Other tokens use OAuthConfig.AccessTTL. ext/mcp uses it so an
+// "/mcp"); 0 means they never expire (revoke them instead). Other tokens use Config.AccessTTL. ext/mcp uses it so an
 // agent's connection isn't signed out.
-func (s *OAuthServer) SetAccessTTL(resourcePath string, ttl time.Duration) {
+func (s *Server) SetAccessTTL(resourcePath string, ttl time.Duration) {
 	s.ttls.Store(strings.TrimRight(resourcePath, "/"), ttl)
 }
 
-func (s *OAuthServer) accessTTL(audience string) time.Duration {
+func (s *Server) accessTTL(audience string) time.Duration {
 	if audience != "" {
 		if u, err := url.Parse(audience); err == nil {
 			if v, ok := s.ttls.Load(strings.TrimRight(u.Path, "/")); ok {
@@ -147,10 +149,20 @@ func (s *OAuthServer) accessTTL(audience string) time.Duration {
 	return s.cfg.AccessTTL
 }
 
+// MustRegister is [Register] that panics on error.
+func MustRegister(app core.App, cfg Config) *Server {
+	s, err := Register(app, cfg)
+	if err != nil {
+		panic(err)
+	}
+	return s
+}
+
 // Register adds the OAuth server to app: its collections (on bootstrap), endpoints and pages (on serve), oauth/v1,
-// and on a *pocketbase.PocketBase the `oauth clients` command. The app must
-// also register ext/
-func registerOAuth(app core.App, cfg OAuthConfig) (*OAuthServer, error) {
+// and on a *pocketbase.PocketBase the `oauth clients` command. The app also needs a provider of api-tokens/v1 and
+// api-tokens.issue/v1 (ext/api-tokens): the access tokens it issues are API tokens. Call it before app.Start(), or
+// from an extension's Register (as [Extension] does).
+func Register(app core.App, cfg Config) (*Server, error) {
 	// the sign-in pages, themable with `pocketone template eject oauth` (templates/v1)
 	templatesv1.Add(app, TemplateSet, oauthTemplates())
 	if cfg.AccessTTL <= 0 {
@@ -168,7 +180,7 @@ func registerOAuth(app core.App, cfg OAuthConfig) (*OAuthServer, error) {
 	if cfg.HTTPClient == nil {
 		cfg.HTTPClient = &http.Client{Timeout: 5 * time.Second}
 	}
-	s := &OAuthServer{app: app, cfg: cfg, limiter: newLimiter(10, 5*time.Minute)}
+	s := &Server{app: app, cfg: cfg, limiter: newLimiter(10, 5*time.Minute)}
 	s.dcr.Store(cfg.DynamicRegistration)
 	app.Store().Set(oauthStoreKey, s)
 	oauthv1.Contract.ProvideDefault(app, s) // its routes under /api/_c/oauth/v1/; whoami lists it
@@ -179,23 +191,28 @@ func registerOAuth(app core.App, cfg OAuthConfig) (*OAuthServer, error) {
 		}
 		return EnsureOAuthSchema(e.App)
 	})
-	// a revoked access token takes its refresh token with it (every way of deleting one: Revoke, RevokeAll, the
-	// records API, the superuser UI, its owner's deletion), in the same transaction; one that DeleteExpired removes
-	// keeps it, since refreshing after the access token expires is what a refresh token is for
-	app.OnRecordDelete(CollectionId).BindFunc(func(e *core.RecordEvent) error {
-		orig := e.App
-		defer func() { e.App = orig }()
-		return e.App.RunInTransaction(func(tx core.App) error {
-			e.App = tx
+	// a revoked access token takes its refresh token with it (every way of deleting one), in the same transaction; one
+	// that expired keeps it, since refreshing after the access token expires is what a refresh token is for. The
+	// issuer is looked up after bootstrap, once the contracts are sealed: the standard set seals before bootstrap, and
+	// an app that registers extensions one by one seals in a bootstrap hook, so this one is outermost (it runs its
+	// part after every other hook's). Bootstrap, not serve: commands (`token revoke`) revoke tokens too.
+	app.OnBootstrap().Bind(&hook.Handler[*core.BootstrapEvent]{
+		Id:       "__oauthServerOnRevoke__",
+		Priority: -1000,
+		Func: func(e *core.BootstrapEvent) error {
 			if err := e.Next(); err != nil {
 				return err
 			}
-			if t := s.tokens(); t != nil && t.deletingExpired(e.Record.Id) {
-				return nil
+			is, ok := issuev1.Contract.Of(e.App)
+			if !ok {
+				return errors.New("oauth-server: no provider of api-tokens.issue/v1 (turn on api-tokens, or turn oauth-server off)")
 			}
-			_, err := tx.NonconcurrentDB().Delete(CodesCollection, dbx.HashExp{"kind": KindRefresh, "token_id": e.Record.Id}).Execute()
-			return err
-		})
+			is.OnRevoke(func(tx core.App, tokenID string) error {
+				_, err := tx.NonconcurrentDB().Delete(CodesCollection, dbx.HashExp{"kind": KindRefresh, "token_id": tokenID}).Execute()
+				return err
+			})
+			return nil
+		},
 	})
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		s.router = se.Router
@@ -204,7 +221,7 @@ func registerOAuth(app core.App, cfg OAuthConfig) (*OAuthServer, error) {
 	})
 	app.Cron().MustAdd("__pbOAuthCleanup__", "*/30 * * * *", func() {
 		if err := s.deleteExpired(); err != nil {
-			app.Logger().Warn("api-tokens: oauth: cleanup", "error", err)
+			app.Logger().Warn("oauth-server: cleanup", "error", err)
 		}
 	})
 	if pb, ok := app.(*pocketbase.PocketBase); ok {
@@ -214,27 +231,31 @@ func registerOAuth(app core.App, cfg OAuthConfig) (*OAuthServer, error) {
 }
 
 // For returns the OAuth server registered on app, or nil.
-func OAuth(app core.App) *OAuthServer {
-	s, _ := app.Store().Get(oauthStoreKey).(*OAuthServer)
+func For(app core.App) *Server {
+	s, _ := app.Store().Get(oauthStoreKey).(*Server)
 	return s
 }
 
-func (s *OAuthServer) tokens() *Tokens { return For(s.app) }
+// tokens is the app's API tokens (api-tokens/v1): scopes, and checking a token.
+func (s *Server) tokens() apitokensv1.Issuer { return apitokensv1.Contract.Must(s.app) }
+
+// issuer issues and revokes the access tokens (api-tokens.issue/v1).
+func (s *Server) issuer() issuev1.Issuer { return issuev1.Contract.Must(s.app) }
 
 // EnableDynamicRegistration turns on POST /oauth/register (e.g. ext/mcp does when it registers).
-func (s *OAuthServer) EnableDynamicRegistration() { s.dcr.Store(true) }
+func (s *Server) EnableDynamicRegistration() { s.dcr.Store(true) }
 
 // OfflineAccess is accepted in scope requests (clients ask for it to get refresh tokens, which this server always
 // issues); it isn't stored on
 const OfflineAccess = apitokensv1.OfflineAccess
 
-// allows: c is an auth collection whose records may sign in (OAuthConfig.Collections, or any auth collection by default).
-func (s *OAuthServer) allows(c *core.Collection) bool {
+// allows: c is an auth collection whose records may sign in (Config.Collections, or any auth collection by default).
+func (s *Server) allows(c *core.Collection) bool {
 	return c != nil && c.IsAuth() && (len(s.cfg.Collections) == 0 || slices.Contains(s.cfg.Collections, c.Name))
 }
 
 // key returns the server's HMAC key (generated once, kept in the app's key-value store).
-func (s *OAuthServer) key() []byte {
+func (s *Server) key() []byte {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.secret != nil {
@@ -244,24 +265,24 @@ func (s *OAuthServer) key() []byte {
 		Secret string `json:"secret"`
 	}
 	if err := kvv1.MoveParamOnce(s.app, legacyParam, keyName); err != nil {
-		s.app.Logger().Error("api-tokens: oauth: move key", "error", err)
+		s.app.Logger().Error("oauth-server: move key", "error", err)
 	}
 	if _, err := kvv1.Get(s.app, keyName, &stored); err != nil {
 		// never replace a key we couldn't read: sign with a throwaway one this time and read again on the next call
-		s.app.Logger().Error("api-tokens: oauth: read key", "error", err)
+		s.app.Logger().Error("oauth-server: read key", "error", err)
 		return []byte(security.RandomString(48))
 	}
 	if stored.Secret == "" {
 		stored.Secret = security.RandomString(48)
 		if err := kvv1.Set(s.app, keyName, stored); err != nil {
-			s.app.Logger().Error("api-tokens: oauth: save key", "error", err)
+			s.app.Logger().Error("oauth-server: save key", "error", err)
 		}
 	}
 	s.secret = []byte(stored.Secret)
 	return s.secret
 }
 
-func (s *OAuthServer) sign(parts ...string) string {
+func (s *Server) sign(parts ...string) string {
 	m := hmac.New(sha256.New, s.key())
 	m.Write([]byte(strings.Join(parts, "\x00")))
 	return hex.EncodeToString(m.Sum(nil))
@@ -282,8 +303,8 @@ type ScopeInfo struct {
 
 // resolveScopes checks a space-separated scope request against the registered scopes. With an owner collection,
 // scopes it may not hold are left out. Empty: full rights.
-func (s *OAuthServer) resolveScopes(raw string, owner *core.Collection) ([]ScopeInfo, error) {
-	registered := map[string]Scope{}
+func (s *Server) resolveScopes(raw string, owner *core.Collection) ([]ScopeInfo, error) {
+	registered := map[string]apitokensv1.Scope{}
 	for _, sc := range s.tokens().Scopes() {
 		registered[sc.Name] = sc
 	}
@@ -309,7 +330,7 @@ func (s *OAuthServer) resolveScopes(raw string, owner *core.Collection) ([]Scope
 		desc := sc.Description
 		if strings.Contains(field, apitokensv1.ScopeValueSep) {
 			// the value itself is checked when the token is created (Values.Check needs the account)
-			if sc.Values == nil || !ValidScopeValue(value) {
+			if sc.Values == nil || !apitokensv1.ValidScopeValue(value) {
 				return nil, fmt.Errorf("invalid scope %q", field)
 			}
 			desc += " (only " + value + ")"
@@ -324,7 +345,7 @@ func (s *OAuthServer) resolveScopes(raw string, owner *core.Collection) ([]Scope
 // ([Scope.Infrastructure]) when the app's policy grants it to the account (extkit.GrantsOf), so a user is never offered
 // what they couldn't use. Superusers hold every contract scope, so they aren't listed for them: a client that needs
 // one asks for it.
-func (s *OAuthServer) scopeChoices(ctx context.Context, requested []ScopeInfo, user *core.Record) []ScopeInfo {
+func (s *Server) scopeChoices(ctx context.Context, requested []ScopeInfo, user *core.Record) []ScopeInfo {
 	var owner *core.Collection
 	var held extkit.Grants
 	if user != nil {

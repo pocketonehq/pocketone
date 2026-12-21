@@ -43,6 +43,16 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+### Changed
+
+- The OAuth server is its own extension, [OAuth Server](ext/oauth-server/README.md) (`oauth-server`), split out of API
+  Tokens, with its own `pocketone.yaml` switch (`oauth-server: {enabled: false}`) and Pocker switch
+  (`extensions.oauth-server.enabled: false`). It issues its access tokens through a new contract,
+  [api-tokens.issue/v1](ext/contracts/api-tokens/issue/v1/README.md), which API Tokens provides. Docs: the
+  "API tokens and OAuth" page is now [API tokens](ext/api-tokens/docs/index.md) and
+  [Sign in with OAuth](ext/oauth-server/docs/index.md). Go builds: see the **Upgrading** step in
+  [oauth-server's changelog](ext/oauth-server/CHANGELOG.md).
+
 ## v0.0.1-alpha.16 (2026-12-20)
 
 ### Highlights

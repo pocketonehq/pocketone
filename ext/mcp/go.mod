@@ -9,6 +9,7 @@ require (
 	pocketone.dev/ext/devusers v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/jsvm v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/oauth-server v0.0.0-00010101000000-000000000000
 )
 
 require (
@@ -106,3 +107,5 @@ replace pocketone.dev/ext/jsvm => ../jsvm
 replace pocketone.dev/ext/templates => ../templates
 
 replace pocketone.dev/ext/ses => ../ses
+
+replace pocketone.dev/ext/oauth-server => ../oauth-server

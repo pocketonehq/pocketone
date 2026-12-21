@@ -14,7 +14,7 @@ type Switch struct {
 
 // switchMembers are the standard members without a section of their own. Members with one (cache, storage, s3redirect, pitr)
 // read `enabled` there themselves.
-var switchMembers = []string{"settings", "templates", "api-tokens", "remotes", "mcp", "llms-txt", "sitemap-xml", "pages", "backups", "bulkmail", "ses", "deploy", "wasm", "uicache", "kv", "llm-chat", "llm-search"}
+var switchMembers = []string{"settings", "templates", "api-tokens", "oauth-server", "remotes", "mcp", "llms-txt", "sitemap-xml", "pages", "backups", "bulkmail", "ses", "deploy", "wasm", "uicache", "kv", "llm-chat", "llm-search"}
 
 // switches are their sections, registered at init so the config file's check knows them before the set is built.
 var switches = map[string]*extkit.Section[Switch]{}

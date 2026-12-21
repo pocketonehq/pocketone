@@ -1,4 +1,4 @@
-package apitokens
+package oauthserver
 
 import (
 	"crypto/subtle"
@@ -39,12 +39,12 @@ func hasSignInMethod(c *core.Collection) bool {
 
 // signInCollections resolves who may sign in right now: the user collections (allowed auth collections other than
 // _superusers that have a sign-in method on, "users" first) and _superusers, if allowed.
-func (s *OAuthServer) signInCollections() (users []*core.Collection, super *core.Collection) {
+func (s *Server) signInCollections() (users []*core.Collection, super *core.Collection) {
 	var cols []*core.Collection
 	if len(s.cfg.Collections) == 0 {
 		all, err := s.app.FindAllCollections(core.CollectionTypeAuth)
 		if err != nil {
-			s.app.Logger().Warn("api-tokens: oauth: list auth collections", "error", err)
+			s.app.Logger().Warn("oauth-server: list auth collections", "error", err)
 		}
 		slices.SortStableFunc(all, func(a, b *core.Collection) int { return strings.Compare(a.Name, b.Name) })
 		cols = all
@@ -78,7 +78,7 @@ func (s *OAuthServer) signInCollections() (users []*core.Collection, super *core
 
 // pickCollection returns the allowed collection by name; "" is the default form (the first user collection, else
 // _superusers).
-func (s *OAuthServer) pickCollection(name string) (*core.Collection, error) {
+func (s *Server) pickCollection(name string) (*core.Collection, error) {
 	users, super := s.signInCollections()
 	if name == "" {
 		if len(users) > 0 {
@@ -101,12 +101,12 @@ func (s *OAuthServer) pickCollection(name string) (*core.Collection, error) {
 }
 
 // stepCollection is the collection a sign-in step posts, which must be able to hold the tokens it would get.
-func (s *OAuthServer) stepCollection(e *core.RequestEvent) (*core.Collection, error) {
+func (s *Server) stepCollection(e *core.RequestEvent) (*core.Collection, error) {
 	col, err := s.pickCollection(e.Request.PostFormValue("collection"))
 	if err != nil {
 		return nil, err
 	}
-	if !s.tokens().AllowedCollection(col) {
+	if !s.issuer().CanOwn(col) {
 		return nil, errors.New(s.noTokensMessage(col))
 	}
 	return col, nil
@@ -114,9 +114,9 @@ func (s *OAuthServer) stepCollection(e *core.RequestEvent) (*core.Collection, er
 
 // noTokensMessage: the collection may sign in but ext/api-tokens won't let its records own  The page says so in
 // plain words; the log says what to change.
-func (s *OAuthServer) noTokensMessage(col *core.Collection) string {
+func (s *Server) noTokensMessage(col *core.Collection) string {
 	if _, done := s.warned.LoadOrStore(col.Name, true); !done {
-		s.app.Logger().Warn("api-tokens: oauth: this collection may sign in but can't own API tokens; add it to apitokens.Config.Collections",
+		s.app.Logger().Warn("oauth-server: this collection may sign in but can't own API tokens; add it to apitokens.Config.Collections",
 			"collection", col.Name)
 	}
 	return "Signing in with a " + col.Name + " account isn't set up on this server yet (its accounts can't hold API tokens)."
@@ -137,7 +137,7 @@ func accountName(rec *core.Record) string {
 // pages
 
 // fillAccount sets the account kind fields of a page about col.
-func (s *OAuthServer) fillAccount(d *PageData, col *core.Collection) {
+func (s *Server) fillAccount(d *PageData, col *core.Collection) {
 	d.Collection = col.Name
 	d.Superuser = col.Name == core.CollectionNameSuperusers
 	d.AccountKind = "user"
@@ -148,10 +148,10 @@ func (s *OAuthServer) fillAccount(d *PageData, col *core.Collection) {
 
 // fillMethods sets the sign-in methods col offers (GET auth-methods), leaving out skip (the method an MFA sign-in
 // already used). False if they can't be read.
-func (s *OAuthServer) fillMethods(e *core.RequestEvent, d *PageData, col *core.Collection, skip string) bool {
+func (s *Server) fillMethods(e *core.RequestEvent, d *PageData, col *core.Collection, skip string) bool {
 	am, err := s.authMethods(e, col)
 	if err != nil {
-		s.app.Logger().Error("api-tokens: oauth: auth methods", "collection", col.Name, "error", err)
+		s.app.Logger().Error("oauth-server: auth methods", "collection", col.Name, "error", err)
 		return false
 	}
 	d.PasswordEnabled = am.Password.Enabled && skip != core.MFAMethodPassword
@@ -170,7 +170,7 @@ func (s *OAuthServer) fillMethods(e *core.RequestEvent, d *PageData, col *core.C
 }
 
 // signInPage renders the sign-in form for col (nil: the default form).
-func (s *OAuthServer) signInPage(e *core.RequestEvent, d PageData, col *core.Collection, errMsg, email string) error {
+func (s *Server) signInPage(e *core.RequestEvent, d PageData, col *core.Collection, errMsg, email string) error {
 	d.Page, d.Error, d.Email = PageSignIn, errMsg, email
 	users, super := s.signInCollections()
 	if col == nil || (d.Account != "" && col.Name != d.Account) {
@@ -192,7 +192,7 @@ func (s *OAuthServer) signInPage(e *core.RequestEvent, d PageData, col *core.Col
 		d.Collections, d.SuperuserLink, d.UserLink = nil, false, false
 	}
 	status := http.StatusOK
-	if !s.tokens().AllowedCollection(col) {
+	if !s.issuer().CanOwn(col) {
 		if d.Error == "" {
 			d.Error = s.noTokensMessage(col)
 		}
@@ -213,7 +213,7 @@ type mfaState struct {
 }
 
 // loadMFA reads the MFA session id; nil when there's none.
-func (s *OAuthServer) loadMFA(col *core.Collection, id string) (*mfaState, error) {
+func (s *Server) loadMFA(col *core.Collection, id string) (*mfaState, error) {
 	if id == "" {
 		return nil, nil
 	}
@@ -231,7 +231,7 @@ func (s *OAuthServer) loadMFA(col *core.Collection, id string) (*mfaState, error
 
 // mfaPage asks for the second factor: the collection's other methods. When an emailed code is the only one left,
 // it's sent right away.
-func (s *OAuthServer) mfaPage(e *core.RequestEvent, d PageData, col *core.Collection, m *mfaState, errMsg string) error {
+func (s *Server) mfaPage(e *core.RequestEvent, d PageData, col *core.Collection, m *mfaState, errMsg string) error {
 	d.Page, d.Error, d.Email, d.MFAId = PageMFA, errMsg, accountName(m.record), m.id
 	s.fillAccount(&d, col)
 	if !s.fillMethods(e, &d, col, m.method) && d.Error == "" {
@@ -247,7 +247,7 @@ func (s *OAuthServer) mfaPage(e *core.RequestEvent, d PageData, col *core.Collec
 	return s.render(e, status, d)
 }
 
-func (s *OAuthServer) otpPage(e *core.RequestEvent, d PageData, col *core.Collection, email, otpId string, m *mfaState, errMsg string) error {
+func (s *Server) otpPage(e *core.RequestEvent, d PageData, col *core.Collection, email, otpId string, m *mfaState, errMsg string) error {
 	d.Page, d.Error, d.Email, d.OTPId = PageOTP, errMsg, email, otpId
 	s.fillAccount(&d, col)
 	if m != nil {
@@ -261,7 +261,7 @@ func (s *OAuthServer) otpPage(e *core.RequestEvent, d PageData, col *core.Collec
 }
 
 // again shows a failed step's page with msg: the MFA page during MFA, else the sign-in form.
-func (s *OAuthServer) again(e *core.RequestEvent, d PageData, col *core.Collection, email string, m *mfaState, msg string) error {
+func (s *Server) again(e *core.RequestEvent, d PageData, col *core.Collection, email string, m *mfaState, msg string) error {
 	if m != nil {
 		return s.mfaPage(e, d, col, m, msg)
 	}
@@ -273,7 +273,7 @@ func (s *OAuthServer) again(e *core.RequestEvent, d PageData, col *core.Collecti
 
 // stepStart reads what every step posts: the collection, the MFA session (if any) and the email (the form's, or
 // the MFA account's).
-func (s *OAuthServer) stepStart(e *core.RequestEvent, d PageData) (col *core.Collection, m *mfaState, email string, done error) {
+func (s *Server) stepStart(e *core.RequestEvent, d PageData) (col *core.Collection, m *mfaState, email string, done error) {
 	email = strings.TrimSpace(e.Request.PostFormValue("email"))
 	col, err := s.stepCollection(e)
 	if err != nil {
@@ -291,7 +291,7 @@ func (s *OAuthServer) stepStart(e *core.RequestEvent, d PageData) (col *core.Col
 	return col, m, email, nil
 }
 
-func (s *OAuthServer) stepPassword(e *core.RequestEvent, ar *authRequest, d PageData) error {
+func (s *Server) stepPassword(e *core.RequestEvent, ar *authRequest, d PageData) error {
 	col, m, email, done := s.stepStart(e, d)
 	if col == nil {
 		return done
@@ -319,7 +319,7 @@ func (m *mfaState) identity(col *core.Collection) (string, string) {
 	return m.record.Email(), core.FieldNameEmail
 }
 
-func (s *OAuthServer) stepRequestOTP(e *core.RequestEvent, _ *authRequest, d PageData) error {
+func (s *Server) stepRequestOTP(e *core.RequestEvent, _ *authRequest, d PageData) error {
 	col, m, email, done := s.stepStart(e, d)
 	if col == nil {
 		return done
@@ -327,7 +327,7 @@ func (s *OAuthServer) stepRequestOTP(e *core.RequestEvent, _ *authRequest, d Pag
 	return s.requestOTP(e, d, col, email, m)
 }
 
-func (s *OAuthServer) requestOTP(e *core.RequestEvent, d PageData, col *core.Collection, email string, m *mfaState) error {
+func (s *Server) requestOTP(e *core.RequestEvent, d PageData, col *core.Collection, email string, m *mfaState) error {
 	res, err := s.callAPI(e, http.MethodPost, collectionAPI(col, "request-otp"), map[string]any{"email": email})
 	if err != nil {
 		return err
@@ -342,7 +342,7 @@ func (s *OAuthServer) requestOTP(e *core.RequestEvent, d PageData, col *core.Col
 	return s.otpPage(e, d, col, email, res.str("otpId"), m, "")
 }
 
-func (s *OAuthServer) stepOTP(e *core.RequestEvent, ar *authRequest, d PageData) error {
+func (s *Server) stepOTP(e *core.RequestEvent, ar *authRequest, d PageData) error {
 	col, m, email, done := s.stepStart(e, d)
 	if col == nil {
 		return done
@@ -362,7 +362,7 @@ func (s *OAuthServer) stepOTP(e *core.RequestEvent, ar *authRequest, d PageData)
 
 // finishAuth handles an auth endpoint's answer: signed in (200), a second factor wanted (401 with mfaId), or a
 // failure (counted against the IP; fail renders it, with badMsg for a plain 400).
-func (s *OAuthServer) finishAuth(e *core.RequestEvent, ar *authRequest, d PageData, col *core.Collection, res apiResponse,
+func (s *Server) finishAuth(e *core.RequestEvent, ar *authRequest, d PageData, col *core.Collection, res apiResponse,
 	fail func(msg string) error, badMsg string) error {
 	switch {
 	case res.status == http.StatusOK:
@@ -409,7 +409,7 @@ func apiMessage(res apiResponse, bad string) string {
 	return msg
 }
 
-func (s *OAuthServer) signedIn(e *core.RequestEvent, ar *authRequest, d PageData, rec *core.Record) error {
+func (s *Server) signedIn(e *core.RequestEvent, ar *authRequest, d PageData, rec *core.Record) error {
 	tok, err := rec.NewStaticAuthToken(sessionTTL)
 	if err != nil {
 		return err
@@ -434,7 +434,7 @@ type pendingProvider struct {
 	Request      map[string]string `json:"request"`
 }
 
-func (s *OAuthServer) providerCookie(e *core.RequestEvent, value string, maxAge int) {
+func (s *Server) providerCookie(e *core.RequestEvent, value string, maxAge int) {
 	c := &http.Cookie{Name: providerCookie, Value: value, Path: "/api/_c/oauth/v1", HttpOnly: true, Secure: e.IsTLS(),
 		SameSite: http.SameSiteLaxMode, MaxAge: maxAge}
 	if e.IsTLS() {
@@ -444,7 +444,7 @@ func (s *OAuthServer) providerCookie(e *core.RequestEvent, value string, maxAge 
 }
 
 // stepOAuth2 sends the browser to the provider (state and PKCE from PocketBase's auth-methods).
-func (s *OAuthServer) stepOAuth2(e *core.RequestEvent, d PageData, provider string) error {
+func (s *Server) stepOAuth2(e *core.RequestEvent, d PageData, provider string) error {
 	col, m, email, done := s.stepStart(e, d)
 	if col == nil {
 		return done
@@ -471,7 +471,7 @@ func (s *OAuthServer) stepOAuth2(e *core.RequestEvent, d PageData, provider stri
 	return e.Redirect(http.StatusFound, p.AuthURL+url.QueryEscape(callback))
 }
 
-func (s *OAuthServer) readPending(e *core.RequestEvent) (*pendingProvider, bool) {
+func (s *Server) readPending(e *core.RequestEvent) (*pendingProvider, bool) {
 	c, err := e.Request.Cookie(providerCookie)
 	if err != nil {
 		return nil, false
@@ -490,7 +490,7 @@ func (s *OAuthServer) readPending(e *core.RequestEvent) (*pendingProvider, bool)
 
 // providerCallback is where providers send the browser back: check the state, then PocketBase's auth-with-oauth2
 // (account linking, sign-up, hooks), then consent as usual.
-func (s *OAuthServer) providerCallback(e *core.RequestEvent) error {
+func (s *Server) providerCallback(e *core.RequestEvent) error {
 	if e.Request.Method == http.MethodPost {
 		_ = e.Request.ParseForm()
 	}

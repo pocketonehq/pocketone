@@ -1,10 +1,11 @@
-package apitokens
+package oauthserver
 
 import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	apitokens "pocketone.dev/ext/api-tokens"
 	"strings"
 	"testing"
 )
@@ -23,8 +24,8 @@ func TestClaudeConnectorFlow(t *testing.T) {
 	defer doc.Close()
 	docURL = doc.URL + "/api/_c/oauth/v1/claude-code-client-metadata"
 
-	e := newEnv(t, OAuthConfig{CIMDHosts: []string{"127.0.0.1"}, HTTPClient: doc.Client()})
-	e.tk.RegisterScope(Scope{Name: "mcp:read", Description: "Read-only MCP tools", Paths: []string{"/mcp"}})
+	e := newEnv(t, Config{CIMDHosts: []string{"127.0.0.1"}, HTTPClient: doc.Client()})
+	e.tk.RegisterScope(apitokens.Scope{Name: "mcp:read", Description: "Read-only MCP tools", Paths: []string{"/mcp"}})
 
 	// metadata
 	res, _ := (&http.Client{Transport: &http.Transport{}}).Get(e.url + MetadataPath)

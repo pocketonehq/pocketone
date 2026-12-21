@@ -36,6 +36,7 @@ import (
 	llmsearch "pocketone.dev/ext/llm-search"
 	llmstxt "pocketone.dev/ext/llms-txt"
 	"pocketone.dev/ext/mcp"
+	oauthserver "pocketone.dev/ext/oauth-server"
 	"pocketone.dev/ext/pages"
 	"pocketone.dev/ext/pitr"
 	"pocketone.dev/ext/remotes"
@@ -53,30 +54,31 @@ import (
 // Set is the standard members, then the host's extras, registered on every app in that order (contracts reorder them
 // so providers come first).
 type Set struct {
-	Access     *access.Extension
-	Settings   *settings.Extension
-	Templates  *templates.Extension
-	Cache      *cache.Extension
-	APITokens  *apitokens.Extension
-	Remotes    *remotes.Extension
-	MCP        *mcp.Extension
-	LLMsTxt    *llmstxt.Extension
-	RobotsTxt  *robotstxt.Extension
-	SitemapXML *sitemapxml.Extension
-	Pages      *pages.Extension
-	S3Fallback *s3fallback.Extension
-	S3Redirect *s3redirect.Extension
-	PITR       *pitr.Extension
-	Backups    *backups.Extension
-	BulkMail   *bulkmail.Extension
-	SES        *ses.Extension
-	Deploy     *deploy.Extension
-	WASM       *wasm.Extension
-	LLM        *llm.Extension
-	LLMChat    *llmchat.Extension
-	LLMSearch  *llmsearch.Extension
-	UICache    *uicache.Extension
-	KV         *kv.Extension
+	Access      *access.Extension
+	Settings    *settings.Extension
+	Templates   *templates.Extension
+	Cache       *cache.Extension
+	APITokens   *apitokens.Extension
+	OAuthServer *oauthserver.Extension
+	Remotes     *remotes.Extension
+	MCP         *mcp.Extension
+	LLMsTxt     *llmstxt.Extension
+	RobotsTxt   *robotstxt.Extension
+	SitemapXML  *sitemapxml.Extension
+	Pages       *pages.Extension
+	S3Fallback  *s3fallback.Extension
+	S3Redirect  *s3redirect.Extension
+	PITR        *pitr.Extension
+	Backups     *backups.Extension
+	BulkMail    *bulkmail.Extension
+	SES         *ses.Extension
+	Deploy      *deploy.Extension
+	WASM        *wasm.Extension
+	LLM         *llm.Extension
+	LLMChat     *llmchat.Extension
+	LLMSearch   *llmsearch.Extension
+	UICache     *uicache.Extension
+	KV          *kv.Extension
 
 	// Providers is the `providers:` section of pocketone.yaml: which extension provides a contract when several do.
 	Providers extkit.Choices
@@ -94,30 +96,31 @@ var _ extkit.AppSet = (*Set)(nil)
 // New returns every standard member with its defaults.
 func New() *Set {
 	return &Set{
-		Access:     access.New(),
-		Settings:   settings.New(),
-		Templates:  templates.New(templates.Config{}),
-		Cache:      cache.New(cache.Config{}),
-		APITokens:  apitokens.New(apitokens.Config{}),
-		Remotes:    remotes.New(remotes.Config{}),
-		MCP:        mcp.New(mcp.Config{}),
-		LLMsTxt:    llmstxt.New(),
-		RobotsTxt:  robotstxt.New(),
-		SitemapXML: sitemapxml.New(sitemapxml.Config{}),
-		Pages:      pages.New(pages.Config{}),
-		S3Fallback: s3fallback.New(s3fallback.Config{}),
-		S3Redirect: s3redirect.New(s3redirect.Config{}),
-		PITR:       pitr.New(pitr.Config{}),
-		Backups:    backups.New(),
-		BulkMail:   bulkmail.New(bulkmail.Config{}),
-		SES:        ses.New(ses.Config{}),
-		Deploy:     deploy.NewExtension(deploy.Config{}),
-		WASM:       wasm.New(wasm.Config{}),
-		LLM:        llm.New(),
-		LLMChat:    llmchat.New(),
-		LLMSearch:  llmsearch.New(),
-		UICache:    uicache.New(),
-		KV:         kv.New(),
+		Access:      access.New(),
+		Settings:    settings.New(),
+		Templates:   templates.New(templates.Config{}),
+		Cache:       cache.New(cache.Config{}),
+		APITokens:   apitokens.New(apitokens.Config{}),
+		OAuthServer: oauthserver.New(oauthserver.Config{}),
+		Remotes:     remotes.New(remotes.Config{}),
+		MCP:         mcp.New(mcp.Config{}),
+		LLMsTxt:     llmstxt.New(),
+		RobotsTxt:   robotstxt.New(),
+		SitemapXML:  sitemapxml.New(sitemapxml.Config{}),
+		Pages:       pages.New(pages.Config{}),
+		S3Fallback:  s3fallback.New(s3fallback.Config{}),
+		S3Redirect:  s3redirect.New(s3redirect.Config{}),
+		PITR:        pitr.New(pitr.Config{}),
+		Backups:     backups.New(),
+		BulkMail:    bulkmail.New(bulkmail.Config{}),
+		SES:         ses.New(ses.Config{}),
+		Deploy:      deploy.NewExtension(deploy.Config{}),
+		WASM:        wasm.New(wasm.Config{}),
+		LLM:         llm.New(),
+		LLMChat:     llmchat.New(),
+		LLMSearch:   llmsearch.New(),
+		UICache:     uicache.New(),
+		KV:          kv.New(),
 	}
 }
 
@@ -145,7 +148,7 @@ type member struct {
 
 func (s *Set) members() []member {
 	m := []member{
-		{"Access", s.Access}, {"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"LLMsTxt", s.LLMsTxt}, {"RobotsTxt", s.RobotsTxt}, {"SitemapXML", s.SitemapXML}, {"Pages", s.Pages},
+		{"Access", s.Access}, {"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"OAuthServer", s.OAuthServer}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"LLMsTxt", s.LLMsTxt}, {"RobotsTxt", s.RobotsTxt}, {"SitemapXML", s.SitemapXML}, {"Pages", s.Pages},
 		{"S3Fallback", s.S3Fallback}, {"S3Redirect", s.S3Redirect}, {"PITR", s.PITR}, {"Backups", s.Backups}, {"BulkMail", s.BulkMail}, {"SES", s.SES}, {"Deploy", s.Deploy}, {"WASM", s.WASM}, {"UICache", s.UICache}, {"KV", s.KV}, {"LLM", s.LLM}, {"LLMChat", s.LLMChat}, {"LLMSearch", s.LLMSearch},
 	}
 	for i := range m { // a typed nil pointer in an interface isn't nil
@@ -167,6 +170,8 @@ func isNil(e extkit.Extension) bool {
 	case *cache.Extension:
 		return v == nil
 	case *apitokens.Extension:
+		return v == nil
+	case *oauthserver.Extension:
 		return v == nil
 	case *remotes.Extension:
 		return v == nil

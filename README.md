@@ -65,7 +65,8 @@ no runtime overhead.
 | **[Pages](ext/pages/README.md)** (formerly PocketPages) | Server-rendered pages from a `pb_pages` folder. | On when `pb_pages` exists |
 | **[MCP](ext/mcp/README.md)** | An MCP endpoint at `/mcp` so agents can manage your app and call its tools. | On |
 | **[llms.txt](ext/llms-txt/README.md)** | A generated `/llms.txt` telling AI agents what your app is and how to reach it (MCP adds its section). | On; your own `llms.txt` replaces it |
-| **[API Tokens](ext/api-tokens/README.md)** | Long-lived API tokens (`pbt_…`) with scopes, and an [OAuth server](ext/api-tokens/OAUTH.md) for `pocketone login` and MCP sign-in. | On |
+| **[API Tokens](ext/api-tokens/README.md)** | Long-lived API tokens (`pbt_…`) with scopes. | On |
+| **[OAuth Server](ext/oauth-server/README.md)** | An OAuth 2.1 server for `pocketone login` and MCP sign-in; its access tokens are API tokens. | On |
 | **[Deploy](ext/deploy/README.md)** | `pocketone deploy \| dev \| pull \| logs` and the deploy API. | On |
 | **[Remotes](ext/remotes/README.md)** | Named remotes and saved logins for the `pocketone` command. | On |
 | **[Bulk Mail](ext/bulkmail/README.md)** | Campaigns to your app's own users, with audiences from a collection, a view or SQL. | On; sends nothing until you start a campaign |

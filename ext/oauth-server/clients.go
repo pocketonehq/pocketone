@@ -1,4 +1,4 @@
-package apitokens
+package oauthserver
 
 import (
 	"crypto/subtle"
@@ -33,8 +33,8 @@ var CLIClient = Client{Id: CLIClientId, Public: true, builtin: true}
 // (read when used, so a build that sets it in main gets its own name).
 func CLIClientName() string { return extkit.Command + " CLI" }
 
-// FindClient returns a client by id: the built-in CLI client, or one from _api_tokens_oauth_clients.
-func (s *OAuthServer) FindClient(id string) (*Client, error) {
+// FindClient returns a client by id: the built-in CLI client, or one from _oauth_server_clients.
+func (s *Server) FindClient(id string) (*Client, error) {
 	if id == CLIClientId {
 		c := CLIClient
 		c.Name = CLIClientName()
@@ -61,7 +61,7 @@ func clientFromRecord(rec *core.Record) *Client {
 }
 
 // ListClients returns the registered clients (not the built-in one).
-func (s *OAuthServer) ListClients() ([]*Client, error) {
+func (s *Server) ListClients() ([]*Client, error) {
 	var recs []*core.Record
 	if err := s.app.RecordQuery(ClientsCollectionId).OrderBy("created DESC").All(&recs); err != nil {
 		return nil, err
@@ -74,7 +74,7 @@ func (s *OAuthServer) ListClients() ([]*Client, error) {
 }
 
 // AddClient registers a client. A confidential client (public=false) gets a secret, returned once.
-func (s *OAuthServer) AddClient(name string, redirectURIs []string, public, dynamic bool) (*Client, string, error) {
+func (s *Server) AddClient(name string, redirectURIs []string, public, dynamic bool) (*Client, string, error) {
 	if len(redirectURIs) == 0 {
 		return nil, "", errors.New("at least one redirect URI is required")
 	}
@@ -106,7 +106,7 @@ func (s *OAuthServer) AddClient(name string, redirectURIs []string, public, dyna
 }
 
 // RemoveClient deletes a registered client.
-func (s *OAuthServer) RemoveClient(id string) error {
+func (s *Server) RemoveClient(id string) error {
 	rec, err := s.app.FindFirstRecordByData(ClientsCollectionId, "client_id", id)
 	if err != nil {
 		return fmt.Errorf("no client %q", id)

@@ -15,6 +15,7 @@ package apitokensv1
 import (
 	"context"
 	"errors"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -60,11 +61,15 @@ func (g *Grant) HasScope(scope string) bool { return HoldsScope(g.Scopes, scope)
 
 // HasScopeFor reports whether the token may act with scope on value: it holds the scope with no value (every value),
 // or holds "scope=value". Unscoped tokens may.
-func (g *Grant) HasScopeFor(scope, value string) bool { return HoldsScope(g.Scopes, JoinScope(scope, value)) }
+func (g *Grant) HasScopeFor(scope, value string) bool {
+	return HoldsScope(g.Scopes, JoinScope(scope, value))
+}
 
 // ScopeValues lists the values the token holds scope for. all is true when it holds the scope for every value (an
 // unscoped token, or the bare name); otherwise values may be empty (it doesn't hold the scope).
-func (g *Grant) ScopeValues(scope string) (values []string, all bool) { return ValuesOf(g.Scopes, scope) }
+func (g *Grant) ScopeValues(scope string) (values []string, all bool) {
+	return ValuesOf(g.Scopes, scope)
+}
 
 // Scope is a named slice of an owner's rights that a token can be limited to. A token whose scopes are set
 // authenticates only on requests its scopes match (Paths + Methods, or Match).
@@ -96,6 +101,11 @@ type ScopeValues struct {
 	// refuses the token.
 	Check func(owner *core.Record, value string) error `json:"-"`
 }
+
+var scopeValueRe = regexp.MustCompile(`^[A-Za-z0-9._:@/+-]{1,200}$`)
+
+// ValidScopeValue reports whether value may follow a scope name ("name=value"): 1–200 letters, digits and . _ : @ / + -.
+func ValidScopeValue(value string) bool { return scopeValueRe.MatchString(value) }
 
 // ScopeValueSep joins a scope name and a value in a token's scope list: "instances=abc123".
 const ScopeValueSep = "="

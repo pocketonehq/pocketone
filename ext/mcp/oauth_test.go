@@ -20,6 +20,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	"pocketone.dev/ext/api-tokens"
+	oauthserver "pocketone.dev/ext/oauth-server"
 )
 
 // The whole Claude connector flow against a real HTTP server: 401 → protected resource metadata → authorization
@@ -42,7 +43,8 @@ func newOAuthEnv(t *testing.T) *oauthEnv {
 	t.Cleanup(app.Cleanup)
 	// mcp first: the authenticator is picked on serve, so registration order doesn't matter
 	MustRegister(app, Config{})
-	tk := apitokens.MustRegister(app, apitokens.Config{}) // its OAuth server comes with it
+	tk := apitokens.MustRegister(app, apitokens.Config{})
+	oauthserver.MustRegister(app, oauthserver.Config{})
 	if err := app.OnBootstrap().Trigger(&core.BootstrapEvent{App: app}, func(*core.BootstrapEvent) error { return nil }); err != nil {
 		t.Fatal(err)
 	}
@@ -373,7 +375,8 @@ func TestSameResource(t *testing.T) {
 
 func TestOAuthIssuerFromOAuthServer(t *testing.T) {
 	h := newHarness(t, Config{}, func(s *Server) {
-		apitokens.MustRegister(s.App(), apitokens.Config{OAuth: apitokens.OAuthConfig{Issuer: "https://auth.example.com/"}})
+		apitokens.MustRegister(s.App(), apitokens.Config{})
+		oauthserver.MustRegister(s.App(), oauthserver.Config{Issuer: "https://auth.example.com/"})
 	})
 	r := h.do(http.MethodGet, "/.well-known/oauth-protected-resource/mcp", "", "")
 	if as := r.body["authorization_servers"].([]any); len(as) != 1 || as[0] != "https://auth.example.com" {

@@ -177,16 +177,3 @@ func TestScopeValuesJS(t *testing.T) {
 		t.Fatal(v, err)
 	}
 }
-
-func TestScopeValuesOAuthRequest(t *testing.T) {
-	app, tk := newInstancesApp(t)
-	_ = tk
-	srv := &OAuthServer{app: app}
-	got, err := srv.resolveScopes("instances=own1 deploy", nil)
-	if err != nil || len(got) != 2 || got[0].Name != "instances=own1" || !strings.Contains(got[0].Description, "only own1") {
-		t.Fatalf("%+v %v", got, err)
-	}
-	if _, err := srv.resolveScopes("deploy=x", nil); err == nil {
-		t.Fatal("value on a scope without values")
-	}
-}

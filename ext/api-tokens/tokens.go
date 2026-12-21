@@ -17,6 +17,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	issuev1 "pocketone.dev/ext/contracts/api-tokens/issue/v1"
 	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
 	verifyv1 "pocketone.dev/ext/contracts/api-tokens/verify/v1"
 	"pocketone.dev/ext/extkit"
@@ -51,10 +52,6 @@ var (
 // Config is set by whoever builds the binary (with Pocker, an instance can override parts of it in its
 // settings).
 type Config struct {
-	// OAuth configures the OAuth server that comes with tokens (oauth/v1 at /api/_c/oauth/v1/): browser and device
-	// sign-in for the CLI, and OAuth clients such as MCP clients. On unless OAuth.Disabled.
-	OAuth OAuthConfig
-
 	// Collections are the auth collections (by name) whose records may own tokens. Default (empty): every auth
 	// collection, superusers and app users alike (an OAuth sign-in, e.g. to /mcp, gets a token owned by the account).
 	Collections []string
@@ -75,7 +72,7 @@ type Tokens struct {
 	mu       sync.RWMutex
 	prefixes []string // token prefixes this app accepts: Prefix, then RegisterPrefix's
 
-	expiring sync.Map // ids DeleteExpired is deleting right now (an OAuth access token's refresh token outlives it)
+	expiring sync.Map // ids DeleteExpired is deleting right now (OnRevoke callbacks skip them: a refresh token outlives its expired access token)
 }
 
 //go:embed ui
@@ -110,11 +107,9 @@ func Register(app core.App, cfg Config) (*Tokens, error) {
 	// api-tokens/v1: Verify in Go, and the token API under /api/_c/api-tokens/v1 (the contracts' seal mounts it)
 	apitokensv1.Contract.Provide(app, issuer{t})
 	verifyv1.Contract.Provide(app, verifier{t}) // api-tokens.verify/v1: other servers check a token (superusers)
-	if !cfg.OAuth.Disabled {
-		if _, err := registerOAuth(app, cfg.OAuth); err != nil {
-			return nil, err
-		}
-	}
+	is := &issuing{t: t}
+	is.bind(app)
+	issuev1.Contract.Provide(app, is) // api-tokens.issue/v1: the OAuth server issues its access tokens here
 	// the scopes of the wire contracts this app offers (remote, remote:read, ...), on their exact paths, once its
 	// contracts are sealed
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {

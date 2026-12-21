@@ -1,4 +1,4 @@
-package apitokens
+package oauthserver
 
 import (
 	"crypto/sha256"
@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	issuev1 "pocketone.dev/ext/contracts/api-tokens/issue/v1"
 	"pocketone.dev/ext/extkit"
 	"slices"
 	"strings"
@@ -41,7 +42,7 @@ var pollInterval = 5
 
 // bindRoutes adds the metadata at the root (RFC 8414); the rest is oauth/v1's, mounted under /api/_c/oauth/v1/ by the
 // contracts' seal and served by ServeEvent.
-func (s *OAuthServer) bindRoutes(se *core.ServeEvent) {
+func (s *Server) bindRoutes(se *core.ServeEvent) {
 	// public metadata: a stale token mustn't hide where to sign in (PocketBase v0.42 401s unknown tokens)
 	se.Router.GET(MetadataPath, s.metadata).Unbind(apis.DefaultRejectUnknownTokenMiddlewareId)
 }
@@ -49,10 +50,10 @@ func (s *OAuthServer) bindRoutes(se *core.ServeEvent) {
 // OwnsAuthorization implements extkit.OwnsAuthorization: the token and revoke endpoints read an OAuth client's
 // "Basic" credentials (client_secret_basic) from the Authorization header, which PocketBase v0.42 would reject as an
 // unknown token. Every endpoint checks its own credentials.
-func (s *OAuthServer) OwnsAuthorization() bool { return true }
+func (s *Server) OwnsAuthorization() bool { return true }
 
 // ServeEvent implements extkit.EventServer: oauth/v1's routes.
-func (s *OAuthServer) ServeEvent(e *core.RequestEvent) error {
+func (s *Server) ServeEvent(e *core.RequestEvent) error {
 	p, m := e.Request.URL.Path, e.Request.Method
 	get, post := m == http.MethodGet, m == http.MethodPost
 	switch {
@@ -75,7 +76,7 @@ func (s *OAuthServer) ServeEvent(e *core.RequestEvent) error {
 }
 
 // ServeHTTP implements http.Handler (oauth/v1's provider type); inside an app the contract calls ServeEvent.
-func (s *OAuthServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if e := extkit.RequestEvent(r); e != nil {
 		_ = s.ServeEvent(e)
 		return
@@ -83,9 +84,9 @@ func (s *OAuthServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	http.NotFound(w, r)
 }
 
-// Issuer is the public base URL: OAuthConfig.Issuer, else the request's scheme and host (so it always matches the URL
+// Issuer is the public base URL: Config.Issuer, else the request's scheme and host (so it always matches the URL
 // the metadata was fetched from). It's the metadata's issuer; ext/mcp lists it in its protected resource metadata.
-func (s *OAuthServer) Issuer(e *core.RequestEvent) string {
+func (s *Server) Issuer(e *core.RequestEvent) string {
 	if s.cfg.Issuer != "" {
 		return strings.TrimRight(s.cfg.Issuer, "/")
 	}
@@ -96,7 +97,7 @@ func (s *OAuthServer) Issuer(e *core.RequestEvent) string {
 	return scheme + "://" + e.Request.Host
 }
 
-func (s *OAuthServer) metadata(e *core.RequestEvent) error {
+func (s *Server) metadata(e *core.RequestEvent) error {
 	iss := s.Issuer(e)
 	scopes := []string{OfflineAccess}
 	for _, sc := range s.tokens().Scopes() {
@@ -141,7 +142,7 @@ type authRequest struct {
 }
 
 // validResource: an absolute http(s) URL on this server's host, without a fragment (RFC 8707).
-func (s *OAuthServer) validResource(e *core.RequestEvent, r string) bool {
+func (s *Server) validResource(e *core.RequestEvent, r string) bool {
 	u, err := url.Parse(r)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Fragment != "" {
 		return false
@@ -159,13 +160,13 @@ func param(e *core.RequestEvent, name string) string {
 
 // parseAuthorize validates the request. A problem with the client or redirect URI is shown as a page (redirect=false);
 // anything else can be sent back to the client.
-func (s *OAuthServer) parseAuthorize(e *core.RequestEvent) (*authRequest, string, bool) {
+func (s *Server) parseAuthorize(e *core.RequestEvent) (*authRequest, string, bool) {
 	return s.parseAuthorizeWith(e, func(name string) string { return param(e, name) })
 }
 
 // parseAuthorizeWith is parseAuthorize reading the parameters from get (the OAuth2 provider callback restores them
 // from its cookie).
-func (s *OAuthServer) parseAuthorizeWith(e *core.RequestEvent, get func(string) string) (*authRequest, string, bool) {
+func (s *Server) parseAuthorizeWith(e *core.RequestEvent, get func(string) string) (*authRequest, string, bool) {
 	c, err := s.FindClient(get("client_id"))
 	if err != nil {
 		return nil, "Unknown client.", false
@@ -226,7 +227,7 @@ func (ar *authRequest) errorRedirect(e *core.RequestEvent, code string) error {
 	return e.Redirect(http.StatusFound, u.String())
 }
 
-func (s *OAuthServer) authorize(e *core.RequestEvent) error {
+func (s *Server) authorize(e *core.RequestEvent) error {
 	if e.Request.Method == http.MethodPost {
 		_ = e.Request.ParseForm()
 	}
@@ -241,7 +242,7 @@ func (s *OAuthServer) authorize(e *core.RequestEvent) error {
 }
 
 // flow runs sign-in → consent for an authorize request or a device verification.
-func (s *OAuthServer) flow(e *core.RequestEvent, ar *authRequest, action string) error {
+func (s *Server) flow(e *core.RequestEvent, ar *authRequest, action string) error {
 	base := s.basePage(e, ar, action)
 	if _, err := s.resolveScopes(ar.scope, nil); err != nil {
 		if ar.device == nil {
@@ -300,7 +301,7 @@ func (s *OAuthServer) flow(e *core.RequestEvent, ar *authRequest, action string)
 	return s.consentPage(e, ar, base, user)
 }
 
-func (s *OAuthServer) basePage(e *core.RequestEvent, ar *authRequest, action string) PageData {
+func (s *Server) basePage(e *core.RequestEvent, ar *authRequest, action string) PageData {
 	d := PageData{Action: action, Hidden: ar.hidden(), CSRF: s.csrf(e), ClientName: ar.client.Name, Account: ar.account}
 	if ar.device == nil {
 		if u, err := url.Parse(ar.redirectURI); err == nil {
@@ -313,7 +314,7 @@ func (s *OAuthServer) basePage(e *core.RequestEvent, ar *authRequest, action str
 	return d
 }
 
-func (s *OAuthServer) sessionUser(e *core.RequestEvent) *core.Record {
+func (s *Server) sessionUser(e *core.RequestEvent) *core.Record {
 	c, err := e.Request.Cookie(sessionCookie)
 	if err != nil || c.Value == "" {
 		return nil
@@ -325,11 +326,11 @@ func (s *OAuthServer) sessionUser(e *core.RequestEvent) *core.Record {
 	return rec
 }
 
-func (s *OAuthServer) clearSession(e *core.RequestEvent) {
+func (s *Server) clearSession(e *core.RequestEvent) {
 	e.SetCookie(&http.Cookie{Name: sessionCookie, Value: "", Path: "/api/_c/oauth/v1", HttpOnly: true, MaxAge: -1})
 }
 
-func (s *OAuthServer) csrf(e *core.RequestEvent) string {
+func (s *Server) csrf(e *core.RequestEvent) string {
 	if c, err := e.Request.Cookie(csrfCookie); err == nil && len(c.Value) >= 20 {
 		return c.Value
 	}
@@ -340,7 +341,7 @@ func (s *OAuthServer) csrf(e *core.RequestEvent) string {
 	return v
 }
 
-func (s *OAuthServer) checkCSRF(e *core.RequestEvent) bool {
+func (s *Server) checkCSRF(e *core.RequestEvent) bool {
 	c, err := e.Request.Cookie(csrfCookie)
 	return err == nil && c.Value != "" && subtle.ConstantTimeCompare([]byte(c.Value), []byte(e.Request.PostFormValue("csrf"))) == 1
 }
@@ -351,7 +352,7 @@ func (ar *authRequest) accepts(user *core.Record) bool {
 }
 
 // wrongAccountNotice tells a user signed in as one account type that the client needs another.
-func (s *OAuthServer) wrongAccountNotice(ar *authRequest, user *core.Record) string {
+func (s *Server) wrongAccountNotice(ar *authRequest, user *core.Record) string {
 	who := "This app"
 	if ar.client.Name != "" {
 		who = ar.client.Name
@@ -363,7 +364,7 @@ func (s *OAuthServer) wrongAccountNotice(ar *authRequest, user *core.Record) str
 	return "You're signed in as " + accountName(user) + ". " + who + " needs " + need + ": sign in as one below."
 }
 
-func (s *OAuthServer) consentPage(e *core.RequestEvent, ar *authRequest, d PageData, user *core.Record) error {
+func (s *Server) consentPage(e *core.RequestEvent, ar *authRequest, d PageData, user *core.Record) error {
 	if !ar.accepts(user) {
 		d.Notice = s.wrongAccountNotice(ar, user)
 		return s.signInPage(e, d, nil, "", "")
@@ -376,7 +377,7 @@ func (s *OAuthServer) consentPage(e *core.RequestEvent, ar *authRequest, d PageD
 		}
 		return ar.errorRedirect(e, "invalid_scope: "+err.Error())
 	}
-	if !s.tokens().AllowedCollection(user.Collection()) {
+	if !s.issuer().CanOwn(user.Collection()) {
 		d.Page, d.Error = PageError, s.noTokensMessage(user.Collection())
 		return s.render(e, http.StatusForbidden, d)
 	}
@@ -393,7 +394,7 @@ func (s *OAuthServer) consentPage(e *core.RequestEvent, ar *authRequest, d PageD
 	return s.render(e, http.StatusOK, d)
 }
 
-func (s *OAuthServer) decide(e *core.RequestEvent, ar *authRequest, d PageData, user *core.Record, allow bool) error {
+func (s *Server) decide(e *core.RequestEvent, ar *authRequest, d PageData, user *core.Record, allow bool) error {
 	if allow && !ar.accepts(user) {
 		return s.consentPage(e, ar, d, user) // back to the sign-in form for the account the client needs
 	}
@@ -481,7 +482,7 @@ func normalizeUserCode(v string) string {
 	return v
 }
 
-func (s *OAuthServer) deviceAuthorization(e *core.RequestEvent) error {
+func (s *Server) deviceAuthorization(e *core.RequestEvent) error {
 	_ = e.Request.ParseForm()
 	c, err := s.clientAuth(e)
 	if err != nil {
@@ -531,7 +532,7 @@ func (s *OAuthServer) deviceAuthorization(e *core.RequestEvent) error {
 	})
 }
 
-func (s *OAuthServer) deviceVerify(e *core.RequestEvent) error {
+func (s *Server) deviceVerify(e *core.RequestEvent) error {
 	if e.Request.Method == http.MethodPost {
 		_ = e.Request.ParseForm()
 	}
@@ -549,7 +550,7 @@ func (s *OAuthServer) deviceVerify(e *core.RequestEvent) error {
 }
 
 // deviceRequest finds the pending device authorization for a user code.
-func (s *OAuthServer) deviceRequest(userCode string) (*authRequest, error) {
+func (s *Server) deviceRequest(userCode string) (*authRequest, error) {
 	dev, err := s.app.FindFirstRecordByData(CodesCollectionId, "user_code", userCode)
 	if err != nil || dev.GetString("kind") != KindDevice || dev.GetString("status") != StatusPending ||
 		!dev.GetDateTime("expires").Time().After(s.cfg.Now()) {
@@ -577,7 +578,7 @@ func oauthError(e *core.RequestEvent, status int, code, desc string) error {
 }
 
 // clientAuth identifies the client: client_id (+ client_secret) in the form, or HTTP Basic.
-func (s *OAuthServer) clientAuth(e *core.RequestEvent) (*Client, error) {
+func (s *Server) clientAuth(e *core.RequestEvent) (*Client, error) {
 	id, secret, ok := e.Request.BasicAuth()
 	if ok {
 		id, _ = url.QueryUnescape(id)
@@ -595,7 +596,7 @@ func (s *OAuthServer) clientAuth(e *core.RequestEvent) (*Client, error) {
 	return c, nil
 }
 
-func (s *OAuthServer) token(e *core.RequestEvent) error {
+func (s *Server) token(e *core.RequestEvent) error {
 	_ = e.Request.ParseForm()
 	c, err := s.clientAuth(e)
 	if err != nil {
@@ -613,7 +614,7 @@ func (s *OAuthServer) token(e *core.RequestEvent) error {
 }
 
 // takeCode finds a code row by its secret; single-use kinds are deleted on the spot.
-func (s *OAuthServer) findCode(kind, secret string) (*core.Record, error) {
+func (s *Server) findCode(kind, secret string) (*core.Record, error) {
 	if secret == "" {
 		return nil, sql.ErrNoRows
 	}
@@ -629,7 +630,7 @@ func (s *OAuthServer) findCode(kind, secret string) (*core.Record, error) {
 
 // claim deletes a single-use codes row, also matching where, and reports whether this call removed it. Of two
 // requests redeeming one row at once, only one gets true.
-func (s *OAuthServer) claim(rec *core.Record, where dbx.HashExp) (bool, error) {
+func (s *Server) claim(rec *core.Record, where dbx.HashExp) (bool, error) {
 	cond := dbx.HashExp{"id": rec.Id}
 	for k, v := range where {
 		cond[k] = v
@@ -642,7 +643,7 @@ func (s *OAuthServer) claim(rec *core.Record, where dbx.HashExp) (bool, error) {
 	return n == 1, err
 }
 
-func (s *OAuthServer) grantCode(e *core.RequestEvent, c *Client) error {
+func (s *Server) grantCode(e *core.RequestEvent, c *Client) error {
 	rec, err := s.findCode(KindCode, e.Request.PostFormValue("code"))
 	if err != nil {
 		return oauthError(e, http.StatusBadRequest, "invalid_grant", "unknown or used code")
@@ -666,7 +667,7 @@ func (s *OAuthServer) grantCode(e *core.RequestEvent, c *Client) error {
 	return s.issue(e, c, rec)
 }
 
-func (s *OAuthServer) grantRefresh(e *core.RequestEvent, c *Client) error {
+func (s *Server) grantRefresh(e *core.RequestEvent, c *Client) error {
 	rec, err := s.findCode(KindRefresh, e.Request.PostFormValue("refresh_token"))
 	if err != nil || rec.GetString("client_id") != c.Id {
 		return oauthError(e, http.StatusBadRequest, "invalid_grant", "unknown refresh token")
@@ -688,7 +689,7 @@ func (s *OAuthServer) grantRefresh(e *core.RequestEvent, c *Client) error {
 	return s.issue(e, c, rec)
 }
 
-func (s *OAuthServer) grantDevice(e *core.RequestEvent, c *Client) error {
+func (s *Server) grantDevice(e *core.RequestEvent, c *Client) error {
 	rec, err := s.findCode(KindDevice, e.Request.PostFormValue("device_code"))
 	if err != nil || rec.GetString("client_id") != c.Id {
 		return oauthError(e, http.StatusBadRequest, "invalid_grant", "unknown device code")
@@ -720,7 +721,7 @@ func (s *OAuthServer) grantDevice(e *core.RequestEvent, c *Client) error {
 
 // notePoll records a poll of a pending device row. It writes last_poll alone, and only while the row is pending:
 // saving the whole row the poll loaded would put "pending" back over an answer saved since.
-func (s *OAuthServer) notePoll(rec *core.Record, now time.Time) {
+func (s *Server) notePoll(rec *core.Record, now time.Time) {
 	_, _ = s.app.NonconcurrentDB().Update(CodesCollection,
 		dbx.Params{"last_poll": now.UTC().Format(types.DefaultDateLayout)},
 		dbx.HashExp{"id": rec.Id, "status": StatusPending}).Execute()
@@ -729,7 +730,7 @@ func (s *OAuthServer) notePoll(rec *core.Record, now time.Time) {
 // decideDevice applies the user's answer (set) to a device row and reports whether it did: only a row still pending
 // and unexpired takes an answer. The row is read again inside a transaction (write transactions run one at a time),
 // so of two answers to one code only the first applies.
-func (s *OAuthServer) decideDevice(dev *core.Record, set func(*core.Record)) (bool, error) {
+func (s *Server) decideDevice(dev *core.Record, set func(*core.Record)) (bool, error) {
 	applied := false
 	err := s.app.RunInTransaction(func(tx core.App) error {
 		cur, err := tx.FindRecordById(CodesCollectionId, dev.Id)
@@ -753,7 +754,7 @@ func (s *OAuthServer) decideDevice(dev *core.Record, set func(*core.Record)) (bo
 }
 
 // issue mints an access token (an API token) and a refresh token for the owner and scopes of rec.
-func (s *OAuthServer) issue(e *core.RequestEvent, c *Client, rec *core.Record) error {
+func (s *Server) issue(e *core.RequestEvent, c *Client, rec *core.Record) error {
 	col, err := s.app.FindCachedCollectionByNameOrId(rec.GetString("owner_collection"))
 	if err != nil || !s.allows(col) {
 		return oauthError(e, http.StatusBadRequest, "invalid_grant", "the account can't sign in here")
@@ -780,13 +781,13 @@ func (s *OAuthServer) issue(e *core.RequestEvent, c *Client, rec *core.Record) e
 	if ttl := s.accessTTL(audience); ttl > 0 {
 		expires = now.Add(ttl)
 	}
-	access, tokRec, err := s.tokens().Create(owner, CreateOptions{
-		Name: c.Name + " (OAuth)", Scopes: scopes, Expires: expires, ClientId: c.Id, Audience: audience,
+	tok, err := s.issuer().Issue(owner, issuev1.Options{
+		Name: c.Name + " (OAuth)", Scopes: scopes, Expires: expires, ClientID: c.Id, Audience: audience,
 	})
 	if err != nil {
 		return oauthError(e, http.StatusBadRequest, "invalid_scope", err.Error())
 	}
-	refresh := "pbr_" + security.RandomString(40)
+	refresh := refreshPrefix + security.RandomString(40)
 	codes, err := s.app.FindCachedCollectionByNameOrId(CodesCollectionId)
 	if err != nil {
 		return err
@@ -798,16 +799,16 @@ func (s *OAuthServer) issue(e *core.RequestEvent, c *Client, rec *core.Record) e
 	r.Set("scopes", scopes)
 	r.Set("owner_collection", col.Id)
 	r.Set("owner", owner.Id)
-	r.Set("token_id", tokRec.Id)
+	r.Set("token_id", tok.Grant.TokenID)
 	r.Set("resource", audience)
 	r.Set("expires", now.Add(s.cfg.RefreshTTL).UTC())
 	if err := s.app.Save(r); err != nil {
 		return err
 	}
 	e.Response.Header().Set("Cache-Control", "no-store")
-	out := map[string]any{"access_token": access, "token_type": "Bearer", "refresh_token": refresh, "scope": strings.Join(scopes, " ")}
-	if exp := tokRec.GetDateTime("expires"); !exp.IsZero() {
-		out["expires_in"] = int(exp.Time().Sub(now).Seconds())
+	out := map[string]any{"access_token": tok.Secret, "token_type": "Bearer", "refresh_token": refresh, "scope": strings.Join(scopes, " ")}
+	if !tok.Expires.IsZero() {
+		out["expires_in"] = int(tok.Expires.Sub(now).Seconds())
 	}
 	return e.JSON(http.StatusOK, out)
 }
@@ -815,7 +816,7 @@ func (s *OAuthServer) issue(e *core.RequestEvent, c *Client, rec *core.Record) e
 // ---------------------------------------------------------------------------------------------------------------
 // revoke (RFC 7009) and registration (RFC 7591)
 
-func (s *OAuthServer) revoke(e *core.RequestEvent) error {
+func (s *Server) revoke(e *core.RequestEvent) error {
 	_ = e.Request.ParseForm()
 	c, err := s.clientAuth(e)
 	if err != nil {
@@ -825,13 +826,13 @@ func (s *OAuthServer) revoke(e *core.RequestEvent) error {
 	// an unknown or someone else's token answers 200 (RFC 7009 2.2); a revoke that fails answers server_error, so the
 	// client never thinks a token is dead while it still works
 	failed := func(err error) error {
-		s.app.Logger().Error("api-tokens: oauth: revoke failed", "client", c.Id, "error", err)
+		s.app.Logger().Error("oauth-server: revoke failed", "client", c.Id, "error", err)
 		return oauthError(e, http.StatusInternalServerError, "server_error", "the token couldn't be revoked; try again")
 	}
 	switch {
-	case s.tokens().prefixOf(tok) != "":
-		if info, err := s.tokens().Verify(tok); err == nil && info.Token.GetString("client_id") == c.Id {
-			if err := s.tokens().Revoke(info.Token.Id); err != nil { // takes its refresh token with it
+	case !strings.HasPrefix(tok, refreshPrefix): // an access token: an API token this client was issued
+		if g, err := s.tokens().Verify(e.Request.Context(), tok); err == nil && g.ClientID == c.Id {
+			if err := s.issuer().Revoke(g.TokenID); err != nil { // takes its refresh token with it
 				return failed(err)
 			}
 		}
@@ -842,7 +843,7 @@ func (s *OAuthServer) revoke(e *core.RequestEvent) error {
 			}
 			if id := r.GetString("token_id"); id != "" {
 				// the access token may be gone already (revoked on its own, or expired and cleaned up)
-				if err := s.tokens().Revoke(id); err != nil && !errors.Is(err, sql.ErrNoRows) {
+				if err := s.issuer().Revoke(id); err != nil && !errors.Is(err, sql.ErrNoRows) {
 					return failed(err)
 				}
 			}
@@ -851,7 +852,7 @@ func (s *OAuthServer) revoke(e *core.RequestEvent) error {
 	return e.NoContent(http.StatusOK)
 }
 
-func (s *OAuthServer) register(e *core.RequestEvent) error {
+func (s *Server) register(e *core.RequestEvent) error {
 	if !s.dcr.Load() {
 		return e.NotFoundError("", nil)
 	}

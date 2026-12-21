@@ -11,8 +11,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"pocketone.dev/ext/api-tokens/apitokenstest"
 	"pocketone.dev/ext/contracts/remote/v1/remoteclient"
+	"pocketone.dev/ext/oauth-server/oauthservertest"
 	"pocketone.dev/ext/standard"
 )
 
@@ -38,7 +38,7 @@ func TestLinkSignsInThroughOAuth(t *testing.T) {
 	remoteclient.OpenBrowser = func(u string) error {
 		go func() {
 			// on failure it also fails the CLI's sign-in, so link returns now instead of waiting out its timeout
-			browserErr <- apitokenstest.ApproveOrFail(u, apitokenstest.Login{Collection: core.CollectionNameSuperusers, Email: "admin@example.com", Password: "password1234"})
+			browserErr <- oauthservertest.ApproveOrFail(u, oauthservertest.Login{Collection: core.CollectionNameSuperusers, Email: "admin@example.com", Password: "password1234"})
 		}()
 		return nil
 	}

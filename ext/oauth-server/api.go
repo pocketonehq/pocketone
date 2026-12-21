@@ -1,4 +1,4 @@
-package apitokens
+package oauthserver
 
 import (
 	"bytes"
@@ -19,10 +19,10 @@ import (
 
 // apiHandler returns a handler built from the app's router, built on first use (after every OnServe hook has
 // registered its routes).
-func (s *OAuthServer) apiHandler() (http.Handler, error) {
+func (s *Server) apiHandler() (http.Handler, error) {
 	s.muxOnce.Do(func() {
 		if s.router == nil {
-			s.muxErr = errors.New("api-tokens: oauth: the app isn't serving")
+			s.muxErr = errors.New("oauth-server: the app isn't serving")
 			return
 		}
 		s.mux, s.muxErr = s.router.BuildMux()
@@ -44,7 +44,7 @@ func (r apiResponse) str(key string) string {
 
 // callAPI sends method path (with body as JSON) to the app's router as if the browser behind e had sent it: same
 // host, client IP and forwarding headers, user agent.
-func (s *OAuthServer) callAPI(e *core.RequestEvent, method, path string, body any) (apiResponse, error) {
+func (s *Server) callAPI(e *core.RequestEvent, method, path string, body any) (apiResponse, error) {
 	h, err := s.apiHandler()
 	if err != nil {
 		return apiResponse{}, err
@@ -103,7 +103,7 @@ type authProvider struct {
 	CodeVerifier string `json:"codeVerifier"`
 }
 
-func (s *OAuthServer) authMethods(e *core.RequestEvent, col *core.Collection) (*authMethods, error) {
+func (s *Server) authMethods(e *core.RequestEvent, col *core.Collection) (*authMethods, error) {
 	res, err := s.callAPI(e, http.MethodGet, collectionAPI(col, "auth-methods"), nil)
 	if err != nil {
 		return nil, err

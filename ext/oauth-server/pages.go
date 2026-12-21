@@ -1,4 +1,4 @@
-package apitokens
+package oauthserver
 
 import (
 	"embed"
@@ -83,7 +83,7 @@ type Provider struct {
 	DisplayName string
 }
 
-func (s *OAuthServer) render(e *core.RequestEvent, status int, d PageData) error {
+func (s *Server) render(e *core.RequestEvent, status int, d PageData) error {
 	b := s.cfg.Branding
 	if d.AppName == "" {
 		d.AppName = b.Name

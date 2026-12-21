@@ -1,4 +1,4 @@
-package apitokens
+package oauthserver
 
 import (
 	"encoding/json"
@@ -14,7 +14,7 @@ import (
 
 // Client ID metadata documents (draft-ietf-oauth-client-id-metadata-document): an https client id is the URL of a
 // JSON document {client_id, client_name, redirect_uris}. Claude publishes one (Claude Code's is
-// https://claude.ai/oauth/claude-code-client-metadata). Only OAuthConfig.CIMDHosts are trusted.
+// https://claude.ai/oauth/claude-code-client-metadata). Only Config.CIMDHosts are trusted.
 
 const cimdTTL = 10 * time.Minute
 
@@ -23,7 +23,7 @@ type cimdEntry struct {
 	at     time.Time
 }
 
-func (s *OAuthServer) cimdClient(id string) (*Client, error) {
+func (s *Server) cimdClient(id string) (*Client, error) {
 	u, err := url.Parse(id)
 	if err != nil || u.Scheme != "https" || u.Fragment != "" || u.User != nil || !slices.Contains(s.cfg.CIMDHosts, strings.ToLower(u.Hostname())) {
 		return nil, errors.New("unknown client")

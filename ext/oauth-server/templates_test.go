@@ -1,9 +1,10 @@
-package apitokens
+package oauthserver
 
 import (
 	"net/url"
 	"os"
 	"path/filepath"
+	apitokens "pocketone.dev/ext/api-tokens"
 	"strings"
 	"testing"
 
@@ -29,12 +30,13 @@ func TestOAuthPagesThemedThroughTemplates(t *testing.T) {
 	if err := templates.New(templates.Config{Dir: dir}).Register(app, nil); err != nil {
 		t.Fatal(err)
 	}
-	MustRegister(app, Config{OAuth: OAuthConfig{Branding: Branding{Name: "Acme Cloud"}}})
+	apitokens.MustRegister(app, apitokens.Config{})
+	MustRegister(app, Config{Branding: Branding{Name: "Acme Cloud"}})
 	remotes.MustRegister(app, remotes.Config{})
 	if err := app.OnBootstrap().Trigger(&core.BootstrapEvent{App: app}, func(*core.BootstrapEvent) error { return nil }); err != nil {
 		t.Fatal(err)
 	}
-	EnsureSchema(app)
+	apitokens.EnsureSchema(app)
 
 	tpl := templatesv1.Contract.Must(app)
 	written, err := tpl.Eject(TemplateSet, false)

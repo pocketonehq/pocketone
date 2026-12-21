@@ -16,7 +16,9 @@ Send one as `Authorization: Bearer pbt_…`. Ordinary PocketBase auth tokens kee
 
 ## Install
 
-Tokens is built into `pocketone` and always on. There's nothing to install or turn on.
+Tokens is built into `pocketone` and on by default. There's nothing to install or turn on. Turning it off
+(`api-tokens: {enabled: false}`) also turns off [the OAuth server](../oauth-server/README.md), which issues its access
+tokens here.
 
 In your own Go build, register it before the app starts:
 
@@ -62,7 +64,7 @@ contract scope from the dashboard or the [REST API](#rest-api-api-tokensv1).
 ### Your own scopes
 
 Declare a scope at the top level of a `pb_hooks` file. It then shows up in **Settings → API tokens** and on
-[the OAuth server](OAUTH.md)'s consent page:
+[the OAuth server](../oauth-server/README.md)'s consent page:
 
 ```js
 // pb_hooks/scopes.pb.js
@@ -149,7 +151,7 @@ routerAdd('GET', '/api/notes/{id}', (e) => {
 4. Click **Create token**. Copy the token now: it's shown only once and never stored.
 
 The list shows each token's name, its first characters, owner, scopes, expiry and when it was last used (time and IP).
-Tokens issued by [the OAuth server](OAUTH.md) carry an `oauth: <client id>` label. Click **Revoke** and
+Tokens issued by [the OAuth server](../oauth-server/README.md) carry an `oauth: <client id>` label. Click **Revoke** and
 confirm to delete one; anything using it stops working at once.
 
 App users who aren't superusers manage their own tokens through the [REST API](#rest-api-api-tokensv1).
@@ -194,7 +196,7 @@ curl -H "Authorization: Bearer pbt_…" https://myapp.example.com/api/collection
 
 | Extension | How they fit |
 |---|---|
-| [OAuth](OAUTH.md) (in Tokens) | Its access tokens are API tokens, issued with the client's id, the granted scopes and, when asked for, an audience. They show up under Settings → API tokens and can be revoked there. The OAuth server needs Tokens on the app. |
+| [OAuth Server](../oauth-server/README.md) | Its access tokens are API tokens, issued through api-tokens.issue/v1 with the client's id, the granted scopes and, when asked for, an audience. They show up under Settings → API tokens and can be revoked there; revoking one ends its refresh token too. The OAuth server requires API tokens. |
 | [MCP](../mcp/README.md) | An agent's OAuth sign-in to `/mcp` is an API token bound to `/mcp` that never expires; revoke it to disconnect the agent. Tool calls run as the token's owner. A full-access token's calls hold every registered scope; a token limited to scopes on the consent page has its calls checked like requests with those scopes (`WithScopes`). |
 | [Deploy](../deploy/README.md) | Registers `deploy` and `deploy:read`; a `deploy` token is what CI uses. |
 | [Remotes](../remotes/README.md) | `pocketone login` takes a pasted API token when the remote has no OAuth server. In CI, put a token in `P1_TOKEN`. remote/v1's whoami (`/api/_c/remote/v1`) reports a token's id and scopes, whatever its scopes. |
@@ -233,7 +235,7 @@ se.Router.POST("/api/notes/archive", h).Bind(apis.RequireAuth(), tokens.RequireS
   `tokensv1.FromRequest(e)` is the request's token (its `Grant`: owner, scopes, audience, client id);
   `tokensv1.WithScopes` limits in-process requests. Deploy and MCP work this way. The `X-Token-Scope-*` headers work
   for rules and JS.
-- **Audience.** A token created with `CreateOptions.Audience` (the OAuth server sets it from the RFC 8707 `resource`
+- **Audience.** A token created with `CreateOptions.Audience` (the OAuth server sets it, through api-tokens.issue/v1, from the RFC 8707 `resource`
   parameter) only works under that URL's path, plus remote/v1's whoami (`/api/_c/remote/v1`); elsewhere it gets `403`. When the audience has
   a path (like `https://host/mcp`), the token works there whatever its scopes: the scopes limit what that endpoint
   does on the token's behalf (MCP passes them on with `WithScopes`), not the endpoint itself.

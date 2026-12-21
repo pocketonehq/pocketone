@@ -10,6 +10,12 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Added
+
+- [OAuth Server](../oauth-server/README.md) (`oauth-server`) joins the set, on by default: the OAuth server that was
+  part of API Tokens, now with its own switch. `oauth-server: {enabled: false}` turns it off and leaves API tokens on;
+  `api-tokens: {enabled: false}` turns both off. `set.OAuthServer` configures it in a Go build.
+
 ## 0.1.4 (2026-12-20)
 
 ### Added

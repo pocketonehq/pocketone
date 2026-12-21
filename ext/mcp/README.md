@@ -24,13 +24,13 @@ speaks Streamable HTTP) can work with your app. No sidecar process.
   `bulkmail_start`, `remote_status`, ...), with input schemas from the contract's types, called through the contract
   so its superuser check, scopes and hooks apply. MCP provides the [mcp/v1](../contracts/mcp/v1/README.md) contract:
   another MCP server can replace this one, and serves the same contract tools.
-- **Sign-in with OAuth** through [the OAuth server](../api-tokens/OAUTH.md): add `https://<host>/mcp` to an MCP client and
+- **Sign-in with OAuth** through [the OAuth server](../oauth-server/README.md): add `https://<host>/mcp` to an MCP client and
   sign in in a browser, as a superuser or an app user. The connection stays signed in until you revoke it.
 
 ## Install
 
 MCP is built into `pocketone` and always on, with [Tokens](../api-tokens/README.md) and
-[the OAuth server](../api-tokens/OAUTH.md) for sign-in and `$mcp` in `pb_hooks`. There's nothing to install or turn on.
+[the OAuth server](../oauth-server/README.md) for sign-in and `$mcp` in `pb_hooks`. There's nothing to install or turn on.
 
 MCP is a member of the [standard set](../standard/README.md), so every PocketOne app has it: a standalone app or an
 instance on a [multisite host](../multisite/README.md), from the stock binary or your own Go build made with
@@ -47,7 +47,7 @@ Tools that `pb_hooks` declare before MCP registers wait for it. The module is `p
 ## Configure
 
 In `pocketone` MCP serves `/mcp` with every built-in tool, and:
-- anyone who can sign in through [the OAuth server](../api-tokens/OAUTH.md) can connect: superusers and app users of
+- anyone who can sign in through [the OAuth server](../oauth-server/README.md) can connect: superusers and app users of
   any auth collection, each with their own rights;
 - an agent's connection doesn't expire; it lasts until you revoke it;
 - the server's name for clients comes from **Settings → Application → Application name**.
@@ -207,7 +207,7 @@ In `pocketone` it always is.
 
 | Extension | How they fit |
 |---|---|
-| [OAuth](../api-tokens/OAUTH.md) (in Tokens) | Signs MCP clients in. MCP points clients at it from the protected resource metadata, turns on its client self-registration, and makes tokens bound to `/mcp` never expire. Who may sign in comes from its `Collections` (default: superusers and every auth collection). |
+| [OAuth Server](../oauth-server/README.md) | Signs MCP clients in. MCP points clients at it from the protected resource metadata, turns on its client self-registration, and makes tokens bound to `/mcp` never expire. Who may sign in comes from its `Collections` (default: superusers and every auth collection). |
 | [Tokens](../api-tokens/README.md) | The access tokens are API tokens bound to `https://<host>/mcp` (RFC 8707): they work nowhere else, and are listed and revoked under Settings → API tokens. |
 | Your token scopes | On a full-access connection a tool call holds every scope you registered (except ones its collection can't hold): `$apiTokens.requireScope` guards pass, and `@request.headers.x_token_scope_<name>` is `"1"` in collection rules. On a connection limited to scopes it holds only those, and requests they don't cover are refused (see [Scopes](#scopes)). |
 | [llms.txt](../llms-txt/README.md) | MCP adds `## MCP` to the app's `/llms.txt` (llmstxt/v1), so agents browsing the site find `/mcp`. |
@@ -370,6 +370,7 @@ import (
 	"pocketone.dev/ext/extkit/js"
 	"pocketone.dev/ext/jsvm"
 	"pocketone.dev/ext/mcp"
+	oauthserver "pocketone.dev/ext/oauth-server"
 )
 
 func main() {
@@ -378,7 +379,8 @@ func main() {
 
 	// OAuth sign-in: API tokens + the authorization server. ext/mcp picks it up on serve and turns on dynamic client
 	// registration.
-	apitokens.MustRegister(app, apitokens.Config{}) // its OAuth server comes with it
+	apitokens.MustRegister(app, apitokens.Config{})
+	oauthserver.MustRegister(app, oauthserver.Config{})
 
 	server := mcp.MustRegister(app, mcp.Config{
 		Name:        "pb-example",

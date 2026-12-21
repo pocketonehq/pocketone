@@ -102,6 +102,7 @@ require (
 	pocketone.dev/ext/llms-txt v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/mcp v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/multisite v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/oauth-server v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/pages v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/pitr v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/remotes v0.0.0-00010101000000-000000000000 // indirect
@@ -137,6 +138,7 @@ replace (
 	pocketone.dev/ext/mcp => ../mcp
 	pocketone.dev/ext/mothership => ../mothership
 	pocketone.dev/ext/multisite => ../multisite
+	pocketone.dev/ext/oauth-server => ../oauth-server
 	pocketone.dev/ext/pages => ../pages
 	pocketone.dev/ext/pitr => ../pitr
 	pocketone.dev/ext/pocker => ../pocker

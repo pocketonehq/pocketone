@@ -52,10 +52,8 @@ type Scope struct {
 // ScopeValues describes a scope's values: what one is, and an optional check when a token is created.
 type ScopeValues = apitokensv1.ScopeValues
 
-var scopeValueRe = regexp.MustCompile(`^[A-Za-z0-9._:@/+-]{1,200}$`)
-
 // ValidScopeValue reports whether value may follow a scope name ("name=value"): 1–200 letters, digits and . _ : @ / + -.
-func ValidScopeValue(value string) bool { return scopeValueRe.MatchString(value) }
+func ValidScopeValue(value string) bool { return apitokensv1.ValidScopeValue(value) }
 
 // Infrastructure reports whether the scope only reaches PocketOne's own routes (contract APIs under /api/_c/): a
 // client that needs one asks for it; consent pages and MCP don't offer it otherwise.

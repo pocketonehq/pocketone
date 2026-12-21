@@ -11,6 +11,7 @@ replace (
 replace (
 	pocketone.dev/ext/api-tokens => ../../../ext/api-tokens
 	pocketone.dev/ext/deploy => ../../../ext/deploy
+	pocketone.dev/ext/oauth-server => ../../../ext/oauth-server
 	pocketone.dev/ext/remotes => ../../../ext/remotes
 )
 
@@ -178,6 +179,7 @@ require (
 	pocketone.dev/ext/llms-txt v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/mcp v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/multisite v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/oauth-server v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/pages v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/pitr v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/pocker v0.0.0-00010101000000-000000000000 // indirect

@@ -24,6 +24,7 @@ require (
 	pocketone.dev/ext/mailtrap v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/mcp v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/multisite v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/oauth-server v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/pages v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/pitr v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/pocker v0.0.0-00010101000000-000000000000
@@ -170,6 +171,8 @@ replace pocketone.dev/ext/servertiming => ../servertiming
 replace pocketone.dev/ext/stats => ../stats
 
 replace pocketone.dev/ext/api-tokens => ../api-tokens
+
+replace pocketone.dev/ext/oauth-server => ../oauth-server
 
 replace pocketone.dev/ext/upgrade => ../upgrade
 

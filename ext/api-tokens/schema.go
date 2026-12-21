@@ -15,13 +15,12 @@ const (
 	CollectionId = "pbc_tokens"
 )
 
-// Migrations implements extkit.Migrator. 0001 moves the collections to this extension's prefix: the extension was
-// named tokens, and its tables were _tokens, _tokens_oauth_clients and _tokens_oauth_codes. The ids stay.
+// Migrations implements extkit.Migrator. 0001 moves the collection to this extension's prefix: the extension was
+// named tokens, and its table was _tokens. The id stays. (The OAuth server's collections, which this extension once
+// had, are ext/oauth-server's now and move with its own migrations.)
 func (p *Extension) Migrations() []extkit.Migration {
 	return []extkit.Migration{
 		extkit.RenameCollection("0001_rename_tokens", CollectionId, "_tokens", Collection),
-		extkit.RenameCollection("0002_rename_oauth_clients", ClientsCollectionId, "_tokens_oauth_clients", ClientsCollection),
-		extkit.RenameCollection("0003_rename_oauth_codes", CodesCollectionId, "_tokens_oauth_codes", CodesCollection),
 	}
 }
 

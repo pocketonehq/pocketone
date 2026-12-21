@@ -1,4 +1,4 @@
-package apitokens
+package oauthserver
 
 import (
 	"bytes"
@@ -14,7 +14,7 @@ import (
 // reads an OAuth client's "Basic" credentials (client_secret_basic) from that header, and its metadata is public, so
 // both must still reach the handler.
 func TestOAuthAuthorizationHeaderReachesHandler(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
+	e := newEnv(t, Config{})
 	var out bytes.Buffer
 	cmd := NewOAuthCommand(e.srv)
 	cmd.SetOut(&out)

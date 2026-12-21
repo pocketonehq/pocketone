@@ -1,4 +1,4 @@
-package apitokens
+package oauthserver
 
 import (
 	"testing"
@@ -42,7 +42,7 @@ func deviceStatus(t *testing.T, e *env, id string) string {
 
 // A poll that loaded the row before the user approved doesn't put it back to pending when it records the poll.
 func TestDevicePollKeepsApproval(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
+	e := newEnv(t, Config{})
 	polled := pendingDevice(t, e) // the poll's copy, still pending
 	approver, _ := e.app.FindRecordById(CodesCollectionId, polled.Id)
 	ok, err := e.srv.decideDevice(approver, func(r *core.Record) { r.Set("status", StatusApproved) })
@@ -57,7 +57,7 @@ func TestDevicePollKeepsApproval(t *testing.T) {
 
 // An answer applies only to a row still pending: a second answer (another tab, a replayed form) changes nothing.
 func TestDeviceDecideOnlyPending(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
+	e := newEnv(t, Config{})
 	first := pendingDevice(t, e)
 	second, _ := e.app.FindRecordById(CodesCollectionId, first.Id)
 	if ok, err := e.srv.decideDevice(first, func(r *core.Record) { r.Set("status", StatusDenied) }); err != nil || !ok {

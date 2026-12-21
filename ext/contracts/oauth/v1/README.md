@@ -33,7 +33,7 @@ In Go, another extension (MCP) turns on dynamic registration and sets token life
 ## Provide
 
 Implement `oauthv1.Server` and serve the routes above (`extkit.EventServer` or `extkit.RouteBinder`); issue access
-tokens through api-tokens/v1.
+tokens through [api-tokens.issue/v1](../../api-tokens/issue/v1/README.md), so they're API tokens.
 
 ## Extensions
 

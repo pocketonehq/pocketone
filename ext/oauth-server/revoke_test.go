@@ -1,4 +1,4 @@
-package apitokens
+package oauthserver
 
 import (
 	"net/http"
@@ -60,7 +60,7 @@ func refresh(t *testing.T, e *env, rt string) (int, map[string]any) {
 // Revoking an OAuth access token any way but /revoke also ends its refresh token, so the client can't refresh its
 // way back in. A token deleted because it expired keeps its refresh token: refreshing after expiry is the point.
 func TestRevokeEndsRefresh(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
+	e := newEnv(t, Config{})
 	tokenId := func(access string) string {
 		t.Helper()
 		info, err := e.tk.Verify(access)
@@ -181,7 +181,7 @@ func redeemTwice(t *testing.T, e *env, form url.Values) int {
 }
 
 func TestCodeRedeemedOnce(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
+	e := newEnv(t, Config{})
 	holdDeletes(e, 2)
 	verifier, challenge := pkce()
 	seedCode(t, e, KindCode, "the-code", map[string]any{"redirect_uri": testRedirect, "challenge": challenge})
@@ -193,7 +193,7 @@ func TestCodeRedeemedOnce(t *testing.T) {
 }
 
 func TestDeviceCodeRedeemedOnce(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
+	e := newEnv(t, Config{})
 	holdDeletes(e, 2)
 	seedCode(t, e, KindDevice, "the-device-code", map[string]any{"status": StatusApproved, "user_code": "ABCDEFGH"})
 	n := redeemTwice(t, e, url.Values{"grant_type": {"urn:ietf:params:oauth:grant-type:device_code"},

@@ -8,7 +8,7 @@ summary: "The extensions every PocketOne app has, as one set a host configures."
 
 # Standard Set
 
-The extensions every PocketOne app has: access (who holds which contract scopes), settings, page templates, a cache, API tokens (with the OAuth server), remotes (remote/v1), MCP,
+The extensions every PocketOne app has: access (who holds which contract scopes), settings, page templates, a cache, API tokens, the OAuth server, remotes (remote/v1), MCP,
 a generated /llms.txt, /robots.txt and /sitemap.xml, Pages, an S3 fallback bucket and S3 redirects, point-in-time restore, backups, bulk mail, deploy, WASM modules called from pb_hooks, dashboard cache headers (UI Cache), and a key-value store ($kv). Every
 app uses it, standalone or an instance on a multisite host, so an app never misses one because its host forgot to
 list it. Members can be reconfigured or turned off per app, never removed.

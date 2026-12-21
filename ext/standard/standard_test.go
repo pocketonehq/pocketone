@@ -97,10 +97,12 @@ func TestStartupLines(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// on, in dependency order: api-tokens keeps its OAuth key in kv/v1, so it comes after kv
+	// on, in dependency order: oauth-server keeps its signing key in kv/v1 and issues through api-tokens, so it comes
+	// after both
 	on := lines[0]
 	if !strings.HasPrefix(on, "standard: on: settings, templates, cache, ") || !strings.Contains(on, "deploy") ||
-		!strings.Contains(on, ", kv, ") || strings.Index(on, " api-tokens,") < strings.Index(on, " kv,") {
+		!strings.Contains(on, ", kv, ") || strings.Index(on, " oauth-server,") < strings.Index(on, " kv,") ||
+		strings.Index(on, " oauth-server,") < strings.Index(on, " api-tokens,") {
 		t.Fatalf("lines %q", lines)
 	}
 	if !strings.Contains(strings.Join(lines, "\n"), "api-tokens/v1 ← api-tokens") {

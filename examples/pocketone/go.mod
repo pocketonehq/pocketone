@@ -134,6 +134,7 @@ require (
 	pocketone.dev/ext/llm-search v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/llms-txt v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/mcp v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/oauth-server v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/remotes v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/robots-txt v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/s3-fallback v0.0.0-00010101000000-000000000000 // indirect
@@ -163,6 +164,7 @@ replace pocketone.dev/ext/devusers => ../../ext/devusers
 replace (
 	pocketone.dev/ext/api-tokens => ../../ext/api-tokens
 	pocketone.dev/ext/deploy => ../../ext/deploy
+	pocketone.dev/ext/oauth-server => ../../ext/oauth-server
 	pocketone.dev/ext/remotes => ../../ext/remotes
 )
 

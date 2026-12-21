@@ -1,23 +1,37 @@
-package apitokens
+package oauthserver
 
 import (
 	"errors"
 	"fmt"
+	"pocketone.dev/ext/extkit"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 )
 
-// The collections are a contract: ids never change.
+// The collections are a contract: ids never change. Their names follow this extension (they were
+// _api_tokens_oauth_clients and _api_tokens_oauth_codes when the server was part of ext/api-tokens, and
+// _tokens_oauth_* before that); [Extension.Migrations] renames them.
 const (
-	ClientsCollection   = "_api_tokens_oauth_clients"
+	ClientsCollection   = "_oauth_server_clients"
 	ClientsCollectionId = "pbc_tokens_oauth_clients"
-	CodesCollection     = "_api_tokens_oauth_codes"
+	CodesCollection     = "_oauth_server_codes"
 	CodesCollectionId   = "pbc_tokens_oauth_codes"
 )
 
-// Kinds of _api_tokens_oauth_codes rows.
+// Migrations implements extkit.Migrator: the collections move to this extension's prefix, from either earlier name.
+// The ids stay, so their rows stay too.
+func (p *Extension) Migrations() []extkit.Migration {
+	return []extkit.Migration{
+		extkit.RenameCollection("0001_rename_clients_from_tokens", ClientsCollectionId, "_tokens_oauth_clients", ClientsCollection),
+		extkit.RenameCollection("0002_rename_codes_from_tokens", CodesCollectionId, "_tokens_oauth_codes", CodesCollection),
+		extkit.RenameCollection("0003_rename_clients_from_api_tokens", ClientsCollectionId, "_api_tokens_oauth_clients", ClientsCollection),
+		extkit.RenameCollection("0004_rename_codes_from_api_tokens", CodesCollectionId, "_api_tokens_oauth_codes", CodesCollection),
+	}
+}
+
+// Kinds of _oauth_server_codes rows.
 const (
 	KindCode    = "code"    // authorization code (single use, ~60 s)
 	KindDevice  = "device"  // device code (until approved/denied/expired)
@@ -82,10 +96,10 @@ func EnsureOAuthSchema(app core.App) error {
 		have, err := app.FindCollectionByNameOrId(want.Id)
 		if err != nil {
 			if byName, nameErr := app.FindCollectionByNameOrId(want.Name); nameErr == nil {
-				return fmt.Errorf("api-tokens: oauth: collection %q exists with id %q, expected %q", want.Name, byName.Id, want.Id)
+				return fmt.Errorf("oauth-server: collection %q exists with id %q, expected %q", want.Name, byName.Id, want.Id)
 			}
 			if err := app.Save(want); err != nil {
-				return fmt.Errorf("api-tokens: oauth: create %s: %w", want.Name, err)
+				return fmt.Errorf("oauth-server: create %s: %w", want.Name, err)
 			}
 			continue
 		}
@@ -103,18 +117,18 @@ func EnsureOAuthSchema(app core.App) error {
 			}
 		}
 		if len(errs) > 0 {
-			return fmt.Errorf("api-tokens: oauth: %s doesn't match the schema: %w", want.Name, errors.Join(errs...))
+			return fmt.Errorf("oauth-server: %s doesn't match the schema: %w", want.Name, errors.Join(errs...))
 		}
 		if added {
 			if err := app.Save(have); err != nil {
-				return fmt.Errorf("api-tokens: oauth: add fields to %s: %w", want.Name, err)
+				return fmt.Errorf("oauth-server: add fields to %s: %w", want.Name, err)
 			}
 		}
 	}
 	return nil
 }
 
-func (s *OAuthServer) deleteExpired() error {
+func (s *Server) deleteExpired() error {
 	dt, _ := types.ParseDateTime(s.cfg.Now().UTC())
 	_, err := s.app.NonconcurrentDB().Delete(CodesCollection,
 		dbx.And(dbx.NewExp("expires != ''"), dbx.NewExp("expires < {:now}", dbx.Params{"now": dt.String()}))).Execute()

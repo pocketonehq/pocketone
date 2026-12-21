@@ -1,4 +1,4 @@
-package apitokens
+package oauthserver
 
 import (
 	"errors"
@@ -10,7 +10,7 @@ import (
 )
 
 // NewCommand returns `oauth clients list|add|rm`.
-func NewOAuthCommand(s *OAuthServer) *cobra.Command {
+func NewOAuthCommand(s *Server) *cobra.Command {
 	cmd := &cobra.Command{Use: "oauth", Short: "Manage the OAuth server"}
 	clients := &cobra.Command{Use: "clients", Short: "Manage registered OAuth clients"}
 

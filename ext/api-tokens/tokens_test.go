@@ -27,11 +27,6 @@ func newApp(t *testing.T, cfg Config) (*tests.TestApp, *Tokens) {
 	if err := EnsureSchema(app); err != nil { // the test app is already bootstrapped
 		t.Fatal(err)
 	}
-	if !cfg.OAuth.Disabled { // as its OnBootstrap would
-		if err := EnsureOAuthSchema(app); err != nil {
-			t.Fatal(err)
-		}
-	}
 	tk.RegisterScope(Scope{Name: "deploy", Description: "Deploy code", Paths: []string{"/api/deploytest/"}})
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.Router.GET("/api/deploytest/ping", func(e *core.RequestEvent) error {

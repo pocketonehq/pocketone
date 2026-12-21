@@ -18,6 +18,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	"pocketone.dev/ext/api-tokens"
 	"pocketone.dev/ext/extkit"
+	oauthserver "pocketone.dev/ext/oauth-server"
 )
 
 // serve runs app's router (OnServe included) on a local test server.
@@ -51,7 +52,7 @@ func newApp(t *testing.T) (*tests.TestApp, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(app.Cleanup)
-	exts := []extkit.Extension{New(Config{}), apitokens.New(apitokens.Config{})}
+	exts := []extkit.Extension{New(Config{}), apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{})}
 	// registered and sealed the way every app is (the standard set does this), so remote/v1's routes mount
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		t.Fatal(err)

@@ -1,4 +1,4 @@
-package apitokens
+package oauthserver
 
 import (
 	"bytes"
@@ -13,6 +13,7 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
+	apitokens "pocketone.dev/ext/api-tokens"
 	remoteclient "pocketone.dev/ext/contracts/remote/v1/remoteclient"
 	"regexp"
 	"strings"
@@ -51,19 +52,19 @@ func serveApp(t *testing.T, app *tests.TestApp) string {
 type env struct {
 	app *tests.TestApp
 	url string
-	srv *OAuthServer
-	tk  *Tokens
+	srv *Server
+	tk  *apitokens.Tokens
 }
 
 // testTokenCollections can own API tokens in tests: superusers and the test data's user collections.
 var testTokenCollections = []string{core.CollectionNameSuperusers, "users", "clients"}
 
-func newEnv(t *testing.T, cfg OAuthConfig) *env {
+func newEnv(t *testing.T, cfg Config) *env {
 	t.Helper()
-	return newEnvTokens(t, cfg, Config{Collections: testTokenCollections})
+	return newEnvTokens(t, cfg, apitokens.Config{Collections: testTokenCollections})
 }
 
-func newEnvTokens(t *testing.T, cfg OAuthConfig, tcfg Config) *env {
+func newEnvTokens(t *testing.T, cfg Config, tcfg apitokens.Config) *env {
 	t.Helper()
 	pollInterval = 1
 	app, err := tests.NewTestApp()
@@ -72,17 +73,16 @@ func newEnvTokens(t *testing.T, cfg OAuthConfig, tcfg Config) *env {
 	}
 	t.Cleanup(app.Cleanup)
 	fastPasswords(t, app)
-	tcfg.OAuth = cfg
-	tk := MustRegister(app, tcfg)
+	tk := apitokens.MustRegister(app, tcfg)
+	srv := MustRegister(app, cfg)
 	remotes.MustRegister(app, remotes.Config{})
-	srv := OAuth(app)
 	if err := app.OnBootstrap().Trigger(&core.BootstrapEvent{App: app}, func(*core.BootstrapEvent) error { return nil }); err != nil {
 		t.Fatal(err)
 	}
-	if err := EnsureSchema(app); err != nil {
+	if err := apitokens.EnsureSchema(app); err != nil {
 		t.Fatal(err)
 	}
-	tk.RegisterScope(Scope{Name: "deploy", Description: "Deploy code", Paths: []string{"/api/_c/deploy/v1/"}})
+	tk.RegisterScope(apitokens.Scope{Name: "deploy", Description: "Deploy code", Paths: []string{"/api/_c/deploy/v1/"}})
 	return &env{app: app, url: serveApp(t, app), srv: srv, tk: tk}
 }
 
@@ -163,7 +163,7 @@ func postToken(t *testing.T, base string, form url.Values) (int, map[string]any)
 }
 
 func TestMetadata(t *testing.T) {
-	e := newEnv(t, OAuthConfig{DynamicRegistration: true})
+	e := newEnv(t, Config{DynamicRegistration: true})
 	res, err := (&http.Client{Transport: &http.Transport{}}).Get(e.url + MetadataPath)
 	if err != nil {
 		t.Fatal(err)
@@ -183,7 +183,7 @@ func TestMetadata(t *testing.T) {
 }
 
 func TestAuthorizeCodeFlow(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
+	e := newEnv(t, Config{})
 	verifier, challenge := pkce()
 	redirect := "http://127.0.0.1:43123/callback"
 	q := url.Values{"response_type": {"code"}, "client_id": {CLIClientId}, "redirect_uri": {redirect}, "state": {"st"},
@@ -299,7 +299,7 @@ func TestAuthorizeCodeFlow(t *testing.T) {
 
 // The CLI half (ext/remotes) against the server: browser login with the scripted browser standing in.
 func TestCLIBrowserLogin(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
+	e := newEnv(t, Config{})
 	old, oldCan := remoteclient.OpenBrowser, remoteclient.CanOpenBrowser
 	defer func() { remoteclient.OpenBrowser, remoteclient.CanOpenBrowser = old, oldCan }()
 	remoteclient.CanOpenBrowser = func() bool { return true } // a CI runner has no display
@@ -330,7 +330,7 @@ func TestCLIBrowserLogin(t *testing.T) {
 }
 
 func TestCLIDeviceLogin(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
+	e := newEnv(t, Config{})
 	rc := &remoteclient.Client{Remote: &remoteclient.Remote{Name: "local", URL: e.url}, HTTP: remoteclient.NewHTTPClient()}
 	w, _ := rc.Whoami(context.Background())
 	pr, pw := io.Pipe()
@@ -379,7 +379,7 @@ func TestCLIDeviceLogin(t *testing.T) {
 }
 
 func TestDynamicRegistration(t *testing.T) {
-	e := newEnv(t, OAuthConfig{DynamicRegistration: true})
+	e := newEnv(t, Config{DynamicRegistration: true})
 	body := `{"client_name":"Claude","redirect_uris":["https://claude.ai/api/mcp/auth_callback","http://127.0.0.1/cb"]}`
 	res, err := (&http.Client{Transport: &http.Transport{}}).Post(e.url+"/api/_c/oauth/v1/register", "application/json", strings.NewReader(body))
 	if err != nil {
@@ -403,7 +403,7 @@ func TestDynamicRegistration(t *testing.T) {
 		t.Fatalf("plain http accepted: %d", res.StatusCode)
 	}
 	// off by default
-	off := newEnv(t, OAuthConfig{})
+	off := newEnv(t, Config{})
 	res, _ = (&http.Client{Transport: &http.Transport{}}).Post(off.url+"/api/_c/oauth/v1/register", "application/json", strings.NewReader(body))
 	if res.StatusCode != 404 {
 		t.Fatalf("registration on by default: %d", res.StatusCode)
@@ -411,7 +411,7 @@ func TestDynamicRegistration(t *testing.T) {
 }
 
 func TestConfidentialClientAndCommand(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
+	e := newEnv(t, Config{})
 	var out bytes.Buffer
 	cmd := NewOAuthCommand(e.srv)
 	cmd.SetOut(&out)
@@ -438,7 +438,7 @@ func TestConfidentialClientAndCommand(t *testing.T) {
 }
 
 func TestPagesRendererHook(t *testing.T) {
-	e := newEnv(t, OAuthConfig{Render: func(ev *core.RequestEvent, page string, d PageData) (bool, error) {
+	e := newEnv(t, Config{Render: func(ev *core.RequestEvent, page string, d PageData) (bool, error) {
 		if page != PageSignIn {
 			return false, nil
 		}
@@ -458,7 +458,7 @@ func TestPagesRendererHook(t *testing.T) {
 }
 
 func TestEnsureSchemaAddsNewFields(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
+	e := newEnv(t, Config{})
 	col, _ := e.app.FindCollectionByNameOrId(CodesCollectionId)
 	col.Fields.RemoveById("oad_resource")
 	if err := e.app.Save(col); err != nil {
@@ -475,9 +475,9 @@ func TestEnsureSchemaAddsNewFields(t *testing.T) {
 
 // The consent page lets the user narrow or pick scopes; the token gets exactly what was ticked.
 func TestConsentScopeChoices(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
-	e.tk.MustRegisterScope(Scope{Name: "notes:read", Description: "Read notes", Paths: []string{"/api/collections/notes/records"}, Methods: []string{"GET"}})
-	e.tk.MustRegisterScope(Scope{Name: "notes:write", Description: "Change notes", Paths: []string{"/api/collections/notes/records"}})
+	e := newEnv(t, Config{})
+	e.tk.MustRegisterScope(apitokens.Scope{Name: "notes:read", Description: "Read notes", Paths: []string{"/api/collections/notes/records"}, Methods: []string{"GET"}})
+	e.tk.MustRegisterScope(apitokens.Scope{Name: "notes:write", Description: "Change notes", Paths: []string{"/api/collections/notes/records"}})
 	verifier, challenge := pkce()
 	redirect := "http://127.0.0.1:43123/callback"
 	q := url.Values{"response_type": {"code"}, "client_id": {CLIClientId}, "redirect_uri": {redirect},
@@ -531,8 +531,8 @@ func TestConsentScopeChoices(t *testing.T) {
 // and a superuser signs in): the consent page drops them instead of bouncing the client with invalid_scope, which
 // would repeat on every try while the sign-in cookie lasts.
 func TestConsentDropsScopesTheAccountCantHold(t *testing.T) {
-	e := newEnv(t, OAuthConfig{})
-	e.tk.MustRegisterScope(Scope{Name: "notes:read", Description: "Read notes", Collections: []string{"users"},
+	e := newEnv(t, Config{})
+	e.tk.MustRegisterScope(apitokens.Scope{Name: "notes:read", Description: "Read notes", Collections: []string{"users"},
 		Paths: []string{"/api/collections/notes/records"}, Methods: []string{"GET"}})
 	verifier, challenge := pkce()
 	redirect := "http://127.0.0.1:43123/callback"
@@ -569,5 +569,19 @@ func TestConsentDropsScopesTheAccountCantHold(t *testing.T) {
 		"redirect_uri": {redirect}, "client_id": {CLIClientId}, "code_verifier": {verifier}})
 	if info, err := e.tk.Verify(fmt.Sprint(tok["access_token"])); st != 200 || err != nil || tok["scope"] != "" || len(info.Scopes) != 0 {
 		t.Fatalf("full access: %d %v %v (%s)", st, tok, err, loc)
+	}
+}
+
+// A scope request may name values ("instances=own1") for a scope registered with values, and only for one.
+func TestScopeValuesOAuthRequest(t *testing.T) {
+	e := newEnv(t, Config{})
+	e.tk.MustRegisterScope(apitokens.Scope{Name: "instances", Description: "Your instances", Paths: []string{"/api/inst/"},
+		Values: &apitokens.ScopeValues{Description: "an instance id"}})
+	got, err := e.srv.resolveScopes("instances=own1 deploy", nil)
+	if err != nil || len(got) != 2 || got[0].Name != "instances=own1" || !strings.Contains(got[0].Description, "only own1") {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if _, err := e.srv.resolveScopes("deploy=x", nil); err == nil {
+		t.Fatal("value on a scope without values")
 	}
 }
