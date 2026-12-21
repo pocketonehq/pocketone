@@ -331,9 +331,28 @@ func convertPrim(v reflect.Value, t reflect.Type) (reflect.Value, error) {
 		return v.Convert(t), nil
 	}
 	if t.Kind() == reflect.String {
+		if v.Kind() == reflect.Float64 {
+			return reflect.ValueOf(jsNumberString(v.Float())).Convert(t), nil
+		}
 		return reflect.ValueOf(fmt.Sprint(v.Interface())).Convert(t), nil
 	}
 	return reflect.Value{}, fmt.Errorf("cannot use %s as %s", v.Type(), t)
+}
+
+// jsNumberString is a JS number as JS's String() writes it (88212083, not fmt's 8.8212083e+07), so a number passed
+// where Go takes a string (a form's all-digit value, which PocketBase's form parsing makes a number) keeps its digits.
+func jsNumberString(f float64) string {
+	switch {
+	case math.IsNaN(f):
+		return "NaN"
+	case math.IsInf(f, 1):
+		return "Infinity"
+	case math.IsInf(f, -1):
+		return "-Infinity"
+	case math.Abs(f) < 1e21:
+		return strconv.FormatFloat(f, 'f', -1, 64)
+	}
+	return strconv.FormatFloat(f, 'g', -1, 64)
 }
 
 func (vm *VM) arrayToGo(v JSValue, t reflect.Type) (reflect.Value, error) {

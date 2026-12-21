@@ -7,6 +7,12 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- A JS number passed where Go takes a string now reads as JS writes it (`88212083`), not as Go's `fmt` does
+  (`8.8212083e+07`). PocketBase's form parsing turns an all-digit form value into a number, so an all-digit password
+  or one-time code sent from a form failed to sign in through `ctx.session`.
+
 ## 0.2.1 (2026-12-20)
 
 ### Fixed
