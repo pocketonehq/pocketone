@@ -58,7 +58,7 @@ Host hundreds of PocketBase instances in one process, across regions.
 | [Mothership](/docs/extensions/mothership) | A control plane and its edges, across regions. |
 | [Multisite](/docs/extensions/multisite) | Many instances behind one listener, routed by hostname, run by one provider. |
 | [Pocker](/docs/extensions/pocker) | Hundreds of PocketBase instances in one Go process, routed by hostname. |
-| [Sandbox](/docs/extensions/sandbox) | Confines untrusted JS hooks, SQL and outbound network. |
+| [Sandbox](/docs/extensions/sandbox) | Limits what one tenant can reach on a shared host: other tenants, the host's network and files, memory and CPU time. |
 | [Schedules](/docs/extensions/schedules) | Planned. Scheduled webhooks that wake sleeping instances. |
 | [Stats](/docs/extensions/stats) | Measures disk use and last request for each instance a host serves. |
 

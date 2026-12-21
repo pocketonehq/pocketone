@@ -53,7 +53,7 @@ Host hundreds of PocketBase instances in one process, across regions.
 | [Mothership](https://pocketone.dev/docs/extensions/mothership) | A control plane and its edges, across regions. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Many instances behind one listener, routed by hostname, run by one provider. |
 | [Pocker](https://pocketone.dev/docs/extensions/pocker) | Hundreds of PocketBase instances in one Go process, routed by hostname. |
-| [Sandbox](https://pocketone.dev/docs/extensions/sandbox) | Confines untrusted JS hooks, SQL and outbound network. |
+| [Sandbox](https://pocketone.dev/docs/extensions/sandbox) | Limits what one tenant can reach on a shared host: other tenants, the host's network and files, memory and CPU time. |
 | [Schedules](https://pocketone.dev/docs/extensions/schedules) | Planned. Scheduled webhooks that wake sleeping instances. |
 | [Stats](https://pocketone.dev/docs/extensions/stats) | Measures disk use and last request for each instance a host serves. |
 

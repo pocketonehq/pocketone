@@ -227,7 +227,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Multisite](https://pocketone.dev/docs/extensions/multisite): Many instances behind one listener, routed by hostname, run by one provider.
 - [Pocker](https://pocketone.dev/docs/extensions/pocker): Hundreds of PocketBase instances in one Go process, routed by hostname.
 - [Pocker: Pocker](https://pocketone.dev/docs/extensions/pocker/pocker): Pocker: Pocker
-- [Sandbox](https://pocketone.dev/docs/extensions/sandbox): Confines untrusted JS hooks, SQL and outbound network.
+- [Sandbox](https://pocketone.dev/docs/extensions/sandbox): Limits what one tenant can reach on a shared host: other tenants, the host's network and files, memory and CPU time.
 - [Schedules](https://pocketone.dev/docs/extensions/schedules): Planned. Scheduled webhooks that wake sleeping instances.
 - [Stats](https://pocketone.dev/docs/extensions/stats): Measures disk use and last request for each instance a host serves.
 
