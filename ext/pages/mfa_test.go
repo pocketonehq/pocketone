@@ -1,6 +1,8 @@
 package pages
 
 import (
+	"encoding/json"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -8,88 +10,153 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-func TestSignInRefusesMFA(t *testing.T) {
+// TestSignInMFA runs PocketBase's two-step sign-in through ctx.session: the first method answers with
+// e.response.mfaId and remembers it in the pb_mfa cookie; a second, different method finishes the sign-in.
+func TestSignInMFA(t *testing.T) {
 	dir := writeTree(t, map[string]string{
 		"+config.js": "module.exports = { plugins: ['auth'] }",
 		"pw.ts": `module.exports = { post(ctx) {
 			const b = ctx.req.body()
-			try { ctx.session.signInWithPassword(b.email, b.password) } catch (e) { return ctx.res.json({ error: String(e), auth: !!ctx.auth }) }
+			try { ctx.session.signInWithPassword(b.email, b.password, b.mfaId ? { mfaId: b.mfaId } : {}) }
+			catch (e) { return ctx.res.json({ error: e.message, status: e.status, mfaId: e.response && e.response.mfaId, auth: !!ctx.auth }) }
 			return ctx.res.json({ ok: true, auth: !!ctx.auth })
 		} }`,
 		"anon.ts": `module.exports = { post(ctx) {
-			try { ctx.session.signInAnonymously() } catch (e) { return ctx.res.json({ error: String(e) }) }
+			try { ctx.session.signInAnonymously() } catch (e) { return ctx.res.json({ error: e.message }) }
 			return ctx.res.json({ ok: true })
 		} }`,
 		"otp.ts": `module.exports = { post(ctx) {
 			const b = ctx.req.body()
-			try { ctx.session.signInWithOTP(b.id, b.code) } catch (e) { return ctx.res.json({ error: String(e) }) }
-			return ctx.res.json({ ok: true })
+			try { ctx.session.signInWithOTP(b.id, b.code, b.mfaId ? { mfaId: b.mfaId } : {}) }
+			catch (e) { return ctx.res.json({ error: e.message, status: e.status, mfaId: e.response && e.response.mfaId }) }
+			return ctx.res.json({ ok: true, auth: !!ctx.auth })
 		} }`,
+		"out.ts": `module.exports = { post(ctx) { ctx.session.signOut(); return ctx.res.json({ ok: true }) } }`,
 	})
 	h, p := newServer(t, dir)
-	post := func(path, body string) (string, string) {
+	users, _ := p.app.FindCollectionByNameOrId("users")
+	users.OTP.Enabled = true
+	if err := p.app.Save(users); err != nil {
+		t.Fatal(err)
+	}
+	user, _ := p.app.FindAuthRecordByEmail(users, "test@example.com")
+
+	type result struct {
+		Error  string `json:"error"`
+		Status int    `json:"status"`
+		MfaId  string `json:"mfaId"`
+		OK     bool   `json:"ok"`
+		Auth   bool   `json:"auth"`
+	}
+	jar := map[string]string{}
+	post := func(path, body string) result {
+		t.Helper()
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest("POST", path, strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
+		var parts []string
+		for k, v := range jar {
+			parts = append(parts, k+"="+v)
+		}
+		req.Header.Set("Cookie", strings.Join(parts, "; "))
 		h.ServeHTTP(rec, req)
-		return rec.Body.String(), rec.Header().Get("Set-Cookie")
+		for _, c := range rec.Result().Cookies() {
+			if c.MaxAge < 0 || c.Value == "" {
+				delete(jar, c.Name)
+			} else {
+				jar[c.Name] = c.Value
+			}
+		}
+		var out result
+		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+			t.Fatalf("%s: %v: %s", path, err, rec.Body.String())
+		}
+		return out
+	}
+	newOTP := func() string {
+		t.Helper()
+		otp := core.NewOTP(p.app)
+		otp.SetCollectionRef(users.Id)
+		otp.SetRecordRef(user.Id)
+		otp.SetPassword("123456")
+		if err := p.app.Save(otp); err != nil {
+			t.Fatal(err)
+		}
+		return otp.Id
 	}
 	const creds = `{"email":"test@example.com","password":"1234567890"}`
-	const refused = "needs a second sign-in step (MFA)"
 
-	// MFA on for everyone
+	// MFA on for everyone: the password is step one
 	setMFA(t, p, true, "")
-	if body, cookie := post("/pw", creds); !strings.Contains(body, refused) || strings.Contains(body, `"auth":true`) || strings.Contains(cookie, "pb_auth=%7B") {
-		t.Fatalf("password with MFA: %s (cookie %q)", body, cookie)
+	r := post("/pw", creds)
+	if r.Status != http.StatusUnauthorized || r.MfaId == "" || r.Auth || !strings.Contains(r.Error, "second sign-in step") {
+		t.Fatalf("password, step one: %+v", r)
 	}
-	// a wrong password says so, without revealing MFA
-	if body, _ := post("/pw", `{"email":"test@example.com","password":"nope"}`); !strings.Contains(body, "Invalid login credentials") {
-		t.Fatalf("wrong password: %s", body)
+	if jar[mfaCookie] == "" || jar[authCookie] != "" {
+		t.Fatalf("step one cookies: %v", jar)
 	}
-	users, _ := p.app.FindCollectionByNameOrId("users")
+	// a wrong password is PocketBase's 400, and starts nothing
+	if r := post("/pw", `{"email":"test@example.com","password":"nope"}`); r.Status != http.StatusBadRequest || r.MfaId != "" {
+		t.Fatalf("wrong password: %+v", r)
+	}
+	// the OTP finishes it, with the mfaId from the cookie
+	if r := post("/otp", `{"id":"`+newOTP()+`","code":"123456"}`); !r.OK || !r.Auth {
+		t.Fatalf("OTP, step two: %+v", r)
+	}
+	if jar[mfaCookie] != "" || jar[authCookie] == "" {
+		t.Fatalf("step two cookies: %v", jar)
+	}
+	post("/out", "")
+
+	// the same method twice isn't a second factor: password again restarts step one instead of failing
+	if r := post("/pw", creds); r.MfaId == "" {
+		t.Fatalf("restart, step one: %+v", r)
+	}
+	first := jar[mfaCookie]
+	if r := post("/pw", creds); r.Status != http.StatusUnauthorized || r.MfaId == "" || jar[mfaCookie] == first {
+		t.Fatalf("password twice: %+v", r)
+	}
+
+	// an mfaId in the options wins over the cookie
+	delete(jar, mfaCookie)
+	step1 := post("/pw", creds)
+	delete(jar, mfaCookie)
+	if r := post("/otp", `{"id":"`+newOTP()+`","code":"123456"}`); r.MfaId == "" || r.Auth {
+		t.Fatalf("OTP without the mfaId is a new step one: %+v", r)
+	}
+	delete(jar, mfaCookie)
+	if r := post("/otp", `{"id":"`+newOTP()+`","code":"123456","mfaId":"`+step1.MfaId+`"}`); !r.OK || !r.Auth {
+		t.Fatalf("explicit mfaId: %+v", r)
+	}
+	post("/out", "")
+
+	// anonymous accounts have no second method
 	before, _ := p.app.CountRecords(users)
-	if body, _ := post("/anon", ""); !strings.Contains(body, refused) {
-		t.Fatalf("anonymous with MFA: %s", body)
+	if r := post("/anon", ""); !strings.Contains(r.Error, "requires MFA") {
+		t.Fatalf("anonymous with MFA: %+v", r)
 	}
 	if after, _ := p.app.CountRecords(users); after != before {
 		t.Fatalf("anonymous sign-in left a record behind: %d -> %d", before, after)
 	}
 
-	// OTP: refused, and the code isn't used up
-	user, _ := p.app.FindAuthRecordByEmail(users, "test@example.com")
-	otp := core.NewOTP(p.app)
-	otp.SetCollectionRef(users.Id)
-	otp.SetRecordRef(user.Id)
-	otp.SetPassword("123456")
-	if err := p.app.Save(otp); err != nil {
-		t.Fatal(err)
-	}
-	users.OTP.Enabled = true
-	_ = p.app.Save(users)
-	if body, _ := post("/otp", `{"id":"`+otp.Id+`","code":"123456"}`); !strings.Contains(body, refused) {
-		t.Fatalf("OTP with MFA: %s", body)
-	}
-	if _, err := p.app.FindOTPById(otp.Id); err != nil {
-		t.Fatalf("the OTP was consumed: %v", err)
-	}
-
-	// MFA rule that matches this user: refused; one that doesn't: signed in
+	// MFA rule that matches this user: two steps; one that doesn't: one
 	setMFA(t, p, true, `email = "test@example.com"`)
-	if body, _ := post("/pw", creds); !strings.Contains(body, refused) {
-		t.Fatalf("matching MFA rule: %s", body)
+	if r := post("/pw", creds); r.MfaId == "" {
+		t.Fatalf("matching MFA rule: %+v", r)
 	}
+	post("/out", "")
 	setMFA(t, p, true, `email = "someone-else@example.com"`)
-	if body, _ := post("/pw", creds); !strings.Contains(body, `"auth":true`) {
-		t.Fatalf("non-matching MFA rule: %s", body)
+	if r := post("/pw", creds); !r.Auth {
+		t.Fatalf("non-matching MFA rule: %+v", r)
 	}
-	before, _ = p.app.CountRecords(users)
-	if body, _ := post("/anon", ""); !strings.Contains(body, `"ok":true`) {
-		t.Fatalf("anonymous, rule doesn't match: %s", body)
+	if r := post("/anon", ""); !r.OK {
+		t.Fatalf("anonymous, rule doesn't match: %+v", r)
 	}
 
 	// MFA off: plain sign-in
 	setMFA(t, p, false, "")
-	if body, _ := post("/pw", creds); !strings.Contains(body, `"auth":true`) {
-		t.Fatalf("no MFA: %s", body)
+	post("/out", "")
+	if r := post("/pw", creds); !r.Auth {
+		t.Fatalf("no MFA: %+v", r)
 	}
 }

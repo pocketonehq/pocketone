@@ -9,7 +9,6 @@ import (
 	"net/url"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/auth"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 	"golang.org/x/oauth2"
@@ -133,7 +132,11 @@ func (r *request) signInWithOAuth2(state, code string, opts map[string]any) (map
 	if data, ok := opts["createData"].(map[string]any); ok {
 		body["createData"] = data
 	}
-	headers := map[string]any{"Content-Type": "application/json"}
+	col, err := r.p.app.FindCollectionByNameOrId(st.Collection)
+	if err != nil || !col.IsAuth() {
+		return nil, fmt.Errorf("ctx.session: %q is not an auth collection", st.Collection)
+	}
+	headers := map[string]any{}
 	if r.auth != nil && r.auth.Collection().Name == st.Collection {
 		token, err := r.authToken()
 		if err != nil {
@@ -141,36 +144,5 @@ func (r *request) signInWithOAuth2(state, code string, opts map[string]any) (map
 		}
 		headers["Authorization"] = token // link the provider to the signed-in account
 	}
-	res, err := r.apiSend(map[string]any{
-		"url":     sdkBaseURL + "/api/collections/" + url.PathEscape(st.Collection) + "/auth-with-oauth2",
-		"method":  http.MethodPost,
-		"body":    body,
-		"headers": headers,
-	})
-	if err != nil {
-		return nil, err
-	}
-	status, _ := res["statusCode"].(int)
-	parsed, _ := res["json"].(map[string]any)
-	if status != http.StatusOK {
-		msg, _ := parsed["message"].(string)
-		if msg == "" {
-			msg = "Failed to authenticate."
-		}
-		if _, mfa := parsed["mfaId"]; mfa {
-			msg = mfaMessage
-		}
-		return nil, errors.New(msg)
-	}
-	token, _ := parsed["token"].(string)
-	rec, err := r.p.app.FindAuthRecordByToken(token, core.TokenTypeAuth)
-	if err != nil {
-		return nil, fmt.Errorf("OAuth2: %w", err)
-	}
-	out, err := r.signIn(rec)
-	if err != nil {
-		return nil, err
-	}
-	out["meta"] = parsed["meta"]
-	return out, nil
+	return r.authVia(col, "auth-with-oauth2", body, opts, headers, false)
 }

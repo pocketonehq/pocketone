@@ -1,5 +1,8 @@
 <h2>Login</h2>
 
+<% if (data.mfa) { %>
+<%- include('mfa.ets') %>
+<% } else { %>
 <hr />
 <%- include('anonymous.ets') %>
 
@@ -14,3 +17,4 @@
 
 <hr />
 <%- include('mfa.ets') %>
+<% } %>

@@ -7,6 +7,35 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Upgrading
+
+- `ctx.session` sign-in now goes through PocketBase's own auth API, so its errors are PocketBase's: a wrong password
+  throws "Failed to authenticate." (was "Invalid login credentials."). Code that matched on the old messages should
+  check `e.status` or `e.response` instead.
+- `ctx.session.register` creates the account through PocketBase's create-record API as a guest, so the collection's
+  create rule applies. A collection whose create rule is locked (superusers only) now refuses `register` with a 403;
+  open the rule to who may sign up, or create the record in your own code and call `ctx.session.signIn(record)`.
+- Accounts that need MFA no longer get "pages doesn't support yet": the first sign-in step now throws with
+  `e.response.mfaId`, and the page has to offer a second method (see [MFA](docs/plugins/auth.md#mfa)). The auth
+  starter does password, then an emailed code.
+
+### Added
+
+- MFA in `ctx.session`, as in PocketBase: the first method throws with `e.response.mfaId` and signs no one in, and a
+  second, different method finishes. Pages keeps the pending `mfaId` in a `pb_mfa` cookie, so the second call needs
+  nothing extra; `{ mfaId }` overrides it. The auth starter's login asks for an emailed code when the password step
+  needs MFA.
+- A refused sign-in's error carries PocketBase's answer like the JS SDK's `ClientResponseError`: `e.status`,
+  `e.response` and `e.data`.
+- `signInWithPassword` takes `identityField`.
+
+### Changed
+
+- `signInWithPassword`, `signInWithOTP`, `register`'s sign-in and `signInWithOAuth2` call PocketBase's own
+  `auth-with-*` endpoints in-process instead of checking credentials in pages. PocketBase's auth rate limits,
+  new-device alerts and `onRecordAuthWithPasswordRequest` / `onRecordAuthWithOTPRequest` / `onRecordAuthRequest`
+  hooks now apply to pages sign-in. Before, a password or OTP sign-in in pages skipped all of them.
+
 ## 0.2.2 (2026-12-20)
 
 ### Added

@@ -305,7 +305,9 @@ module.exports = {
 - **`auth`** (built in): `pb_auth` cookie sessions and `ctx.session`: `register`, `signInWithPassword`, `requestOTP`,
   `signInWithOTP`, `signInAnonymously`, `requestOAuth2`, `signInWithOAuth2`, `signIn(record)`, `signOut`,
   `authMethods`, and the email flows (`requestVerification`, `confirmVerification`, `requestPasswordReset`,
-  `confirmPasswordReset`, `requestEmailChange`, `confirmEmailChange`). Accounts that need MFA are refused.
+  `confirmPasswordReset`, `requestEmailChange`, `confirmEmailChange`). Sign-in goes through PocketBase's auth API, so
+  MFA works as there: the first method throws with `e.response.mfaId`, a second method finishes (the `pb_mfa` cookie
+  carries the `mfaId`).
 - **`realtime`** (built in): `ctx.realtime.send(topic, data, { filter }?)`. `data` is JSON-encoded, so an HTML
   string arrives quoted: `JSON.parse` it on the client. `for await (const { action, record } of
   ctx.realtime.subscribe('posts/*', { filter, expand }))` in an `async` handler streams record changes (with

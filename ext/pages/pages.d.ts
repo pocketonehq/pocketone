@@ -140,6 +140,15 @@ declare namespace pages {
     record: core.Record;
   }
 
+  /** A sign-in PocketBase refused, shaped like the JS SDK's ClientResponseError. */
+  interface SignInError extends Error {
+    status: number;
+    /** PocketBase's JSON answer: `{ status, message, data }`, or `{ mfaId }` when a second sign-in step is needed. */
+    response: { mfaId?: string; status?: number; message?: string; data?: { [field: string]: any } };
+    /** The same object as `response`. */
+    data: SignInError['response'];
+  }
+
   /** `ctx.session`: cookie sessions on PocketBase auth. Present when the `auth` plugin is on. */
   interface Session {
     authMethods(opts?: { collection?: string }): {
@@ -148,25 +157,37 @@ declare namespace pages {
       mfa: { enabled: boolean };
       oauth2: { enabled: boolean; providers: { name: string; displayName: string }[] };
     };
-    /** Creates the record; sends the verification email when `verify`; signs in when `signIn` (else `token` is `''`). */
+    /**
+     * Creates the record through PocketBase's create-record API (the create rule applies); sends the verification
+     * email when `verify`; signs in with the password when `signIn` (else `token` is `''`).
+     */
     register(
       email: string,
       password: string,
       opts?: { collection?: string; data?: { [field: string]: any }; verify?: boolean; signIn?: boolean },
     ): SignedIn;
-    signInWithPassword(identity: string, password: string, opts?: { collection?: string }): SignedIn;
+    /**
+     * Sign-in methods throw a {@link SignInError} when PocketBase refuses. With MFA, the first method throws with
+     * `e.response.mfaId`; a second, different method finishes (the `pb_mfa` cookie carries the `mfaId`; `opts.mfaId`
+     * overrides it).
+     */
+    signInWithPassword(
+      identity: string,
+      password: string,
+      opts?: { collection?: string; identityField?: string; mfaId?: string },
+    ): SignedIn;
     /** Always returns an id (unknown emails get one that never validates). */
     requestOTP(email: string, opts?: { collection?: string; create?: boolean }): string;
-    signInWithOTP(otpId: string, code: string, opts?: { collection?: string }): SignedIn;
+    signInWithOTP(otpId: string, code: string, opts?: { collection?: string; mfaId?: string }): SignedIn;
     signInAnonymously(opts?: { collection?: string }): SignedIn;
     /** Returns the provider's URL; with `redirect` (default) it also sends the redirect. */
     requestOAuth2(provider: string, opts?: { collection?: string; redirectPath?: string; redirect?: boolean }): string;
     signInWithOAuth2(
       state: string,
       code: string,
-      opts?: { createData?: { [field: string]: any } },
+      opts?: { createData?: { [field: string]: any }; mfaId?: string },
     ): SignedIn & { meta: { isNew: boolean; [key: string]: any } };
-    /** Sets the session cookie for a record the app authenticated itself. */
+    /** Sets the session cookie for a record the app authenticated itself, with none of PocketBase's sign-in checks. */
     signIn(record: core.Record): SignedIn;
     signOut(): void;
     requestVerification(email: string, opts?: { collection?: string }): void;

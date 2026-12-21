@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -374,15 +375,12 @@ func (r *request) authCollection(opts map[string]any) (*core.Collection, error) 
 	return col, nil
 }
 
-// errMFA is the error every pages sign-in gives an account that needs MFA.
-var errMFA = errors.New(mfaMessage)
-
-// mfaMessage is the error every pages sign-in gives an account that needs MFA (the OAuth2 flow says the same).
-const mfaMessage = "This account needs a second sign-in step (MFA), which pages doesn't support yet."
+// errAnonymousMFA: an anonymous account has no second method, so it can't sign in where MFA applies to it.
+var errAnonymousMFA = errors.New("This collection requires MFA, so anonymous accounts can't sign in.")
 
 // needsMFA reports whether signing rec in takes a second factor, as PocketBase's own auth endpoints decide it: the
 // collection has MFA on and its MFA rule matches rec (an empty rule matches everyone). A rule that can't be checked
-// counts as yes, as in PocketBase.
+// counts as yes, as in PocketBase. Only anonymous sign-in uses it; the other methods ask PocketBase.
 func (r *request) needsMFA(rec *core.Record) bool {
 	col := rec.Collection()
 	if !col.MFA.Enabled {
@@ -411,43 +409,29 @@ func (r *request) needsMFA(rec *core.Record) bool {
 	return exists > 0
 }
 
-// signInChecked is signIn for pages' own sign-in methods: it refuses an account that needs MFA, since pages has no
-// second step yet. ctx.session.signIn(record), for records the app authenticated itself, doesn't go through it.
-func (r *request) signInChecked(rec *core.Record) (map[string]any, error) {
-	if r.needsMFA(rec) {
-		return nil, errMFA
-	}
-	return r.signIn(rec)
-}
-
-// signIn sets the session cookie for record and returns { token, record }.
+// signIn makes a token for a record the app (or pages, for an anonymous account) authenticated itself, sets the
+// session cookie and returns { token, record }. It makes none of PocketBase's sign-in checks.
 func (r *request) signIn(rec *core.Record) (map[string]any, error) {
 	token, err := rec.NewAuthToken()
 	if err != nil {
 		return nil, err
 	}
+	if err := r.setSession(token, rec); err != nil {
+		return nil, err
+	}
+	return map[string]any{"token": token, "record": rec}, nil
+}
+
+// setSession keeps token in the pb_auth cookie and makes rec the request's auth.
+func (r *request) setSession(token string, rec *core.Record) error {
 	val, err := json.Marshal(authCookieValue{Token: token, Record: rec})
 	if err != nil {
-		return nil, err
+		return err
 	}
 	maxAge := int(rec.Collection().AuthToken.DurationTime() / time.Second)
 	r.setCookie(authCookie, string(val), map[string]any{"maxAge": maxAge})
 	r.auth = rec
 	r.e.Auth = rec
-	return map[string]any{"token": token, "record": rec}, nil
-}
-
-func (r *request) findByIdentity(col *core.Collection, identity string) *core.Record {
-	fields := col.PasswordAuth.IdentityFields
-	if len(fields) == 0 {
-		fields = []string{core.FieldNameEmail}
-	}
-	for _, f := range fields {
-		rec, err := r.p.app.FindFirstRecordByData(col, f, identity)
-		if err == nil && rec != nil {
-			return rec
-		}
-	}
 	return nil
 }
 
@@ -492,30 +476,53 @@ func (r *request) sessionObject() js.Object {
 		if err != nil {
 			return nil, err
 		}
-		if !col.PasswordAuth.Enabled {
-			return nil, errors.New("password sign-in is turned off for " + col.Name)
+		body := map[string]any{"identity": identity, "password": password}
+		if f, ok := opts["identityField"].(string); ok && f != "" {
+			body["identityField"] = f
 		}
-		rec := r.findByIdentity(col, identity)
-		if rec == nil || !rec.ValidatePassword(password) {
-			return nil, errors.New("Invalid login credentials.")
-		}
-		return r.signInChecked(rec)
+		return r.authVia(col, "auth-with-password", body, opts, nil, true)
 	})
 
+	// register creates the record through PocketBase's create-record API (as a guest, so the collection's create rule
+	// and hooks apply), then signs in with the password.
 	set("register", func(email, password string, opts map[string]any) (map[string]any, error) {
 		col, err := r.authCollection(opts)
 		if err != nil {
 			return nil, err
 		}
-		rec := core.NewRecord(col)
-		if data, ok := opts["data"].(map[string]any); ok {
-			for k, v := range data {
-				rec.Set(k, v)
+		data := map[string]any{}
+		if d, ok := opts["data"].(map[string]any); ok {
+			for k, v := range d {
+				data[k] = v
 			}
 		}
-		rec.SetEmail(email)
-		rec.SetPassword(password)
-		if err := app.Save(rec); err != nil {
+		data[core.FieldNameEmail] = email
+		data["password"] = password
+		data["passwordConfirm"] = password
+		res, err := r.apiSend(map[string]any{
+			"url":     sdkBaseURL + "/api/collections/" + url.PathEscape(col.Name) + "/records",
+			"method":  http.MethodPost,
+			"body":    data,
+			"headers": map[string]any{"Content-Type": "application/json"},
+		})
+		if err != nil {
+			return nil, err
+		}
+		status, _ := res["statusCode"].(int)
+		parsed, _ := res["json"].(map[string]any)
+		if status != http.StatusOK {
+			if parsed == nil {
+				parsed = map[string]any{}
+			}
+			msg, _ := parsed["message"].(string)
+			if msg == "" {
+				msg = "Failed to create record."
+			}
+			return nil, &authError{PagesAuth: true, Status: status, Response: parsed, Msg: msg}
+		}
+		id, _ := parsed["id"].(string)
+		rec, err := app.FindRecordById(col, id)
+		if err != nil {
 			return nil, err
 		}
 		if v, ok := opts["verify"].(bool); !ok || v {
@@ -523,10 +530,16 @@ func (r *request) sessionObject() js.Object {
 				app.Logger().Error("pages: verification email failed", "error", err)
 			}
 		}
-		if v, ok := opts["signIn"].(bool); !ok || v {
-			return r.signInChecked(rec)
+		if v, ok := opts["signIn"].(bool); ok && !v {
+			return map[string]any{"token": "", "record": rec}, nil
 		}
-		return map[string]any{"token": "", "record": rec}, nil
+		// sign in with an identity field the record has (email unless the collection leaves it out)
+		field := core.FieldNameEmail
+		if fs := col.PasswordAuth.IdentityFields; len(fs) > 0 && !slices.Contains(fs, field) {
+			field = fs[0]
+		}
+		body := map[string]any{"identity": rec.GetString(field), "identityField": field, "password": password}
+		return r.authVia(col, "auth-with-password", body, map[string]any{}, nil, true)
 	})
 
 	set("signInAnonymously", func(opts map[string]any) (map[string]any, error) {
@@ -535,7 +548,7 @@ func (r *request) sessionObject() js.Object {
 			return nil, err
 		}
 		if col.MFA.Enabled && col.MFA.Rule == "" {
-			return nil, errMFA // every account needs MFA: don't create one that can't sign in
+			return nil, errAnonymousMFA // every account needs MFA: don't create one that can't sign in
 		}
 		rec := core.NewRecord(col)
 		rec.SetEmail("anon-" + strings.ToLower(security.RandomString(16)) + "@anonymous.invalid")
@@ -545,7 +558,7 @@ func (r *request) sessionObject() js.Object {
 		}
 		if r.needsMFA(rec) {
 			_ = app.Delete(rec)
-			return nil, errMFA
+			return nil, errAnonymousMFA
 		}
 		return r.signIn(rec)
 	})
@@ -595,28 +608,12 @@ func (r *request) sessionObject() js.Object {
 		if err != nil {
 			return nil, err
 		}
-		errOTP := errors.New("Invalid or expired one-time password.")
-		otp, err := app.FindOTPById(otpId)
-		if err != nil || otp.CollectionRef() != col.Id || otp.HasExpired(col.OTP.DurationTime()) || !otp.ValidatePassword(code) {
-			return nil, errOTP
-		}
-		rec, err := app.FindRecordById(col, otp.RecordRef())
-		if err != nil {
-			return nil, errOTP
-		}
-		if r.needsMFA(rec) {
-			return nil, errMFA
-		}
-		_ = app.Delete(otp)
-		if !rec.Verified() && otp.SentTo() != "" && strings.EqualFold(otp.SentTo(), rec.Email()) {
-			rec.SetVerified(true)
-			_ = app.Save(rec)
-		}
-		return r.signInChecked(rec)
+		return r.authVia(col, "auth-with-otp", map[string]any{"otpId": otpId, "password": code}, opts, nil, false)
 	})
 
 	set("signOut", func() {
 		r.setCookie(authCookie, "", map[string]any{"maxAge": 0})
+		r.clearPendingMFA()
 		r.auth = nil
 		r.e.Auth = nil
 	})

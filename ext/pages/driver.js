@@ -591,7 +591,22 @@
       Object.keys(session).forEach(function (name) {
         if (name === 'current') return
         ctx.session[name] = function () {
-          var out = session[name].apply(null, arguments)
+          var out
+          try {
+            out = session[name].apply(null, arguments)
+          } catch (e) {
+            // a sign-in PocketBase refused carries its answer as the JS SDK's ClientResponseError does:
+            // e.status, e.response (e.data), and e.response.mfaId when the account needs a second step
+            var v = e && e.value
+            if (v && v.pagesAuth) {
+              var res = JSON.parse(JSON.stringify(v.response || {}))
+              e.status = v.status
+              e.response = res
+              e.data = res
+            }
+            ctx.auth = session.current()
+            throw e
+          }
           ctx.auth = session.current()
           return out
         }
