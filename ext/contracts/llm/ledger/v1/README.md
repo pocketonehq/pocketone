@@ -13,7 +13,7 @@ themselves. A wire contract at `/api/_c/llm.ledger/v1` ([ledger.go](ledger.go)),
 
 A subject is whom calls were for: `user:<collection>/<id>`, `guest:<id>`, `guest:ip:<address>`, or a name an app's
 `$llm.onCall` handler gave it (`team:acme`). See `llm.WithSubject` in
-[`pocketone.dev/ext/contracts/llm`](../../llm.go).
+[`pocketone.dev/ext/contracts/llm`](../../subject.go).
 
 ## Use
 

@@ -9,7 +9,7 @@ A model says when each line and each word of a known text is said in its audio. 
 every word that comes back is one you sent, in order. For captions timed to a narration, karaoke-style highlighting,
 or finding a phrase in a recording. Every call names its model as `provider/model`: a provider the app's admins added
 in Settings → LLM, a slash, and that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, the
-errors) are in [`pocketone.dev/ext/contracts/llm`](../../llm.go).
+errors) are in [`types/llm/call/v1`](../../../types/llm/call/v1/README.md).
 
 A wire contract at `/api/_c/llm.align/v1` ([align.go](align.go)), one provider. The
 [llm](../../../../llm/README.md) extension provides it, over Vultr (`aligner-1`).

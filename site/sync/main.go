@@ -385,7 +385,12 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 	out[path.Dir(contractsNav)+"/toc-javascript.md"] = jsRefNav(m, pbNS, pbpkgs)
 	out[path.Dir(contractsNav)+"/toc-go.md"] = goRefNav(gopkgs, pbpkgs)
 	out[referenceOut+"/go.md"] = goRefIndex(gopkgs, pbpkgs)
+	goSection := map[string]string{} // a contract's or types package's folder -> its "## Go API" section
 	for _, p := range allGo {
+		if p.Section {
+			goSection[p.Dir] = p.Page
+			continue
+		}
 		for u, page := range p.Extra {
 			out[referenceOut+strings.TrimPrefix(u, "/docs/reference")+".md"] = page
 		}
@@ -397,9 +402,8 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 		if err != nil {
 			return nil, err
 		}
-		goRef := "## Go reference\n\nEvery type, method and function, with its doc comment: [`pocketone.dev/" + path.Dir(c.Src) +
-			"`](" + goRefURL(path.Dir(c.Src)) + ").\n\n"
-		body = insertBefore(stripFront(body), "Extensions", contractSurfaces(m.ref, c.ID)+goRef)
+		body = insertBefore(stripFront(body), "Extensions", contractSurfaces(m.ref, c.ID))
+		body = insertBefore(body, "License", goSection[path.Dir(c.Src)])
 		out[contractsOut+"/"+c.ID+"/index.md"] = frontMatter(title, c.Summary, c.Src) + body
 	}
 	for _, t := range m.types {
@@ -407,9 +411,7 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 		if err != nil {
 			return nil, err
 		}
-		goRef := "## Go reference\n\nEvery type, field and function, with its doc comment: [`pocketone.dev/" + path.Dir(t.Src) +
-			"`](/docs/reference/go/" + t.ID + ").\n\n"
-		body = insertBefore(stripFront(body), "Used by", goRef)
+		body = insertBefore(stripFront(body), "License", goSection[path.Dir(t.Src)])
 		out[mainDir+"/docs/"+t.ID+"/index.md"] = frontMatter(title, t.Summary, t.Src) + body
 	}
 	if body, title, err := rw.page("docs/internals.md", ""); err == nil {

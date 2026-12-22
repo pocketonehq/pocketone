@@ -56,8 +56,8 @@ What the data is, which contracts share it and why it lives apart from them.
 MIT
 ```
 
-The site adds a link to the package's [Go reference](/docs/reference/go), which lists every type, field and function
-from the doc comments.
+The site adds a "Go API" section to the package's page, before License: every exported type, field and function,
+with its doc comment. Contract pages get the same section.
 
 ## Changing one
 

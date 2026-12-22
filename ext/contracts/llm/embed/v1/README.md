@@ -7,7 +7,7 @@ summary: "Turn texts into vectors for search by meaning: texts in, one vector ea
 
 A model turns texts into vectors, one per text, for search by meaning. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
-[`pocketone.dev/ext/contracts/llm`](../../llm.go).
+[`types/llm/call/v1`](../../../types/llm/call/v1/README.md).
 
 A wire contract at `/api/_c/llm.embed/v1` ([embed.go](embed.go)), one provider. The
 [llm](../../../../llm/README.md) extension provides it, over Vultr, Cloudflare Workers AI, OpenRouter and any

@@ -7,7 +7,7 @@ summary: "Make music from a prompt and lyrics, as a job: start it, follow it, fe
 
 A model makes music from a prompt (and lyrics). It takes a while, so it's a job. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
-[`pocketone.dev/ext/contracts/llm`](../../llm.go).
+[`types/llm/call/v1`](../../../types/llm/call/v1/README.md).
 
 A wire contract at `/api/_c/llm.music/v1` ([music.go](music.go)), one provider. The
 [llm](../../../../llm/README.md) extension provides it, over Vultr, Cloudflare Workers AI, OpenRouter and any

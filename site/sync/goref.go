@@ -30,6 +30,9 @@ type goRefPackage struct {
 	Extra                       map[string]string // more pages of it, by URL (core's families)
 	PocketBase                  bool              // one of PocketBase's own packages, not a contract
 	Page                        string
+	// Section is set for a contract's or types package's package: Page is then a "## Go API" section for that docs
+	// page (URL), not a page of its own, and its anchors start with "go-".
+	Section bool
 }
 
 // pbGoSkip are PocketBase folders whose Go code isn't an API anyone builds on (or is PocketOne's own, documented
@@ -147,24 +150,24 @@ func goRefURL(dir string) string {
 	return "/docs/reference/go/" + rel
 }
 
-// goRefDocPage is the docs page of the contract or types package a Go package is (its README's page), and what to
-// call it; "" for a package with no README of its own (a helper such as sourcetest).
-func goRefDocPage(root, dir string) (url, what string) {
+// goRefDocPage is the docs page of the contract or types package a Go package is (its README's page); "" for a
+// package with no README of its own (a helper such as sourcetest).
+func goRefDocPage(root, dir string) string {
 	rel, ok := strings.CutPrefix(dir, goRefRoot+"/")
 	if !ok {
-		return "", ""
+		return ""
 	}
 	if _, err := os.Stat(filepath.Join(root, dir, "README.md")); err != nil {
-		return "", ""
+		return ""
 	}
 	if strings.HasPrefix(rel, "types/") {
-		return "/docs/" + rel, "Types package page, with what it holds and which contracts use it"
+		return "/docs/" + rel
 	}
 	i := strings.LastIndex(rel, "/")
 	if i < 0 {
-		return "", ""
+		return ""
 	}
-	return "/docs/contracts/" + strings.ReplaceAll(rel[:i], "/", ".") + rel[i:], "Contract page, with what it promises, its operations and the extensions that provide it"
+	return "/docs/contracts/" + strings.ReplaceAll(rel[:i], "/", ".") + rel[i:]
 }
 
 // goRefPackages reads and renders every package.
@@ -175,7 +178,11 @@ func goRefPackages(root string) ([]goRefPackage, error) {
 	}
 	var out []goRefPackage
 	for _, dir := range dirs {
-		p, ok, err := goRefRead(root, dir, "pocketone.dev/"+dir, goRefURL(dir))
+		url := goRefURL(dir)
+		if u := goRefDocPage(root, dir); u != "" {
+			url = u
+		}
+		p, ok, err := goRefRead(root, dir, "pocketone.dev/"+dir, url)
 		if err != nil {
 			return nil, err
 		}
@@ -212,6 +219,11 @@ func goRefRead(root, dir, importPath, url string) (goRefPackage, bool, error) {
 		return goRefPackage{}, false, nil
 	}
 	gp := goRefPackage{Dir: dir, Import: importPath, Name: pkg.Name, Synopsis: pkg.Synopsis(pkg.Doc), URL: url}
+	gp.Section = !strings.HasPrefix(url, "/docs/reference/")
+	h2, h3, pre := "## ", "### ", "" // a section is one level down, with anchors of its own
+	if gp.Section {
+		h2, h3, pre = "### ", "#### ", "go-"
+	}
 	split := dir == "core" // PocketBase's core: a page per family of types (coreFamilies)
 	isType := map[string]bool{}
 	heading := map[string]bool{} // every "Type.Method" with a heading of its own (an interface's methods have none)
@@ -244,7 +256,7 @@ func goRefRead(root, dir, importPath, url string) (goRefPackage, bool, error) {
 				sym = typ // an interface's method: its interface's entry
 			}
 			if !split {
-				return "](#" + gid(sym) + ")"
+				return "](#" + pre + gid(sym) + ")"
 			}
 			return "](" + pageOf(strings.SplitN(sym, ".", 2)[0]) + "#" + gid(sym) + ")"
 		})
@@ -272,7 +284,10 @@ func goRefRead(root, dir, importPath, url string) (goRefPackage, bool, error) {
 	funcEntry := func(b *strings.Builder, f *doc.Func, heading string) {
 		decl := *f.Decl
 		decl.Body, decl.Doc = nil, nil
-		fmt.Fprintf(b, "### %s\n\n```go\n%s\n```\n\n", heading, print(&decl))
+		if pre != "" {
+			fmt.Fprintf(b, "<a id=%q></a>\n\n", pre+gid(heading))
+		}
+		fmt.Fprintf(b, "%s%s\n\n```go\n%s\n```\n\n", h3, heading, print(&decl))
 		if d := md(f.Doc); d != "" {
 			b.WriteString(d + "\n\n")
 		}
@@ -283,10 +298,18 @@ func goRefRead(root, dir, importPath, url string) (goRefPackage, bool, error) {
 			d := *v.Decl
 			d.Doc = nil
 			for _, n := range v.Names { // constants and variables have no heading; links to them land here
-				fmt.Fprintf(b, "<a id=%q></a>", gid(n))
+				fmt.Fprintf(b, "<a id=%q></a>", pre+gid(n))
 			}
 			b.WriteString("\n\n")
-			fmt.Fprintf(b, "```go\n%s\n```\n\n", print(&d))
+			code := print(&d)
+			// a single var whose value runs on for lines (a generated table of operations) shows as its call: the
+			// value is plumbing, the name and its doc comment are the API
+			if first, _, _ := strings.Cut(code, "\n"); strings.Count(code, "\n") > 6 && strings.HasPrefix(first, "var ") && len(v.Names) == 1 {
+				if head, _, ok := strings.Cut(first, "("); ok && strings.Contains(head, "=") {
+					code = head + "(…)"
+				}
+			}
+			fmt.Fprintf(b, "```go\n%s\n```\n\n", code)
 			if t := md(v.Doc); t != "" {
 				b.WriteString(t + "\n\n")
 			}
@@ -294,16 +317,19 @@ func goRefRead(root, dir, importPath, url string) (goRefPackage, bool, error) {
 	}
 
 	var b strings.Builder
-	b.WriteString(refFrontMatter(pkg.Name+" (Go)", strings.TrimSpace(gp.Synopsis)))
-	fmt.Fprintf(&b, "# %s\n\n", pkg.Name)
-	fmt.Fprintf(&b, "```go\nimport %s %q\n```\n\n", pkg.Name, importPath)
-	if u, what := goRefDocPage(root, dir); u != "" {
-		fmt.Fprintf(&b, "%s: [%s](%s).\n\n", what, strings.TrimPrefix(strings.TrimPrefix(u, "/docs/contracts/"), "/docs/"), u)
+	if gp.Section {
+		// the page's README already says what the package is: the section is the import, then the declarations
+		fmt.Fprintf(&b, "## Go API\n\n```go\nimport %s %q\n```\n\nEvery exported name in [`%s`](%s/tree/main/%s), with its doc comment.\n\n",
+			pkg.Name, importPath, path.Clean(dir), repoURL, dir)
+	} else {
+		b.WriteString(refFrontMatter(pkg.Name+" (Go)", strings.TrimSpace(gp.Synopsis)))
+		fmt.Fprintf(&b, "# %s\n\n", pkg.Name)
+		fmt.Fprintf(&b, "```go\nimport %s %q\n```\n\n", pkg.Name, importPath)
+		if d := md(pkg.Doc); d != "" {
+			b.WriteString(d + "\n\n")
+		}
+		fmt.Fprintf(&b, "Source: [`%s`](%s/tree/main/%s).\n\n", path.Clean(dir), repoURL, dir)
 	}
-	if d := md(pkg.Doc); d != "" {
-		b.WriteString(d + "\n\n")
-	}
-	fmt.Fprintf(&b, "Source: [`%s`](%s/tree/main/%s).\n\n", path.Clean(dir), repoURL, dir)
 	fam := map[string]*strings.Builder{}
 	if split {
 		b.WriteString("Its types are on five pages: this one (the app, `App` and `BaseApp`, and what doesn't fit elsewhere)")
@@ -318,21 +344,21 @@ func goRefRead(root, dir, importPath, url string) (goRefPackage, bool, error) {
 	}
 
 	if len(pkg.Consts) > 0 {
-		b.WriteString("## Constants\n\n")
+		b.WriteString(h2 + "Constants\n\n")
 		values(&b, pkg.Consts)
 	}
 	if len(pkg.Vars) > 0 {
-		b.WriteString("## Variables\n\n")
+		b.WriteString(h2 + "Variables\n\n")
 		values(&b, pkg.Vars)
 	}
 	if len(pkg.Funcs) > 0 {
-		b.WriteString("## Functions\n\n")
+		b.WriteString(h2 + "Functions\n\n")
 		for _, f := range pkg.Funcs {
 			funcEntry(&b, f, f.Name)
 		}
 	}
 	if len(pkg.Types) > 0 {
-		b.WriteString("## Types\n\n")
+		b.WriteString(h2 + "Types\n\n")
 		for _, t := range pkg.Types {
 			w := &b
 			if split {
@@ -342,7 +368,10 @@ func goRefRead(root, dir, importPath, url string) (goRefPackage, bool, error) {
 			}
 			d := *t.Decl
 			d.Doc = nil
-			fmt.Fprintf(w, "### %s\n\n```go\n%s\n```\n\n", t.Name, print(&d))
+			if pre != "" {
+				fmt.Fprintf(w, "<a id=%q></a>\n\n", pre+gid(t.Name))
+			}
+			fmt.Fprintf(w, "%s%s\n\n```go\n%s\n```\n\n", h3, t.Name, print(&d))
 			if doc := md(t.Doc); doc != "" {
 				w.WriteString(doc + "\n\n")
 			}
@@ -372,19 +401,14 @@ func goRefIndex(pkgs, pbpkgs []goRefPackage) string {
 	var b strings.Builder
 	b.WriteString(refFrontMatter("Go API", "The Go packages extensions and custom PocketOne builds program against: every contract's interface and types, and the helpers they share."))
 	b.WriteString("# Go API\n\n")
-	b.WriteString("The Go packages under [`ext/contracts`](" + repoURL + "/tree/main/ext/contracts): each [contract](/docs/contracts)'s " +
-		"interface, the types its operations take and return, and the helpers it ships, for a custom build or an extension " +
-		"that calls one. Generated from the source with `go/doc`, examples included. An extension's JavaScript side is in the " +
+	b.WriteString("The Go packages a custom PocketOne build or an extension programs against. A contract's Go API (its " +
+		"interface, the types its operations take and return, and its helpers) is on its page in the [contract catalogue](/docs/contracts#all-contracts), " +
+		"after what it promises and how to call it; a types package's is on its page in the [types catalogue](/docs/types#all-types). " +
+		"Generated from the source with `go/doc`, examples included. An extension's JavaScript side is in the " +
 		"[JavaScript API](/docs/reference/javascript).\n\n")
-	contracts, types := splitTypes(pkgs)
-	b.WriteString("## Contracts\n\n| Package | |\n|---|---|\n")
-	for _, p := range contracts {
-		fmt.Fprintf(&b, "| [`%s`](%s) | %s |\n", strings.TrimPrefix(p.Import, "pocketone.dev/ext/contracts/"), p.URL, cell(strings.TrimSpace(p.Synopsis)))
-	}
-	b.WriteString("\n")
-	if len(types) > 0 {
-		b.WriteString("## Types\n\nData two or more contracts share ([Contracts and types](/docs/types)).\n\n| Package | |\n|---|---|\n")
-		for _, p := range types {
+	if helpers := goHelpers(pkgs); len(helpers) > 0 {
+		b.WriteString("## Helpers\n\nPackages under `ext/contracts` that aren't a contract or types package.\n\n| Package | |\n|---|---|\n")
+		for _, p := range helpers {
 			fmt.Fprintf(&b, "| [`%s`](%s) | %s |\n", strings.TrimPrefix(p.Import, "pocketone.dev/ext/contracts/"), p.URL, cell(strings.TrimSpace(p.Synopsis)))
 		}
 		b.WriteString("\n")
@@ -415,6 +439,9 @@ func goRefLink(pkgs []goRefPackage, target string) string {
 	for _, p := range pkgs {
 		if p.Name != name {
 			continue
+		}
+		if p.Section && strings.Contains(p.Page, "\n#### "+sym+"\n") {
+			return p.URL + "#go-" + gid(sym)
 		}
 		if strings.Contains(p.Page, "\n### "+sym+"\n") {
 			return p.URL + "#" + gid(sym)
@@ -470,28 +497,23 @@ func goRefNav(pkgs, pbpkgs []goRefPackage) string {
 			}
 		}
 	}
-	contracts, types := splitTypes(pkgs)
-	b.WriteString("\n# Contract packages\n\n")
-	for _, p := range contracts {
-		fmt.Fprintf(&b, "- [%s](%s)\n", strings.TrimPrefix(p.Import, "pocketone.dev/ext/contracts/"), p.URL)
-	}
-	if len(types) > 0 {
-		b.WriteString("\n# Types packages\n\n")
-		for _, p := range types {
+	if helpers := goHelpers(pkgs); len(helpers) > 0 {
+		b.WriteString("\n# Helpers\n\n")
+		for _, p := range helpers {
 			fmt.Fprintf(&b, "- [%s](%s)\n", strings.TrimPrefix(p.Import, "pocketone.dev/ext/contracts/"), p.URL)
 		}
 	}
 	return b.String()
 }
 
-// splitTypes separates the contract packages from the types packages (ext/contracts/types/...).
-func splitTypes(pkgs []goRefPackage) (contracts, types []goRefPackage) {
+// goHelpers are the packages under ext/contracts with a page of their own: not a contract or types package (those are a
+// section of the contract's or types package's page).
+func goHelpers(pkgs []goRefPackage) []goRefPackage {
+	var out []goRefPackage
 	for _, p := range pkgs {
-		if strings.HasPrefix(p.Import, "pocketone.dev/ext/contracts/types/") {
-			types = append(types, p)
-		} else {
-			contracts = append(contracts, p)
+		if !p.Section {
+			out = append(out, p)
 		}
 	}
-	return contracts, types
+	return out
 }

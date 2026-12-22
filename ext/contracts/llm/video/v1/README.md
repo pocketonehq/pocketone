@@ -7,7 +7,7 @@ summary: "Make video from a prompt (and a first frame), as a job: start it, foll
 
 A model makes a video from a prompt (and a first frame). Like music, it's a job. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
-[`pocketone.dev/ext/contracts/llm`](../../llm.go).
+[`types/llm/call/v1`](../../../types/llm/call/v1/README.md).
 
 A wire contract at `/api/_c/llm.video/v1` ([video.go](video.go)), one provider. The
 [llm](../../../../llm/README.md) extension provides it, over Vultr, Cloudflare Workers AI, OpenRouter and any

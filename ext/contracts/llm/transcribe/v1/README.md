@@ -7,7 +7,7 @@ summary: "Write down what's said in audio: an audio file in, text out."
 
 A model writes down what's said in audio. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
-[`pocketone.dev/ext/contracts/llm`](../../llm.go).
+[`types/llm/call/v1`](../../../types/llm/call/v1/README.md).
 
 A wire contract at `/api/_c/llm.transcribe/v1` ([transcribe.go](transcribe.go)), one provider. The
 [llm](../../../../llm/README.md) extension provides it, over Vultr, Cloudflare Workers AI, OpenRouter and any
