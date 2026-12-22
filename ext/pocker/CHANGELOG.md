@@ -7,6 +7,11 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Removed
+
+- The `max_concurrent_js` limit. An instance runs one piece of JS at a time, and calls that wait no longer hold others
+  up, so it limited nothing. The key in an existing config is ignored; delete it.
+
 ## 0.1.5 (2026-12-20)
 
 ### Fixed

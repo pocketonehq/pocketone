@@ -177,7 +177,7 @@ func startApp(opts appOptions, inst Instance) (r *runningApp, err error) {
 		// the sandbox (OnInit, Modules, HTTPClient, hidden members)
 		Extensions: jsExt,
 		// one JS VM per instance, with hard limits: memory (JS heap plus Go objects JS holds), wall time per call
-		VM: jsvm.VMConfig{TaskWall: execLimit, MaxSleep: sleepLimit, MaxConcurrent: lim.MaxConcurrentJS},
+		VM: jsvm.VMConfig{TaskWall: execLimit, MaxSleep: sleepLimit},
 		OnInit: func(rt js.Runtime) {
 			opts.Standard.BindJS(app, rt)
 			if opts.InitJS != nil {

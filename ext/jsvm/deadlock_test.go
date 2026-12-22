@@ -32,7 +32,7 @@ func TestTxDeadlock(t *testing.T) {
 	}
 	cfg := VMConfig{WaitTimeout: 3 * time.Second}
 	if pumpOn {
-		cfg.PumpSyncCalls, cfg.Blocking = true, PBBlocking
+		cfg.Blocking = PBBlocking
 	}
 	_, _, h := pbAppNoClose(t, cfg, txHooksJS)
 	done := make(chan int, 2)

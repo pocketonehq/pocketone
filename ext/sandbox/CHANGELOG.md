@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Removed
+
+- `max_concurrent_js` from the limits, with [Pocker](../pocker/CHANGELOG.md).
+
 ## 0.0.5 (2026-12-20)
 
 ### Added

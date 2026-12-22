@@ -2462,7 +2462,10 @@ Types aren't checked at run time: run `tsc --noEmit` or rely on your editor. The
 
 ## 5. Async handlers
 
-A handler can be `async`. Every Go function has an `.async` twin that does its work outside the VM and returns a
+While a handler waits for a Go call (a query, `$http.send`, `sleep`, a hook's `e.next()`), the app runs other requests
+and hooks. That holds with and without `async`.
+
+A handler can also be `async`. Every Go function has an `.async` twin that does its work outside the VM and returns a
 promise:
 
 ```js
@@ -2483,12 +2486,34 @@ curl http://127.0.0.1:8090/hits
 
 `/hits` answered after 0.35 s, and `/slow` after 2.06 s. The app went on serving requests while `/slow` waited.
 
-Without `.async`, a call that waits (`$http.send`, `sleep`) still lets other requests run, but those requests nest on
-one stack and wait on each other: under load, a plain `sleep(100)` served 19 requests a second where
-`await sleep.async(100)` served 481 ([How it performs](#how-it-performs)). Use `.async` for anything slow.
+Use `.async` to wait for several calls at once (`await Promise.all([...])`), and for waits that last (a stream, a
+middleware around realtime connections): a handler waiting at an `await` takes about 3 KB of the app's memory limit, and
+one waiting in a plain call takes 24 KB.
+
+### Middleware and realtime connections
+
+A realtime connection is one long request, so a middleware's `e.next()` waits for as long as the client stays connected.
+That time counts toward no limit, and the code after `e.next()` runs when the client leaves:
+
+```js
+// pb_hooks/online.pb.js
+let online = 0
+routerUse(async (e) => {
+  online++
+  try {
+    await e.next.async()
+  } finally {
+    online--
+  }
+})
+```
+
+A plain `e.next()` works too. With the default 64 MiB, an app held about 2,600 realtime clients behind a plain
+middleware; behind an async one it held 20,000. When the memory limit is reached, new requests that have to wait get an
+error (`too many JS calls are waiting` in the request log) and open connections stay up.
 
 Two things to watch:
-- After an `await`, other requests may have run in between. Use `e.app`, not the global `$app`.
+- After a call that waits, other requests may have run in between, so a global may have changed.
 - A transaction holds SQLite's write lock, so keep it short across `await`s.
 
 ### Timers
@@ -2519,11 +2544,11 @@ To serve requests at the same time, PocketBase keeps a pool of runtimes (15 by d
 when they're all busy. Each runtime loads every hook file separately. That's why a handler can't see the top of its own
 file, why state can't be shared between requests, and why memory grows with load.
 
-QuickJS here works like a Node.js process. Each app has one VM with an event loop. While a handler waits, the loop runs
-other requests, and the handler picks up again when its result arrives. There's one copy of your code and your
+QuickJS here works like a Node.js process. Each app has one VM. While a handler waits, the app runs other requests, and
+the handler picks up again when its result arrives, whether it used `await` or a plain call. There's one copy of your code and your
 globals, so nothing needs a pool (`--hooksPool` is accepted and ignored).
 
-As in Node.js, the JS itself runs one piece at a time. A handler that computes for a long time holds the loop until it
+As in Node.js, the JS itself runs one piece at a time. A handler that computes for a long time holds up the others until it
 finishes or hits its time budget. Keep heavy work out of the request path, or move it into Go.
 
 ## 6. Memory and time limits
@@ -2566,6 +2591,9 @@ stretch. While a handler is awaiting an `.async` call (`sleep.async`, `e.app.sav
 `$http.send.async`), no JS runs and the VM serves other requests, so the wait counts toward none of the first three
 limits, only toward await time.
 
+Time in a hook event's `e.next()` or `await e.next.async()` counts toward no time limit at all: it lasts as long as the
+rest of the request does.
+
 So a handler can await a slow provider call for a minute or two, and a loop of awaits can run for several minutes,
 while a loop that computes without awaiting is still stopped after 5 s:
 
@@ -2581,7 +2609,8 @@ routerAdd("GET", "/long", async (e) => {
 
 When a handler passes its await time, or the client goes away (the browser closed the tab, a proxy gave up), the
 request fails and the handler stops at its next `await`: the result of the call it's waiting for is dropped, the code
-after the `await` never runs, and a new `.async` call from it throws. Work it handed off with no `await` (a detached
+after the `await` never runs, and a new `.async` call from it throws. A handler that called `e.next.async()` is the
+exception when the client goes away: it runs to its end, so a middleware's code after the `await` always runs. Work it handed off with no `await` (a detached
 promise) keeps running after the handler returns.
 
 Change the limits in `pocketone.yaml` ([pocketone.yaml](https://pocketone.dev/docs/pocketone-yaml)):
@@ -2672,25 +2701,25 @@ Each route got 50 concurrent clients for 10 seconds (`hey -c 50 -z 10s`, after a
 
 | Route | QuickJS req/s | p50 | p99 | goja req/s | p50 | p99 |
 |---|---|---|---|---|---|---|
-| A JSON reply | 19,471 | 2.2 ms | 9.4 ms | 55,901 | 0.8 ms | 3.3 ms |
-| A database query (10 rows) | 18,116 | 1.9 ms | 12.8 ms | 40,447 | 0.8 ms | 7.9 ms |
-| CPU-heavy JS (2,000-object JSON round trip) | 84 | 591 ms | 648 ms | 409 | 91 ms | 525 ms |
-| Waits 100 ms with `sleep(100)` | 19 | 1.93 s | 12.0 s | 491 | 102 ms | 113 ms |
-| Waits 100 ms with `await sleep.async(100)` | 481 | 103 ms | 110 ms | – | – | – |
+| A JSON reply | 15,078 | 3.2 ms | 4.5 ms | 86,288 | 0.4 ms | 3.7 ms |
+| A database query (10 rows) | 8,852 | 5.6 ms | 7.7 ms | 28,802 | 0.9 ms | 13.1 ms |
+| CPU-heavy JS (2,000-object JSON round trip) | 84 | 591 ms | 606 ms | 411 | 93 ms | 467 ms |
+| Waits 100 ms with `sleep(100)` | 475 | 105 ms | 116 ms | 489 | 102 ms | 110 ms |
+| Waits 100 ms with `await sleep.async(100)` | 475 | 105 ms | 113 ms | – | – | – |
 
 | Memory (resident) | QuickJS | goja |
 |---|---|---|
-| Idle, after start | 46 MB | 49 MB |
-| After all the routes above | 313 MB | 3.1 GB |
+| Idle, after start | 55 MB | 56 MB |
+| After all the routes above | 156 MB | 3.4 GB |
 
 What it shows:
 
 - **goja does more requests a second.** Its pool runs handlers on every core at once. QuickJS runs an app's JS on one
-  thread, like Node.js: about 18,000 short requests a second for one app, on one core.
-- **QuickJS uses a tenth of the memory.** goja's runtimes each hold a copy of every hook file, and it makes more of them
+  thread, like Node.js: about 15,000 short requests a second for one app, on one core.
+- **QuickJS uses far less memory under load.** goja's runtimes each hold a copy of every hook file, and it makes more of them
   as load grows. On a host running many apps, that's the difference that counts.
-- **Waiting costs nothing with `.async`.** `await sleep.async(100)` kept pace with goja's pool. A plain `sleep(100)`
-  didn't, so use `.async` for anything slow.
+- **Waiting doesn't hold up other requests.** A plain `sleep(100)` and `await sleep.async(100)` both kept pace with
+  goja's pool.
 - **CPU-heavy JS is slower.** Move heavy work into Go, a cron job, or a background task.
 
 ## Going back to goja
@@ -5146,8 +5175,8 @@ Isolates share a process, so PocketOne puts the walls inside it. Assume every ap
 
 - **Memory:** each app's JS has a hard cap (64 MiB by default). Going past it is an out-of-memory error for that app
   only.
-- **CPU:** every JS call (hook, route, cron, migration) is stopped after `max_js_execution`. At most
-  `max_concurrent_js` calls per app run at once.
+- **CPU:** every JS call (hook, route, cron, migration) is stopped after `max_js_execution`. An app runs
+  one piece of JS at a time, so a busy app uses at most one core for its JS.
 - **Files, SQL and network:** an app's hooks and SQL reach only its own data. Outbound requests can't reach private
   networks unless you allow them.
 - **Failures stay put:** a broken hooks file, a panic or a failed migration takes down that app alone. It answers 502
@@ -9466,7 +9495,6 @@ Runtime provider pocker: instances run as isolates in this process (root folder,
 | `max_query_duration` | duration | `30s` | Longest an SQL statement without its own deadline may run. |
 | `http_send_max_timeout` | duration | `1m0s` | Longest timeout a JS $http.send call may use. |
 | `http_send_max_body` | int | `10485760` | Largest response body a JS $http.send call may read, such as 10MiB. |
-| `max_concurrent_js` | int | `16` | JS calls an instance runs at once; more wait up to max_js_execution, then fail. |
 | `egress_allow` | list of string |  | Private networks (CIDRs) instances may still connect to. Default none: public addresses only. |
 | `isolate_config` | map of map of interface |  | Every instance's config, in pocketone.yaml's shape: one section per extension the instances run, such as api-tokens: {enabled: false}. Each takes what an instance's extensions.<name> takes, and an instance's own extensions.<name> overrides it. |
 
@@ -30538,8 +30566,10 @@ PocketOne's JS engine for `pb_hooks` and `pb_migrations`. It runs the same JS AP
   instances.
 - **TypeScript.** `.ts`, `.mts` and `.cts` hooks, migrations and modules run directly (types stripped by esbuild,
   linked into the binary), with error positions in your `.ts` source.
-- **Async.** Handlers can be `async`. Every Go function has an `.async(...)` twin that runs off the VM and returns a
-  promise, so one app serves other requests while it waits: `await $app.findRecordById.async("posts", id)`.
+- **Waiting lets other JS run.** While a handler waits in Go (a query, `$http.send`, `sleep`, a hook's `e.next()`), the
+  app runs other requests and hooks, and each handler goes on as soon as its own call returns.
+- **Async.** Handlers can be `async`. Every Go function has an `.async(...)` twin that returns a promise, so a handler
+  can wait for several calls at once: `await $app.findRecordById.async("posts", id)`.
 - **Timers.** `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` and `queueMicrotask`, as in browsers and
   Node.js. A timer set while serving a request is cleared once the request is answered or its client goes away.
 - **Cancellation.** Go contexts, as in PocketBase: `TimeoutContext` and `$app.withContext(ctx)`, plus `CancelContext`
@@ -30582,10 +30612,15 @@ The module is `pocketone.dev/ext/jsvm`.
 - `VM`: the limits. `MemoryLimit` (JS heap plus the Go objects JS holds, default 64 MiB), `TaskBudget` (JS time per
   stretch, default 5 s), `TaskWall` (wall time per stretch, sync Go calls included, default 30 s), `AwaitLimit` (a
   whole async handler, awaits included, default 15 min), `WaitTimeout` (a handler's synchronous part, queue wait
-  included, default 30 s), `QueueSize`, `MaxAsync`, `MaxTimers` (timers pending at once, default 1024), `MaxPumpDepth`. A stretch is the JS between two `await`s, so
-  time spent awaiting an `.async` call counts only toward `AwaitLimit`. Past `AwaitLimit`, or when the HTTP request a
+  included, default 30 s), `QueueSize` (calls waiting to start, default 1024), `MaxAsync` (`.async` calls in flight,
+  default 256; `e.next.async()` doesn't count), `MaxTimers` (timers pending at once, default 1024). Each call waiting
+  in Go counts 24 KiB toward `MemoryLimit`; when it's full, the next call that would wait throws and those already
+  waiting go on. A stretch is the JS between two `await`s, so time spent awaiting an `.async` call counts only toward
+  `AwaitLimit`. Time in a hook event's `next()` or `next.async()` counts toward none of them, since it lasts as long as
+  the request does. Past `AwaitLimit`, or when the HTTP request a
   handler serves ends (the client went away), the call fails and the handler stops at its next `await`: async calls it
-  started are dropped when they finish and new ones throw. A detached promise outlives its handler. A timer belongs to
+  started are dropped when they finish and new ones throw. A detached promise outlives its handler. A handler that called
+  `e.next.async()` isn't stopped when the client goes away, so the code after it always runs. A timer belongs to
   the call that set it: each run is a task of its own (its own `TaskBudget` and `TaskWall`), it's cleared when that
   call is given up, and for a request also when the request is answered. Timers set at the top of a file run until
   cleared. The `pocketone`
@@ -30836,8 +30871,12 @@ func main() {
 
 ## How it works
 
-- Each app's VM is owned by one goroutine, its loop; everything that touches the VM runs there. Go code
-  elsewhere posts tasks and waits. A Go call made from JS that fires a hook runs it inline, so Go → JS → Go → JS works.
+- Each app has one VM, and one goroutine at a time has its turn. A hook or route runs its JS on the goroutine that
+  called it, with a QuickJS stack of its own (`turn.go`). A Go call that may wait gives the turn up and takes it back
+  when it returns, so handlers wait side by side and finish in any order. Calls under way go before new ones.
+- Which Go calls give up the turn: PocketBase's own that do I/O (`VM.Blocking`), a hook event's `next()`, and an
+  extension's functions wrapped in `js.Blocking`. An extension function that saves records, sends something or waits
+  must be wrapped, and must not touch the VM; one left unwrapped holds up the app's other JS until it returns.
 - Go values cross live through two QuickJS classes: `GoObject` (property get/set/has/keys go to Go by reflection, with
   PocketBase's JS names) and `GoFunc` (calls go to Go). Each holds a handle into the VM's table; QuickJS's refcounting
   frees it as soon as JS drops it.
@@ -37545,7 +37584,7 @@ An instance overrides any limit in its own `limits` (missing fields keep the def
 instances:
   - id: shop
     hosts: [shop.example.com]
-    limits: { max_js_execution: 60s, max_concurrent_js: 32 }
+    limits: { max_js_execution: 60s, max_js_allocation: 128MiB }
 ```
 
 Every instance runs the PocketOne code in the binary; an instance's `version` is ignored.
@@ -37567,7 +37606,6 @@ Runtime provider pocker: instances run as isolates in this process (root folder,
 | `max_query_duration` | duration | `30s` | Longest an SQL statement without its own deadline may run. |
 | `http_send_max_timeout` | duration | `1m0s` | Longest timeout a JS $http.send call may use. |
 | `http_send_max_body` | int | `10485760` | Largest response body a JS $http.send call may read, such as 10MiB. |
-| `max_concurrent_js` | int | `16` | JS calls an instance runs at once; more wait up to max_js_execution, then fail. |
 | `egress_allow` | list of string |  | Private networks (CIDRs) instances may still connect to. Default none: public addresses only. |
 | `isolate_config` | map of map of interface |  | Every instance's config, in pocketone.yaml's shape: one section per extension the instances run, such as api-tokens: {enabled: false}. Each takes what an instance's extensions.<name> takes, and an instance's own extensions.<name> overrides it. |
 
@@ -37850,7 +37888,6 @@ pocker:
   max_query_duration: 30s   # any SQL statement without its own deadline
   http_send_max_timeout: 60s
   http_send_max_body: 10MiB
-  max_concurrent_js: 16     # JS calls an instance runs at once; more wait up to max_js_execution, then fail
 
 rate_limits:                # per client IP and per instance; trusted clients get the trusted set
   ip_hourly: 1000
@@ -37902,7 +37939,7 @@ instances:
   - id: api
     hosts: [api.example.com]
     access: { cors_origins: [https://app.example.com] }
-    limits: { max_concurrent_js: 32 }
+    limits: { max_sleep: 5s }
     extensions:
       firewall: { rate_limits: { ip_hourly: 5000, instance_concurrent: 500 }, trusted_ips: [203.0.113.0/24] }
 ```
@@ -37978,7 +38015,7 @@ route from one instance against another instance and the host; all of these are 
 | Environment: `$os.getenv`, `process.env` | Only the instance's own `secrets`. |
 | Go internals: `$app.restart/bootstrap/runAllMigrations/onServe/onTerminate/onBootstrap/cron/unsafeWithoutHooks`, `hook.bindFunc/bind/trigger/unbind*`, `*sql.DB/Conn/Tx/Stmt` (e.g. `dbx.DB.DB()`), `database/sql/driver`, `os/exec`, `net`, `syscall`, `http.Server` controls | Hidden from JS (the sandbox's member filter: they read as `undefined`, including when promoted from an embedded app type). Top-level `onRecord*`, `routerAdd`, `cronAdd` and the rest of `$app` work as usual. |
 | Raw SQL (`$app.db().newQuery`) | Allowed. SQLite's authorizer refuses `ATTACH` (and `VACUUM INTO`) outside the instance's `pb_data`, `PRAGMA temp_store_directory/data_store_directory` and `load_extension`; the CLI-only `readfile`/`writefile`/`fsdir` don't exist in the library. Statements without a deadline get `max_query_duration`. |
-| CPU | Every JS call is interrupted after `max_js_execution`, Go calls included; `sleep()` is capped at 10 s. At most `max_concurrent_js` calls are in flight per instance. |
+| CPU | Every JS call is interrupted after `max_js_execution`, Go calls included; `sleep()` is capped at 10 s. An instance runs one piece of JS at a time. |
 | Memory | Each instance has one QuickJS VM ([ext/jsvm](https://pocketone.dev/docs/extensions/jsvm)) with a hard cap (64 MiB by default): its JS heap plus the Go objects its JS holds. Growth past it, gradual or at once, is an out-of-memory error for that instance only. The JS stack is capped by size, so deep recursion is an error, never a crash. `$os.readFile`, `fileFromPath` and `readerToString`/`toBytes` are capped at `max_js_allocation`. |
 | Outbound network: `$http.send`, `$filesystem.fileFromURL`, S3 storage and backups, OAuth2/JWK fetches, SMTP | Public addresses only, checked on the address actually connected to (after DNS, so rebinding doesn't help): loopback, private ranges, link-local and cloud metadata, CGNAT, multicast, reserved and documentation ranges, and IPv6 equivalents/IPv4-in-IPv6 are refused unless listed in `egress_allow`. Installed process-wide on Go's default HTTP transport and PocketBase's SMTP client (`pocker/egress.go`). Host code that must reach private addresses (e.g. a control plane over a private network) uses its own `http.Client` with its own transport. `$http.send` timeouts and response bodies are capped. |
 
@@ -38066,7 +38103,6 @@ pocker:
   max_query_duration: 30s     # deadline for SQL statements that have none
   http_send_max_timeout: 60s  # cap on $http.send timeouts
   http_send_max_body: 10MiB   # cap on $http.send response size
-  max_concurrent_js: 16       # JS calls one instance runs at once
   egress_allow: []            # private networks apps may still reach, such as an internal SMTP relay
 ```
 
@@ -38268,7 +38304,7 @@ response sizes are capped.
 | Resource | What's enforced |
 |---|---|
 | CPU | Every JS call (hook, route, cron, migration) is interrupted after `max_js_execution`, Go calls included. `sleep()` is capped. |
-| Concurrency | At most `max_concurrent_js` JS calls per instance in flight at once; more wait, then fail. Per-IP and per-instance rate and concurrency limits sit in front of every request. |
+| Concurrency | An instance runs one piece of JS at a time. Calls waiting in Go (a query, `e.next()`) don't hold the others up; each counts toward the instance's memory cap. Per-IP and per-instance rate and concurrency limits sit in front of every request. |
 | Memory | Each instance's VM has a hard cap (default 64 MiB): the JS heap plus the Go objects JS holds. A script that grows past it, slowly or at once, gets an out-of-memory error; other instances are unaffected. The JS stack is capped by size, so deep recursion is an error, never a crash. File reads are capped at `max_js_allocation`. |
 
 Every limit has a process default and a per-instance override.
@@ -51807,10 +51843,6 @@ type Limits struct {
 	MaxQueryDuration   time.Duration `yaml:"max_query_duration,omitempty" doc:"Longest an SQL statement without its own deadline may run."`
 	HTTPSendMaxTimeout time.Duration `yaml:"http_send_max_timeout,omitempty" doc:"Longest timeout a JS $http.send call may use."`
 	HTTPSendMaxBody    ByteSize      `yaml:"http_send_max_body,omitempty" doc:"Largest response body a JS $http.send call may read, such as 10MiB."`
-
-	// MaxConcurrentJS caps how many JS calls (hooks, routes, cron jobs) the instance runs at once; further calls
-	// wait up to max_js_execution for a slot, then fail.
-	MaxConcurrentJS int `yaml:"max_concurrent_js,omitempty" doc:"JS calls an instance runs at once; more wait up to max_js_execution, then fail."`
 }
 ```
 

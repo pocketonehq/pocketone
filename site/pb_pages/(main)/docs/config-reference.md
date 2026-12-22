@@ -332,7 +332,6 @@ Runtime provider pocker: instances run as isolates in this process (root folder,
 | `max_query_duration` | duration | `30s` | Longest an SQL statement without its own deadline may run. |
 | `http_send_max_timeout` | duration | `1m0s` | Longest timeout a JS $http.send call may use. |
 | `http_send_max_body` | int | `10485760` | Largest response body a JS $http.send call may read, such as 10MiB. |
-| `max_concurrent_js` | int | `16` | JS calls an instance runs at once; more wait up to max_js_execution, then fail. |
 | `egress_allow` | list of string |  | Private networks (CIDRs) instances may still connect to. Default none: public addresses only. |
 | `isolate_config` | map of map of interface |  | Every instance's config, in pocketone.yaml's shape: one section per extension the instances run, such as api-tokens: {enabled: false}. Each takes what an instance's extensions.<name> takes, and an instance's own extensions.<name> overrides it. |
 

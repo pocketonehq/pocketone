@@ -54,8 +54,8 @@ type VMConfig struct {
 	TaskBudget time.Duration
 	// QueueSize caps the tasks waiting for the loop; more fail fast with ErrBusy.
 	QueueSize int
-	// WaitTimeout bounds how long a Go caller waits for a JS task's synchronous part (its time in the queue
-	// included). Awaits after it are bounded by AwaitLimit instead.
+	// WaitTimeout bounds how long a Go caller waits for a JS call's synchronous part (its time in the queue
+	// included, its time in a hook event's next() not). Awaits after it are bounded by AwaitLimit instead.
 	WaitTimeout time.Duration
 	// AwaitLimit bounds how long a Go caller waits for an async handler (a request, a hook, a cron job) to settle
 	// once its synchronous part has run (default 15 min). Time the handler spends awaiting async Go calls
@@ -64,29 +64,20 @@ type VMConfig struct {
 	// went away), the handler stops: async Go calls it started are dropped when they finish, so the code after its
 	// await never runs, and new ones throw.
 	AwaitLimit time.Duration
-	// PumpSyncCalls runs blocking Go calls made from sync JS (DB, sleep) on their own goroutine and keeps serving
-	// other tasks meanwhile, nested on the same stack, up to MaxPumpDepth deep.
-	// TaskWall caps one top-level task's wall time, Go calls included (a loop over Go calls never hits TaskBudget).
+	// TaskWall caps one JS call's wall time, Go calls included (a loop over Go calls never hits TaskBudget), except the
+	// time it spends in a hook event's next().
 	TaskWall time.Duration
-	// MaxConcurrent caps the JS calls (hooks, routes, cron jobs) an app has in flight at once; 0 = no cap. A call waits
-	// for a slot, at most TaskWall, then fails with ErrTooBusy. Calls in flight overlap at Go calls and awaits.
-	MaxConcurrent int
 	// MaxSleep caps sleep() (default 10 s).
 	MaxSleep time.Duration
 	// MaxTimers caps the timers (setTimeout, setInterval) pending per VM (default 1024).
 	MaxTimers int
-	// MaxAsync caps async Go calls in flight per VM.
-	MaxAsync      int
-	PumpSyncCalls bool
-	MaxPumpDepth  int
+	// MaxAsync caps the async Go calls in flight per VM (default 256). e.next.async() doesn't count.
+	MaxAsync int
 	// Shared types are alive anyway (the app, DB pools): handles to them aren't charged for what they reach.
 	Shared func(t reflect.Type) bool
-	// Blocking says whether a Go method on a receiver of this type may block (I/O); only those get pumped.
+	// Blocking says whether a Go method on a receiver of this type may wait (I/O, a lock, JS): other JS runs during
+	// those calls. A hook event's next() always counts as one.
 	Blocking func(recv reflect.Type) bool
-	// Exclusive says whether the blocking method name on recv holds a lock other calls may wait for while it calls
-	// back into JS (a sync transaction holds SQLite's write connection). The JS it calls back runs with no pumping:
-	// its Go calls block the loop, so no other call can stack above it on the loop and wait for its lock.
-	Exclusive func(recv reflect.Type, name string) bool
 }
 
 func (c *VMConfig) defaults() {
@@ -116,8 +107,5 @@ func (c *VMConfig) defaults() {
 	}
 	if c.MaxAsync == 0 {
 		c.MaxAsync = 256
-	}
-	if c.MaxPumpDepth == 0 {
-		c.MaxPumpDepth = 16
 	}
 }

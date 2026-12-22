@@ -48,8 +48,7 @@ func TestSyncTxPumpDeadlock(t *testing.T) {
 		mix := c.mix
 		t.Run(fmt.Sprint(mix, " depth ", c.depth), func(t *testing.T) {
 			// Production settings for pumping (jsvm.go); a short WaitTimeout so a stuck loop frees itself quickly.
-			cfg := VMConfig{WaitTimeout: 3 * time.Second, PumpSyncCalls: true, Blocking: PBBlocking, Exclusive: PBExclusive,
-				MaxPumpDepth: c.depth}
+			cfg := VMConfig{WaitTimeout: 3 * time.Second, Blocking: PBBlocking}
 			_, _, h := pbAppNoClose(t, cfg, syncTxHooksJS)
 			const perClient = 50
 			type result struct {

@@ -13,8 +13,10 @@ PocketOne's JS engine for `pb_hooks` and `pb_migrations`. It runs the same JS AP
   instances.
 - **TypeScript.** `.ts`, `.mts` and `.cts` hooks, migrations and modules run directly (types stripped by esbuild,
   linked into the binary), with error positions in your `.ts` source.
-- **Async.** Handlers can be `async`. Every Go function has an `.async(...)` twin that runs off the VM and returns a
-  promise, so one app serves other requests while it waits: `await $app.findRecordById.async("posts", id)`.
+- **Waiting lets other JS run.** While a handler waits in Go (a query, `$http.send`, `sleep`, a hook's `e.next()`), the
+  app runs other requests and hooks, and each handler goes on as soon as its own call returns.
+- **Async.** Handlers can be `async`. Every Go function has an `.async(...)` twin that returns a promise, so a handler
+  can wait for several calls at once: `await $app.findRecordById.async("posts", id)`.
 - **Timers.** `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` and `queueMicrotask`, as in browsers and
   Node.js. A timer set while serving a request is cleared once the request is answered or its client goes away.
 - **Cancellation.** Go contexts, as in PocketBase: `TimeoutContext` and `$app.withContext(ctx)`, plus `CancelContext`
@@ -57,10 +59,15 @@ The module is `pocketone.dev/ext/jsvm`.
 - `VM`: the limits. `MemoryLimit` (JS heap plus the Go objects JS holds, default 64 MiB), `TaskBudget` (JS time per
   stretch, default 5 s), `TaskWall` (wall time per stretch, sync Go calls included, default 30 s), `AwaitLimit` (a
   whole async handler, awaits included, default 15 min), `WaitTimeout` (a handler's synchronous part, queue wait
-  included, default 30 s), `QueueSize`, `MaxAsync`, `MaxTimers` (timers pending at once, default 1024), `MaxPumpDepth`. A stretch is the JS between two `await`s, so
-  time spent awaiting an `.async` call counts only toward `AwaitLimit`. Past `AwaitLimit`, or when the HTTP request a
+  included, default 30 s), `QueueSize` (calls waiting to start, default 1024), `MaxAsync` (`.async` calls in flight,
+  default 256; `e.next.async()` doesn't count), `MaxTimers` (timers pending at once, default 1024). Each call waiting
+  in Go counts 24 KiB toward `MemoryLimit`; when it's full, the next call that would wait throws and those already
+  waiting go on. A stretch is the JS between two `await`s, so time spent awaiting an `.async` call counts only toward
+  `AwaitLimit`. Time in a hook event's `next()` or `next.async()` counts toward none of them, since it lasts as long as
+  the request does. Past `AwaitLimit`, or when the HTTP request a
   handler serves ends (the client went away), the call fails and the handler stops at its next `await`: async calls it
-  started are dropped when they finish and new ones throw. A detached promise outlives its handler. A timer belongs to
+  started are dropped when they finish and new ones throw. A detached promise outlives its handler. A handler that called
+  `e.next.async()` isn't stopped when the client goes away, so the code after it always runs. A timer belongs to
   the call that set it: each run is a task of its own (its own `TaskBudget` and `TaskWall`), it's cleared when that
   call is given up, and for a request also when the request is answered. Timers set at the top of a file run until
   cleared. The `pocketone`
@@ -311,8 +318,12 @@ func main() {
 
 ## How it works
 
-- Each app's VM is owned by one goroutine, its loop; everything that touches the VM runs there. Go code
-  elsewhere posts tasks and waits. A Go call made from JS that fires a hook runs it inline, so Go → JS → Go → JS works.
+- Each app has one VM, and one goroutine at a time has its turn. A hook or route runs its JS on the goroutine that
+  called it, with a QuickJS stack of its own (`turn.go`). A Go call that may wait gives the turn up and takes it back
+  when it returns, so handlers wait side by side and finish in any order. Calls under way go before new ones.
+- Which Go calls give up the turn: PocketBase's own that do I/O (`VM.Blocking`), a hook event's `next()`, and an
+  extension's functions wrapped in `js.Blocking`. An extension function that saves records, sends something or waits
+  must be wrapped, and must not touch the VM; one left unwrapped holds up the app's other JS until it returns.
 - Go values cross live through two QuickJS classes: `GoObject` (property get/set/has/keys go to Go by reflection, with
   PocketBase's JS names) and `GoFunc` (calls go to Go). Each holds a handle into the VM's table; QuickJS's refcounting
   frees it as soon as JS drops it.

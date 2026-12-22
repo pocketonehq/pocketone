@@ -407,8 +407,8 @@ func (w *jsonWriter) goValue(v JSValue) (st jsonStatus) {
 	}
 	start := C.avm_now_ns()
 	defer func() {
-		if vm.a.deadline_ns != 0 { // Go time doesn't count against the JS budget (as in avmGoCall)
-			vm.a.deadline_ns += C.avm_now_ns() - start
+		if vm.a.cpu != 0 { // Go time doesn't count against the JS budget (as in avmGoCall)
+			vm.a.cpu += C.avm_now_ns() - start
 		}
 		if recover() != nil {
 			st = jsonLeave

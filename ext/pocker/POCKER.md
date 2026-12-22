@@ -82,7 +82,6 @@ pocker:
   max_query_duration: 30s   # any SQL statement without its own deadline
   http_send_max_timeout: 60s
   http_send_max_body: 10MiB
-  max_concurrent_js: 16     # JS calls an instance runs at once; more wait up to max_js_execution, then fail
 
 rate_limits:                # per client IP and per instance; trusted clients get the trusted set
   ip_hourly: 1000
@@ -134,7 +133,7 @@ instances:
   - id: api
     hosts: [api.example.com]
     access: { cors_origins: [https://app.example.com] }
-    limits: { max_concurrent_js: 32 }
+    limits: { max_sleep: 5s }
     extensions:
       firewall: { rate_limits: { ip_hourly: 5000, instance_concurrent: 500 }, trusted_ips: [203.0.113.0/24] }
 ```
@@ -210,7 +209,7 @@ route from one instance against another instance and the host; all of these are 
 | Environment: `$os.getenv`, `process.env` | Only the instance's own `secrets`. |
 | Go internals: `$app.restart/bootstrap/runAllMigrations/onServe/onTerminate/onBootstrap/cron/unsafeWithoutHooks`, `hook.bindFunc/bind/trigger/unbind*`, `*sql.DB/Conn/Tx/Stmt` (e.g. `dbx.DB.DB()`), `database/sql/driver`, `os/exec`, `net`, `syscall`, `http.Server` controls | Hidden from JS (the sandbox's member filter: they read as `undefined`, including when promoted from an embedded app type). Top-level `onRecord*`, `routerAdd`, `cronAdd` and the rest of `$app` work as usual. |
 | Raw SQL (`$app.db().newQuery`) | Allowed. SQLite's authorizer refuses `ATTACH` (and `VACUUM INTO`) outside the instance's `pb_data`, `PRAGMA temp_store_directory/data_store_directory` and `load_extension`; the CLI-only `readfile`/`writefile`/`fsdir` don't exist in the library. Statements without a deadline get `max_query_duration`. |
-| CPU | Every JS call is interrupted after `max_js_execution`, Go calls included; `sleep()` is capped at 10 s. At most `max_concurrent_js` calls are in flight per instance. |
+| CPU | Every JS call is interrupted after `max_js_execution`, Go calls included; `sleep()` is capped at 10 s. An instance runs one piece of JS at a time. |
 | Memory | Each instance has one QuickJS VM ([ext/jsvm](../jsvm/README.md)) with a hard cap (64 MiB by default): its JS heap plus the Go objects its JS holds. Growth past it, gradual or at once, is an out-of-memory error for that instance only. The JS stack is capped by size, so deep recursion is an error, never a crash. `$os.readFile`, `fileFromPath` and `readerToString`/`toBytes` are capped at `max_js_allocation`. |
 | Outbound network: `$http.send`, `$filesystem.fileFromURL`, S3 storage and backups, OAuth2/JWK fetches, SMTP | Public addresses only, checked on the address actually connected to (after DNS, so rebinding doesn't help): loopback, private ranges, link-local and cloud metadata, CGNAT, multicast, reserved and documentation ranges, and IPv6 equivalents/IPv4-in-IPv6 are refused unless listed in `egress_allow`. Installed process-wide on Go's default HTTP transport and PocketBase's SMTP client (`pocker/egress.go`). Host code that must reach private addresses (e.g. a control plane over a private network) uses its own `http.Client` with its own transport. `$http.send` timeouts and response bodies are capped. |
 

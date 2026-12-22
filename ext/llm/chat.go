@@ -27,6 +27,8 @@ func bindChatJS(app core.App, rt js.Runtime, n js.Object) {
 		return c, nil
 	}
 	ctx := context.Background()
+	// every one reads or writes the chat's records
+	set := func(name string, fn any) { _ = n.Set(name, js.Blocking{Funcs: fn}) }
 	call := func(what string, fn func(c chatv1.Chats, raw []byte) (any, error)) func(string) (string, error) {
 		return func(opts string) (string, error) {
 			c, err := get()
@@ -41,7 +43,7 @@ func bindChatJS(app core.App, rt js.Runtime, n js.Object) {
 			return string(b), err
 		}
 	}
-	_ = n.Set("chatNew", call("$llm.chat.new", func(c chatv1.Chats, raw []byte) (any, error) {
+	set("chatNew", call("$llm.chat.new", func(c chatv1.Chats, raw []byte) (any, error) {
 		var in chatv1.NewInput
 		if err := json.Unmarshal(raw, &in); err != nil {
 			return nil, err
@@ -49,7 +51,7 @@ func bindChatJS(app core.App, rt js.Runtime, n js.Object) {
 		return c.New(ctx, extkit.Internal, in)
 	}))
 	// chatSend(ctx, opts): the engine supplies ctx, or the prelude passes the one given to $llm.withContext(ctx)
-	_ = n.Set("chatSend", func(ctx context.Context, opts string) (string, error) {
+	set("chatSend", func(ctx context.Context, opts string) (string, error) {
 		return call("chat.send", func(c chatv1.Chats, raw []byte) (any, error) {
 			var in chatv1.SendInput
 			if err := json.Unmarshal(raw, &in); err != nil {
@@ -58,34 +60,34 @@ func bindChatJS(app core.App, rt js.Runtime, n js.Object) {
 			return c.Send(subjectCtx(ctx, raw), extkit.Internal, in)
 		})(opts)
 	})
-	_ = n.Set("chatGet", call("chat.get", func(c chatv1.Chats, raw []byte) (any, error) {
+	set("chatGet", call("chat.get", func(c chatv1.Chats, raw []byte) (any, error) {
 		return c.Get(ctx, extkit.Internal, chatv1.Ref{ID: string(raw)})
 	}))
-	_ = n.Set("chatHistory", call("chat.history", func(c chatv1.Chats, raw []byte) (any, error) {
+	set("chatHistory", call("chat.history", func(c chatv1.Chats, raw []byte) (any, error) {
 		var in chatv1.HistoryInput
 		if err := json.Unmarshal(raw, &in); err != nil {
 			return nil, err
 		}
 		return c.History(ctx, extkit.Internal, in)
 	}))
-	_ = n.Set("chatUpdate", call("chat", func(c chatv1.Chats, raw []byte) (any, error) {
+	set("chatUpdate", call("chat", func(c chatv1.Chats, raw []byte) (any, error) {
 		var in chatv1.UpdateInput
 		if err := json.Unmarshal(raw, &in); err != nil {
 			return nil, err
 		}
 		return c.Update(ctx, extkit.Internal, in)
 	}))
-	_ = n.Set("chatForget", call("chat.forget", func(c chatv1.Chats, raw []byte) (any, error) {
+	set("chatForget", call("chat.forget", func(c chatv1.Chats, raw []byte) (any, error) {
 		return c.Forget(ctx, extkit.Internal, chatv1.Ref{ID: string(raw)})
 	}))
-	_ = n.Set("chatsList", call("$llm.chat.list", func(c chatv1.Chats, raw []byte) (any, error) {
+	set("chatsList", call("$llm.chat.list", func(c chatv1.Chats, raw []byte) (any, error) {
 		var in chatv1.ListInput
 		if err := json.Unmarshal(raw, &in); err != nil {
 			return nil, err
 		}
 		return c.List(ctx, extkit.Internal, in)
 	}))
-	_ = n.Set("chatsForget", call("$llm.chat.forget", func(c chatv1.Chats, raw []byte) (any, error) {
+	set("chatsForget", call("$llm.chat.forget", func(c chatv1.Chats, raw []byte) (any, error) {
 		var in chatv1.ListInput
 		if err := json.Unmarshal(raw, &in); err != nil {
 			return nil, err

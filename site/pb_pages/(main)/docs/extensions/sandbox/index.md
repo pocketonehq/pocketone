@@ -50,7 +50,6 @@ pocker:
   max_query_duration: 30s     # deadline for SQL statements that have none
   http_send_max_timeout: 60s  # cap on $http.send timeouts
   http_send_max_body: 10MiB   # cap on $http.send response size
-  max_concurrent_js: 16       # JS calls one instance runs at once
   egress_allow: []            # private networks apps may still reach, such as an internal SMTP relay
 ```
 
@@ -252,7 +251,7 @@ response sizes are capped.
 | Resource | What's enforced |
 |---|---|
 | CPU | Every JS call (hook, route, cron, migration) is interrupted after `max_js_execution`, Go calls included. `sleep()` is capped. |
-| Concurrency | At most `max_concurrent_js` JS calls per instance in flight at once; more wait, then fail. Per-IP and per-instance rate and concurrency limits sit in front of every request. |
+| Concurrency | An instance runs one piece of JS at a time. Calls waiting in Go (a query, `e.next()`) don't hold the others up; each counts toward the instance's memory cap. Per-IP and per-instance rate and concurrency limits sit in front of every request. |
 | Memory | Each instance's VM has a hard cap (default 64 MiB): the JS heap plus the Go objects JS holds. A script that grows past it, slowly or at once, gets an out-of-memory error; other instances are unaffected. The JS stack is capped by size, so deep recursion is an error, never a crash. File reads are capped at `max_js_allocation`. |
 
 Every limit has a process default and a per-instance override.

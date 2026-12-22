@@ -177,7 +177,7 @@ func BindJS(app core.App, rt js.Runtime) {
 			return map[string]any{"rate": rate, "daily": daily, "sentToday": sent}, nil
 		},
 	}
-	if err := rt.Set("$bulkmail", ns); err != nil {
+	if err := rt.Set("$bulkmail", js.Blocking{Funcs: ns}); err != nil {
 		panic(fmt.Errorf("bulkmail: bind JS: %w", err))
 	}
 }

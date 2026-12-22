@@ -161,6 +161,17 @@ func (vm *VM) setHidden(name string, v JSValue) {
 // namespace exposes a Go map of functions and values as a global object ($dbx, $security, ...).
 func (vm *VM) namespace(name string, members map[string]any) { vm.setGo(name, members) }
 
+// blockingNamespace is namespace for functions that may save, send or fire hooks: they run off the loop.
+func (vm *VM) blockingNamespace(name string, members map[string]any) {
+	vm.setGo(name, members)
+	g := C.JS_GetGlobalObject(vm.ctx)
+	cs := C.CString(name)
+	v := C.JS_GetPropertyStr(vm.ctx, g, cs)
+	vm.free_(vm.blockingFuncs(v))
+	C.free(cs)
+	vm.free_(g)
+}
+
 // loadInto sets each property of a plain JS object argument on a Go object (goja's structConstructor).
 func (vm *VM) loadInto(target JSValue, src JSValue) {
 	if C.avm_tag(src) != C.JS_TAG_OBJECT || C.avm_handle_of(vm.a, src) != 0 {
@@ -381,7 +392,7 @@ func BindCore(vm *VM) {
 		return instance, nil
 	})
 
-	vm.setCtor("DynamicModel",func(c *call) (any, error) {
+	vm.setCtor("DynamicModel", func(c *call) (any, error) {
 		sv, err := c.into(0, reflect.TypeOf(map[string]any{}))
 		if err != nil {
 			return nil, err
@@ -549,7 +560,7 @@ func BindMails(vm *VM) {
 		_ = vm.Do(func() { BindMails(vm) })
 		return
 	}
-	vm.namespace("$mails", map[string]any{
+	vm.blockingNamespace("$mails", map[string]any{
 		"sendRecordPasswordReset": mails.SendRecordPasswordReset,
 		"sendRecordVerification":  mails.SendRecordVerification,
 		"sendRecordChangeEmail":   mails.SendRecordChangeEmail,
@@ -692,7 +703,7 @@ func BindApis(vm *VM) {
 		_ = vm.Do(func() { BindApis(vm) })
 		return
 	}
-	vm.namespace("$apis", map[string]any{
+	vm.blockingNamespace("$apis", map[string]any{
 		"static": func(dirOrFS any, indexFallback bool) (func(*core.RequestEvent) error, error) {
 			switch v := dirOrFS.(type) {
 			case fs.FS:

@@ -162,7 +162,10 @@ Types aren't checked at run time: run `tsc --noEmit` or rely on your editor. The
 
 ## 5. Async handlers
 
-A handler can be `async`. Every Go function has an `.async` twin that does its work outside the VM and returns a
+While a handler waits for a Go call (a query, `$http.send`, `sleep`, a hook's `e.next()`), the app runs other requests
+and hooks. That holds with and without `async`.
+
+A handler can also be `async`. Every Go function has an `.async` twin that does its work outside the VM and returns a
 promise:
 
 ```js
@@ -183,12 +186,34 @@ curl http://127.0.0.1:8090/hits
 
 `/hits` answered after 0.35 s, and `/slow` after 2.06 s. The app went on serving requests while `/slow` waited.
 
-Without `.async`, a call that waits (`$http.send`, `sleep`) still lets other requests run, but those requests nest on
-one stack and wait on each other: under load, a plain `sleep(100)` served 19 requests a second where
-`await sleep.async(100)` served 481 ([How it performs](#how-it-performs)). Use `.async` for anything slow.
+Use `.async` to wait for several calls at once (`await Promise.all([...])`), and for waits that last (a stream, a
+middleware around realtime connections): a handler waiting at an `await` takes about 3 KB of the app's memory limit, and
+one waiting in a plain call takes 24 KB.
+
+### Middleware and realtime connections
+
+A realtime connection is one long request, so a middleware's `e.next()` waits for as long as the client stays connected.
+That time counts toward no limit, and the code after `e.next()` runs when the client leaves:
+
+```js
+// pb_hooks/online.pb.js
+let online = 0
+routerUse(async (e) => {
+  online++
+  try {
+    await e.next.async()
+  } finally {
+    online--
+  }
+})
+```
+
+A plain `e.next()` works too. With the default 64 MiB, an app held about 2,600 realtime clients behind a plain
+middleware; behind an async one it held 20,000. When the memory limit is reached, new requests that have to wait get an
+error (`too many JS calls are waiting` in the request log) and open connections stay up.
 
 Two things to watch:
-- After an `await`, other requests may have run in between. Use `e.app`, not the global `$app`.
+- After a call that waits, other requests may have run in between, so a global may have changed.
 - A transaction holds SQLite's write lock, so keep it short across `await`s.
 
 ### Timers
@@ -219,11 +244,11 @@ To serve requests at the same time, PocketBase keeps a pool of runtimes (15 by d
 when they're all busy. Each runtime loads every hook file separately. That's why a handler can't see the top of its own
 file, why state can't be shared between requests, and why memory grows with load.
 
-QuickJS here works like a Node.js process. Each app has one VM with an event loop. While a handler waits, the loop runs
-other requests, and the handler picks up again when its result arrives. There's one copy of your code and your
+QuickJS here works like a Node.js process. Each app has one VM. While a handler waits, the app runs other requests, and
+the handler picks up again when its result arrives, whether it used `await` or a plain call. There's one copy of your code and your
 globals, so nothing needs a pool (`--hooksPool` is accepted and ignored).
 
-As in Node.js, the JS itself runs one piece at a time. A handler that computes for a long time holds the loop until it
+As in Node.js, the JS itself runs one piece at a time. A handler that computes for a long time holds up the others until it
 finishes or hits its time budget. Keep heavy work out of the request path, or move it into Go.
 
 ## 6. Memory and time limits
@@ -266,6 +291,9 @@ stretch. While a handler is awaiting an `.async` call (`sleep.async`, `e.app.sav
 `$http.send.async`), no JS runs and the VM serves other requests, so the wait counts toward none of the first three
 limits, only toward await time.
 
+Time in a hook event's `e.next()` or `await e.next.async()` counts toward no time limit at all: it lasts as long as the
+rest of the request does.
+
 So a handler can await a slow provider call for a minute or two, and a loop of awaits can run for several minutes,
 while a loop that computes without awaiting is still stopped after 5 s:
 
@@ -281,7 +309,8 @@ routerAdd("GET", "/long", async (e) => {
 
 When a handler passes its await time, or the client goes away (the browser closed the tab, a proxy gave up), the
 request fails and the handler stops at its next `await`: the result of the call it's waiting for is dropped, the code
-after the `await` never runs, and a new `.async` call from it throws. Work it handed off with no `await` (a detached
+after the `await` never runs, and a new `.async` call from it throws. A handler that called `e.next.async()` is the
+exception when the client goes away: it runs to its end, so a middleware's code after the `await` always runs. Work it handed off with no `await` (a detached
 promise) keeps running after the handler returns.
 
 Change the limits in `pocketone.yaml` ([pocketone.yaml](/docs/pocketone-yaml)):
@@ -372,25 +401,25 @@ Each route got 50 concurrent clients for 10 seconds (`hey -c 50 -z 10s`, after a
 
 | Route | QuickJS req/s | p50 | p99 | goja req/s | p50 | p99 |
 |---|---|---|---|---|---|---|
-| A JSON reply | 19,471 | 2.2 ms | 9.4 ms | 55,901 | 0.8 ms | 3.3 ms |
-| A database query (10 rows) | 18,116 | 1.9 ms | 12.8 ms | 40,447 | 0.8 ms | 7.9 ms |
-| CPU-heavy JS (2,000-object JSON round trip) | 84 | 591 ms | 648 ms | 409 | 91 ms | 525 ms |
-| Waits 100 ms with `sleep(100)` | 19 | 1.93 s | 12.0 s | 491 | 102 ms | 113 ms |
-| Waits 100 ms with `await sleep.async(100)` | 481 | 103 ms | 110 ms | – | – | – |
+| A JSON reply | 15,078 | 3.2 ms | 4.5 ms | 86,288 | 0.4 ms | 3.7 ms |
+| A database query (10 rows) | 8,852 | 5.6 ms | 7.7 ms | 28,802 | 0.9 ms | 13.1 ms |
+| CPU-heavy JS (2,000-object JSON round trip) | 84 | 591 ms | 606 ms | 411 | 93 ms | 467 ms |
+| Waits 100 ms with `sleep(100)` | 475 | 105 ms | 116 ms | 489 | 102 ms | 110 ms |
+| Waits 100 ms with `await sleep.async(100)` | 475 | 105 ms | 113 ms | – | – | – |
 
 | Memory (resident) | QuickJS | goja |
 |---|---|---|
-| Idle, after start | 46 MB | 49 MB |
-| After all the routes above | 313 MB | 3.1 GB |
+| Idle, after start | 55 MB | 56 MB |
+| After all the routes above | 156 MB | 3.4 GB |
 
 What it shows:
 
 - **goja does more requests a second.** Its pool runs handlers on every core at once. QuickJS runs an app's JS on one
-  thread, like Node.js: about 18,000 short requests a second for one app, on one core.
-- **QuickJS uses a tenth of the memory.** goja's runtimes each hold a copy of every hook file, and it makes more of them
+  thread, like Node.js: about 15,000 short requests a second for one app, on one core.
+- **QuickJS uses far less memory under load.** goja's runtimes each hold a copy of every hook file, and it makes more of them
   as load grows. On a host running many apps, that's the difference that counts.
-- **Waiting costs nothing with `.async`.** `await sleep.async(100)` kept pace with goja's pool. A plain `sleep(100)`
-  didn't, so use `.async` for anything slow.
+- **Waiting doesn't hold up other requests.** A plain `sleep(100)` and `await sleep.async(100)` both kept pace with
+  goja's pool.
 - **CPU-heavy JS is slower.** Move heavy work into Go, a cron job, or a background task.
 
 ## Going back to goja

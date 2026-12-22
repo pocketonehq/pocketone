@@ -54,7 +54,7 @@ func (*Extension) BindJS(app core.App, rt js.Runtime) {
 		raw, err := json.Marshal(out)
 		return string(raw), err
 	}
-	if err := rt.Set(nativeGlobal, call); err != nil {
+	if err := rt.Set(nativeGlobal, js.Blocking{Funcs: call}); err != nil {
 		panic(fmt.Errorf("billing: bind JS: %w", err))
 	}
 	if _, err := rt.Eval(jsPrelude, "ext/billing"); err != nil {

@@ -35,14 +35,7 @@ func PBBlocking(recv reflect.Type) bool {
 		return true
 	}
 	n := recv.String()
-	return strings.HasPrefix(n, "*dbx.")
-}
-
-// PBExclusive marks an app's sync runInTransaction: its callback runs while the transaction holds SQLite's single
-// write connection, so the callback must finish without other calls stacking above it on the loop (they could wait
-// for that connection).
-func PBExclusive(recv reflect.Type, name string) bool {
-	return name == "runInTransaction" && recv.Implements(appType)
+	return strings.HasPrefix(n, "*dbx.") || strings.HasPrefix(n, "*forms.")
 }
 
 // PBShared: the app and its DB handles are alive no matter what JS holds.
@@ -63,20 +56,17 @@ var errType = reflect.TypeOf((*error)(nil)).Elem()
 // runHandler calls a JS handler with a Go event and waits for it (and its promise). While the synchronous part
 // runs, $app is the event's app (the transaction's app inside a transaction), as in plugins/jsvm.
 func (vm *VM) runHandler(h *jsRef, app core.App, args ...any) error {
-	release, err := vm.acquire()
-	if err != nil {
-		return err
-	}
-	defer release()
 	var ch chan settled
 	var imm *settled
+	ctx := requestContext(args) // now: once the handler runs, the event may change under e.next.async()
 	o := &owner{}
-	if vm.onLoop() {
+	on, goid := vm.whereAmI()
+	if on {
 		o = vm.cur // a hook fired by a sync Go call from JS belongs to the call that made it
-	} else if requestContext(args) != nil {
+	} else if ctx != nil {
 		defer vm.endRequest(o)
 	}
-	derr := vm.Do(func() {
+	derr := vm.do(on, goid, func() {
 		vm.cur = o
 		if vm.OnTask != nil {
 			done, err := vm.OnTask()
@@ -91,18 +81,13 @@ func (vm *VM) runHandler(h *jsRef, app core.App, args ...any) error {
 			imm = &settled{err: err}
 			return
 		}
-		g := C.JS_GetGlobalObject(vm.ctx)
-		cs := C.CString("$app")
-		old := C.JS_GetPropertyStr(vm.ctx, g, cs)
-		C.JS_SetPropertyStr(vm.ctx, g, cs, appV)
 		in := make([]reflect.Value, len(args))
 		for i, a := range args {
 			in[i] = reflect.ValueOf(a)
 		}
-		s, wait := vm.callHere(h.v, in, anyType)
-		C.JS_SetPropertyStr(vm.ctx, g, cs, old)
-		C.free(cs)
-		vm.free_(g)
+		var s settled
+		var wait chan settled
+		vm.withApp(appV, func() { s, wait = vm.callHere(h.v, in, anyType) })
 		if wait != nil {
 			ch = wait
 		} else {
@@ -117,10 +102,10 @@ func (vm *VM) runHandler(h *jsRef, app core.App, args ...any) error {
 	switch {
 	case imm != nil:
 		s = *imm
-	case vm.onLoop():
+	case on:
 		s = vm.waitSettled(ch)
 	default:
-		s = vm.awaitSettled(ch, o, requestContext(args))
+		s = vm.awaitSettled(ch, o, ctx)
 	}
 	if s.err != nil {
 		return s.err

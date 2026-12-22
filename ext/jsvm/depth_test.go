@@ -9,7 +9,6 @@ import (
 func TestPumpDepthLimit(t *testing.T) {
 	for _, n := range []int{100, 300} {
 		cfg := pumpCfg()
-		cfg.MaxPumpDepth = 10000
 		_, vm, h := pbApp(t, cfg, hooksJS)
 		start := time.Now()
 		var wg sync.WaitGroup
@@ -31,6 +30,6 @@ func TestPumpDepthLimit(t *testing.T) {
 			}()
 		}
 		wg.Wait()
-		t.Logf("%d concurrent: %v, max depth %d, fails %d %s", n, time.Since(start), vm.statMaxPump.Load(), fails, first)
+		t.Logf("%d concurrent: %v, max depth %d, fails %d %s", n, time.Since(start), vm.statMaxWaiting.Load(), fails, first)
 	}
 }

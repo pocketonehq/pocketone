@@ -58,7 +58,7 @@ func (*Extension) BindJS(app core.App, rt js.Runtime) {
 	n := rt.NewObject()
 	// call(ctx, kind, op, opts): any operation that answers JSON. The engine supplies ctx, or the prelude passes the
 	// one given to $llm.withContext(ctx) (a TimeoutContext, a CancelContext): it ending cancels the provider's request.
-	_ = n.Set("call", func(ctx context.Context, kind, op, opts string) (string, error) {
+	_ = n.Set("call", js.Blocking{Funcs: func(ctx context.Context, kind, op, opts string) (string, error) {
 		inv, ok := invokers[kind]
 		if !ok {
 			return "", fmt.Errorf("$llm: no kind %q", kind)
@@ -69,8 +69,8 @@ func (*Extension) BindJS(app core.App, rt js.Runtime) {
 		}
 		b, err := json.Marshal(res)
 		return string(b), err
-	})
-	_ = n.Set("streamStart", func(kind, opts string) (string, error) { return streamStart(app, kind, opts) })
+	}})
+	_ = n.Set("streamStart", js.Blocking{Funcs: func(kind, opts string) (string, error) { return streamStart(app, kind, opts) }})
 	_ = n.Set("streamNext", streamNext)
 	_ = n.Set("streamStop", streamStop)
 	// file(f, download): a generated file as a PocketBase file, for record.set("field", ...). Plain $llm.file takes only

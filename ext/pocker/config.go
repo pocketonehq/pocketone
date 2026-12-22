@@ -73,6 +73,5 @@ func DefaultLimits() Limits {
 		MaxQueryDuration:   30 * time.Second,
 		HTTPSendMaxTimeout: 60 * time.Second,
 		HTTPSendMaxBody:    10 << 20,
-		MaxConcurrentJS:    16,
 	}
 }

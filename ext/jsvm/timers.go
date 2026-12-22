@@ -95,7 +95,15 @@ func (vm *VM) setTimer(name string, args []JSValue, repeat bool) JSValue {
 	id := vm.timerSeq
 	vm.timers[id] = t
 	vm.charge(timerBytes)
+	if o != nil {
+		o.timers.Add(1)
+	}
 	t.t = time.AfterFunc(d, func() { vm.post(func() { vm.fireTimer(id) }) })
+	if o != nil && o.ended.Load() { // since the check above: endRequest may have seen no timers yet
+		t.t.Stop()
+		vm.dropTimer(id)
+		return vm.throw(fmt.Errorf("%s: the request this code served has already been answered", name))
+	}
 	return C.avm_int(vm.ctx, id)
 }
 
@@ -156,6 +164,9 @@ func (vm *VM) freeTimer(t *jsTimer) {
 	}
 	t.fn, t.args = C.avm_undefined(), nil
 	vm.charge(-timerBytes)
+	if t.owner != nil {
+		t.owner.timers.Add(-1)
+	}
 }
 
 // clearTimers stops and frees the timers match picks (on the loop).
@@ -172,7 +183,10 @@ func (vm *VM) clearTimers(match func(*jsTimer) bool) {
 // write to a finished response). Called off the loop when the call returns; it waits for the loop, so a callback that
 // was running when the request ended has finished before the request's goroutine moves on.
 func (vm *VM) endRequest(o *owner) {
-	o.ended.Store(true)
+	o.ended.Store(true) // setTimer refuses from now on
+	if o.timers.Load() == 0 {
+		return
+	}
 	clear := func() {
 		if vm.a != nil {
 			vm.clearTimers(func(t *jsTimer) bool { return t.owner == o })

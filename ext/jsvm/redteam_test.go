@@ -65,7 +65,7 @@ func TestRedTeam(t *testing.T) {
 	}
 	defer app.Cleanup()
 	const nVM, nAttack, limit = 50, 10, 32 << 20
-	cfg := VMConfig{MemoryLimit: limit, TaskBudget: 2 * time.Second, TaskWall: 5 * time.Second, WaitTimeout: 20 * time.Second, PumpSyncCalls: true, Blocking: PBBlocking, Shared: PBShared}
+	cfg := VMConfig{MemoryLimit: limit, TaskBudget: 2 * time.Second, TaskWall: 5 * time.Second, WaitTimeout: 20 * time.Second, Blocking: PBBlocking, Shared: PBShared}
 	only := os.Getenv("ASYNCVM_ATTACK")
 	for _, at := range attacks {
 		if only != "" && !strings.Contains(at.name, only) {

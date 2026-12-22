@@ -110,7 +110,7 @@ func (s store) Delete(_ context.Context, _ extkit.Auth, in kvv1.Key) error {
 func (*Extension) BindJS(app core.App, rt js.Runtime) {
 	n := rt.NewObject()
 	// get(name): the value's JSON, or "" when there is none
-	_ = n.Set("get", func(name string) (string, error) {
+	_ = n.Set("get", js.Blocking{Funcs: func(name string) (string, error) {
 		if err := public(name); err != nil {
 			return "", jsErr("get", err)
 		}
@@ -119,28 +119,28 @@ func (*Extension) BindJS(app core.App, rt js.Runtime) {
 			return "", jsErr("get", err)
 		}
 		return string(e.Value), nil
-	})
-	_ = n.Set("set", func(name, value string) error {
+	}})
+	_ = n.Set("set", js.Blocking{Funcs: func(name, value string) error {
 		if err := public(name); err != nil {
 			return jsErr("set", err)
 		}
 		_, err := kvv1.SetRaw(app, name, json.RawMessage(value))
 		return jsErr("set", err)
-	})
-	_ = n.Set("delete", func(name string) error {
+	}})
+	_ = n.Set("delete", js.Blocking{Funcs: func(name string) error {
 		if err := public(name); err != nil {
 			return jsErr("delete", err)
 		}
 		return jsErr("delete", kvv1.Delete(app, name))
-	})
-	_ = n.Set("list", func(prefix string) (string, error) {
+	}})
+	_ = n.Set("list", js.Blocking{Funcs: func(prefix string) (string, error) {
 		entries, err := publicList(app, prefix)
 		if err != nil {
 			return "", jsErr("list", err)
 		}
 		b, err := json.Marshal(entries)
 		return string(b), err
-	})
+	}})
 	if err := rt.Set(nativeGlobal, n); err != nil {
 		panic(fmt.Errorf("kv: bind JS: %w", err))
 	}

@@ -15,9 +15,23 @@ Sections named after a PocketOne release are from before extensions had versions
   errors are the same.
 - QuickJS is now `modernc.org/libquickjs` v0.16.0, through the renamed copy `pocketone.dev/quickjs`: other JS runs 1.6
   to 2.3 times as fast. The copy carries the libc that release needs, so SQLite keeps the version it was tested with.
+- Each running hook, route or cron job has a JS stack of its own, and other JS runs while it waits in a Go call. Before,
+  calls that waited were stacked on one another, at most 16 deep, and each could finish only after the ones above it.
+  Plain `e.next()` around a realtime connection, `sleep` and `$http.send` now overlap as `.async` calls do.
+- Time in a hook event's `e.next()` and `e.next.async()` counts toward no time limit, and `e.next.async()` doesn't count
+  toward the 256 `.async` calls an app may have in flight.
+- A handler that called `await e.next.async()` runs to its end when the client goes away.
+- A call waiting in Go counts 24 KiB toward the app's memory limit. When that's full, the next call that would wait
+  throws `too many JS calls are waiting`.
+- For Go code: `VMConfig.PumpSyncCalls`, `MaxPumpDepth`, `Exclusive` and `MaxConcurrent` are gone, and `PBExclusive`
+  with them. Remove them from your config; nothing replaces them.
+- For extensions: a Go function set on the runtime that saves records, sends something or waits must be wrapped in
+  `js.Blocking` (`rt.Set("x", js.Blocking{Funcs: fn})`), or it holds up the app's other JS until it returns.
 
 ### Fixed
 
+- An `onRecordEnrich` hook no longer locks up an app whose create hook calls `e.next()` while realtime clients are
+  subscribed (`asyncvm: timed out waiting for JS`, with logins stuck too).
 - A JS number passed where Go takes a string now reads as JS writes it (`88212083`), not as Go's `fmt` does
   (`8.8212083e+07`). PocketBase's form parsing turns an all-digit form value into a number, so an all-digit password
   or one-time code sent from a form failed to sign in through `ctx.session`.

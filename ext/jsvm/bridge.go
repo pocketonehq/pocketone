@@ -583,6 +583,19 @@ func (vm *VM) lookup(v reflect.Value, name string) (reflect.Value, bool) {
 }
 
 // avmGoGet reads property key of the Go object behind handle h into out: 1 found, 0 not found, -1 thrown.
+// isPlainFunc reports whether *v is a Go function called with converted values, not a js.NativeFunc (which works on
+// the VM, so it needs the turn). It unwraps an interface.
+func isPlainFunc(v *reflect.Value) bool {
+	if v.Kind() == reflect.Interface {
+		*v = v.Elem()
+	}
+	if v.Kind() != reflect.Func || v.IsNil() {
+		return false
+	}
+	_, native := v.Interface().(js.NativeFunc)
+	return !native
+}
+
 func avmGoGet(ctx *JSContext, h uint32, key string, out *JSValue) (rc int32) {
 	vm := vmOf(ctx)
 	defer func() {
@@ -596,9 +609,10 @@ func avmGoGet(ctx *JSContext, h uint32, key string, out *JSValue) (rc int32) {
 	if !ok {
 		return 0
 	}
-	if v.Kind() == reflect.Func && vm.cfg.Blocking != nil && vm.cfg.Blocking(recv.Type()) {
-		excl := vm.cfg.Exclusive != nil && vm.cfg.Exclusive(recv.Type(), key)
-		hh, err := vm.newHandle(entry{v: v, kind: kindFn, bytes: handleBase, blocking: true, exclusive: excl})
+	nx := isNext(recv.Type(), key)
+	waits := nx || vm.handles[h].blocking || (vm.cfg.Blocking != nil && vm.cfg.Blocking(recv.Type()))
+	if fn := v; waits && isPlainFunc(&fn) {
+		hh, err := vm.newHandle(entry{v: fn, kind: kindFn, bytes: handleBase, blocking: true, next: nx})
 		if err != nil {
 			vm.throw(err)
 			return -1
@@ -737,8 +751,8 @@ func avmGoCall(ctx *JSContext, h uint32, this JSValue, args []JSValue, ctor bool
 	// Go time doesn't count against the JS budget.
 	start := C.avm_now_ns()
 	defer func() {
-		if vm.a.deadline_ns != 0 {
-			vm.a.deadline_ns += C.avm_now_ns() - start
+		if vm.a.cpu != 0 {
+			vm.a.cpu += C.avm_now_ns() - start
 		}
 		if r := recover(); r != nil {
 			ret = vm.throw(fmt.Errorf("%v", r))
@@ -751,23 +765,12 @@ func avmGoCall(ctx *JSContext, h uint32, this JSValue, args []JSValue, ctor bool
 	if err != nil {
 		return vm.throw(err)
 	}
-	// Pump a blocking call, unless JS called back by an exclusive call is running (noPump): that call holds a lock
-	// (a transaction's write connection), and a call stacked above it on the loop could wait for it forever. An
-	// exclusive call past MaxPumpDepth still pumps, serving only exclusive callbacks: it may wait for the lock of
-	// another exclusive call whose callback needs the loop.
-	pump := e.blocking && vm.cfg.PumpSyncCalls && vm.noPump == 0
-	if pump && (vm.pumpDepth < vm.cfg.MaxPumpDepth || e.exclusive) {
-		saved := vm.a.deadline_ns
-		out, err := vm.pumped(func() []reflect.Value { return e.v.Call(in) }, e.exclusive, vm.pumpDepth >= vm.cfg.MaxPumpDepth)
-		vm.a.deadline_ns = saved // the deferred extension above adds the time spent here
+	if e.blocking {
+		out, err := vm.aside(e.next, func() []reflect.Value { return e.v.Call(in) })
 		if err != nil {
 			return vm.throw(err)
 		}
 		return vm.goResults(out)
-	}
-	if e.exclusive {
-		vm.noPump++ // its callbacks run inline (on the loop already): no pumping in them either
-		defer func() { vm.noPump-- }()
 	}
 	out := e.v.Call(in)
 	return vm.goResults(out)
@@ -928,12 +931,13 @@ func (vm *VM) callRef(ctx context.Context, r *jsRef, args []reflect.Value, ft re
 	var ch chan settled
 	var immediate *settled
 	o := &owner{}
-	if vm.onLoop() {
+	on, goid := vm.whereAmI()
+	if on {
 		o = vm.cur // re-entrant: it belongs to the call it runs for
 	} else if ctx != nil {
 		defer vm.endRequest(o)
 	}
-	derr := vm.Do(func() {
+	derr := vm.do(on, goid, func() {
 		vm.cur = o
 		s, wait := vm.callHere(r.v, args, resT)
 		if wait != nil {
@@ -948,7 +952,7 @@ func (vm *VM) callRef(ctx context.Context, r *jsRef, args []reflect.Value, ft re
 	var s settled
 	if immediate != nil {
 		s = *immediate
-	} else if vm.onLoop() {
+	} else if on {
 		s = vm.waitSettled(ch)
 	} else {
 		s = vm.awaitSettled(ch, o, ctx)

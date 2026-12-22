@@ -10,7 +10,7 @@ import (
 // testVM is a fresh VM for one test, closed when it ends; generous limits so tests measure behavior, not caps.
 func testVM(t testing.TB) *VM {
 	t.Helper()
-	vm, err := New(VMConfig{MemoryLimit: 512 << 20, TaskBudget: time.Minute, TaskWall: 2 * time.Minute, PumpSyncCalls: true, Blocking: PBBlocking, Shared: PBShared}, nil)
+	vm, err := New(VMConfig{MemoryLimit: 512 << 20, TaskBudget: time.Minute, TaskWall: 2 * time.Minute, Blocking: PBBlocking, Shared: PBShared}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

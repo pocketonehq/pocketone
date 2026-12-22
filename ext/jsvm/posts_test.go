@@ -22,10 +22,10 @@ func TestJobRunsItsPosts(t *testing.T) {
 		// queue the next job before this one ends, so the loop has both to choose from
 		go func() { _ = vm.Do(func() { seen <- ran.Load() }) }()
 		deadline := time.Now().Add(5 * time.Second)
-		for len(vm.jobs) == 0 && time.Now().Before(deadline) {
+		for vm.turn.waiting() == 0 && time.Now().Before(deadline) {
 			time.Sleep(time.Millisecond)
 		}
-		if len(vm.jobs) == 0 {
+		if vm.turn.waiting() == 0 {
 			t.Error("the next job was never queued")
 		}
 	})

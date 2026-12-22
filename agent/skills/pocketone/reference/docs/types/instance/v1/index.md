@@ -227,10 +227,6 @@ type Limits struct {
 	MaxQueryDuration   time.Duration `yaml:"max_query_duration,omitempty" doc:"Longest an SQL statement without its own deadline may run."`
 	HTTPSendMaxTimeout time.Duration `yaml:"http_send_max_timeout,omitempty" doc:"Longest timeout a JS $http.send call may use."`
 	HTTPSendMaxBody    ByteSize      `yaml:"http_send_max_body,omitempty" doc:"Largest response body a JS $http.send call may read, such as 10MiB."`
-
-	// MaxConcurrentJS caps how many JS calls (hooks, routes, cron jobs) the instance runs at once; further calls
-	// wait up to max_js_execution for a slot, then fail.
-	MaxConcurrentJS int `yaml:"max_concurrent_js,omitempty" doc:"JS calls an instance runs at once; more wait up to max_js_execution, then fail."`
 }
 ```
 

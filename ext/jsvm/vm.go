@@ -2,9 +2,8 @@
 //
 // QuickJS here is pocketone.dev/quickjs, QuickJS translated to pure Go: no cgo (see capi.go).
 //
-// Each VM is owned by one goroutine, its loop. Everything that touches the VM runs on that goroutine: Go code elsewhere
-// posts jobs (Do) and waits. Code already on the loop (a Go call made from JS that triggers a hook) runs inline, which
-// is what makes Go → JS → Go → JS re-entrancy work.
+// A VM runs one piece of JS at a time. Everything that touches it does so holding its turn (turn.go): Do waits for the
+// turn and runs on the caller's goroutine. "On the loop", in this package's comments, means holding the turn.
 package jsvm
 
 import (
@@ -21,15 +20,13 @@ import (
 	"sync/atomic"
 	"time"
 
-	"pocketone.dev/ext/extkit"
+	"pocketone.dev/quickjs/libc"
 )
 
 var (
 	ErrBusy    = errors.New("asyncvm: too many queued tasks")
 	ErrTimeout = errors.New("asyncvm: timed out waiting for JS")
 	ErrClosed  = errors.New("asyncvm: closed")
-	// ErrTooBusy: the app already has MaxConcurrent calls in flight and no slot freed up in time.
-	ErrTooBusy = errors.New("too many concurrent JS calls for this app; retry shortly")
 )
 
 type kind uint8
@@ -43,14 +40,13 @@ const (
 type nativeFn func(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue
 
 type entry struct {
-	blocking bool
-	// exclusive: a blocking call whose JS callbacks run with no pumping (VMConfig.Exclusive).
-	exclusive bool
-	v         reflect.Value
-	bytes     int64
-	kind      kind
-	native    nativeFn
-	ctor      func(args []reflect.Value) any // for `new X(...)` on Go factories
+	blocking bool // it may wait: called without the turn (turn.go)
+	next     bool // a hook event's next()
+	v        reflect.Value
+	bytes    int64
+	kind     kind
+	native   nativeFn
+	ctor     func(args []reflect.Value) any // for `new X(...)` on Go factories
 }
 
 type VM struct {
@@ -59,22 +55,20 @@ type VM struct {
 	ctx  *JSContext
 	self uintptr // id in vmRegistry
 
-	// loopID is the loop goroutine's id while the loop runs (0 before and after), so onLoop can tell from any
-	// goroutine without reading a, which only the loop touches (teardown frees it while other goroutines call Do).
-	loopID atomic.Uint64
-	// engine is a while the loop runs (nil before and after), for the one thing other goroutines do to it: Do's
-	// timeout sets its interrupt flag (atomic). AVM is Go memory, so a pointer loaded just before teardown stays safe.
-	engine atomic.Pointer[AVM]
-	// running is the task on top of the loop now (tasks nest while a call pumps): Do's timeout interrupts the engine
-	// only when its own task is the one running.
-	running atomic.Pointer[task]
-	intMu   sync.Mutex // orders setting the interrupt flag with changing running
+	turn turn
+	// loopID is the goroutine that holds the turn and runs JS, 0 for none.
+	loopID  atomic.Uint64
+	baseTLS *libc.TLS // the runtime's own, used outside any stack
 
-	jobs      chan *task
-	posts     chan func() // completions from async Go calls; never refused
+	postMu  sync.Mutex
+	posts   []func() // completions, timers, frees: run in order by runPosts
+	posting bool     // a goroutine runs them (or is queued to)
+
 	quit      chan struct{}
 	closeOnce sync.Once // closes quit once, however many goroutines call Close
 	done      chan struct{}
+	closing   atomic.Bool // Close was called: the last stack to end tears the VM down
+	forced    atomic.Bool // Close stopped waiting: calls still waiting unwind without running their JS
 
 	// base is cancelled when the VM closes: every context the engine hands a Go function ends with it.
 	base     context.Context
@@ -85,24 +79,21 @@ type VM struct {
 	free    []uint32
 	goBytes int64
 
+	top           *stack // the JS call running now
+	stacks        int    // JS calls in progress, running or waiting
+	waitingStacks int
+	spareTLS      []*libc.TLS
+
 	// stats, readable anywhere
 	statGoBytes   atomic.Int64
 	statHandles   atomic.Int64
 	statTasks     atomic.Int64
 	statPeakQueue atomic.Int64
 
-	pumpDepth     int
+	statWaiting    atomic.Int64
+	statMaxWaiting atomic.Int64
+
 	asyncInFlight int
-	// noPump > 0 while JS called back from an exclusive call runs (loop only): Go calls run on the loop, unpumped.
-	noPump int
-	// exclG are the goroutines running exclusive calls (VMConfig.Exclusive), by id: their calls into JS go through
-	// exclJobs and run with noPump. exclN counts them, so Do skips the lookup when there are none.
-	exclMu      sync.Mutex
-	exclG       map[uint64]int
-	exclN       atomic.Int64
-	exclJobs    chan *task
-	statMaxPump atomic.Int64
-	statPumped  atomic.Int64
 
 	// loop only (collectIfFull): JS ran out of memory since the last collection; no collection before gcAfter
 	outOfMemory bool
@@ -136,17 +127,8 @@ type VM struct {
 	mods       *moduleState          // require() and import resolution (set by bindNode)
 	srcMaps    map[string]*sourceMap // TypeScript files by the name in stack traces
 
-	slotsOnce sync.Once
-	slots     chan struct{} // MaxConcurrent
-
 	// OnTask, when set, wraps every JS handler call (hooks, routes, cron, migrations): an error refuses the call.
 	OnTask func() (done func(), err error)
-}
-
-type task struct {
-	fn        func()
-	done      chan struct{}
-	cancelled atomic.Bool
 }
 
 // owner is one JS call a Go caller waits for (a request, a hook, a cron job) together with the async work it
@@ -160,9 +142,54 @@ type owner struct {
 	// ended is set when the request the call served got its response: the call's timers are dropped then, since
 	// the response they would write to is finished (its async Go calls still settle, as for any detached promise).
 	ended atomic.Bool
+	// timers is how many timers the call has, a running callback's included.
+	timers atomic.Int64
 	// ctx is the call's context, made when a Go function first asks for one (ownerCtx); cancelled with the owner.
 	ctx  context.Context
 	stop context.CancelCauseFunc
+
+	// The call's e.next.async() calls: while one runs, AwaitLimit stands still.
+	nextRunning int
+	nextCalled  bool
+	nextStart   time.Time
+	nextTotal   time.Duration
+}
+
+// startNext and endNext bracket an e.next.async().
+func (o *owner) startNext() {
+	if o == nil {
+		return
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.nextCalled = true; o.nextRunning == 0 {
+		o.nextStart = time.Now()
+	}
+	o.nextRunning++
+}
+
+func (o *owner) endNext() {
+	if o == nil {
+		return
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.nextRunning--; o.nextRunning == 0 {
+		o.nextTotal += time.Since(o.nextStart)
+	}
+}
+
+// nextTime is how long the call has spent in e.next.async(), and whether it ever called it.
+func (o *owner) nextTime() (d time.Duration, called bool) {
+	if o == nil {
+		return 0, false
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if d = o.nextTotal; o.nextRunning > 0 {
+		d += time.Since(o.nextStart)
+	}
+	return d, o.nextCalled
 }
 
 // live reports whether the call's timers may still fire: it wasn't given up, and the request it served (if any)
@@ -217,29 +244,43 @@ func (o *owner) cause() error {
 // ErrAbandoned: the request a handler served ended (the client went away) before the handler settled.
 var ErrAbandoned = errors.New("jsvm: request abandoned before the handler finished")
 
-// awaitSettled waits off the loop for a call's promise: at most AwaitLimit, and no longer than ctx (the request it
-// serves; nil for none). Giving up cancels o, which stops the handler at its next await.
+// awaitSettled waits, without the turn, for a call's promise: at most AwaitLimit (time in e.next.async() aside), and no
+// longer than ctx (the request it serves; nil for none). Giving up cancels o, which stops the handler at its next
+// await. A handler that called e.next.async() isn't given up when the client leaves: it wraps the request, and the
+// code after its next() (a log line, a cleanup) runs however the request ended, as after a plain e.next().
 func (vm *VM) awaitSettled(ch chan settled, o *owner, ctx context.Context) settled {
+	start := time.Now()
 	t := time.NewTimer(vm.cfg.AwaitLimit)
 	defer t.Stop()
 	var gone <-chan struct{}
 	if ctx != nil {
 		gone = ctx.Done()
 	}
-	select {
-	case s := <-ch:
-		return s
-	case <-t.C:
-		err := fmt.Errorf("%w: the handler was still awaiting after %s (AwaitLimit)", ErrTimeout, vm.cfg.AwaitLimit)
-		o.cancel(err)
-		return settled{err: err}
-	case <-gone:
-		err := fmt.Errorf("%w: %v", ErrAbandoned, context.Cause(ctx))
-		o.cancel(err)
-		return settled{err: err}
-	case <-vm.quit:
-		o.cancel(ErrClosed)
-		return settled{err: ErrClosed}
+	for {
+		select {
+		case s := <-ch:
+			return s
+		case <-t.C:
+			inNext, _ := o.nextTime()
+			if left := vm.cfg.AwaitLimit - (time.Since(start) - inNext); left > 0 {
+				t.Reset(max(left, 10*time.Millisecond))
+				continue
+			}
+			err := fmt.Errorf("%w: the handler was still awaiting after %s (AwaitLimit)", ErrTimeout, vm.cfg.AwaitLimit)
+			o.cancel(err)
+			return settled{err: err}
+		case <-gone:
+			if _, called := o.nextTime(); called {
+				gone = nil
+				continue
+			}
+			err := fmt.Errorf("%w: %v", ErrAbandoned, context.Cause(ctx))
+			o.cancel(err)
+			return settled{err: err}
+		case <-vm.quit:
+			o.cancel(ErrClosed)
+			return settled{err: ErrClosed}
+		}
 	}
 }
 
@@ -249,15 +290,11 @@ type settled struct {
 	err error
 }
 
-// New starts a VM on its own locked OS thread. setup runs on the loop before New returns.
+// New starts a VM. setup runs with the turn before New returns.
 func New(cfg VMConfig, setup func(vm *VM) error) (*VM, error) {
 	cfg.defaults()
 	vm := &VM{
 		cfg:         cfg,
-		jobs:        make(chan *task, cfg.QueueSize),
-		exclJobs:    make(chan *task, cfg.QueueSize),
-		exclG:       map[uint64]int{},
-		posts:       make(chan func(), 4096),
 		quit:        make(chan struct{}),
 		done:        make(chan struct{}),
 		handles:     make([]entry, 1, 256), // handle 0 = none
@@ -269,53 +306,28 @@ func New(cfg VMConfig, setup func(vm *VM) error) (*VM, error) {
 	}
 	vm.base, vm.stopBase = context.WithCancelCause(context.Background())
 	vm.self = registerVM(vm)
-	ready := make(chan error, 1)
-	go func() {
-		defer extkit.Recover(nil, "jsvm: New")
-		vm.loop(setup, ready)
-	}()
-	if err := <-ready; err != nil {
+	<-vm.turn.queue(last).ready
+	vm.a = C.avm_new(vm.self, uint64(cfg.MemoryLimit), uint64(cfg.StackSize))
+	vm.ctx, vm.baseTLS = vm.a.ctx, vm.a.tls
+	vm.checkLayout()
+	vm.begin(0)
+	err := vm.installPrelude()
+	if err == nil && setup != nil {
+		err = vm.guard(func() error { return setup(vm) })
+	}
+	vm.end(err != nil)
+	if err != nil {
 		vm.Close()
 		return nil, err
 	}
 	return vm, nil
 }
 
-func (vm *VM) loop(setup func(*VM) error, ready chan error) {
-	defer close(vm.done)
-	vm.a = C.avm_new(vm.self, uint64(vm.cfg.MemoryLimit), uint64(vm.cfg.StackSize))
-	vm.loopID.Store(curGoroutineID())
-	vm.engine.Store(vm.a)
-	vm.ctx = vm.a.ctx
-	vm.checkLayout()
-	err := vm.installPrelude()
-	if err == nil && setup != nil {
-		err = vm.guard(func() error { return setup(vm) })
-	}
-	ready <- err
-	if err != nil {
-		<-vm.quit
-		vm.teardown()
+// teardown frees the runtime, once no JS call is in progress (with the turn).
+func (vm *VM) teardown() {
+	if vm.a == nil {
 		return
 	}
-	for {
-		select {
-		case t := <-vm.exclJobs:
-			vm.runTask(t)
-		case t := <-vm.jobs:
-			vm.runTask(t)
-		case f := <-vm.posts:
-			vm.runTask(&task{fn: f})
-		case <-vm.quit:
-			vm.teardown()
-			return
-		}
-	}
-}
-
-func (vm *VM) teardown() {
-	vm.loopID.Store(0)
-	vm.engine.Store(nil)
 	vm.clearTimers(func(*jsTimer) bool { return true })
 	vm.free_(vm.sliceProto)
 	vm.free_(vm.objProto)
@@ -326,29 +338,51 @@ func (vm *VM) teardown() {
 	C.JS_RunGC(vm.a)
 	C.avm_free(vm.a)
 	vm.a = nil
+	for _, tls := range vm.spareTLS {
+		tls.Close()
+	}
+	vm.spareTLS = nil
 	unregisterVM(vm.self)
+	close(vm.done)
 }
 
+// closeWait is how long Close waits for JS calls in progress.
+const closeWait = 5 * time.Second
+
+// Close stops the VM: no new call starts, and calls in progress get closeWait to finish. One still waiting after that
+// (a realtime connection under a middleware) unwinds when its Go call returns, without running any more JS.
 func (vm *VM) Close() {
 	vm.closeOnce.Do(func() {
 		vm.stopBase(ErrClosed)
+		vm.closing.Store(true)
 		close(vm.quit)
+		go func() {
+			<-vm.turn.queue(first).ready
+			if vm.stacks == 0 {
+				vm.teardown()
+			}
+			vm.turn.release()
+		}()
 	})
-	<-vm.done
+	t := time.NewTimer(closeWait)
+	defer t.Stop()
+	select {
+	case <-vm.done:
+	case <-t.C:
+		vm.forced.Store(true)
+	}
 }
 
 // guard runs f with a fresh CPU budget and turns panics into errors.
 func (vm *VM) guard(f func() error) (err error) {
-	prev := vm.a.deadline_ns
-	prevWall := vm.a.wall_ns
+	prev, prevWall := vm.a.cpu, vm.a.wall
 	now := C.avm_now_ns()
-	vm.a.deadline_ns = now + int64(vm.cfg.TaskBudget)
+	vm.a.cpu = now + int64(vm.cfg.TaskBudget)
 	if prevWall == 0 {
-		vm.a.wall_ns = now + int64(vm.cfg.TaskWall)
+		vm.a.wall = now + int64(vm.cfg.TaskWall)
 	}
 	defer func() {
-		vm.a.deadline_ns = prev
-		vm.a.wall_ns = prevWall
+		vm.a.cpu, vm.a.wall = prev, prevWall
 		if r := recover(); r != nil {
 			err = fmt.Errorf("panic: %v", r)
 		}
@@ -356,236 +390,114 @@ func (vm *VM) guard(f func() error) (err error) {
 	return f()
 }
 
-func (vm *VM) runTask(t *task) {
-	// The interrupt flag is for the running task only. Under intMu, which Do's timeout also takes to interrupt t
-	// only while t is running, a task its caller gave up never runs on and no other task is interrupted for it.
-	vm.intMu.Lock()
-	C.avm_set_interrupt(vm.a, 0)
-	prev := vm.running.Swap(t)
-	cancelled := t.cancelled.Load()
-	vm.intMu.Unlock()
-	defer func() {
-		vm.intMu.Lock()
-		vm.running.Store(prev)
-		// back to the task this one nested in: stop it if its caller gave up meanwhile, else let it run on
-		if prev != nil && prev.cancelled.Load() {
-			C.avm_set_interrupt(vm.a, 1)
-		} else {
-			C.avm_set_interrupt(vm.a, 0)
-		}
-		vm.intMu.Unlock()
-	}()
-	if cancelled {
-		return
-	}
-	vm.statTasks.Add(1)
-	prevOwner := vm.cur // t.fn may set it (a handler, an async completion) for itself and the jobs it queues
-	_ = vm.guard(func() error {
-		t.fn()
-		vm.runJobs()
-		return nil
-	})
-	vm.cur = prevOwner
-	vm.collectIfFull()
-	if t.done != nil {
-		close(t.done)
-		vm.drainPosts()
-	}
-}
-
-// drainPosts runs the posts queued so far. A job (a request, a hook) leaves several: the frees of the JS values Go
-// dropped (finalizers post them) and async completions. The loop takes a job or a post at random, one at a time,
-// so without this it ran about one post per job and the queue stayed full: the process's finalizer goroutine then
-// blocked in post, no finalizer ran anywhere, and the JS values those frees would release filled the heap
-// ("out of memory" on every request after ~25k pages at 50 concurrent). Posts are short; a job waits for at most
-// the ones queued before it finished.
-func (vm *VM) drainPosts() {
-	for n := len(vm.posts); n > 0; n-- {
-		select {
-		case f := <-vm.posts:
-			vm.runTask(&task{fn: f})
-		default:
-			return
-		}
-	}
-}
-
 func (vm *VM) runJobs() {
 	for C.avm_run_jobs(vm.a) > 0 {
 	}
 }
 
-// onLoop reports whether the caller is the loop goroutine (and the VM is open). It never reads vm.a: other goroutines
-// call it (Do) while the loop frees a in teardown.
+// onLoop reports whether the caller is the goroutine that holds the turn.
 func (vm *VM) onLoop() bool {
-	id := vm.loopID.Load()
-	return id != 0 && curGoroutineID() == id
+	on, _ := vm.whereAmI()
+	return on
 }
 
-// Do runs f on the loop and waits. On the loop already (re-entrant), f runs inline.
+// whereAmI is onLoop plus the caller's goroutine id, 0 if it wasn't needed.
+func (vm *VM) whereAmI() (onLoop bool, goid uint64) {
+	id := vm.loopID.Load()
+	if id == 0 {
+		return false, 0
+	}
+	goid = curGoroutineID()
+	return goid == id, goid
+}
+
+// Do runs f with the turn, on the caller's goroutine, waiting for the turn if it must. A caller that holds the turn
+// already (re-entrant) runs f inline. ErrTimeout: the wait for the turn plus f's run (time in e.next() aside) passed
+// WaitTimeout; f was stopped, or never started.
 func (vm *VM) Do(f func()) error {
-	if vm.onLoop() {
+	on, goid := vm.whereAmI()
+	return vm.do(on, goid, f)
+}
+
+// do is Do for a caller that knows whereAmI.
+func (vm *VM) do(onLoop bool, goid uint64, f func()) error {
+	if onLoop {
 		f()
 		return nil
 	}
-	t := &task{fn: f, done: make(chan struct{})}
-	jobs := vm.jobs
-	if vm.exclN.Load() > 0 && vm.isExclusive(curGoroutineID()) {
-		// JS called back by an exclusive call (a sync transaction's callback, a hook it fires): it runs with no
-		// pumping, and through exclJobs, which a pump at MaxPumpDepth still serves.
-		jobs = vm.exclJobs
-		t.fn = func() {
-			vm.noPump++
-			defer func() { vm.noPump-- }()
-			f()
-		}
-	}
-	select {
-	case jobs <- t:
-	case <-vm.quit:
+	if vm.closing.Load() {
 		return ErrClosed
+	}
+	start := time.Now()
+	k := vm.turn.queue(last)
+	select {
+	case <-k.ready:
 	default:
-		return ErrBusy
-	}
-	if q := int64(len(vm.jobs)); q > vm.statPeakQueue.Load() {
-		vm.statPeakQueue.Store(q)
-	}
-	timer := time.NewTimer(vm.cfg.WaitTimeout)
-	defer timer.Stop()
-	select {
-	case <-t.done:
-		return nil
-	case <-timer.C:
-		t.cancelled.Store(true)
-		// stop it if it is running now; never another task (a task it nested in is stopped when it's back on top)
-		vm.intMu.Lock()
-		if a := vm.engine.Load(); a != nil && vm.running.Load() == t { // never vm.a: teardown frees it meanwhile
-			C.avm_set_interrupt(a, 1)
+		q := vm.turn.waiting()
+		if int64(q) > vm.statPeakQueue.Load() {
+			vm.statPeakQueue.Store(int64(q))
 		}
-		vm.intMu.Unlock()
-		return ErrTimeout
-	case <-vm.quit:
+		if q > vm.cfg.QueueSize {
+			vm.turn.drop(k)
+			return ErrBusy
+		}
+		t := time.NewTimer(vm.cfg.WaitTimeout)
+		defer t.Stop()
+		select {
+		case <-k.ready:
+		case <-t.C:
+			vm.turn.drop(k)
+			return ErrTimeout
+		case <-vm.quit:
+			vm.turn.drop(k)
+			return ErrClosed
+		}
+	}
+	if vm.closing.Load() {
+		vm.turn.release()
 		return ErrClosed
 	}
-}
-
-// post queues a completion; used by async Go calls. Never refused (the work is already done).
-func (vm *VM) post(f func()) {
-	select {
-	case vm.posts <- f:
-	case <-vm.quit:
+	if !vm.runStack(k, goid, f, max(vm.cfg.WaitTimeout-time.Since(start), 1)) {
+		return ErrTimeout
 	}
+	return nil
 }
 
-// waitSettled waits on the loop for a settle channel, running other tasks meanwhile (re-entrant pump).
-// The CPU budget is paused while waiting.
+// post queues f to run with the turn. It never waits: finalizers and Go timers call it.
+func (vm *VM) post(f func()) {
+	vm.postMu.Lock()
+	defer vm.postMu.Unlock()
+	if vm.closing.Load() {
+		return
+	}
+	vm.posts = append(vm.posts, f)
+	vm.kick(first)
+}
+
+// waitSettled waits for a settle channel from inside a JS call, giving the turn up meanwhile.
 func (vm *VM) waitSettled(ch chan settled) settled {
+	vm.runJobs()
+	select {
+	case s := <-ch:
+		return s
+	default:
+	}
+	start := C.avm_now_ns()
+	st := vm.leave()
+	defer func() {
+		vm.back(st)
+		if vm.a.cpu != 0 {
+			vm.a.cpu += C.avm_now_ns() - start
+		}
+	}()
 	timer := time.NewTimer(vm.cfg.WaitTimeout)
 	defer timer.Stop()
-	for {
-		vm.runJobs()
-		select {
-		case s := <-ch:
-			return s
-		default:
-		}
-		saved := vm.a.deadline_ns
-		vm.a.deadline_ns = 0
-		start := C.avm_now_ns()
-		var run func()
-		var t *task
-		select {
-		case s := <-ch:
-			vm.a.deadline_ns = saved
-			return s
-		case t = <-vm.exclJobs:
-		case t = <-vm.jobs:
-		case run = <-vm.posts:
-		case <-timer.C:
-			vm.a.deadline_ns = saved
-			return settled{err: ErrTimeout}
-		}
-		if saved != 0 {
-			saved += C.avm_now_ns() - start
-		}
-		vm.a.deadline_ns = saved
-		if t != nil {
-			vm.runTask(t)
-		} else {
-			vm.runTask(&task{fn: run})
-		}
+	select {
+	case s := <-ch:
+		return s
+	case <-timer.C:
+		return settled{err: ErrTimeout}
 	}
-}
-
-// pumped runs a blocking Go call on its own goroutine and serves other tasks until it returns. An exclusive call's
-// goroutine is marked so the JS it calls back runs with no pumping (Do). With only set, the loop serves nothing but
-// those callbacks: an exclusive call made at MaxPumpDepth, which may wait for a lock whose holder needs the loop for
-// its own callback.
-func (vm *VM) pumped(call func() []reflect.Value, exclusive, only bool) ([]reflect.Value, error) {
-	type res struct {
-		out []reflect.Value
-		err error
-	}
-	ch := make(chan res, 1)
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				ch <- res{err: fmt.Errorf("%v", r)}
-			}
-		}()
-		if exclusive {
-			id := curGoroutineID()
-			vm.markExclusive(id, 1)
-			defer vm.markExclusive(id, -1)
-		}
-		ch <- res{out: call()}
-	}()
-	if only {
-		for {
-			vm.runJobs()
-			select {
-			case r := <-ch:
-				return r.out, r.err
-			case t := <-vm.exclJobs:
-				vm.runTask(t)
-			}
-		}
-	}
-	vm.pumpDepth++
-	vm.statPumped.Add(1)
-	if d := int64(vm.pumpDepth); d > vm.statMaxPump.Load() {
-		vm.statMaxPump.Store(d)
-	}
-	defer func() { vm.pumpDepth-- }()
-	for {
-		vm.runJobs()
-		select {
-		case r := <-ch:
-			return r.out, r.err
-		case t := <-vm.exclJobs:
-			vm.runTask(t)
-		case t := <-vm.jobs:
-			vm.runTask(t)
-		case f := <-vm.posts:
-			vm.runTask(&task{fn: f})
-		}
-	}
-}
-
-// markExclusive adds d to the count of exclusive calls goroutine id is running.
-func (vm *VM) markExclusive(id uint64, d int) {
-	vm.exclMu.Lock()
-	defer vm.exclMu.Unlock()
-	if vm.exclG[id] += d; vm.exclG[id] <= 0 {
-		delete(vm.exclG, id)
-	}
-	vm.exclN.Add(int64(d))
-}
-
-func (vm *VM) isExclusive(id uint64) bool {
-	vm.exclMu.Lock()
-	defer vm.exclMu.Unlock()
-	return vm.exclG[id] > 0
 }
 
 // ---- handles ----
@@ -860,15 +772,22 @@ func (vm *VM) Stats() Stats {
 func (vm *VM) GC() {
 	runtime.GC()
 	_ = vm.Do(func() {
+		o := vm.cur
 		for {
-			select {
-			case f := <-vm.posts:
-				vm.runTask(&task{fn: f})
-				continue
-			default:
+			vm.postMu.Lock()
+			fs := vm.posts
+			vm.posts = nil
+			vm.postMu.Unlock()
+			if len(fs) == 0 {
+				break
 			}
-			break
+			for _, f := range fs {
+				vm.cur = nil
+				f()
+				vm.runJobs()
+			}
 		}
+		vm.cur = o
 		C.JS_RunGC(vm.a)
 	})
 }
@@ -919,22 +838,4 @@ func (vm *VM) RunString(code string) (Result, error) {
 		return Result{}, derr
 	}
 	return res, err
-}
-
-// acquire takes a call slot (MaxConcurrent) on the caller's goroutine; the returned func gives it back.
-func (vm *VM) acquire() (func(), error) {
-	if vm.cfg.MaxConcurrent <= 0 || vm.onLoop() {
-		return func() {}, nil
-	}
-	vm.slotsOnce.Do(func() { vm.slots = make(chan struct{}, vm.cfg.MaxConcurrent) })
-	t := time.NewTimer(vm.cfg.TaskWall)
-	defer t.Stop()
-	select {
-	case vm.slots <- struct{}{}:
-		return func() { <-vm.slots }, nil
-	case <-t.C:
-		return nil, ErrTooBusy
-	case <-vm.quit:
-		return nil, ErrClosed
-	}
 }

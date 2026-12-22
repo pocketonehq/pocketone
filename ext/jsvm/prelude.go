@@ -236,7 +236,8 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 	if err := o.cause(); err != nil {
 		return vm.throw(err) // the call this code runs for was given up: start nothing new
 	}
-	if vm.asyncInFlight >= vm.cfg.MaxAsync {
+	isNext := vm.handles[h].next
+	if !isNext && vm.asyncInFlight >= vm.cfg.MaxAsync {
 		return vm.throw(fmt.Errorf("too many async Go calls in flight (%d)", vm.cfg.MaxAsync))
 	}
 	fn := vm.handles[h].v
@@ -286,7 +287,11 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 	funcs := make([]JSValue, 2)
 	p := C.avm_new_promise(vm.ctx, &funcs[0])
 	resolve, reject := funcs[0], funcs[1]
-	vm.asyncInFlight++
+	if isNext {
+		o.startNext()
+	} else {
+		vm.asyncInFlight++
+	}
 	// settle runs on the loop, at most once: when the Go function returns, or when JS's context ends first. The
 	// promise's functions are freed when the Go function returns (the earlier settle leaves them for it).
 	settled := false
@@ -326,7 +331,11 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 		}
 		cancel(nil) // done: frees the context
 		vm.post(func() {
-			vm.asyncInFlight--
+			if isNext {
+				o.endNext()
+			} else {
+				vm.asyncInFlight--
+			}
 			defer vm.free_(resolve)
 			defer vm.free_(reject)
 			if settled {

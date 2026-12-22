@@ -178,7 +178,7 @@ func TestPBTransactionSync(t *testing.T) {
 	}
 }
 
-// Async handlers overlap on one VM; sync ones queue behind each other.
+// Handlers that wait overlap on one VM, async and sync ones alike.
 func TestPBConcurrency(t *testing.T) {
 	_, _, h := pbApp(t, VMConfig{}, hooksJS)
 	run := func(path string) time.Duration {
@@ -202,12 +202,12 @@ func TestPBConcurrency(t *testing.T) {
 	if a > 400*time.Millisecond {
 		t.Fatalf("async should overlap: %v", a)
 	}
-	if s < 900*time.Millisecond {
-		t.Fatalf("sync should serialize: %v", s)
+	if s > 400*time.Millisecond {
+		t.Fatalf("sync should overlap: %v", s)
 	}
 }
 
-func pumpCfg() VMConfig { return VMConfig{PumpSyncCalls: true, Blocking: PBBlocking} }
+func pumpCfg() VMConfig { return VMConfig{Blocking: PBBlocking} }
 
 // With pumping, all the compat tests still pass and sync handlers overlap at Go calls.
 func TestPBPumped(t *testing.T) {
@@ -229,7 +229,6 @@ func TestPBPumpedConcurrency(t *testing.T) {
 	for _, n := range []int{10, 40} {
 		for _, depth := range []int{16, 64} {
 			cfg := pumpCfg()
-			cfg.MaxPumpDepth = depth
 			_, vm, h := pbApp(t, cfg, hooksJS)
 			start := time.Now()
 			var wg sync.WaitGroup
@@ -250,7 +249,7 @@ func TestPBPumpedConcurrency(t *testing.T) {
 				}()
 			}
 			wg.Wait()
-			t.Logf("%d sync x 100ms, depth %d: %v, max depth %d, fails %d", n, depth, time.Since(start), vm.statMaxPump.Load(), fails)
+			t.Logf("%d sync x 100ms, depth %d: %v, max depth %d, fails %d", n, depth, time.Since(start), vm.statMaxWaiting.Load(), fails)
 		}
 	}
 }

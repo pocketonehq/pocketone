@@ -439,6 +439,7 @@ func (r *request) sessionObject() js.Object {
 	app := r.p.app
 	o := r.rt.NewObject()
 	set := func(name string, v any) { _ = o.Set(name, v) }
+	save := func(name string, fn any) { set(name, js.Blocking{Funcs: fn}) } // it saves, and may fire the app's hooks
 
 	set("current", func() any {
 		if r.auth == nil {
@@ -464,14 +465,14 @@ func (r *request) sessionObject() js.Object {
 		}, nil
 	})
 
-	set("signIn", func(rec *core.Record) (map[string]any, error) {
+	save("signIn", func(rec *core.Record) (map[string]any, error) {
 		if rec == nil || !rec.Collection().IsAuth() {
 			return nil, errors.New("ctx.session.signIn: needs an auth record")
 		}
 		return r.signIn(rec)
 	})
 
-	set("signInWithPassword", func(identity, password string, opts map[string]any) (map[string]any, error) {
+	save("signInWithPassword", func(identity, password string, opts map[string]any) (map[string]any, error) {
 		col, err := r.authCollection(opts)
 		if err != nil {
 			return nil, err
@@ -485,7 +486,7 @@ func (r *request) sessionObject() js.Object {
 
 	// register creates the record through PocketBase's create-record API (as a guest, so the collection's create rule
 	// and hooks apply), then signs in with the password.
-	set("register", func(email, password string, opts map[string]any) (map[string]any, error) {
+	save("register", func(email, password string, opts map[string]any) (map[string]any, error) {
 		col, err := r.authCollection(opts)
 		if err != nil {
 			return nil, err
@@ -542,7 +543,7 @@ func (r *request) sessionObject() js.Object {
 		return r.authVia(col, "auth-with-password", body, map[string]any{}, nil, true)
 	})
 
-	set("signInAnonymously", func(opts map[string]any) (map[string]any, error) {
+	save("signInAnonymously", func(opts map[string]any) (map[string]any, error) {
 		col, err := r.authCollection(opts)
 		if err != nil {
 			return nil, err
@@ -563,7 +564,7 @@ func (r *request) sessionObject() js.Object {
 		return r.signIn(rec)
 	})
 
-	set("requestOTP", func(email string, opts map[string]any) (string, error) {
+	save("requestOTP", func(email string, opts map[string]any) (string, error) {
 		col, err := r.authCollection(opts)
 		if err != nil {
 			return "", err
@@ -603,7 +604,7 @@ func (r *request) sessionObject() js.Object {
 		return otp.Id, nil
 	})
 
-	set("signInWithOTP", func(otpId, code string, opts map[string]any) (map[string]any, error) {
+	save("signInWithOTP", func(otpId, code string, opts map[string]any) (map[string]any, error) {
 		col, err := r.authCollection(opts)
 		if err != nil {
 			return nil, err
@@ -618,7 +619,7 @@ func (r *request) sessionObject() js.Object {
 		r.e.Auth = nil
 	})
 
-	set("requestVerification", func(email string, opts map[string]any) error {
+	save("requestVerification", func(email string, opts map[string]any) error {
 		col, err := r.authCollection(opts)
 		if err != nil {
 			return err
@@ -635,7 +636,7 @@ func (r *request) sessionObject() js.Object {
 		return nil
 	})
 
-	set("confirmVerification", func(token string) (*core.Record, error) {
+	save("confirmVerification", func(token string) (*core.Record, error) {
 		rec, err := app.FindAuthRecordByToken(token, core.TokenTypeVerification)
 		if err != nil || !tokenEmailMatches(token, rec.Email()) {
 			return nil, errors.New("Invalid or expired verification token.")
@@ -649,7 +650,7 @@ func (r *request) sessionObject() js.Object {
 		return rec, nil
 	})
 
-	set("requestPasswordReset", func(email string, opts map[string]any) error {
+	save("requestPasswordReset", func(email string, opts map[string]any) error {
 		col, err := r.authCollection(opts)
 		if err != nil {
 			return err
@@ -666,7 +667,7 @@ func (r *request) sessionObject() js.Object {
 		return nil
 	})
 
-	set("confirmPasswordReset", func(token, password, confirm string) (*core.Record, error) {
+	save("confirmPasswordReset", func(token, password, confirm string) (*core.Record, error) {
 		if password != confirm {
 			return nil, errors.New("The passwords don't match.")
 		}
@@ -684,7 +685,7 @@ func (r *request) sessionObject() js.Object {
 		return rec, nil
 	})
 
-	set("requestEmailChange", func(newEmail string) error {
+	save("requestEmailChange", func(newEmail string) error {
 		if r.auth == nil {
 			return errors.New("ctx.session.requestEmailChange: not signed in")
 		}
@@ -708,7 +709,7 @@ func (r *request) sessionObject() js.Object {
 		return nil
 	})
 
-	set("confirmEmailChange", func(token, password string) (*core.Record, error) {
+	save("confirmEmailChange", func(token, password string) (*core.Record, error) {
 		rec, err := app.FindAuthRecordByToken(token, core.TokenTypeEmailChange)
 		if err != nil || !tokenEmailMatches(token, rec.Email()) || !rec.ValidatePassword(password) {
 			return nil, errors.New("Invalid or expired email change token, or wrong password.")
@@ -730,10 +731,10 @@ func (r *request) sessionObject() js.Object {
 		return rec, nil
 	})
 
-	set("requestOAuth2", func(provider string, opts map[string]any) (string, error) {
+	save("requestOAuth2", func(provider string, opts map[string]any) (string, error) {
 		return r.requestOAuth2(provider, opts)
 	})
-	set("signInWithOAuth2", func(state, code string, opts map[string]any) (map[string]any, error) {
+	save("signInWithOAuth2", func(state, code string, opts map[string]any) (map[string]any, error) {
 		return r.signInWithOAuth2(state, code, opts)
 	})
 	return o

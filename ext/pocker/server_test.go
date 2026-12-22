@@ -160,42 +160,36 @@ instances:
 	}
 }
 
-func TestMaxConcurrentJS(t *testing.T) {
+// JS calls that wait hold nothing up, however many an instance has.
+func TestWaitingJSCallsOverlap(t *testing.T) {
 	root := t.TempDir()
-	writeHooks(t, root, "busy", `routerAdd("GET", "/work", (e) => { sleep(1500); return e.json(200, {}) })`)
-	running, err := startApp(appOptions{Standard: testStandard, PBRoot: root, Defaults: DefaultLimits()}, Instance{
-		ID:     "busy",
-		Limits: Limits{MaxConcurrentJS: 1, MaxJSExecution: 2 * time.Second},
-	})
+	writeHooks(t, root, "busy", `routerAdd("GET", "/work", (e) => { sleep(500); return e.json(200, {}) })`)
+	running, err := startApp(appOptions{Standard: testStandard, PBRoot: root, Defaults: DefaultLimits()}, Instance{ID: "busy"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer stopApp(running)
 
 	var wg sync.WaitGroup
-	codes := make([]int, 3)
+	codes := make([]int, 50)
+	start := time.Now()
 	for i := range codes {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			time.Sleep(time.Duration(i) * 50 * time.Millisecond)
 			w := httptest.NewRecorder()
 			running.handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/work", nil))
 			codes[i] = w.Code
 		}(i)
 	}
 	wg.Wait()
-	ok, failed := 0, 0
 	for _, c := range codes {
-		if c == 200 {
-			ok++
-		} else {
-			failed++
+		if c != 200 {
+			t.Fatalf("codes %v: want all served", codes)
 		}
 	}
-	// one slot, 1.5s each, 2s wait: the second waits its turn, the third gives up
-	if ok != 2 || failed != 1 {
-		t.Fatalf("codes %v: want two served (one after waiting) and one refused", codes)
+	if d := time.Since(start); d > 5*time.Second { // one after another they take 25 s
+		t.Fatalf("50 calls that sleep 500 ms took %s", d)
 	}
 }
 

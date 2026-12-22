@@ -37,17 +37,15 @@ type JSContext struct {
 
 // AVM is one app's VM: runtime, context, its registry id, and the interrupt/budget state.
 type AVM struct {
-	rt          uintptr
-	ctx         *JSContext
-	tls         *libc.TLS
-	id          uintptr // the Go *VM in vmRegistry
-	interrupt   int32   // set from any goroutine (atomic)
-	deadline_ns int64   // monotonic (avm_now_ns); 0 = no CPU budget
-	wall_ns     int64   // hard wall-clock end of the current top-level task, Go time included; 0 = none
-	interrupts  int64   // how many times the interrupt handler stopped JS
-	obj_class   uint32  // GoObject: exotic get/set/has/keys
-	fn_class    uint32  // GoFunc: callable, constructor
-	goid        uint64  // the loop goroutine
+	rt         uintptr
+	ctx        *JSContext
+	tls        *libc.TLS
+	id         uintptr // the Go *VM in vmRegistry
+	interrupt  int32   // set from any goroutine (atomic)
+	limits             // the running stack's clocks
+	interrupts int64   // how many times the interrupt handler stopped JS
+	obj_class  uint32  // GoObject: exotic get/set/has/keys
+	fn_class   uint32  // GoFunc: callable, constructor
 }
 
 type cshim struct {
@@ -504,8 +502,6 @@ func (cshim) avm_now_ns() int64 { return int64(time.Since(clockStart)) }
 
 func (cshim) avm_set_interrupt(a *AVM, v int32) { atomic.StoreInt32(&a.interrupt, v) }
 
-func (cshim) avm_on_thread(a *AVM) int32 { return b2i(curGoroutineID() == a.goid) }
-
 // ---- the Go-object classes ----
 
 func (cshim) avm_new_object(a *AVM, h uint32) JSValue {
@@ -620,12 +616,12 @@ func initClasses() {
 // v0.13 counts the same slots but defaults to 1000).
 const defaultStackSlots = 5000
 
-// avm_new creates the runtime, context, classes and interrupt handler; the calling goroutine becomes the loop.
+// avm_new creates the runtime, context, classes and interrupt handler; with the caller holding the turn.
 // stackSlots is in TLS stack slots (about one per JS call frame); 0 means defaultStackSlots.
 func (cshim) avm_new(id uintptr, memLimit, stackSlots uint64) *AVM {
 	classes.once.Do(initClasses)
 	tls := libc.NewTLS()
-	a := &AVM{tls: tls, id: id, goid: curGoroutineID(), obj_class: classes.obj, fn_class: classes.fn}
+	a := &AVM{tls: tls, id: id, obj_class: classes.obj, fn_class: classes.fn}
 	a.rt = lib.XJS_NewRuntime(tls)
 	lib.XJS_SetRuntimeOpaque(tls, a.rt, id)
 	if stackSlots == 0 {
@@ -657,7 +653,7 @@ func fp(f any) uintptr {
 	return (*iface)(unsafe.Pointer(&f))[1]
 }
 
-// ---- callbacks from QuickJS into Go (always on the VM's loop goroutine) ----
+// ---- callbacks from QuickJS into Go (always with the VM's turn) ----
 
 func vmOfCtx(tls *libc.TLS, ctx uintptr) *VM { return lookupVM(lib.XJS_GetContextOpaque(tls, ctx)) }
 
@@ -671,11 +667,13 @@ func interruptHandler(tls *libc.TLS, rt, opaque uintptr) int32 {
 		a.interrupts++
 		return 1
 	}
-	if a.deadline_ns != 0 || a.wall_ns != 0 {
+	if a.limits != (limits{}) {
 		now := C.avm_now_ns()
-		if (a.deadline_ns != 0 && now > a.deadline_ns) || (a.wall_ns != 0 && now > a.wall_ns) {
-			a.interrupts++
-			return 1
+		for _, at := range [...]int64{a.cpu, a.wall, a.caller} {
+			if at != 0 && now > at {
+				a.interrupts++
+				return 1
+			}
 		}
 	}
 	return 0

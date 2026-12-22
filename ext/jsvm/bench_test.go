@@ -177,7 +177,7 @@ func TestRouteBench(t *testing.T) {
 			return h, firstID(t, app)
 		}},
 		{"asyncvm sync, pumped", func(t testing.TB) (http.Handler, string) {
-			app, _, h := pbApp(t, VMConfig{PumpSyncCalls: true, Blocking: PBBlocking, MaxPumpDepth: 64}, benchHooks)
+			app, _, h := pbApp(t, VMConfig{Blocking: PBBlocking}, benchHooks)
 			return h, firstID(t, app)
 		}},
 	}

@@ -71,7 +71,7 @@ An instance overrides any limit in its own `limits` (missing fields keep the def
 instances:
   - id: shop
     hosts: [shop.example.com]
-    limits: { max_js_execution: 60s, max_concurrent_js: 32 }
+    limits: { max_js_execution: 60s, max_js_allocation: 128MiB }
 ```
 
 Every instance runs the PocketOne code in the binary; an instance's `version` is ignored.

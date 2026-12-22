@@ -81,6 +81,12 @@ func (vm *VM) jsFromAny(v any) (JSValue, error) {
 		}, false), nil
 	case *jsValue:
 		return C.avm_dup(vm.ctx, x.v), nil
+	case js.Blocking:
+		jv, err := vm.jsFromAny(x.Funcs)
+		if err != nil {
+			return jv, err
+		}
+		return vm.blockingFuncs(jv), nil
 	}
 	return vm.toJS(reflect.ValueOf(v))
 }

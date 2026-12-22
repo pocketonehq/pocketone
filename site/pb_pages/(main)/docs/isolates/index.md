@@ -87,8 +87,8 @@ Isolates share a process, so PocketOne puts the walls inside it. Assume every ap
 
 - **Memory:** each app's JS has a hard cap (64 MiB by default). Going past it is an out-of-memory error for that app
   only.
-- **CPU:** every JS call (hook, route, cron, migration) is stopped after `max_js_execution`. At most
-  `max_concurrent_js` calls per app run at once.
+- **CPU:** every JS call (hook, route, cron, migration) is stopped after `max_js_execution`. An app runs
+  one piece of JS at a time, so a busy app uses at most one core for its JS.
 - **Files, SQL and network:** an app's hooks and SQL reach only its own data. Outbound requests can't reach private
   networks unless you allow them.
 - **Failures stay put:** a broken hooks file, a panic or a failed migration takes down that app alone. It answers 502
