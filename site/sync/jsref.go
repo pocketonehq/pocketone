@@ -306,35 +306,52 @@ func jsRefs(m *manifest) []jsRef {
 	return refs
 }
 
-// jsIndex is /docs/reference/javascript: every extension that adds to the JS API, with its globals.
+// jsTopics are the PocketBase reference pages for what JS code works with most, by task, ahead of the rest of the
+// types: the label, the namespace page (core's families as "core/<slug>"), and what it covers.
+var jsTopics = []struct{ Label, Page, About string }{
+	{"Records and collections", "core/records", "read, create and change records; collections and their rules"},
+	{"Hook events", "core/events", "the `e` every hook handler gets: the record, the request, the app"},
+	{"Queries", "dbx", "build SQL queries: `$app.db()`, `$dbx.exp()`, select, where, order"},
+	{"Routing", "router", "routes, middleware, responses and API errors"},
+	{"The app", "core", "`$app`: finding and saving records, transactions, settings, logging"},
+	{"Fields", "core/fields", "the field types a collection's schema uses"},
+	{"Settings", "core/settings", "the app's settings: mail, storage, backups, rate limits"},
+	{"Mail", "mailer", "messages and the mail client"},
+	{"Files", "filesystem", "uploaded and stored files"},
+}
+
+// jsTopicNS reports whether a namespace page is one of jsTopics (and so not listed again under the other types).
+func jsTopicNS(ns string) bool {
+	for _, t := range jsTopics {
+		if t.Page == ns {
+			return true
+		}
+	}
+	return false
+}
+
+// jsIndex is /docs/reference/javascript: where to start, by task, then every extension and the rest of the types.
 func jsIndex(m *manifest, pbNS []string, pbpkgs []goRefPackage) string {
 	var b strings.Builder
-	b.WriteString(refFrontMatter("JavaScript API", "The whole JavaScript API of pb_hooks and page code: what core gives every app ($app, the hooks, the classes and every type) and what each extension adds, generated from the TypeScript declarations."))
+	b.WriteString(refFrontMatter("JavaScript API", "The JavaScript API of pb_hooks and page code: the globals and hooks, records, queries, routing, mail and files, and what each extension adds, with examples."))
 	b.WriteString("# JavaScript API\n\n")
-	b.WriteString("Everything `pb_hooks` and page code can call, generated from the TypeScript declarations PocketOne ships " +
-		"(the same ones your app's `types.d.ts` gets, so your editor knows them too).\n\n")
+	b.WriteString("Everything `pb_hooks` and page code can call. Start with [the globals and hooks](" + pbJSURL + "): `$app`, " +
+		"`routerAdd`, `cronAdd`, `onRecordCreate`, the `$`-helpers (`$security`, `$os`, `$http`, `$dbx`) and the classes " +
+		"(`new Record()`, `new Collection()`), most with an example.\n\n")
+	b.WriteString("```js\n// pb_hooks/main.pb.js\nrouterAdd(\"GET\", \"/api/posts/{id}/summary\", (e) => {\n" +
+		"  const post = e.app.findRecordById(\"posts\", e.request.pathValue(\"id\"))\n" +
+		"  return e.json(200, { title: post.getString(\"title\") })\n})\n\n" +
+		"onRecordCreate((e) => {\n  e.record.set(\"slug\", e.record.getString(\"title\").toLowerCase())\n  e.next()\n}, \"posts\")\n```\n\n")
 	if len(pbNS) > 0 {
-		b.WriteString("## PocketBase\n\n")
-		b.WriteString("What core gives every app: [the globals, hooks, functions and classes](" + pbJSURL + ") (`$app`, `$apis`, " +
-			"`$security`, `routerAdd`, `cronAdd`, `onRecordCreate`, `new Record()`...), and the types they hand you, one page per Go " +
-			"namespace:\n\n")
-		var own, libs []string
-		for _, ns := range pbNS {
-			l := fmt.Sprintf("[%s](%s)", ns, pbNSURL(ns))
-			if pbGoPage(ns, pbpkgs) != "" || ns == "dbx" {
-				own = append(own, l)
-			} else {
-				libs = append(libs, l)
-			}
+		b.WriteString("## What you work with\n\n| Page | What's on it |\n|---|---|\n")
+		for _, t := range jsTopics {
+			fmt.Fprintf(&b, "| [%s](%s) | %s |\n", t.Label, pbNSURL(t.Page), t.About)
 		}
-		b.WriteString("- PocketBase's: " + strings.Join(own, ", ") + "\n")
-		if len(libs) > 0 {
-			b.WriteString("- From the Go libraries it builds on: " + strings.Join(libs, ", ") + "\n")
-		}
-		b.WriteString("\n## Extensions\n\n")
+		b.WriteString("\n")
 	}
-	b.WriteString("Each PocketOne extension adds to that: a global such as `$llm`, functions to bind hooks, types. Each page below " +
-		"lists what one extension adds. An extension that's off on your app adds nothing.\n\n")
+	b.WriteString("## Extensions\n\n")
+	b.WriteString("Each PocketOne extension adds to that: a global such as `$llm`, functions to bind hooks, types. An extension " +
+		"that's off on your app adds nothing.\n\n")
 	b.WriteString("| Extension | Adds |\n|---|---|\n")
 	for _, r := range jsRefs(m) {
 		var names []string
@@ -351,6 +368,31 @@ func jsIndex(m *manifest, pbNS []string, pbpkgs []goRefPackage) string {
 		fmt.Fprintf(&b, "| [%s](%s) | %s |\n", jsTitle(m, r.Extension), jsPageURL(r.Extension), adds)
 	}
 	b.WriteString("\n")
+	if len(pbNS) > 0 {
+		b.WriteString("## Why the types have Go names\n\n")
+		b.WriteString("PocketOne runs your JS against PocketBase's Go code: `$app` is the Go app, a record is the Go record, and " +
+			"you call their methods by camelCase names (Go's `FindRecordById` is `findRecordById`). So each type is listed under " +
+			"its Go package (`core.Record`, `dbx.SelectQuery`), and some values are types from the Go libraries PocketBase " +
+			"uses: `$os.cmd()` returns Go's `exec.Cmd`, `$http` works with `http` and `url`. Methods that only Go uses " +
+			"(`postScan()`, `tableName()`, JSON marshaling) are left out here; the [Go API](/docs/reference/go) lists them.\n\n")
+		var own, libs []string
+		for _, ns := range pbNS {
+			if jsTopicNS(ns) {
+				continue
+			}
+			l := fmt.Sprintf("[%s](%s)", ns, pbNSURL(ns))
+			if pbGoPage(ns, pbpkgs) != "" || ns == "dbx" {
+				own = append(own, l)
+			} else {
+				libs = append(libs, l)
+			}
+		}
+		b.WriteString("- More PocketBase types: " + strings.Join(own, ", ") + "\n")
+		if len(libs) > 0 {
+			b.WriteString("- Types from Go libraries: " + strings.Join(libs, ", ") + "\n")
+		}
+		b.WriteString("\n")
+	}
 	return b.String()
 }
 
@@ -467,36 +509,42 @@ func jsSurface(m *manifest, ext string) string {
 	return ""
 }
 
-// jsRefNav is the JavaScript API's own sidebar (toc-javascript): PocketBase's globals and namespaces, the Go libraries'
-// namespaces, then each extension's page.
 func jsRefNav(m *manifest, pbNS []string, pbpkgs []goRefPackage) string {
 	var b strings.Builder
 	b.WriteString("<!-- Generated by site/sync from the TypeScript declarations. -->\n\n# JavaScript API\n\n" + backLink + "- [Overview](/docs/reference/javascript)\n")
 	if len(pbNS) > 0 {
-		b.WriteString("\n# PocketBase\n\n- [Globals, hooks and classes](" + pbJSURL + ")\n")
-		var libs []string
-		for _, ns := range pbNS {
-			if pbGoPage(ns, pbpkgs) != "" || ns == "dbx" {
-				fmt.Fprintf(&b, "- [%s](%s)\n", ns, pbNSURL(ns))
-				if ns == "core" {
-					for _, f := range coreFamilies {
-						fmt.Fprintf(&b, "- [core: %s](%s)\n", f.Title, pbNSURL(ns)+"/"+f.Slug)
-					}
-				}
-			} else {
-				libs = append(libs, ns)
-			}
-		}
-		if len(libs) > 0 {
-			b.WriteString("\n# Go libraries\n\n")
-			for _, ns := range libs {
-				fmt.Fprintf(&b, "- [%s](%s)\n", ns, pbNSURL(ns))
-			}
+		b.WriteString("- [Globals and hooks](" + pbJSURL + ")\n")
+		b.WriteString("\n# What you work with\n\n")
+		for _, t := range jsTopics {
+			fmt.Fprintf(&b, "- [%s](%s)\n", t.Label, pbNSURL(t.Page))
 		}
 	}
 	b.WriteString("\n# Extensions\n\n")
 	for _, r := range jsRefs(m) {
 		fmt.Fprintf(&b, "- [%s](%s)\n", jsTitle(m, r.Extension), jsPageURL(r.Extension))
+	}
+	if len(pbNS) > 0 {
+		var own, libs []string
+		for _, ns := range pbNS {
+			if jsTopicNS(ns) {
+				continue
+			}
+			if pbGoPage(ns, pbpkgs) != "" || ns == "dbx" {
+				own = append(own, ns)
+			} else {
+				libs = append(libs, ns)
+			}
+		}
+		b.WriteString("\n# More types\n\n")
+		for _, ns := range own {
+			fmt.Fprintf(&b, "- [%s](%s)\n", ns, pbNSURL(ns))
+		}
+		if len(libs) > 0 {
+			b.WriteString("\n# Types from Go libraries\n\n")
+			for _, ns := range libs {
+				fmt.Fprintf(&b, "- [%s](%s)\n", ns, pbNSURL(ns))
+			}
+		}
 	}
 	return b.String()
 }

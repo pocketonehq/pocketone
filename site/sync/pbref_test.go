@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -141,7 +143,7 @@ func TestParsePBTypes(t *testing.T) {
 
 	page := pbGlobalsPage(api, nil)
 	for _, want := range []string{"### $app", "### $dbx.and()", "### cronAdd()", "## Hooks", "`onRecordCreate(handler, ...tags)`",
-		"OnRecordCreate is triggered before a record is created.", "### Collection"} {
+		"`onRecordCreate` is triggered before a record is created.", "### Collection"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("globals page lacks %q", want)
 		}
@@ -151,5 +153,60 @@ func TestParsePBTypes(t *testing.T) {
 		if !strings.Contains(ns, want) {
 			t.Errorf("core page lacks %q", want)
 		}
+	}
+}
+
+// TestJSDocName: a doc comment that starts with the Go name reads with the JS name.
+func TestJSDocName(t *testing.T) {
+	for _, c := range []struct {
+		doc, name string
+		method    bool
+		want      string
+	}{
+		{"RandomString generates a string.", "randomString", true, "`randomString()` generates a string."},
+		{"Collection returns the collection.", "collection", true, "`collection()` returns the collection."},
+		{"OnRecordCreate is triggered.", "onRecordCreate", false, "`onRecordCreate` is triggered."},
+		{"Returns the id.", "pk", true, "Returns the id."},
+		{"", "x", true, ""},
+	} {
+		if got := jsDocName(c.doc, c.name, c.method); got != c.want {
+			t.Errorf("jsDocName(%q) = %q, want %q", c.doc, got, c.want)
+		}
+	}
+}
+
+// TestPBExamples: an example lands under its entry, Go-only methods are left out, and an example whose heading names
+// no entry fails.
+func TestPBExamples(t *testing.T) {
+	root := t.TempDir()
+	raw, err := os.ReadFile(filepath.Join("..", "..", pbTypesFile))
+	if err != nil {
+		t.Skip("no types.d.ts")
+	}
+	for name, body := range map[string]string{pbTypesFile: string(raw),
+		pbExamplesFile: "## core.Record\n\n```js\nrecordExample()\n```\n\n## $security.randomString()\n\n```js\nrandomExample()\n```\n\n## onRecordCreate\n\n```js\nhookExample()\n```\n"} {
+		os.MkdirAll(filepath.Join(root, filepath.Dir(name)), 0o755)
+		os.WriteFile(filepath.Join(root, name), []byte(body), 0o644)
+	}
+	pages, _, err := pbJSPages(root, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	glob, rec := pages[pbJSURL], pages[pbNSURL("core/records")]
+	for page, want := range map[*string]string{&glob: "randomExample()", &rec: "recordExample()"} {
+		if !strings.Contains(*page, want) {
+			t.Errorf("no %s", want)
+		}
+	}
+	if !strings.Contains(glob, "### onRecordCreate\n\n```js\nhookExample()") {
+		t.Error("the hook example isn't under its own heading")
+	}
+	if strings.Contains(rec, "`postScan()`") || strings.Contains(rec, "`tableName()`") {
+		t.Error("a Go-only method is listed")
+	}
+
+	os.WriteFile(filepath.Join(root, pbExamplesFile), []byte("## core.NoSuchType\n\n```js\nx()\n```\n"), 0o644)
+	if _, _, err := pbJSPages(root, nil); err == nil || !strings.Contains(err.Error(), "core.NoSuchType") {
+		t.Errorf("an example for no entry: err = %v", err)
 	}
 }

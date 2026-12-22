@@ -21,7 +21,9 @@ var pbRefPrefixes = []string{pbJSURL, pbGoURL}
 
 const (
 	pbTypesFile = "ext/jsvm/types.d.ts"
-	pbJSURL     = "/docs/reference/javascript/pocketbase"
+	// pbExamplesFile holds hand-written examples, each under a heading naming the entry it belongs to.
+	pbExamplesFile = "ext/jsvm/reference-examples.md"
+	pbJSURL        = "/docs/reference/javascript/pocketbase"
 )
 
 // pbType is one type in a Go namespace (core.Record), its interface blocks merged; Call is set for a Go function
@@ -59,6 +61,54 @@ type pbAPI struct {
 	EntryNS  map[string]string // a global member resolved to a Go function: that function's namespace, for its types
 	NS       map[string]map[string]*pbType
 	NSOrder  map[string][]string
+	Examples map[string]string // entry ("$security.randomString()", "onRecordCreate", "core.Record") -> JS code
+	used     map[string]bool   // the examples a page has shown
+}
+
+// pbGoOnly are methods tygoja declares because the Go type has them for Go's own interfaces (scanning rows, JSON,
+// table names): JS code never calls them, so the JavaScript reference leaves them out. The Go reference lists them.
+var pbGoOnly = map[string]bool{"postScan": true, "tableName": true, "hookTags": true, "marshalJSON": true,
+	"unmarshalJSON": true, "scan": true, "value": true}
+
+var pbExampleRe = regexp.MustCompile("(?ms)^## (.+?)\n\n```js\n(.*?)```")
+
+// readExamples reads pbExamplesFile: each "## <entry>" heading followed by a js code block.
+func readExamples(root string) (map[string]string, error) {
+	raw, err := os.ReadFile(filepath.Join(root, pbExamplesFile))
+	if err != nil {
+		return nil, err
+	}
+	ex := map[string]string{}
+	for _, m := range pbExampleRe.FindAllStringSubmatch(string(raw), -1) {
+		ex[strings.TrimSpace(m[1])] = m[2]
+	}
+	return ex, nil
+}
+
+// example writes the hand-written example for an entry, if there is one.
+func (api *pbAPI) example(b *strings.Builder, key string) {
+	code, ok := api.Examples[key]
+	if !ok {
+		return
+	}
+	api.used[key] = true
+	fmt.Fprintf(b, "```js\n%s```\n\n", code)
+}
+
+var pbGoNameRe = regexp.MustCompile(`^([A-Z][A-Za-z0-9]*)\b`)
+
+// jsDocName writes the Go name a doc comment starts with ("RandomString generates...", "Collection returns...") as
+// the JS name the reader calls: "`randomString()` generates...".
+func jsDocName(doc, name string, method bool) string {
+	m := pbGoNameRe.FindStringSubmatch(doc)
+	short := name[strings.LastIndex(name, ".")+1:]
+	if m == nil || !strings.EqualFold(m[1], short) {
+		return doc
+	}
+	if method {
+		short += "()"
+	}
+	return "`" + short + "`" + doc[len(m[1]):]
 }
 
 var (
@@ -493,9 +543,10 @@ func (api *pbAPI) writeEntry(b *strings.Builder, e apiEntry) {
 	}
 	fmt.Fprintf(b, "### %s\n\n", heading)
 	fmt.Fprintf(b, "```ts\n%s\n```\n\n", e.Sig.display(strings.TrimSuffix(e.Path, e.Sig.Name)))
-	if body := api.docLinks(cur, cleanPBDoc(e.Doc.Body)); body != "" {
+	if body := api.docLinks(cur, jsDocName(cleanPBDoc(e.Doc.Body), e.Sig.Name, e.Sig.Method)); body != "" {
 		b.WriteString(body + "\n\n")
 	}
+	api.example(b, heading)
 	if e.Sig.Method && len(e.Sig.Params) > 0 {
 		b.WriteString("| Parameter | Type |\n|---|---|\n")
 		for _, p := range e.Sig.Params {
@@ -577,8 +628,8 @@ func (api *pbAPI) docLinks(cur, s string) string {
 // pbGlobalsPage is /docs/reference/javascript/pocketbase.
 func pbGlobalsPage(api pbAPI, gopkgs []goRefPackage) string {
 	var b strings.Builder
-	b.WriteString(refFrontMatter("PocketBase JavaScript API", "Every global, hook and class PocketOne's core gives pb_hooks and page code: $app, $apis, $security, routerAdd, cronAdd, onRecordCreate and the rest, with signatures and linked types."))
-	b.WriteString("# PocketBase JavaScript API\n\n")
+	b.WriteString(refFrontMatter("Globals and hooks", "Every global, hook and class PocketOne's core gives pb_hooks and page code: $app, $apis, $security, routerAdd, cronAdd, onRecordCreate and the rest, with signatures and linked types."))
+	b.WriteString("# Globals and hooks\n\n")
 	b.WriteString("What every PocketOne app's `pb_hooks` and page code get from core, before any extension adds its own: " +
 		"the globals (`$app` and the `$`-helpers), the hooks, the functions and the classes. Types link to their pages, one per Go " +
 		"namespace (" + "[core](" + pbNSURL("core") + "), [dbx](" + pbNSURL("dbx") + "), [router](" + pbNSURL("router") + ") and the [rest](/docs/reference/javascript#pocketbase)). " +
@@ -591,6 +642,7 @@ func pbGlobalsPage(api pbAPI, gopkgs []goRefPackage) string {
 		if body := cleanPBDoc(v.Doc.Body); body != "" {
 			b.WriteString(body + "\n\n")
 		}
+		api.example(&b, v.Name)
 		fmt.Fprintf(&b, "Type: %s.\n\n", api.typeHTML("", v.Type))
 	}
 	for _, s := range api.Spaces {
@@ -625,6 +677,7 @@ func pbGlobalsPage(api pbAPI, gopkgs []goRefPackage) string {
 			if body := cleanPBDoc(c.Doc.Body); body != "" {
 				b.WriteString(body + "\n\n")
 			}
+			api.example(&b, c.Name)
 			if c.Implements != "" {
 				fmt.Fprintf(&b, "Is a %s.\n\n", api.typeHTML("", c.Implements))
 			}
@@ -656,9 +709,15 @@ func pbGlobalsPage(api pbAPI, gopkgs []goRefPackage) string {
 					}
 				}
 			}
-			fmt.Fprintf(&b, "| `%s` | %s | %s |\n", name, ev, cell(api.docLinks("core", desc)))
+			fmt.Fprintf(&b, "| `%s` | %s | %s |\n", name, ev, cell(api.docLinks("core", jsDocName(desc, h.Sig.Name, false))))
 		}
 		b.WriteString("\n")
+		for _, h := range api.Hooks {
+			if _, ok := api.Examples[h.Sig.Name]; ok {
+				fmt.Fprintf(&b, "### %s\n\n", h.Sig.Name)
+				api.example(&b, h.Sig.Name)
+			}
+		}
 	}
 	if len(api.Top) > 0 {
 		b.WriteString("## Types\n\n")
@@ -679,7 +738,7 @@ func pbGlobalsPage(api pbAPI, gopkgs []goRefPackage) string {
 func (api *pbAPI) writeFields(b *strings.Builder, cur string, fields []apiEntry) {
 	var rows []apiEntry
 	for _, f := range fields {
-		if !f.Group {
+		if !f.Group && !(f.Sig.Method && pbGoOnly[f.Sig.Name]) {
 			rows = append(rows, f)
 		}
 	}
@@ -696,7 +755,7 @@ func (api *pbAPI) writeFields(b *strings.Builder, cur string, fields []apiEntry)
 		} else if strings.HasSuffix(f.Sig.Returns, " (optional)") {
 			name += "?"
 		}
-		fmt.Fprintf(b, "| `%s` | %s | %s |\n", name, api.typeHTML(cur, typ), cell(api.docLinks(cur, f.Doc.Summary)))
+		fmt.Fprintf(b, "| `%s` | %s | %s |\n", name, api.typeHTML(cur, typ), cell(api.docLinks(cur, jsDocName(f.Doc.Summary, f.Sig.Name, f.Sig.Method))))
 	}
 	b.WriteString("\n")
 }
@@ -741,6 +800,7 @@ func pbNSPage(api pbAPI, ns string, gopkgs []goRefPackage, fam string) string {
 		if body := api.docLinks(ns, cleanPBDoc(t.Doc.Body)); body != "" {
 			b.WriteString(body + "\n\n")
 		}
+		api.example(&b, ns+"."+n)
 		var embeds []string
 		for _, x := range t.Extends {
 			if a := api.lookup(ns, x); a != nil && strings.HasPrefix(a.Name, "_") && a.Text != "" {
@@ -763,12 +823,16 @@ func pbNSPage(api pbAPI, ns string, gopkgs []goRefPackage, fam string) string {
 }
 
 // pbJSPages reads ext/jsvm/types.d.ts and renders the globals page and a page per namespace, keyed by URL.
-func pbJSPages(root string, gopkgs []goRefPackage) (map[string]string, []string) {
+func pbJSPages(root string, gopkgs []goRefPackage) (map[string]string, []string, error) {
 	raw, err := os.ReadFile(filepath.Join(root, pbTypesFile))
 	if err != nil {
-		return nil, nil
+		return nil, nil, nil
 	}
 	api := parsePBTypes(string(raw))
+	if api.Examples, err = readExamples(root); err != nil {
+		return nil, nil, err
+	}
+	api.used = map[string]bool{}
 	pages := map[string]string{pbJSURL: pbGlobalsPage(api, gopkgs)}
 	nss := api.namespaces()
 	for _, ns := range nss {
@@ -779,7 +843,17 @@ func pbJSPages(root string, gopkgs []goRefPackage) (map[string]string, []string)
 			}
 		}
 	}
-	return pages, nss
+	var unused []string
+	for k := range api.Examples {
+		if !api.used[k] {
+			unused = append(unused, k)
+		}
+	}
+	if len(unused) > 0 {
+		sort.Strings(unused)
+		return nil, nil, fmt.Errorf("%s: no reference entry for %s; a heading names a global, function, class, hook or type (core.Record)", pbExamplesFile, strings.Join(unused, ", "))
+	}
+	return pages, nss, nil
 }
 
 // gid is the id the site gives a heading with this text (goldmark's auto ids: lower case, letters, digits, _ and -),

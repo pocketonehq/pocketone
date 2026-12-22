@@ -365,7 +365,10 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 		return nil, err
 	}
 	allGo := append(append([]goRefPackage{}, gopkgs...), pbpkgs...)
-	pbPages, pbNS := pbJSPages(root, pbpkgs)
+	pbPages, pbNS, err := pbJSPages(root, pbpkgs)
+	if err != nil {
+		return nil, err
+	}
 	for u, page := range pbPages {
 		out[referenceOut+strings.TrimPrefix(u, "/docs/reference")+".md"] = page
 	}
