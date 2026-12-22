@@ -3,15 +3,8 @@
 # Extensions
 
 - [← PocketOne docs](/docs)
-- [What extensions are](/docs/extensions)
-- [All extensions](/docs/extensions/all)
-- [Extension APIs](/docs/extensions/apis)
-
-# Build an extension
-
-- [How contracts work](/docs/how-pocketone-fits-together)
-- [Writing an extension](/docs/writing-an-extension)
-- [Contracts](/docs/contracts)
+- [Overview](/docs/extensions)
+- [Adding an extension](/docs/writing-an-extension)
 
 # Standard extensions
 
@@ -27,6 +20,7 @@
 - [Deploy](/docs/extensions/deploy)
 - [Desktop](/docs/extensions/desktop)
 - [JSVM](/docs/extensions/jsvm)
+- [JSVM: JavaScript API examples](/docs/extensions/jsvm/reference-examples)
 - [Key-Value Store](/docs/extensions/kv)
 - [LLM](/docs/extensions/llm)
 - [LLM Chat](/docs/extensions/llm-chat)
@@ -80,7 +74,6 @@
 # For extension authors
 
 - [Bundle](/docs/extensions/bundle)
-- [Contracts](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/README.md)
 - [Dev Users](https://github.com/pocketonehq/pocketone/blob/main/ext/devusers/devusers.go)
 - [Extension Kit](https://github.com/pocketonehq/pocketone/blob/main/ext/extkit/extkit.go)
 - [Mail Trap](/docs/extensions/mailtrap)

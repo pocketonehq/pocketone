@@ -47,6 +47,104 @@ Takes an Amazon SNS HTTPS delivery: a subscription confirmation (confirmed) or a
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import sesv1 "pocketone.dev/ext/contracts/mail/feedback/ses/v1"
+```
+
+Every exported name in [`ext/contracts/mail/feedback/ses/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/mail/feedback/ses/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Receiver]("mail.feedback.ses/v1", extkit.One).JS(extkit.JSHooks, nil).JSTypes(jsTypes)
+```
+
+Contract is mail.feedback.ses/v1.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is mail.feedback.ses/v1's operations: routes at /api/\_c/mail.feedback.ses/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-onsns"></a>
+
+#### OnSNS
+
+```go
+func OnSNS(owner any, fn func(e *extkit.CallEvent, in *extkit.RawIn) error)
+```
+
+OnSNS binds fn to sns calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### Types
+
+<a id="go-ack"></a>
+
+#### Ack
+
+```go
+type Ack struct {
+	Accepted int `json:"accepted"` // events raised
+}
+```
+
+Ack is a receipt.
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is mail.feedback.ses/v1's operations over HTTP, for the CLI and other apps. It implements Receiver; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls mail.feedback.ses/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientsns"></a>
+
+#### Client.SNS
+
+```go
+func (c *Client) SNS(ctx context.Context, _ extkit.Auth, in extkit.RawIn) (Ack, error)
+```
+
+<a id="go-receiver"></a>
+
+#### Receiver
+
+```go
+type Receiver interface {
+	// SNS takes an Amazon SNS HTTPS delivery: a subscription confirmation (confirmed) or an SES bounce or complaint
+	// notification (raised as mail.feedback/v1 events). Point an SNS HTTPS subscription here.
+	//
+	//op: POST sns public proof=signature
+	SNS(ctx context.Context, a extkit.Auth, in extkit.RawIn) (Ack, error)
+}
+```
+
+Receiver takes Amazon SNS deliveries of SES notifications.
+
 ## License
 
 MIT

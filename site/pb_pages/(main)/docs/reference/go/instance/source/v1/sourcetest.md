@@ -12,9 +12,9 @@ import sourcetest "pocketone.dev/ext/contracts/instance/source/v1/sourcetest"
 
 Package sourcetest is an instance.source/v1 provider for tests: a fixed list of instances that a test can change while it runs, the way an edit to a host's instances file or a control plane's update would.
 
-	src, scope := sourcetest.Scope(sourcev1.Instance{ID: "a", Hosts: []string{"a.test"}})
+	src, scope := sourcetest.Scope(instancetypesv1.Instance{ID: "a", Hosts: []string{"a.test"}})
 	m := pocker.NewManager(scope, pocker.ManagerOptions{...}) // reads instance.source/v1 from scope
-	src.Set(sourcev1.Instance{ID: "a", Hosts: []string{"a.test"}, Dev: true}) // an upsert, seen by Watch
+	src.Set(instancetypesv1.Instance{ID: "a", Hosts: []string{"a.test"}, Dev: true}) // an upsert, seen by Watch
 
 Source: [`ext/contracts/instance/source/v1/sourcetest`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/instance/source/v1/sourcetest).
 
@@ -23,7 +23,7 @@ Source: [`ext/contracts/instance/source/v1/sourcetest`](https://github.com/pocke
 ### ScopeOf
 
 ```go
-func ScopeOf(list ...sourcev1.Instance) *extkit.Scope
+func ScopeOf(list ...instancetypesv1.Instance) *extkit.Scope
 ```
 
 ScopeOf is [Scope](#scope) for a test that never changes the list.
@@ -43,7 +43,7 @@ Source is a sourcev1.Source whose instances a test sets. Changes made with Set a
 ### New
 
 ```go
-func New(list ...sourcev1.Instance) *Source
+func New(list ...instancetypesv1.Instance) *Source
 ```
 
 New returns a source holding list.
@@ -51,7 +51,7 @@ New returns a source holding list.
 ### Scope
 
 ```go
-func Scope(list ...sourcev1.Instance) (*Source, *extkit.Scope)
+func Scope(list ...instancetypesv1.Instance) (*Source, *extkit.Scope)
 ```
 
 Scope returns a source holding list and a sealed host scope ("multisite") that provides it as instance.source/v1.
@@ -67,7 +67,7 @@ Delete removes the instance with id and tells every watcher.
 ### Source.Set
 
 ```go
-func (s *Source) Set(inst sourcev1.Instance)
+func (s *Source) Set(inst instancetypesv1.Instance)
 ```
 
 Set adds inst, or replaces the instance with its ID, and tells every watcher.
@@ -75,7 +75,7 @@ Set adds inst, or replaces the instance with its ID, and tells every watcher.
 ### Source.Snapshot
 
 ```go
-func (s *Source) Snapshot(context.Context) ([]sourcev1.Instance, error)
+func (s *Source) Snapshot(context.Context) ([]instancetypesv1.Instance, error)
 ```
 
 Snapshot implements sourcev1.Source.
@@ -83,7 +83,7 @@ Snapshot implements sourcev1.Source.
 ### Source.Watch
 
 ```go
-func (s *Source) Watch(ctx context.Context) (<-chan sourcev1.Change, error)
+func (s *Source) Watch(ctx context.Context) (<-chan instancetypesv1.Change, error)
 ```
 
 Watch implements sourcev1.Source: the changes made after it, until ctx is done.

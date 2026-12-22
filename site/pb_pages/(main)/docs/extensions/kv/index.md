@@ -86,7 +86,7 @@ What it adds to `pb_hooks` and page code: [Key-Value Store JavaScript API](/docs
 | Extension | How they fit |
 |---|---|
 | [LLM](/docs/extensions/llm), [Bulk Mail](/docs/extensions/bulkmail), [API Tokens](/docs/extensions/api-tokens) | Keep their settings and keys here, under private names. |
-| [Contracts](/docs/contracts) | kv/v1 is the contract. Other extensions keep their own values with its Go helpers (`kvv1.Get(app, name, &v)`, `kvv1.Set`, `kvv1.Delete`, `kvv1.List`), which need no provider, and declare `WorksWith: kv/v1`. |
+| [Contracts](/docs/contracts#all-contracts) | kv/v1 is the contract. Other extensions keep their own values with its Go helpers (`kvv1.Get(app, name, &v)`, `kvv1.Set`, `kvv1.Delete`, `kvv1.List`), which need no provider, and declare `WorksWith: kv/v1`. |
 | [Pages](/docs/extensions/pages) | Page code gets `$kv`. |
 | [API Tokens](/docs/extensions/api-tokens) | Tokens with the `kv:read` or `kv` scope reach the API. |
 | [MCP](/docs/extensions/mcp) | Agents get the operations as tools. |

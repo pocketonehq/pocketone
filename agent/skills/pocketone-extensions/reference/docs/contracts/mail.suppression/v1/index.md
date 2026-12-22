@@ -147,6 +147,304 @@ Saves the preferences page's form: the topics kept, or unsubscribe from everythi
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import suppressionv1 "pocketone.dev/ext/contracts/mail/suppression/v1"
+```
+
+Every exported name in [`ext/contracts/mail/suppression/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/mail/suppression/v1), with its doc comment.
+
+### Constants
+
+<a id="go-unsubscribed"></a><a id="go-bounced"></a><a id="go-complained"></a><a id="go-manual"></a>
+
+```go
+const (
+	Unsubscribed = "unsubscribed"
+	Bounced      = "bounced"
+	Complained   = "complained"
+	Manual       = "manual"
+)
+```
+
+Reasons an address is suppressed.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[List]("mail.suppression/v1", extkit.One).JS(extkit.JSHooks, nil).JSTypes(jsTypes)
+```
+
+Contract is mail.suppression/v1.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is mail.suppression/v1's operations: routes at /api/\_c/mail.suppression/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-oncheck"></a>
+
+#### OnCheck
+
+```go
+func OnCheck(owner any, fn func(e *extkit.CallEvent, in *Address) error)
+```
+
+OnCheck binds fn to check calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onmanage"></a>
+
+#### OnManage
+
+```go
+func OnManage(owner any, fn func(e *extkit.CallEvent, in *extkit.RawIn) error)
+```
+
+OnManage binds fn to manage calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onmanagepage"></a>
+
+#### OnManagePage
+
+```go
+func OnManagePage(owner any, fn func(e *extkit.CallEvent, in *Link) error)
+```
+
+OnManagePage binds fn to manage\_page calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onsuppress"></a>
+
+#### OnSuppress
+
+```go
+func OnSuppress(owner any, fn func(e *extkit.CallEvent, in *SuppressInput) error)
+```
+
+OnSuppress binds fn to suppress calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onunsubscribe"></a>
+
+#### OnUnsubscribe
+
+```go
+func OnUnsubscribe(owner any, fn func(e *extkit.CallEvent, in *extkit.RawIn) error)
+```
+
+OnUnsubscribe binds fn to unsubscribe calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onunsubscribepage"></a>
+
+#### OnUnsubscribePage
+
+```go
+func OnUnsubscribePage(owner any, fn func(e *extkit.CallEvent, in *Link) error)
+```
+
+OnUnsubscribePage binds fn to unsubscribe\_page calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onunsuppress"></a>
+
+#### OnUnsuppress
+
+```go
+func OnUnsuppress(owner any, fn func(e *extkit.CallEvent, in *Address) error)
+```
+
+OnUnsuppress binds fn to unsuppress calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### Types
+
+<a id="go-address"></a>
+
+#### Address
+
+```go
+type Address struct {
+	Email string `json:"email"`
+	Topic string `json:"topic,omitempty"`
+}
+```
+
+Address is one email address; with Topic, the operation is about that topic only.
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is mail.suppression/v1's operations over HTTP, for the CLI and other apps. It implements List; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls mail.suppression/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientcheck"></a>
+
+#### Client.Check
+
+```go
+func (c *Client) Check(ctx context.Context, _ extkit.Auth, in Address) (Status, error)
+```
+
+<a id="go-clientmanage"></a>
+
+#### Client.Manage
+
+```go
+func (c *Client) Manage(ctx context.Context, _ extkit.Auth, in extkit.RawIn) (extkit.RawOut, error)
+```
+
+<a id="go-clientmanagepage"></a>
+
+#### Client.ManagePage
+
+```go
+func (c *Client) ManagePage(ctx context.Context, _ extkit.Auth, in Link) (extkit.RawOut, error)
+```
+
+<a id="go-clientsuppress"></a>
+
+#### Client.Suppress
+
+```go
+func (c *Client) Suppress(ctx context.Context, _ extkit.Auth, in SuppressInput) (Status, error)
+```
+
+<a id="go-clientunsubscribe"></a>
+
+#### Client.Unsubscribe
+
+```go
+func (c *Client) Unsubscribe(ctx context.Context, _ extkit.Auth, in extkit.RawIn) (extkit.RawOut, error)
+```
+
+<a id="go-clientunsubscribepage"></a>
+
+#### Client.UnsubscribePage
+
+```go
+func (c *Client) UnsubscribePage(ctx context.Context, _ extkit.Auth, in Link) (extkit.RawOut, error)
+```
+
+<a id="go-clientunsuppress"></a>
+
+#### Client.Unsuppress
+
+```go
+func (c *Client) Unsuppress(ctx context.Context, _ extkit.Auth, in Address) (Status, error)
+```
+
+<a id="go-link"></a>
+
+#### Link
+
+```go
+type Link struct {
+	T string `json:"t"`
+}
+```
+
+Link is an unsubscribe link's signed token (?t=).
+
+<a id="go-list"></a>
+
+#### List
+
+```go
+type List interface {
+	// Check says whether an address is suppressed, and why.
+	//
+	//op: GET check
+	Check(ctx context.Context, a extkit.Auth, in Address) (Status, error)
+
+	// Suppress adds an address (or changes its reason).
+	//
+	//op: POST suppress
+	Suppress(ctx context.Context, a extkit.Auth, in SuppressInput) (Status, error)
+
+	// Unsuppress removes an address, so it receives bulk mail again.
+	//
+	//op: POST unsuppress
+	Unsuppress(ctx context.Context, a extkit.Auth, in Address) (Status, error)
+
+	// UnsubscribePage is the page an unsubscribe link opens (?t=<signed token>). It never unsubscribes by itself: link
+	// scanners open every URL in a message.
+	//
+	//op: GET unsubscribe public proof=link
+	UnsubscribePage(ctx context.Context, a extkit.Auth, in Link) (extkit.RawOut, error)
+
+	// Unsubscribe confirms the page's form, or a mail provider's one-click POST (List-Unsubscribe=One-Click).
+	//
+	//op: POST unsubscribe public proof=link
+	Unsubscribe(ctx context.Context, a extkit.Auth, in extkit.RawIn) (extkit.RawOut, error)
+
+	// ManagePage is the address's email preferences (?t=<signed token>): the topics it has had mail about, ticked
+	// unless it unsubscribed. It names no other topic.
+	// Opening it changes nothing.
+	//
+	//op: GET manage public proof=link
+	ManagePage(ctx context.Context, a extkit.Auth, in Link) (extkit.RawOut, error)
+
+	// Manage saves the preferences page's form: the topics kept, or unsubscribe from everything.
+	//
+	//op: POST manage public proof=link
+	Manage(ctx context.Context, a extkit.Auth, in extkit.RawIn) (extkit.RawOut, error)
+}
+```
+
+List is an app's suppression list.
+
+<a id="go-status"></a>
+
+#### Status
+
+```go
+type Status struct {
+	Email      string     `json:"email"`
+	Suppressed bool       `json:"suppressed"`
+	Reason     string     `json:"reason,omitempty"`
+	Since      *time.Time `json:"since,omitempty"`
+	Topics     []string   `json:"topics,omitempty"` // the topics the address unsubscribed from (Check with a topic: suppressed for it)
+}
+```
+
+Status is an address's place on the list.
+
+<a id="go-suppressinput"></a>
+
+#### SuppressInput
+
+```go
+type SuppressInput struct {
+	Email    string `json:"email"`
+	Reason   string `json:"reason"`             // Unsubscribed, Bounced, Complained or Manual
+	Source   string `json:"source,omitempty"`   // where it came from: link, one-click, ses, webhook, ...
+	Campaign string `json:"campaign,omitempty"` // the campaign that caused it, if any
+	Topic    string `json:"topic,omitempty"`    // unsubscribe from this topic only (Reason must be Unsubscribed)
+}
+```
+
+SuppressInput suppresses an address.
+
 ## License
 
 MIT

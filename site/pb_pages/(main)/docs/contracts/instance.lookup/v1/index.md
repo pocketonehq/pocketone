@@ -39,6 +39,53 @@ The source's `Watch` should still report changes to instances it handed out, so 
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import lookupv1 "pocketone.dev/ext/contracts/instance/lookup/v1"
+```
+
+Every exported name in [`ext/contracts/instance/lookup/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/instance/lookup/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Lookup]("instance.lookup/v1", extkit.One)
+```
+
+Contract is instance.lookup/v1.
+
+### Types
+
+<a id="go-lookup"></a>
+
+#### Lookup
+
+```go
+type Lookup interface {
+	// Lookup returns the instance host routes to. Found false (with a nil error) means no instance has the name; an
+	// error means the answer isn't known (the control plane can't be reached), so the host answers 503, not 404.
+	Lookup(ctx context.Context, host string) (Result, error)
+}
+```
+
+Lookup answers what a hostname serves.
+
+<a id="go-result"></a>
+
+#### Result
+
+```go
+type Result struct {
+	Found    bool
+	Instance instancetypesv1.Instance
+}
+```
+
+Result is a lookup's answer.
+
 ## License
 
 MIT

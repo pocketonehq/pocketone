@@ -24,171 +24,171 @@ definition to ensure usability.
 
 | Member | Type | |
 |---|---|---|
-| `genBashCompletion()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): void</code> | GenBashCompletion generates bash completion file and writes to the passed writer. |
-| `genBashCompletionFile()` | <code>(filename: string): void</code> | GenBashCompletionFile generates bash completion file. |
-| `genBashCompletionFileV2()` | <code>(filename: string, includeDesc: boolean): void</code> | GenBashCompletionFileV2 generates Bash completion version 2. |
-| `genBashCompletionV2()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>, includeDesc: boolean): void</code> | GenBashCompletionV2 generates Bash completion file version 2 and writes it to the passed writer. |
-| `use` | <code>string</code> | Use is the one-line usage message. Recommended syntax is as follows: |
-| `aliases` | <code>Array&lt;string&gt;</code> | Aliases is an array of aliases that can be used instead of the first word in Use. |
-| `suggestFor` | <code>Array&lt;string&gt;</code> | SuggestFor is an array of command names for which this command will be suggested - similar to aliases but only suggests. |
-| `short` | <code>string</code> | Short is the short description shown in the 'help' output. |
+| `genBashCompletion()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): void</code> | `genBashCompletion()` generates bash completion file and writes to the passed writer. |
+| `genBashCompletionFile()` | <code>(filename: string): void</code> | `genBashCompletionFile()` generates bash completion file. |
+| `genBashCompletionFileV2()` | <code>(filename: string, includeDesc: boolean): void</code> | `genBashCompletionFileV2()` generates Bash completion version 2. |
+| `genBashCompletionV2()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>, includeDesc: boolean): void</code> | `genBashCompletionV2()` generates Bash completion file version 2 and writes it to the passed writer. |
+| `use` | <code>string</code> | `use` is the one-line usage message. Recommended syntax is as follows: |
+| `aliases` | <code>Array&lt;string&gt;</code> | `aliases` is an array of aliases that can be used instead of the first word in Use. |
+| `suggestFor` | <code>Array&lt;string&gt;</code> | `suggestFor` is an array of command names for which this command will be suggested - similar to aliases but only suggests. |
+| `short` | <code>string</code> | `short` is the short description shown in the 'help' output. |
 | `groupID` | <code>string</code> | The group id under which this subcommand is grouped in the 'help' output of its parent. |
-| `long` | <code>string</code> | Long is the long message shown in the 'help <this-command>' output. |
-| `example` | <code>string</code> | Example is examples of how to use the command. |
-| `validArgs` | <code>Array&lt;<a href="/docs/reference/javascript/pocketbase/cobra#cobracompletion">Completion</a>&gt;</code> | ValidArgs is list of all valid non-flag arguments that are accepted in shell completions |
-| `validArgsFunction` | <code><a href="/docs/reference/javascript/pocketbase/cobra#cobracompletionfunc">CompletionFunc</a></code> | ValidArgsFunction is an optional function that provides valid non-flag arguments for shell completion. It is a dynamic version of using ValidArgs. Only one of ValidArgs and ValidArgsFunction can be used for a command. |
+| `long` | <code>string</code> | `long` is the long message shown in the 'help <this-command>' output. |
+| `example` | <code>string</code> | `example` is examples of how to use the command. |
+| `validArgs` | <code>Array&lt;<a href="/docs/reference/javascript/pocketbase/cobra#cobracompletion">Completion</a>&gt;</code> | `validArgs` is list of all valid non-flag arguments that are accepted in shell completions |
+| `validArgsFunction` | <code><a href="/docs/reference/javascript/pocketbase/cobra#cobracompletionfunc">CompletionFunc</a></code> | `validArgsFunction` is an optional function that provides valid non-flag arguments for shell completion. It is a dynamic version of using ValidArgs. Only one of ValidArgs and ValidArgsFunction can be used for a command. |
 | `args` | <code><a href="/docs/reference/javascript/pocketbase/cobra#cobrapositionalargs">PositionalArgs</a></code> | Expected arguments |
-| `argAliases` | <code>Array&lt;string&gt;</code> | ArgAliases is List of aliases for ValidArgs. These are not suggested to the user in the shell completion, but accepted if entered manually. |
-| `bashCompletionFunction` | <code>string</code> | BashCompletionFunction is custom bash functions used by the legacy bash autocompletion generator. For portability with other shells, it is recommended to instead use ValidArgsFunction |
-| `deprecated` | <code>string</code> | Deprecated defines, if this command is deprecated and should print this string when used. |
-| `annotations` | <code>{ [key: string]: any }</code> | Annotations are key/value pairs that can be used by applications to identify or group commands or set special options. |
-| `version` | <code>string</code> | Version defines the version for this command. If this value is non-empty and the command does not define a "version" flag, a "version" boolean flag will be added to the command and, if specified, will print content of the "Version" variable. A shorthand "v" flag will also be added if the command does not define one. |
+| `argAliases` | <code>Array&lt;string&gt;</code> | `argAliases` is List of aliases for ValidArgs. These are not suggested to the user in the shell completion, but accepted if entered manually. |
+| `bashCompletionFunction` | <code>string</code> | `bashCompletionFunction` is custom bash functions used by the legacy bash autocompletion generator. For portability with other shells, it is recommended to instead use ValidArgsFunction |
+| `deprecated` | <code>string</code> | `deprecated` defines, if this command is deprecated and should print this string when used. |
+| `annotations` | <code>{ [key: string]: any }</code> | `annotations` are key/value pairs that can be used by applications to identify or group commands or set special options. |
+| `version` | <code>string</code> | `version` defines the version for this command. If this value is non-empty and the command does not define a "version" flag, a "version" boolean flag will be added to the command and, if specified, will print content of the "Version" variable. A shorthand "v" flag will also be added if the command does not define one. |
 | `persistentPreRun` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | The *Run functions are executed in the following order: |
-| `persistentPreRunE` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | PersistentPreRunE: PersistentPreRun but returns an error. |
-| `preRun` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | PreRun: children of this command will not inherit. |
-| `preRunE` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | PreRunE: PreRun but returns an error. |
-| `run` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | Run: Typically the actual work function. Most commands will only implement this. |
-| `runE` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | RunE: Run but returns an error. |
-| `postRun` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | PostRun: run after the Run command. |
-| `postRunE` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | PostRunE: PostRun but returns an error. |
-| `persistentPostRun` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | PersistentPostRun: children of this command will inherit and execute after PostRun. |
-| `persistentPostRunE` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | PersistentPostRunE: PersistentPostRun but returns an error. |
-| `fParseErrWhitelist` | <code><a href="/docs/reference/javascript/pocketbase/cobra#cobrafparseerrwhitelist">FParseErrWhitelist</a></code> | FParseErrWhitelist flag parse errors to be ignored |
-| `completionOptions` | <code><a href="/docs/reference/javascript/pocketbase/cobra#cobracompletionoptions">CompletionOptions</a></code> | CompletionOptions is a set of options to control the handling of shell completion |
-| `traverseChildren` | <code>boolean</code> | TraverseChildren parses flags on all parents before executing child command. |
-| `hidden` | <code>boolean</code> | Hidden defines, if this command is hidden and should NOT show up in the list of available commands. |
-| `silenceErrors` | <code>boolean</code> | SilenceErrors is an option to quiet errors down stream. |
-| `silenceUsage` | <code>boolean</code> | SilenceUsage is an option to silence usage when an error occurs. |
-| `disableFlagParsing` | <code>boolean</code> | DisableFlagParsing disables the flag parsing. If this is true all flags will be passed to the command as arguments. |
-| `disableAutoGenTag` | <code>boolean</code> | DisableAutoGenTag defines, if gen tag ("Auto generated by spf13/cobra...") will be printed by generating docs for this command. |
-| `disableFlagsInUseLine` | <code>boolean</code> | DisableFlagsInUseLine will disable the addition of [flags] to the usage line of a command when printing help or generating docs |
-| `disableSuggestions` | <code>boolean</code> | DisableSuggestions disables the suggestions based on Levenshtein distance that go along with 'unknown command' messages. |
-| `suggestionsMinimumDistance` | <code>number</code> | SuggestionsMinimumDistance defines minimum levenshtein distance to display suggestions. Must be > 0. |
-| `context()` | <code>(): <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> | Context returns underlying command context. If command was executed with ExecuteContext or the context was set with SetContext, the previously set context will be returned. Otherwise, nil is returned. |
-| `setContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): void</code> | SetContext sets context for the command. This context will be overwritten by Command.ExecuteContext or Command.ExecuteContextC. |
-| `setArgs()` | <code>(a: Array&lt;string&gt;): void</code> | SetArgs sets arguments for the command. It is set to os.Args[1:] by default, if desired, can be overridden particularly useful when testing. |
-| `setOutput()` | <code>(output: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): void</code> | SetOutput sets the destination for usage and error messages. If output is nil, os.Stderr is used. |
-| `setOut()` | <code>(newOut: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): void</code> | SetOut sets the destination for usage messages. If newOut is nil, os.Stdout is used. |
-| `setErr()` | <code>(newErr: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): void</code> | SetErr sets the destination for error messages. If newErr is nil, os.Stderr is used. |
-| `setIn()` | <code>(newIn: <a href="/docs/reference/javascript/pocketbase/io#ioreader">io.Reader</a>): void</code> | SetIn sets the source for input data If newIn is nil, os.Stdin is used. |
-| `setUsageFunc()` | <code>(f: (_arg0: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>) =&gt; void): void</code> | SetUsageFunc sets usage function. Usage can be defined by application. |
-| `setUsageTemplate()` | <code>(s: string): void</code> | SetUsageTemplate sets usage template. Can be defined by Application. |
-| `setFlagErrorFunc()` | <code>(f: (_arg0: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, _arg1: Error) =&gt; void): void</code> | SetFlagErrorFunc sets a function to generate an error when flag parsing fails. |
-| `setHelpFunc()` | <code>(f: (_arg0: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, _arg1: Array&lt;string&gt;) =&gt; void): void</code> | SetHelpFunc sets help function. Can be defined by Application. |
-| `setHelpCommand()` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>): void</code> | SetHelpCommand sets help command. |
-| `setHelpCommandGroupID()` | <code>(groupID: string): void</code> | SetHelpCommandGroupID sets the group id of the help command. |
-| `setCompletionCommandGroupID()` | <code>(groupID: string): void</code> | SetCompletionCommandGroupID sets the group id of the completion command. |
-| `setHelpTemplate()` | <code>(s: string): void</code> | SetHelpTemplate sets help template to be used. Application can use it to set custom template. |
-| `setVersionTemplate()` | <code>(s: string): void</code> | SetVersionTemplate sets version template to be used. Application can use it to set custom template. |
-| `setErrPrefix()` | <code>(s: string): void</code> | SetErrPrefix sets error message prefix to be used. Application can use it to set custom prefix. |
-| `setGlobalNormalizationFunc()` | <code>(n: (f: any, name: string) =&gt; any): void</code> | SetGlobalNormalizationFunc sets a normalization function to all flag sets and also to child commands. The user should not have a cyclic dependency on commands. |
-| `outOrStdout()` | <code>(): <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a></code> | OutOrStdout returns output to stdout. |
-| `outOrStderr()` | <code>(): <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a></code> | OutOrStderr returns output to stderr |
-| `errOrStderr()` | <code>(): <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a></code> | ErrOrStderr returns output to stderr |
-| `inOrStdin()` | <code>(): <a href="/docs/reference/javascript/pocketbase/io#ioreader">io.Reader</a></code> | InOrStdin returns input to stdin |
-| `usageFunc()` | <code>(): (_arg0: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>) =&gt; void</code> | UsageFunc returns either the function set by SetUsageFunc for this command or a parent, or it returns a default usage function. |
-| `usage()` | <code>(): void</code> | Usage puts out the usage for the command. Used when a user provides invalid input. Can be defined by user by overriding UsageFunc. |
-| `helpFunc()` | <code>(): (_arg0: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, _arg1: Array&lt;string&gt;) =&gt; void</code> | HelpFunc returns either the function set by SetHelpFunc for this command or a parent, or it returns a function with default help behavior. |
-| `help()` | <code>(): void</code> | Help puts out the help for the command. Used when a user calls help [command]. Can be defined by user by overriding HelpFunc. |
-| `usageString()` | <code>(): string</code> | UsageString returns usage string. |
-| `flagErrorFunc()` | <code>(): (_arg0: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, _arg1: Error) =&gt; void</code> | FlagErrorFunc returns either the function set by SetFlagErrorFunc for this command or a parent, or it returns a function which returns the original error. |
-| `usagePadding()` | <code>(): number</code> | UsagePadding return padding for the usage. |
-| `commandPathPadding()` | <code>(): number</code> | CommandPathPadding return padding for the command path. |
-| `namePadding()` | <code>(): number</code> | NamePadding returns padding for the name. |
-| `usageTemplate()` | <code>(): string</code> | UsageTemplate returns usage template for the command. This function is kept for backwards-compatibility reasons. |
-| `helpTemplate()` | <code>(): string</code> | HelpTemplate return help template for the command. This function is kept for backwards-compatibility reasons. |
-| `versionTemplate()` | <code>(): string</code> | VersionTemplate return version template for the command. This function is kept for backwards-compatibility reasons. |
-| `errPrefix()` | <code>(): string</code> | ErrPrefix return error message prefix for the command |
-| `find()` | <code>(args: Array&lt;string&gt;): [(<a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>), Array&lt;string&gt;]</code> | Find the target command given the args and command tree Meant to be run on the highest node. Only searches down. |
-| `traverse()` | <code>(args: Array&lt;string&gt;): [(<a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>), Array&lt;string&gt;]</code> | Traverse the command tree to find the command, and parse args for each parent. |
-| `suggestionsFor()` | <code>(typedName: string): Array&lt;string&gt;</code> | SuggestionsFor provides suggestions for the typedName. |
-| `visitParents()` | <code>(fn: (_arg0: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>) =&gt; void): void</code> | VisitParents visits all parents of the command and invokes fn on each parent. |
-| `root()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>)</code> | Root finds root command. |
-| `argsLenAtDash()` | <code>(): number</code> | ArgsLenAtDash will return the length of c.Flags().Args at the moment when a -- was found during args parsing. |
-| `executeContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): void</code> | ExecuteContext is the same as Execute(), but sets the ctx on the command. Retrieve ctx by calling cmd.Context() inside your *Run lifecycle or ValidArgs functions. |
-| `execute()` | <code>(): void</code> | Execute uses the args (os.Args[1:] by default) and run through the command tree finding appropriate matches for commands and then corresponding flags. |
-| `executeContextC()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): (<a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>)</code> | ExecuteContextC is the same as ExecuteC(), but sets the ctx on the command. Retrieve ctx by calling cmd.Context() inside your *Run lifecycle or ValidArgs functions. |
-| `executeC()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>)</code> | ExecuteC executes the command. |
+| `persistentPreRunE` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | `persistentPreRunE`: PersistentPreRun but returns an error. |
+| `preRun` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | `preRun`: children of this command will not inherit. |
+| `preRunE` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | `preRunE`: PreRun but returns an error. |
+| `run` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | `run`: Typically the actual work function. Most commands will only implement this. |
+| `runE` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | `runE`: Run but returns an error. |
+| `postRun` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | `postRun`: run after the Run command. |
+| `postRunE` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | `postRunE`: PostRun but returns an error. |
+| `persistentPostRun` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | `persistentPostRun`: children of this command will inherit and execute after PostRun. |
+| `persistentPostRunE` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, args: Array&lt;string&gt;) =&gt; void</code> | `persistentPostRunE`: PersistentPostRun but returns an error. |
+| `fParseErrWhitelist` | <code><a href="/docs/reference/javascript/pocketbase/cobra#cobrafparseerrwhitelist">FParseErrWhitelist</a></code> | `fParseErrWhitelist` flag parse errors to be ignored |
+| `completionOptions` | <code><a href="/docs/reference/javascript/pocketbase/cobra#cobracompletionoptions">CompletionOptions</a></code> | `completionOptions` is a set of options to control the handling of shell completion |
+| `traverseChildren` | <code>boolean</code> | `traverseChildren` parses flags on all parents before executing child command. |
+| `hidden` | <code>boolean</code> | `hidden` defines, if this command is hidden and should NOT show up in the list of available commands. |
+| `silenceErrors` | <code>boolean</code> | `silenceErrors` is an option to quiet errors down stream. |
+| `silenceUsage` | <code>boolean</code> | `silenceUsage` is an option to silence usage when an error occurs. |
+| `disableFlagParsing` | <code>boolean</code> | `disableFlagParsing` disables the flag parsing. If this is true all flags will be passed to the command as arguments. |
+| `disableAutoGenTag` | <code>boolean</code> | `disableAutoGenTag` defines, if gen tag ("Auto generated by spf13/cobra...") will be printed by generating docs for this command. |
+| `disableFlagsInUseLine` | <code>boolean</code> | `disableFlagsInUseLine` will disable the addition of [flags] to the usage line of a command when printing help or generating docs |
+| `disableSuggestions` | <code>boolean</code> | `disableSuggestions` disables the suggestions based on Levenshtein distance that go along with 'unknown command' messages. |
+| `suggestionsMinimumDistance` | <code>number</code> | `suggestionsMinimumDistance` defines minimum levenshtein distance to display suggestions. Must be > 0. |
+| `context()` | <code>(): <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> | `context()` returns underlying command context. If command was executed with ExecuteContext or the context was set with SetContext, the previously set context will be returned. Otherwise, nil is returned. |
+| `setContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): void</code> | `setContext()` sets context for the command. This context will be overwritten by Command.ExecuteContext or Command.ExecuteContextC. |
+| `setArgs()` | <code>(a: Array&lt;string&gt;): void</code> | `setArgs()` sets arguments for the command. It is set to os.Args[1:] by default, if desired, can be overridden particularly useful when testing. |
+| `setOutput()` | <code>(output: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): void</code> | `setOutput()` sets the destination for usage and error messages. If output is nil, os.Stderr is used. |
+| `setOut()` | <code>(newOut: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): void</code> | `setOut()` sets the destination for usage messages. If newOut is nil, os.Stdout is used. |
+| `setErr()` | <code>(newErr: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): void</code> | `setErr()` sets the destination for error messages. If newErr is nil, os.Stderr is used. |
+| `setIn()` | <code>(newIn: <a href="/docs/reference/javascript/pocketbase/io#ioreader">io.Reader</a>): void</code> | `setIn()` sets the source for input data If newIn is nil, os.Stdin is used. |
+| `setUsageFunc()` | <code>(f: (_arg0: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>) =&gt; void): void</code> | `setUsageFunc()` sets usage function. Usage can be defined by application. |
+| `setUsageTemplate()` | <code>(s: string): void</code> | `setUsageTemplate()` sets usage template. Can be defined by Application. |
+| `setFlagErrorFunc()` | <code>(f: (_arg0: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, _arg1: Error) =&gt; void): void</code> | `setFlagErrorFunc()` sets a function to generate an error when flag parsing fails. |
+| `setHelpFunc()` | <code>(f: (_arg0: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, _arg1: Array&lt;string&gt;) =&gt; void): void</code> | `setHelpFunc()` sets help function. Can be defined by Application. |
+| `setHelpCommand()` | <code>(cmd: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>): void</code> | `setHelpCommand()` sets help command. |
+| `setHelpCommandGroupID()` | <code>(groupID: string): void</code> | `setHelpCommandGroupID()` sets the group id of the help command. |
+| `setCompletionCommandGroupID()` | <code>(groupID: string): void</code> | `setCompletionCommandGroupID()` sets the group id of the completion command. |
+| `setHelpTemplate()` | <code>(s: string): void</code> | `setHelpTemplate()` sets help template to be used. Application can use it to set custom template. |
+| `setVersionTemplate()` | <code>(s: string): void</code> | `setVersionTemplate()` sets version template to be used. Application can use it to set custom template. |
+| `setErrPrefix()` | <code>(s: string): void</code> | `setErrPrefix()` sets error message prefix to be used. Application can use it to set custom prefix. |
+| `setGlobalNormalizationFunc()` | <code>(n: (f: any, name: string) =&gt; any): void</code> | `setGlobalNormalizationFunc()` sets a normalization function to all flag sets and also to child commands. The user should not have a cyclic dependency on commands. |
+| `outOrStdout()` | <code>(): <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a></code> | `outOrStdout()` returns output to stdout. |
+| `outOrStderr()` | <code>(): <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a></code> | `outOrStderr()` returns output to stderr |
+| `errOrStderr()` | <code>(): <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a></code> | `errOrStderr()` returns output to stderr |
+| `inOrStdin()` | <code>(): <a href="/docs/reference/javascript/pocketbase/io#ioreader">io.Reader</a></code> | `inOrStdin()` returns input to stdin |
+| `usageFunc()` | <code>(): (_arg0: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>) =&gt; void</code> | `usageFunc()` returns either the function set by SetUsageFunc for this command or a parent, or it returns a default usage function. |
+| `usage()` | <code>(): void</code> | `usage()` puts out the usage for the command. Used when a user provides invalid input. Can be defined by user by overriding UsageFunc. |
+| `helpFunc()` | <code>(): (_arg0: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, _arg1: Array&lt;string&gt;) =&gt; void</code> | `helpFunc()` returns either the function set by SetHelpFunc for this command or a parent, or it returns a function with default help behavior. |
+| `help()` | <code>(): void</code> | `help()` puts out the help for the command. Used when a user calls help [command]. Can be defined by user by overriding HelpFunc. |
+| `usageString()` | <code>(): string</code> | `usageString()` returns usage string. |
+| `flagErrorFunc()` | <code>(): (_arg0: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>, _arg1: Error) =&gt; void</code> | `flagErrorFunc()` returns either the function set by SetFlagErrorFunc for this command or a parent, or it returns a function which returns the original error. |
+| `usagePadding()` | <code>(): number</code> | `usagePadding()` return padding for the usage. |
+| `commandPathPadding()` | <code>(): number</code> | `commandPathPadding()` return padding for the command path. |
+| `namePadding()` | <code>(): number</code> | `namePadding()` returns padding for the name. |
+| `usageTemplate()` | <code>(): string</code> | `usageTemplate()` returns usage template for the command. This function is kept for backwards-compatibility reasons. |
+| `helpTemplate()` | <code>(): string</code> | `helpTemplate()` return help template for the command. This function is kept for backwards-compatibility reasons. |
+| `versionTemplate()` | <code>(): string</code> | `versionTemplate()` return version template for the command. This function is kept for backwards-compatibility reasons. |
+| `errPrefix()` | <code>(): string</code> | `errPrefix()` return error message prefix for the command |
+| `find()` | <code>(args: Array&lt;string&gt;): [(<a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>), Array&lt;string&gt;]</code> | `find()` the target command given the args and command tree Meant to be run on the highest node. Only searches down. |
+| `traverse()` | <code>(args: Array&lt;string&gt;): [(<a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>), Array&lt;string&gt;]</code> | `traverse()` the command tree to find the command, and parse args for each parent. |
+| `suggestionsFor()` | <code>(typedName: string): Array&lt;string&gt;</code> | `suggestionsFor()` provides suggestions for the typedName. |
+| `visitParents()` | <code>(fn: (_arg0: <a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>) =&gt; void): void</code> | `visitParents()` visits all parents of the command and invokes fn on each parent. |
+| `root()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>)</code> | `root()` finds root command. |
+| `argsLenAtDash()` | <code>(): number</code> | `argsLenAtDash()` will return the length of c.Flags().Args at the moment when a -- was found during args parsing. |
+| `executeContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): void</code> | `executeContext()` is the same as Execute(), but sets the ctx on the command. Retrieve ctx by calling cmd.Context() inside your *Run lifecycle or ValidArgs functions. |
+| `execute()` | <code>(): void</code> | `execute()` uses the args (os.Args[1:] by default) and run through the command tree finding appropriate matches for commands and then corresponding flags. |
+| `executeContextC()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): (<a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>)</code> | `executeContextC()` is the same as ExecuteC(), but sets the ctx on the command. Retrieve ctx by calling cmd.Context() inside your *Run lifecycle or ValidArgs functions. |
+| `executeC()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>)</code> | `executeC()` executes the command. |
 | `validateArgs()` | <code>(args: Array&lt;string&gt;): void</code> |  |
-| `validateRequiredFlags()` | <code>(): void</code> | ValidateRequiredFlags validates all required flags are present and returns an error otherwise |
-| `initDefaultHelpFlag()` | <code>(): void</code> | InitDefaultHelpFlag adds default help flag to c. It is called automatically by executing the c or by calling help and usage. If c already has help flag, it will do nothing. |
-| `initDefaultVersionFlag()` | <code>(): void</code> | InitDefaultVersionFlag adds default version flag to c. It is called automatically by executing the c. If c already has a version flag, it will do nothing. If c.Version is empty, it will do nothing. |
-| `initDefaultHelpCmd()` | <code>(): void</code> | InitDefaultHelpCmd adds default help command to c. It is called automatically by executing the c or by calling help and usage. If c already has help command or c has no subcommands, it will do nothing. |
-| `resetCommands()` | <code>(): void</code> | ResetCommands delete parent, subcommand and help command from c. |
-| `commands()` | <code>(): Array&lt;(<a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a> &#124; undefined)&gt;</code> | Commands returns a sorted slice of child commands. |
-| `addCommand()` | <code>(...cmds: (<a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a> &#124; undefined)[]): void</code> | AddCommand adds one or more commands to this parent command. |
-| `groups()` | <code>(): Array&lt;(<a href="/docs/reference/javascript/pocketbase/cobra#cobragroup">Group</a> &#124; undefined)&gt;</code> | Groups returns a slice of child command groups. |
-| `allChildCommandsHaveGroup()` | <code>(): boolean</code> | AllChildCommandsHaveGroup returns if all subcommands are assigned to a group |
-| `containsGroup()` | <code>(groupID: string): boolean</code> | ContainsGroup return if groupID exists in the list of command groups. |
-| `addGroup()` | <code>(...groups: (<a href="/docs/reference/javascript/pocketbase/cobra#cobragroup">Group</a> &#124; undefined)[]): void</code> | AddGroup adds one or more command groups to this parent command. |
-| `removeCommand()` | <code>(...cmds: (<a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a> &#124; undefined)[]): void</code> | RemoveCommand removes one or more commands from a parent command. |
-| `print()` | <code>(...i: { }[]): void</code> | Print is a convenience method to Print to the defined output, fallback to Stderr if not set. |
-| `println()` | <code>(...i: { }[]): void</code> | Println is a convenience method to Println to the defined output, fallback to Stderr if not set. |
-| `printf()` | <code>(format: string, ...i: { }[]): void</code> | Printf is a convenience method to Printf to the defined output, fallback to Stderr if not set. |
-| `printErr()` | <code>(...i: { }[]): void</code> | PrintErr is a convenience method to Print to the defined Err output, fallback to Stderr if not set. |
-| `printErrln()` | <code>(...i: { }[]): void</code> | PrintErrln is a convenience method to Println to the defined Err output, fallback to Stderr if not set. |
-| `printErrf()` | <code>(format: string, ...i: { }[]): void</code> | PrintErrf is a convenience method to Printf to the defined Err output, fallback to Stderr if not set. |
-| `commandPath()` | <code>(): string</code> | CommandPath returns the full path to this command. |
-| `displayName()` | <code>(): string</code> | DisplayName returns the name to display in help text. Returns command Name() If CommandDisplayNameAnnoation is not set |
-| `useLine()` | <code>(): string</code> | UseLine puts out the full usage for a given command (including parents). |
-| `debugFlags()` | <code>(): void</code> | DebugFlags used to determine which flags have been assigned to which commands and which persist. |
-| `name()` | <code>(): string</code> | Name returns the command's name: the first word in the use line. |
-| `hasAlias()` | <code>(s: string): boolean</code> | HasAlias determines if a given string is an alias of the command. |
-| `calledAs()` | <code>(): string</code> | CalledAs returns the command name or alias that was used to invoke this command or an empty string if the command has not been called. |
-| `nameAndAliases()` | <code>(): string</code> | NameAndAliases returns a list of the command name and all aliases |
-| `hasExample()` | <code>(): boolean</code> | HasExample determines if the command has example. |
-| `runnable()` | <code>(): boolean</code> | Runnable determines if the command is itself runnable. |
-| `hasSubCommands()` | <code>(): boolean</code> | HasSubCommands determines if the command has children commands. |
-| `isAvailableCommand()` | <code>(): boolean</code> | IsAvailableCommand determines if a command is available as a non-help command (this includes all non deprecated/hidden commands). |
-| `isAdditionalHelpTopicCommand()` | <code>(): boolean</code> | IsAdditionalHelpTopicCommand determines if a command is an additional help topic command; additional help topic command is determined by the fact that it is NOT runnable/hidden/deprecated, and has no sub commands that are runnable/hidden/deprecated. Concrete example: https://github.com/spf13/cobra/issues/393#issuecomment-282741924. |
-| `hasHelpSubCommands()` | <code>(): boolean</code> | HasHelpSubCommands determines if a command has any available 'help' sub commands that need to be shown in the usage/help default template under 'additional help topics'. |
-| `hasAvailableSubCommands()` | <code>(): boolean</code> | HasAvailableSubCommands determines if a command has available sub commands that need to be shown in the usage/help default template under 'available commands'. |
-| `hasParent()` | <code>(): boolean</code> | HasParent determines if the command is a child command. |
-| `globalNormalizationFunc()` | <code>(): (f: any, name: string) =&gt; any</code> | GlobalNormalizationFunc returns the global normalization function or nil if it doesn't exist. |
-| `flags()` | <code>(): (any)</code> | Flags returns the complete FlagSet that applies to this command (local and persistent declared here and by all parents). |
-| `localNonPersistentFlags()` | <code>(): (any)</code> | LocalNonPersistentFlags are flags specific to this command which will NOT persist to subcommands. This function does not modify the flags of the current command, it's purpose is to return the current state. |
-| `localFlags()` | <code>(): (any)</code> | LocalFlags returns the local FlagSet specifically set in the current command. This function does not modify the flags of the current command, it's purpose is to return the current state. |
-| `inheritedFlags()` | <code>(): (any)</code> | InheritedFlags returns all flags which were inherited from parent commands. This function does not modify the flags of the current command, it's purpose is to return the current state. |
-| `nonInheritedFlags()` | <code>(): (any)</code> | NonInheritedFlags returns all flags which were not inherited from parent commands. This function does not modify the flags of the current command, it's purpose is to return the current state. |
-| `persistentFlags()` | <code>(): (any)</code> | PersistentFlags returns the persistent FlagSet specifically set in the current command. |
-| `resetFlags()` | <code>(): void</code> | ResetFlags deletes all flags from command. |
-| `hasFlags()` | <code>(): boolean</code> | HasFlags checks if the command contains any flags (local plus persistent from the entire structure). |
-| `hasPersistentFlags()` | <code>(): boolean</code> | HasPersistentFlags checks if the command contains persistent flags. |
-| `hasLocalFlags()` | <code>(): boolean</code> | HasLocalFlags checks if the command has flags specifically declared locally. |
-| `hasInheritedFlags()` | <code>(): boolean</code> | HasInheritedFlags checks if the command has flags inherited from its parent command. |
-| `hasAvailableFlags()` | <code>(): boolean</code> | HasAvailableFlags checks if the command contains any flags (local plus persistent from the entire structure) which are not hidden or deprecated. |
-| `hasAvailablePersistentFlags()` | <code>(): boolean</code> | HasAvailablePersistentFlags checks if the command contains persistent flags which are not hidden or deprecated. |
-| `hasAvailableLocalFlags()` | <code>(): boolean</code> | HasAvailableLocalFlags checks if the command has flags specifically declared locally which are not hidden or deprecated. |
-| `hasAvailableInheritedFlags()` | <code>(): boolean</code> | HasAvailableInheritedFlags checks if the command has flags inherited from its parent command which are not hidden or deprecated. |
-| `flag()` | <code>(name: string): (any)</code> | Flag climbs up the command tree looking for matching flag. |
-| `parseFlags()` | <code>(args: Array&lt;string&gt;): void</code> | ParseFlags parses persistent flag tree and local flags. |
-| `parent()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>)</code> | Parent returns a commands parent command. |
-| `registerFlagCompletionFunc()` | <code>(flagName: string, f: <a href="/docs/reference/javascript/pocketbase/cobra#cobracompletionfunc">CompletionFunc</a>): void</code> | RegisterFlagCompletionFunc should be called to register a function to provide completion for a flag. |
-| `getFlagCompletionFunc()` | <code>(flagName: string): [<a href="/docs/reference/javascript/pocketbase/cobra#cobracompletionfunc">CompletionFunc</a>, boolean]</code> | GetFlagCompletionFunc returns the completion function for the given flag of the command, if available. |
-| `initDefaultCompletionCmd()` | <code>(...args: string[]): void</code> | InitDefaultCompletionCmd adds a default 'completion' command to c. This function will do nothing if any of the following is true: 1- the feature has been explicitly disabled by the program, 2- c has no subcommands (to avoid creating one), 3- c already has a 'completion' command provided by the program. |
-| `genFishCompletion()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>, includeDesc: boolean): void</code> | GenFishCompletion generates fish completion file and writes to the passed writer. |
-| `genFishCompletionFile()` | <code>(filename: string, includeDesc: boolean): void</code> | GenFishCompletionFile generates fish completion file. |
-| `markFlagsRequiredTogether()` | <code>(...flagNames: string[]): void</code> | MarkFlagsRequiredTogether marks the given flags with annotations so that Cobra errors if the command is invoked with a subset (but not all) of the given flags. |
-| `markFlagsOneRequired()` | <code>(...flagNames: string[]): void</code> | MarkFlagsOneRequired marks the given flags with annotations so that Cobra errors if the command is invoked without at least one flag from the given set of flags. |
-| `markFlagsMutuallyExclusive()` | <code>(...flagNames: string[]): void</code> | MarkFlagsMutuallyExclusive marks the given flags with annotations so that Cobra errors if the command is invoked with more than one flag from the given set of flags. |
-| `validateFlagGroups()` | <code>(): void</code> | ValidateFlagGroups validates the mutuallyExclusive/oneRequired/requiredAsGroup logic and returns the first error encountered. |
-| `genPowerShellCompletionFile()` | <code>(filename: string): void</code> | GenPowerShellCompletionFile generates powershell completion file without descriptions. |
-| `genPowerShellCompletion()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): void</code> | GenPowerShellCompletion generates powershell completion file without descriptions and writes it to the passed writer. |
-| `genPowerShellCompletionFileWithDesc()` | <code>(filename: string): void</code> | GenPowerShellCompletionFileWithDesc generates powershell completion file with descriptions. |
-| `genPowerShellCompletionWithDesc()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): void</code> | GenPowerShellCompletionWithDesc generates powershell completion file with descriptions and writes it to the passed writer. |
-| `markFlagRequired()` | <code>(name: string): void</code> | MarkFlagRequired instructs the various shell completion implementations to prioritize the named flag when performing completion, and causes your command to report an error if invoked without the flag. |
-| `markPersistentFlagRequired()` | <code>(name: string): void</code> | MarkPersistentFlagRequired instructs the various shell completion implementations to prioritize the named persistent flag when performing completion, and causes your command to report an error if invoked without the flag. |
-| `markFlagFilename()` | <code>(name: string, ...extensions: string[]): void</code> | MarkFlagFilename instructs the various shell completion implementations to limit completions for the named flag to the specified file extensions. |
-| `markFlagCustom()` | <code>(name: string, f: string): void</code> | MarkFlagCustom adds the BashCompCustom annotation to the named flag, if it exists. The bash completion script will call the bash function f for the flag. |
-| `markPersistentFlagFilename()` | <code>(name: string, ...extensions: string[]): void</code> | MarkPersistentFlagFilename instructs the various shell completion implementations to limit completions for the named persistent flag to the specified file extensions. |
-| `markFlagDirname()` | <code>(name: string): void</code> | MarkFlagDirname instructs the various shell completion implementations to limit completions for the named flag to directory names. |
-| `markPersistentFlagDirname()` | <code>(name: string): void</code> | MarkPersistentFlagDirname instructs the various shell completion implementations to limit completions for the named persistent flag to directory names. |
-| `genZshCompletionFile()` | <code>(filename: string): void</code> | GenZshCompletionFile generates zsh completion file including descriptions. |
-| `genZshCompletion()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): void</code> | GenZshCompletion generates zsh completion file including descriptions and writes it to the passed writer. |
-| `genZshCompletionFileNoDesc()` | <code>(filename: string): void</code> | GenZshCompletionFileNoDesc generates zsh completion file without descriptions. |
-| `genZshCompletionNoDesc()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): void</code> | GenZshCompletionNoDesc generates zsh completion file without descriptions and writes it to the passed writer. |
-| `markZshCompPositionalArgumentFile()` | <code>(argPosition: number, ...patterns: string[]): void</code> | MarkZshCompPositionalArgumentFile only worked for zsh and its behavior was not consistent with Bash completion. It has therefore been disabled. Instead, when no other completion is specified, file completion is done by default for every argument. One can disable file completion on a per-argument basis by using ValidArgsFunction and ShellCompDirectiveNoFileComp. To achieve file extension filtering, one can use ValidArgsFunction and ShellCompDirectiveFilterFileExt. |
-| `markZshCompPositionalArgumentWords()` | <code>(argPosition: number, ...words: string[]): void</code> | MarkZshCompPositionalArgumentWords only worked for zsh. It has therefore been disabled. To achieve the same behavior across all shells, one can use ValidArgs (for the first argument only) or ValidArgsFunction for any argument (can include the first one also). |
+| `validateRequiredFlags()` | <code>(): void</code> | `validateRequiredFlags()` validates all required flags are present and returns an error otherwise |
+| `initDefaultHelpFlag()` | <code>(): void</code> | `initDefaultHelpFlag()` adds default help flag to c. It is called automatically by executing the c or by calling help and usage. If c already has help flag, it will do nothing. |
+| `initDefaultVersionFlag()` | <code>(): void</code> | `initDefaultVersionFlag()` adds default version flag to c. It is called automatically by executing the c. If c already has a version flag, it will do nothing. If c.Version is empty, it will do nothing. |
+| `initDefaultHelpCmd()` | <code>(): void</code> | `initDefaultHelpCmd()` adds default help command to c. It is called automatically by executing the c or by calling help and usage. If c already has help command or c has no subcommands, it will do nothing. |
+| `resetCommands()` | <code>(): void</code> | `resetCommands()` delete parent, subcommand and help command from c. |
+| `commands()` | <code>(): Array&lt;(<a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a> &#124; undefined)&gt;</code> | `commands()` returns a sorted slice of child commands. |
+| `addCommand()` | <code>(...cmds: (<a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a> &#124; undefined)[]): void</code> | `addCommand()` adds one or more commands to this parent command. |
+| `groups()` | <code>(): Array&lt;(<a href="/docs/reference/javascript/pocketbase/cobra#cobragroup">Group</a> &#124; undefined)&gt;</code> | `groups()` returns a slice of child command groups. |
+| `allChildCommandsHaveGroup()` | <code>(): boolean</code> | `allChildCommandsHaveGroup()` returns if all subcommands are assigned to a group |
+| `containsGroup()` | <code>(groupID: string): boolean</code> | `containsGroup()` return if groupID exists in the list of command groups. |
+| `addGroup()` | <code>(...groups: (<a href="/docs/reference/javascript/pocketbase/cobra#cobragroup">Group</a> &#124; undefined)[]): void</code> | `addGroup()` adds one or more command groups to this parent command. |
+| `removeCommand()` | <code>(...cmds: (<a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a> &#124; undefined)[]): void</code> | `removeCommand()` removes one or more commands from a parent command. |
+| `print()` | <code>(...i: { }[]): void</code> | `print()` is a convenience method to Print to the defined output, fallback to Stderr if not set. |
+| `println()` | <code>(...i: { }[]): void</code> | `println()` is a convenience method to Println to the defined output, fallback to Stderr if not set. |
+| `printf()` | <code>(format: string, ...i: { }[]): void</code> | `printf()` is a convenience method to Printf to the defined output, fallback to Stderr if not set. |
+| `printErr()` | <code>(...i: { }[]): void</code> | `printErr()` is a convenience method to Print to the defined Err output, fallback to Stderr if not set. |
+| `printErrln()` | <code>(...i: { }[]): void</code> | `printErrln()` is a convenience method to Println to the defined Err output, fallback to Stderr if not set. |
+| `printErrf()` | <code>(format: string, ...i: { }[]): void</code> | `printErrf()` is a convenience method to Printf to the defined Err output, fallback to Stderr if not set. |
+| `commandPath()` | <code>(): string</code> | `commandPath()` returns the full path to this command. |
+| `displayName()` | <code>(): string</code> | `displayName()` returns the name to display in help text. Returns command Name() If CommandDisplayNameAnnoation is not set |
+| `useLine()` | <code>(): string</code> | `useLine()` puts out the full usage for a given command (including parents). |
+| `debugFlags()` | <code>(): void</code> | `debugFlags()` used to determine which flags have been assigned to which commands and which persist. |
+| `name()` | <code>(): string</code> | `name()` returns the command's name: the first word in the use line. |
+| `hasAlias()` | <code>(s: string): boolean</code> | `hasAlias()` determines if a given string is an alias of the command. |
+| `calledAs()` | <code>(): string</code> | `calledAs()` returns the command name or alias that was used to invoke this command or an empty string if the command has not been called. |
+| `nameAndAliases()` | <code>(): string</code> | `nameAndAliases()` returns a list of the command name and all aliases |
+| `hasExample()` | <code>(): boolean</code> | `hasExample()` determines if the command has example. |
+| `runnable()` | <code>(): boolean</code> | `runnable()` determines if the command is itself runnable. |
+| `hasSubCommands()` | <code>(): boolean</code> | `hasSubCommands()` determines if the command has children commands. |
+| `isAvailableCommand()` | <code>(): boolean</code> | `isAvailableCommand()` determines if a command is available as a non-help command (this includes all non deprecated/hidden commands). |
+| `isAdditionalHelpTopicCommand()` | <code>(): boolean</code> | `isAdditionalHelpTopicCommand()` determines if a command is an additional help topic command; additional help topic command is determined by the fact that it is NOT runnable/hidden/deprecated, and has no sub commands that are runnable/hidden/deprecated. Concrete example: https://github.com/spf13/cobra/issues/393#issuecomment-282741924. |
+| `hasHelpSubCommands()` | <code>(): boolean</code> | `hasHelpSubCommands()` determines if a command has any available 'help' sub commands that need to be shown in the usage/help default template under 'additional help topics'. |
+| `hasAvailableSubCommands()` | <code>(): boolean</code> | `hasAvailableSubCommands()` determines if a command has available sub commands that need to be shown in the usage/help default template under 'available commands'. |
+| `hasParent()` | <code>(): boolean</code> | `hasParent()` determines if the command is a child command. |
+| `globalNormalizationFunc()` | <code>(): (f: any, name: string) =&gt; any</code> | `globalNormalizationFunc()` returns the global normalization function or nil if it doesn't exist. |
+| `flags()` | <code>(): (any)</code> | `flags()` returns the complete FlagSet that applies to this command (local and persistent declared here and by all parents). |
+| `localNonPersistentFlags()` | <code>(): (any)</code> | `localNonPersistentFlags()` are flags specific to this command which will NOT persist to subcommands. This function does not modify the flags of the current command, it's purpose is to return the current state. |
+| `localFlags()` | <code>(): (any)</code> | `localFlags()` returns the local FlagSet specifically set in the current command. This function does not modify the flags of the current command, it's purpose is to return the current state. |
+| `inheritedFlags()` | <code>(): (any)</code> | `inheritedFlags()` returns all flags which were inherited from parent commands. This function does not modify the flags of the current command, it's purpose is to return the current state. |
+| `nonInheritedFlags()` | <code>(): (any)</code> | `nonInheritedFlags()` returns all flags which were not inherited from parent commands. This function does not modify the flags of the current command, it's purpose is to return the current state. |
+| `persistentFlags()` | <code>(): (any)</code> | `persistentFlags()` returns the persistent FlagSet specifically set in the current command. |
+| `resetFlags()` | <code>(): void</code> | `resetFlags()` deletes all flags from command. |
+| `hasFlags()` | <code>(): boolean</code> | `hasFlags()` checks if the command contains any flags (local plus persistent from the entire structure). |
+| `hasPersistentFlags()` | <code>(): boolean</code> | `hasPersistentFlags()` checks if the command contains persistent flags. |
+| `hasLocalFlags()` | <code>(): boolean</code> | `hasLocalFlags()` checks if the command has flags specifically declared locally. |
+| `hasInheritedFlags()` | <code>(): boolean</code> | `hasInheritedFlags()` checks if the command has flags inherited from its parent command. |
+| `hasAvailableFlags()` | <code>(): boolean</code> | `hasAvailableFlags()` checks if the command contains any flags (local plus persistent from the entire structure) which are not hidden or deprecated. |
+| `hasAvailablePersistentFlags()` | <code>(): boolean</code> | `hasAvailablePersistentFlags()` checks if the command contains persistent flags which are not hidden or deprecated. |
+| `hasAvailableLocalFlags()` | <code>(): boolean</code> | `hasAvailableLocalFlags()` checks if the command has flags specifically declared locally which are not hidden or deprecated. |
+| `hasAvailableInheritedFlags()` | <code>(): boolean</code> | `hasAvailableInheritedFlags()` checks if the command has flags inherited from its parent command which are not hidden or deprecated. |
+| `flag()` | <code>(name: string): (any)</code> | `flag()` climbs up the command tree looking for matching flag. |
+| `parseFlags()` | <code>(args: Array&lt;string&gt;): void</code> | `parseFlags()` parses persistent flag tree and local flags. |
+| `parent()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">Command</a>)</code> | `parent()` returns a commands parent command. |
+| `registerFlagCompletionFunc()` | <code>(flagName: string, f: <a href="/docs/reference/javascript/pocketbase/cobra#cobracompletionfunc">CompletionFunc</a>): void</code> | `registerFlagCompletionFunc()` should be called to register a function to provide completion for a flag. |
+| `getFlagCompletionFunc()` | <code>(flagName: string): [<a href="/docs/reference/javascript/pocketbase/cobra#cobracompletionfunc">CompletionFunc</a>, boolean]</code> | `getFlagCompletionFunc()` returns the completion function for the given flag of the command, if available. |
+| `initDefaultCompletionCmd()` | <code>(...args: string[]): void</code> | `initDefaultCompletionCmd()` adds a default 'completion' command to c. This function will do nothing if any of the following is true: 1- the feature has been explicitly disabled by the program, 2- c has no subcommands (to avoid creating one), 3- c already has a 'completion' command provided by the program. |
+| `genFishCompletion()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>, includeDesc: boolean): void</code> | `genFishCompletion()` generates fish completion file and writes to the passed writer. |
+| `genFishCompletionFile()` | <code>(filename: string, includeDesc: boolean): void</code> | `genFishCompletionFile()` generates fish completion file. |
+| `markFlagsRequiredTogether()` | <code>(...flagNames: string[]): void</code> | `markFlagsRequiredTogether()` marks the given flags with annotations so that Cobra errors if the command is invoked with a subset (but not all) of the given flags. |
+| `markFlagsOneRequired()` | <code>(...flagNames: string[]): void</code> | `markFlagsOneRequired()` marks the given flags with annotations so that Cobra errors if the command is invoked without at least one flag from the given set of flags. |
+| `markFlagsMutuallyExclusive()` | <code>(...flagNames: string[]): void</code> | `markFlagsMutuallyExclusive()` marks the given flags with annotations so that Cobra errors if the command is invoked with more than one flag from the given set of flags. |
+| `validateFlagGroups()` | <code>(): void</code> | `validateFlagGroups()` validates the mutuallyExclusive/oneRequired/requiredAsGroup logic and returns the first error encountered. |
+| `genPowerShellCompletionFile()` | <code>(filename: string): void</code> | `genPowerShellCompletionFile()` generates powershell completion file without descriptions. |
+| `genPowerShellCompletion()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): void</code> | `genPowerShellCompletion()` generates powershell completion file without descriptions and writes it to the passed writer. |
+| `genPowerShellCompletionFileWithDesc()` | <code>(filename: string): void</code> | `genPowerShellCompletionFileWithDesc()` generates powershell completion file with descriptions. |
+| `genPowerShellCompletionWithDesc()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): void</code> | `genPowerShellCompletionWithDesc()` generates powershell completion file with descriptions and writes it to the passed writer. |
+| `markFlagRequired()` | <code>(name: string): void</code> | `markFlagRequired()` instructs the various shell completion implementations to prioritize the named flag when performing completion, and causes your command to report an error if invoked without the flag. |
+| `markPersistentFlagRequired()` | <code>(name: string): void</code> | `markPersistentFlagRequired()` instructs the various shell completion implementations to prioritize the named persistent flag when performing completion, and causes your command to report an error if invoked without the flag. |
+| `markFlagFilename()` | <code>(name: string, ...extensions: string[]): void</code> | `markFlagFilename()` instructs the various shell completion implementations to limit completions for the named flag to the specified file extensions. |
+| `markFlagCustom()` | <code>(name: string, f: string): void</code> | `markFlagCustom()` adds the BashCompCustom annotation to the named flag, if it exists. The bash completion script will call the bash function f for the flag. |
+| `markPersistentFlagFilename()` | <code>(name: string, ...extensions: string[]): void</code> | `markPersistentFlagFilename()` instructs the various shell completion implementations to limit completions for the named persistent flag to the specified file extensions. |
+| `markFlagDirname()` | <code>(name: string): void</code> | `markFlagDirname()` instructs the various shell completion implementations to limit completions for the named flag to directory names. |
+| `markPersistentFlagDirname()` | <code>(name: string): void</code> | `markPersistentFlagDirname()` instructs the various shell completion implementations to limit completions for the named persistent flag to directory names. |
+| `genZshCompletionFile()` | <code>(filename: string): void</code> | `genZshCompletionFile()` generates zsh completion file including descriptions. |
+| `genZshCompletion()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): void</code> | `genZshCompletion()` generates zsh completion file including descriptions and writes it to the passed writer. |
+| `genZshCompletionFileNoDesc()` | <code>(filename: string): void</code> | `genZshCompletionFileNoDesc()` generates zsh completion file without descriptions. |
+| `genZshCompletionNoDesc()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): void</code> | `genZshCompletionNoDesc()` generates zsh completion file without descriptions and writes it to the passed writer. |
+| `markZshCompPositionalArgumentFile()` | <code>(argPosition: number, ...patterns: string[]): void</code> | `markZshCompPositionalArgumentFile()` only worked for zsh and its behavior was not consistent with Bash completion. It has therefore been disabled. Instead, when no other completion is specified, file completion is done by default for every argument. One can disable file completion on a per-argument basis by using ValidArgsFunction and ShellCompDirectiveNoFileComp. To achieve file extension filtering, one can use ValidArgsFunction and ShellCompDirectiveFilterFileExt. |
+| `markZshCompPositionalArgumentWords()` | <code>(argPosition: number, ...words: string[]): void</code> | `markZshCompPositionalArgumentWords()` only worked for zsh. It has therefore been disabled. To achieve the same behavior across all shells, one can use ValidArgs (for the first argument only) or ValidArgsFunction for any argument (can include the first one also). |
 
 ## cobra.PositionalArgs
 
@@ -213,11 +213,11 @@ CompletionOptions are the options to control shell completion
 
 | Member | Type | |
 |---|---|---|
-| `disableDefaultCmd` | <code>boolean</code> | DisableDefaultCmd prevents Cobra from creating a default 'completion' command |
-| `disableNoDescFlag` | <code>boolean</code> | DisableNoDescFlag prevents Cobra from creating the '--no-descriptions' flag for shells that support completion descriptions |
-| `disableDescriptions` | <code>boolean</code> | DisableDescriptions turns off all completion descriptions for shells that support them |
-| `hiddenDefaultCmd` | <code>boolean</code> | HiddenDefaultCmd makes the default 'completion' command hidden |
-| `defaultShellCompDirective?` | <code><a href="/docs/reference/javascript/pocketbase/cobra#cobrashellcompdirective">ShellCompDirective</a></code> | DefaultShellCompDirective sets the ShellCompDirective that is returned if no special directive can be determined |
+| `disableDefaultCmd` | <code>boolean</code> | `disableDefaultCmd` prevents Cobra from creating a default 'completion' command |
+| `disableNoDescFlag` | <code>boolean</code> | `disableNoDescFlag` prevents Cobra from creating the '--no-descriptions' flag for shells that support completion descriptions |
+| `disableDescriptions` | <code>boolean</code> | `disableDescriptions` turns off all completion descriptions for shells that support them |
+| `hiddenDefaultCmd` | <code>boolean</code> | `hiddenDefaultCmd` makes the default 'completion' command hidden |
+| `defaultShellCompDirective?` | <code><a href="/docs/reference/javascript/pocketbase/cobra#cobrashellcompdirective">ShellCompDirective</a></code> | `defaultShellCompDirective` sets the ShellCompDirective that is returned if no special directive can be determined |
 | `setDefaultShellCompDirective()` | <code>(directive: <a href="/docs/reference/javascript/pocketbase/cobra#cobrashellcompdirective">ShellCompDirective</a>): void</code> |  |
 
 ## cobra.Completion

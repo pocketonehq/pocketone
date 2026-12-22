@@ -47,6 +47,62 @@ A runtime that can't (stock PocketBase images) doesn't provide it.
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import tokensv1 "pocketone.dev/ext/contracts/instance/tokens/v1"
+```
+
+Every exported name in [`ext/contracts/instance/tokens/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/instance/tokens/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Tokens]("instance.tokens/v1", extkit.One)
+```
+
+Contract is instance.tokens/v1.
+
+<a id="go-errnoinstance"></a>
+
+```go
+var ErrNoInstance = errors.New("instance.tokens/v1: no such instance, or it has no API tokens")
+```
+
+ErrNoInstance: the provider doesn't run that instance, or it has no API tokens.
+
+### Types
+
+<a id="go-input"></a>
+
+#### Input
+
+```go
+type Input struct {
+	Instance string `json:"instance"` // the instance id
+	Token    string `json:"token"`    // the secret the client sent ("pbt_...")
+}
+```
+
+Input names the instance and the token.
+
+<a id="go-tokens"></a>
+
+#### Tokens
+
+```go
+type Tokens interface {
+	// Verify checks a token with the instance's own API tokens. A token the instance didn't issue (or revoked, or that
+	// expired) is an answer (Valid false), not an error. ErrNoInstance: the provider doesn't run that instance, or the
+	// instance has no API tokens. It may start an instance that isn't running.
+	Verify(ctx context.Context, in Input) (granttypesv1.Verification, error)
+}
+```
+
+Tokens checks the API tokens a host's instances issued.
+
 ## License
 
 MIT

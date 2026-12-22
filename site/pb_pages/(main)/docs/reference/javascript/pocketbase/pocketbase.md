@@ -14,9 +14,9 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase#coreapp">Cor
 
 | Member | Type | |
 |---|---|---|
-| `rootCmd?` | <code><a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">cobra.Command</a></code> | RootCmd is the main console command |
-| `start()` | <code>(): void</code> | Start starts the application, aka. registers the default system commands (serve, superuser, version) and executes pb.RootCmd. |
-| `execute()` | <code>(): void</code> | Execute initializes the application (if not already) and executes the pb.RootCmd with graceful shutdown support. |
+| `rootCmd?` | <code><a href="/docs/reference/javascript/pocketbase/cobra#cobracommand">cobra.Command</a></code> | `rootCmd` is the main console command |
+| `start()` | <code>(): void</code> | `start()` starts the application, aka. registers the default system commands (serve, superuser, version) and executes pb.RootCmd. |
+| `execute()` | <code>(): void</code> | `execute()` initializes the application (if not already) and executes the pb.RootCmd with graceful shutdown support. |
 
 ## pocketbase.Config
 

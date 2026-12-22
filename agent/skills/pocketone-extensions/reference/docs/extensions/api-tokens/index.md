@@ -51,7 +51,7 @@ plus remote/v1's whoami (`/api/_c/remote/v1`); anywhere else it gets `403`. Exte
 |---|---|---|---|
 | `deploy` | [Deploy](https://pocketone.dev/docs/extensions/deploy) | Deploy code (hooks, migrations, pages, public files, packages), read files and logs | superusers |
 | `deploy:read` | [Deploy](https://pocketone.dev/docs/extensions/deploy) | Read deployed files and stream logs | superusers |
-| `<name>`, `<name>:read` | each [contract](https://pocketone.dev/docs/contracts) the app provides | That contract's operations under `/api/_c/<id>/`, named for the contract (`remote`, `restore`, `settings`, `mail_suppression`, `cache_clear`, ...); `<name>` covers its reads too, `<name>:read` only the reads ([Access and scopes](https://pocketone.dev/docs/contracts/adding#access-and-scopes)) | per contract |
+| `<name>`, `<name>:read` | each [contract](https://pocketone.dev/docs/contracts#all-contracts) the app provides | That contract's operations under `/api/_c/<id>/`, named for the contract (`remote`, `restore`, `settings`, `mail_suppression`, `cache_clear`, ...); `<name>` covers its reads too, `<name>:read` only the reads ([Access and scopes](https://pocketone.dev/docs/contracts/adding#access-and-scopes)) | per contract |
 
 Contract scopes are registered when the app serves, so **Settings → API tokens** on the running app lists every
 scope. The `pocketone token` command works offline and doesn't see them: `token scopes` lists only `deploy` and
@@ -251,7 +251,7 @@ se.Router.POST("/api/notes/archive", h).Bind(apis.RequireAuth(), tokens.RequireS
 - **Scope values.** `Values: &tokens.ScopeValues{Description, Check}` lets a token hold a scope for some values only
   (`notes=abc123`). `Check(owner, value)` runs when a token is created; an error refuses it. Routes check the value
   with `tokens.HasScopeFor(e, "notes", id)`, or list them with `tokens.ValuesFor(e, "notes")` (`all` is true for every
-  value). Through the contract: `grant.HasScopeFor`, `grant.ScopeValues`, and `apitokensv1.SplitScope` /
+  value). Through the contract: `grant.HasScopeFor`, `grant.ScopeValues`, and `granttypesv1.SplitScope` /
   `JoinScope` for the `name=value` form.
 - **Read the token on a request.** `tokens.FromRequest(e)` returns the token a request used (nil for a PocketBase
   auth token), with its `Owner`, `Scopes` and `Audience`. `tokens.HasScope(e, "x")` is true for PocketBase auth

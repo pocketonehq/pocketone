@@ -157,7 +157,7 @@ refuse.
 ### onLlmAlignModels()
 
 ```ts
-onLlmAlignModels(handler: (e: contracts.CallEvent<contracts.llm.align.v1.LlmModelsInput>) => void): void
+onLlmAlignModels(handler: (e: contracts.CallEvent<contracts.llm.align.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
 Models lists the alignment models of every provider in Settings → LLM.
@@ -167,7 +167,7 @@ refuse.
 
 | Parameter | Type | |
 |---|---|---|
-| `handler` | `(e: contracts.CallEvent<contracts.llm.align.v1.LlmModelsInput>) => void` |  |
+| `handler` | `(e: contracts.CallEvent<contracts.llm.align.v1.Llmcalltypesv1ModelsInput>) => void` |  |
 
 ### onLlmChatNew()
 
@@ -325,7 +325,7 @@ refuse.
 ### onLlmEmbedModels()
 
 ```ts
-onLlmEmbedModels(handler: (e: contracts.CallEvent<contracts.llm.embed.v1.LlmModelsInput>) => void): void
+onLlmEmbedModels(handler: (e: contracts.CallEvent<contracts.llm.embed.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
 Models lists the embedding models of every provider in Settings → LLM.
@@ -335,7 +335,7 @@ refuse.
 
 | Parameter | Type | |
 |---|---|---|
-| `handler` | `(e: contracts.CallEvent<contracts.llm.embed.v1.LlmModelsInput>) => void` |  |
+| `handler` | `(e: contracts.CallEvent<contracts.llm.embed.v1.Llmcalltypesv1ModelsInput>) => void` |  |
 
 ### onLlmImageGenerate()
 
@@ -355,7 +355,7 @@ refuse.
 ### onLlmImageModels()
 
 ```ts
-onLlmImageModels(handler: (e: contracts.CallEvent<contracts.llm.image.v1.LlmModelsInput>) => void): void
+onLlmImageModels(handler: (e: contracts.CallEvent<contracts.llm.image.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
 Models lists the image models of every provider in Settings → LLM.
@@ -365,7 +365,7 @@ refuse.
 
 | Parameter | Type | |
 |---|---|---|
-| `handler` | `(e: contracts.CallEvent<contracts.llm.image.v1.LlmModelsInput>) => void` |  |
+| `handler` | `(e: contracts.CallEvent<contracts.llm.image.v1.Llmcalltypesv1ModelsInput>) => void` |  |
 
 ### onLlmLedgerRemaining()
 
@@ -447,7 +447,7 @@ refuse.
 ### onLlmMusicGet()
 
 ```ts
-onLlmMusicGet(handler: (e: contracts.CallEvent<contracts.llm.music.v1.LlmJobRef>) => void): void
+onLlmMusicGet(handler: (e: contracts.CallEvent<contracts.llm.music.v1.Llmcalltypesv1JobRef>) => void): void
 ```
 
 Get says how a job is going.
@@ -457,12 +457,12 @@ refuse.
 
 | Parameter | Type | |
 |---|---|---|
-| `handler` | `(e: contracts.CallEvent<contracts.llm.music.v1.LlmJobRef>) => void` |  |
+| `handler` | `(e: contracts.CallEvent<contracts.llm.music.v1.Llmcalltypesv1JobRef>) => void` |  |
 
 ### onLlmMusicContent()
 
 ```ts
-onLlmMusicContent(handler: (e: contracts.CallEvent<contracts.llm.music.v1.LlmContentInput>) => void): void
+onLlmMusicContent(handler: (e: contracts.CallEvent<contracts.llm.music.v1.Llmcalltypesv1ContentInput>) => void): void
 ```
 
 Content fetches one of a done job's files.
@@ -472,12 +472,12 @@ refuse.
 
 | Parameter | Type | |
 |---|---|---|
-| `handler` | `(e: contracts.CallEvent<contracts.llm.music.v1.LlmContentInput>) => void` |  |
+| `handler` | `(e: contracts.CallEvent<contracts.llm.music.v1.Llmcalltypesv1ContentInput>) => void` |  |
 
 ### onLlmMusicModels()
 
 ```ts
-onLlmMusicModels(handler: (e: contracts.CallEvent<contracts.llm.music.v1.LlmModelsInput>) => void): void
+onLlmMusicModels(handler: (e: contracts.CallEvent<contracts.llm.music.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
 Models lists the music models of every provider in Settings → LLM.
@@ -487,7 +487,7 @@ refuse.
 
 | Parameter | Type | |
 |---|---|---|
-| `handler` | `(e: contracts.CallEvent<contracts.llm.music.v1.LlmModelsInput>) => void` |  |
+| `handler` | `(e: contracts.CallEvent<contracts.llm.music.v1.Llmcalltypesv1ModelsInput>) => void` |  |
 
 ### onLlmSearchStatus()
 
@@ -850,7 +850,7 @@ refuse.
 ### onLlmSpeechModels()
 
 ```ts
-onLlmSpeechModels(handler: (e: contracts.CallEvent<contracts.llm.speech.v1.LlmModelsInput>) => void): void
+onLlmSpeechModels(handler: (e: contracts.CallEvent<contracts.llm.speech.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
 Models lists the speech models of every provider in Settings → LLM.
@@ -860,7 +860,7 @@ refuse.
 
 | Parameter | Type | |
 |---|---|---|
-| `handler` | `(e: contracts.CallEvent<contracts.llm.speech.v1.LlmModelsInput>) => void` |  |
+| `handler` | `(e: contracts.CallEvent<contracts.llm.speech.v1.Llmcalltypesv1ModelsInput>) => void` |  |
 
 ### onLlmTextComplete()
 
@@ -911,7 +911,7 @@ refuse.
 ### onLlmTextModels()
 
 ```ts
-onLlmTextModels(handler: (e: contracts.CallEvent<contracts.llm.text.v1.LlmModelsInput>) => void): void
+onLlmTextModels(handler: (e: contracts.CallEvent<contracts.llm.text.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
 Models lists the text models of every provider in Settings → LLM.
@@ -921,7 +921,7 @@ refuse.
 
 | Parameter | Type | |
 |---|---|---|
-| `handler` | `(e: contracts.CallEvent<contracts.llm.text.v1.LlmModelsInput>) => void` |  |
+| `handler` | `(e: contracts.CallEvent<contracts.llm.text.v1.Llmcalltypesv1ModelsInput>) => void` |  |
 
 ### onLlmTranscribeTranscribe()
 
@@ -941,7 +941,7 @@ refuse.
 ### onLlmTranscribeModels()
 
 ```ts
-onLlmTranscribeModels(handler: (e: contracts.CallEvent<contracts.llm.transcribe.v1.LlmModelsInput>) => void): void
+onLlmTranscribeModels(handler: (e: contracts.CallEvent<contracts.llm.transcribe.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
 Models lists the transcription models of every provider in Settings → LLM.
@@ -951,7 +951,7 @@ refuse.
 
 | Parameter | Type | |
 |---|---|---|
-| `handler` | `(e: contracts.CallEvent<contracts.llm.transcribe.v1.LlmModelsInput>) => void` |  |
+| `handler` | `(e: contracts.CallEvent<contracts.llm.transcribe.v1.Llmcalltypesv1ModelsInput>) => void` |  |
 
 ### onLlmVideoCreate()
 
@@ -972,7 +972,7 @@ refuse.
 ### onLlmVideoGet()
 
 ```ts
-onLlmVideoGet(handler: (e: contracts.CallEvent<contracts.llm.video.v1.LlmJobRef>) => void): void
+onLlmVideoGet(handler: (e: contracts.CallEvent<contracts.llm.video.v1.Llmcalltypesv1JobRef>) => void): void
 ```
 
 Get says how a job is going.
@@ -982,12 +982,12 @@ refuse.
 
 | Parameter | Type | |
 |---|---|---|
-| `handler` | `(e: contracts.CallEvent<contracts.llm.video.v1.LlmJobRef>) => void` |  |
+| `handler` | `(e: contracts.CallEvent<contracts.llm.video.v1.Llmcalltypesv1JobRef>) => void` |  |
 
 ### onLlmVideoContent()
 
 ```ts
-onLlmVideoContent(handler: (e: contracts.CallEvent<contracts.llm.video.v1.LlmContentInput>) => void): void
+onLlmVideoContent(handler: (e: contracts.CallEvent<contracts.llm.video.v1.Llmcalltypesv1ContentInput>) => void): void
 ```
 
 Content fetches one of a done job's files.
@@ -997,12 +997,12 @@ refuse.
 
 | Parameter | Type | |
 |---|---|---|
-| `handler` | `(e: contracts.CallEvent<contracts.llm.video.v1.LlmContentInput>) => void` |  |
+| `handler` | `(e: contracts.CallEvent<contracts.llm.video.v1.Llmcalltypesv1ContentInput>) => void` |  |
 
 ### onLlmVideoModels()
 
 ```ts
-onLlmVideoModels(handler: (e: contracts.CallEvent<contracts.llm.video.v1.LlmModelsInput>) => void): void
+onLlmVideoModels(handler: (e: contracts.CallEvent<contracts.llm.video.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
 Models lists the video models of every provider in Settings → LLM.
@@ -1012,7 +1012,7 @@ refuse.
 
 | Parameter | Type | |
 |---|---|---|
-| `handler` | `(e: contracts.CallEvent<contracts.llm.video.v1.LlmModelsInput>) => void` |  |
+| `handler` | `(e: contracts.CallEvent<contracts.llm.video.v1.Llmcalltypesv1ModelsInput>) => void` |  |
 
 ### onMailFeedbackSesSns()
 
@@ -1394,19 +1394,19 @@ AlignInput is the recording and its words.
 | Member | Type | |
 |---|---|---|
 | `model` | `string` | "provider/model", required |
-| `audio` | `LlmFile` | its Name's extension (story.mp3) or Type tells the provider the format |
+| `audio` | `Llmcalltypesv1File` | its Name's extension (story.mp3) or Type tells the provider the format |
 | `text` | `string` | Text is the words in the audio, one line per line. A line in square brackets ([Chorus]) labels the lines under it and isn't timed. |
 | `mode` | `string` | Mode is "speech" for a voice recording, or "lyrics" (the provider's default) to separate a sung vocal from the music first. |
 | `language` | `string` | Language is the text's language as an ISO 639-1 code ("en"); empty lets the model tell. |
 | `options` | `Record<string, any>` |  |
 
-### contracts.llm.align.v1.LlmModelsInput
+### contracts.llm.align.v1.Llmcalltypesv1ModelsInput
 
 | Member | Type | |
 |---|---|---|
 | `provider` | `string` |  |
 
-### contracts.llm.align.v1.LlmFile
+### contracts.llm.align.v1.Llmcalltypesv1File
 
 | Member | Type | |
 |---|---|---|
@@ -1441,7 +1441,7 @@ SendInput is a question for a chat and how to ask it.
 | `temperature` | `number \| null` |  |
 | `model` | `string` | Model is the text model to answer with ("provider/model", required). |
 | `reasoning` | `string` | Reasoning is how much a reasoning model thinks first: "", "off", "low", "medium" or "high". Enrich adds the best passages from the app's search buckets after the question, beside Context (search/v1); |
-| `enrich` | `LlmEnrich \| null` | the answer's Passages lists them. |
+| `enrich` | `Llmcalltypesv1Enrich \| null` | the answer's Passages lists them. |
 
 ### contracts.llm.chat.v1.Ref
 
@@ -1481,16 +1481,16 @@ ListInput filters and pages chats.
 | `limit` | `number` | default 50 |
 | `offset` | `number` |  |
 
-### contracts.llm.chat.v1.LlmEnrich
+### contracts.llm.chat.v1.Llmcalltypesv1Enrich
 
 | Member | Type | |
 |---|---|---|
 | `buckets` | `Array<string>` |  |
 | `limit` | `number` |  |
 | `query` | `string` |  |
-| `viewer` | `LlmViewer \| null` |  |
+| `viewer` | `Searchtypesv1Viewer \| null` |  |
 
-### contracts.llm.chat.v1.LlmViewer
+### contracts.llm.chat.v1.Searchtypesv1Viewer
 
 | Member | Type | |
 |---|---|---|
@@ -1508,7 +1508,7 @@ EmbedInput is the texts.
 | `dimensions` | `number` | Dimensions shortens the vectors, for models that allow it. |
 | `options` | `Record<string, any>` |  |
 
-### contracts.llm.embed.v1.LlmModelsInput
+### contracts.llm.embed.v1.Llmcalltypesv1ModelsInput
 
 | Member | Type | |
 |---|---|---|
@@ -1525,16 +1525,16 @@ GenerateInput is what to draw.
 | `n` | `number` | how many (default 1) |
 | `size` | `string` | "1024x1024" |
 | `aspectRatio` | `string` | AspectRatio is "16:9", "1:1"... for models that take one instead of a size. |
-| `references` | `Array<LlmFile>` | References are pictures the model draws from: one to change as the prompt says, or one whose style and characters a new scene keeps ("same style and characters; show them ..."). Only a model whose ModelInfo lists llm.FeatureReferenceImages takes them; any other answers not_supported or the provider's own error. |
+| `references` | `Array<Llmcalltypesv1File>` | References are pictures the model draws from: one to change as the prompt says, or one whose style and characters a new scene keeps ("same style and characters; show them ..."). Only a model whose ModelInfo lists llmcalltypesv1.FeatureReferenceImages takes them; any other answers not_supported or the provider's own error. |
 | `options` | `Record<string, any>` |  |
 
-### contracts.llm.image.v1.LlmModelsInput
+### contracts.llm.image.v1.Llmcalltypesv1ModelsInput
 
 | Member | Type | |
 |---|---|---|
 | `provider` | `string` |  |
 
-### contracts.llm.image.v1.LlmFile
+### contracts.llm.image.v1.Llmcalltypesv1File
 
 | Member | Type | |
 |---|---|---|
@@ -1608,20 +1608,20 @@ CreateInput is the music to make.
 | `wait` | `string` | Wait is how long to wait for the job, as a duration ("5m"); "" returns at once. |
 | `options` | `Record<string, any>` |  |
 
-### contracts.llm.music.v1.LlmJobRef
+### contracts.llm.music.v1.Llmcalltypesv1JobRef
 
 | Member | Type | |
 |---|---|---|
 | `id` | `string` |  |
 
-### contracts.llm.music.v1.LlmContentInput
+### contracts.llm.music.v1.Llmcalltypesv1ContentInput
 
 | Member | Type | |
 |---|---|---|
 | `id` | `string` |  |
 | `index` | `number` |  |
 
-### contracts.llm.music.v1.LlmModelsInput
+### contracts.llm.music.v1.Llmcalltypesv1ModelsInput
 
 | Member | Type | |
 |---|---|---|
@@ -1800,7 +1800,7 @@ SearchInput is a query.
 | `query` | `string` |  |
 | `limit` | `number` | default 5, at most 50 |
 | `prefix` | `string` | Prefix keeps matches from documents whose name starts with it. |
-| `viewer` | `Viewer \| null` |  |
+| `viewer` | `Searchtypesv1Viewer \| null` | Viewer is who the search is for: matches from records they can't view (the collection's view rule, as PocketBase checks it) are left out; documents that aren't records are for everyone. None sees everything. |
 
 ### contracts.llm.search.v1.SampleInput
 
@@ -1813,14 +1813,11 @@ SampleInput is where to draw random chunks from.
 | `count` | `number` | default 5, at most 50 |
 | `prefix` | `string` | Prefix keeps chunks from documents whose name starts with it. |
 
-### contracts.llm.search.v1.Viewer
-
-Viewer is who a search is for. Matches from records they can't view (the collection's view rule, as PocketBase
-checks it) are left out; documents that aren't records are for everyone. A search without one sees everything.
+### contracts.llm.search.v1.Searchtypesv1Viewer
 
 | Member | Type | |
 |---|---|---|
-| `collection` | `string` | Collection and ID are the signed-in auth record; both empty is a guest (signed out). |
+| `collection` | `string` |  |
 | `id` | `string` |  |
 
 ### contracts.llm.speech.v1.SpeakInput
@@ -1835,7 +1832,7 @@ SpeakInput is what to say and how.
 | `format` | `string` | Format is the audio format: mp3 (default), wav, opus, flac, pcm, as the provider allows. |
 | `speed` | `number` |  |
 | `instructions` | `string` | Instructions describe the delivery ("slow and calm, a bedtime voice"), for models that take them. Not with a Reference: a cloned voice takes its delivery from the clip. |
-| `reference` | `VoiceReference \| null` | Reference clones a voice: the model reads Text in the voice of this clip. Leave Voice empty (or the model's clone voice, Voices' Mode "clone"). Models that clone list a voice with that mode; a provider that doesn't clone refuses the call with llm.ErrNotSupported. Nothing is saved at the provider: send the clip with every call. |
+| `reference` | `VoiceReference \| null` | Reference clones a voice: the model reads Text in the voice of this clip. Leave Voice empty (or the model's clone voice, Voices' Mode "clone"). Models that clone list a voice with that mode; a provider that doesn't clone refuses the call with llmcalltypesv1.ErrNotSupported. Nothing is saved at the provider: send the clip with every call. |
 | `options` | `Record<string, any>` |  |
 
 ### contracts.llm.speech.v1.VoicesInput
@@ -1846,7 +1843,7 @@ VoicesInput names the model whose voices to list.
 |---|---|---|
 | `model` | `string` | "provider/model", required |
 
-### contracts.llm.speech.v1.LlmModelsInput
+### contracts.llm.speech.v1.Llmcalltypesv1ModelsInput
 
 | Member | Type | |
 |---|---|---|
@@ -1858,10 +1855,10 @@ VoiceReference is a clip of the voice to imitate.
 
 | Member | Type | |
 |---|---|---|
-| `audio` | `LlmFile` | Audio is the clip, with its data: a short, clean recording (10 to 30 seconds) read the way the model should speak. Its Name's extension (me.wav) or Type tells the provider the format. |
+| `audio` | `Llmcalltypesv1File` | Audio is the clip, with its data: a short, clean recording (10 to 30 seconds) read the way the model should speak. Its Name's extension (me.wav) or Type tells the provider the format. |
 | `text` | `string` | Text is what the clip says, word for word. Optional, but most models match the voice more closely with it. |
 
-### contracts.llm.speech.v1.LlmFile
+### contracts.llm.speech.v1.Llmcalltypesv1File
 
 | Member | Type | |
 |---|---|---|
@@ -1886,7 +1883,7 @@ CompleteInput is a prompt: Prompt, or Messages for a conversation (Prompt is the
 | `stop` | `Array<string>` |  |
 | `reasoning` | `string` | Reasoning is how much a reasoning model thinks first: "" (its default), "off", "low" or "high". A model that doesn't reason ignores it. |
 | `options` | `Record<string, any>` |  |
-| `enrich` | `LlmEnrich \| null` | Enrich adds the best passages from the app's search buckets after the prompt (search/v1). |
+| `enrich` | `Llmcalltypesv1Enrich \| null` | Enrich adds the best passages from the app's search buckets after the prompt (search/v1). |
 
 ### contracts.llm.text.v1.CountInput
 
@@ -1899,7 +1896,7 @@ CountInput is a text, or a conversation as a call would send it.
 | `system` | `string` |  |
 | `messages` | `Array<Message>` |  |
 
-### contracts.llm.text.v1.LlmModelsInput
+### contracts.llm.text.v1.Llmcalltypesv1ModelsInput
 
 | Member | Type | |
 |---|---|---|
@@ -1914,16 +1911,16 @@ Message is one turn of a conversation.
 | `role` | `string` | system, user or assistant |
 | `content` | `string` |  |
 
-### contracts.llm.text.v1.LlmEnrich
+### contracts.llm.text.v1.Llmcalltypesv1Enrich
 
 | Member | Type | |
 |---|---|---|
 | `buckets` | `Array<string>` |  |
 | `limit` | `number` |  |
 | `query` | `string` |  |
-| `viewer` | `LlmViewer \| null` |  |
+| `viewer` | `Searchtypesv1Viewer \| null` |  |
 
-### contracts.llm.text.v1.LlmViewer
+### contracts.llm.text.v1.Searchtypesv1Viewer
 
 | Member | Type | |
 |---|---|---|
@@ -1937,18 +1934,18 @@ TranscribeInput is the audio, with hints.
 | Member | Type | |
 |---|---|---|
 | `model` | `string` | "provider/model", required |
-| `audio` | `LlmFile` | its Name's extension (story.mp3) or Type tells the provider the format |
+| `audio` | `Llmcalltypesv1File` | its Name's extension (story.mp3) or Type tells the provider the format |
 | `language` | `string` | Language is the spoken language as an ISO code ("en"), when known; empty lets the model tell. |
 | `prompt` | `string` | Prompt is text that helps the model (names, words it might not know), for models that take one. |
 | `options` | `Record<string, any>` |  |
 
-### contracts.llm.transcribe.v1.LlmModelsInput
+### contracts.llm.transcribe.v1.Llmcalltypesv1ModelsInput
 
 | Member | Type | |
 |---|---|---|
 | `provider` | `string` |  |
 
-### contracts.llm.transcribe.v1.LlmFile
+### contracts.llm.transcribe.v1.Llmcalltypesv1File
 
 | Member | Type | |
 |---|---|---|
@@ -1965,33 +1962,33 @@ CreateInput is the video to make.
 |---|---|---|
 | `model` | `string` | "provider/model", required |
 | `prompt` | `string` |  |
-| `image` | `LlmFile \| null` | Image is a first frame to start from, for models that take one. |
+| `image` | `Llmcalltypesv1File \| null` | Image is a first frame to start from, for models that take one. |
 | `seconds` | `number` |  |
 | `size` | `string` | "1280x720" |
 | `aspectRatio` | `string` | AspectRatio is "16:9", "9:16"... for models that take one instead of a size. |
 | `wait` | `string` | Wait is how long to wait for the job, as a duration ("10m"); "" returns at once. |
 | `options` | `Record<string, any>` |  |
 
-### contracts.llm.video.v1.LlmJobRef
+### contracts.llm.video.v1.Llmcalltypesv1JobRef
 
 | Member | Type | |
 |---|---|---|
 | `id` | `string` |  |
 
-### contracts.llm.video.v1.LlmContentInput
+### contracts.llm.video.v1.Llmcalltypesv1ContentInput
 
 | Member | Type | |
 |---|---|---|
 | `id` | `string` |  |
 | `index` | `number` |  |
 
-### contracts.llm.video.v1.LlmModelsInput
+### contracts.llm.video.v1.Llmcalltypesv1ModelsInput
 
 | Member | Type | |
 |---|---|---|
 | `provider` | `string` |  |
 
-### contracts.llm.video.v1.LlmFile
+### contracts.llm.video.v1.Llmcalltypesv1File
 
 | Member | Type | |
 |---|---|---|

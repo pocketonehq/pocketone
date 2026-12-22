@@ -86,7 +86,7 @@ and items, with actions (cancel, resume, change quantity, sync, refund) and manu
 |---|---|
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Billing's settings, and every processor's, are settings/v1 sections on the Billing → Settings page. |
 | [KV](https://pocketone.dev/docs/extensions/kv) | The settings are stored in the key-value store. |
-| [Contracts](https://pocketone.dev/docs/contracts) | billing/v1 is what apps call; payments/v1 is what processors provide. |
+| [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | billing/v1 is what apps call; payments/v1 is what processors provide. |
 
 ## Example
 

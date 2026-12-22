@@ -57,6 +57,115 @@ Empties one of the app's cache buckets, or every bucket it has.
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import clearv1 "pocketone.dev/ext/contracts/cache/clear/v1"
+```
+
+Every exported name in [`ext/contracts/cache/clear/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/cache/clear/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Clearer]("cache.clear/v1", extkit.One)
+```
+
+Contract is cache.clear/v1.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is cache.clear/v1's operations: routes at /api/\_c/cache.clear/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-onclear"></a>
+
+#### OnClear
+
+```go
+func OnClear(owner any, fn func(e *extkit.CallEvent, in *ClearInput) error)
+```
+
+OnClear binds fn to clear calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### Types
+
+<a id="go-clearinput"></a>
+
+#### ClearInput
+
+```go
+type ClearInput struct {
+	Bucket string `json:"bucket,omitempty"` // one bucket by name; "" empties every bucket of the app
+}
+```
+
+ClearInput says what to empty.
+
+<a id="go-clearresult"></a>
+
+#### ClearResult
+
+```go
+type ClearResult struct {
+	Keys int `json:"keys"` // keys removed
+}
+```
+
+ClearResult says what went.
+
+<a id="go-clearer"></a>
+
+#### Clearer
+
+```go
+type Clearer interface {
+	// Clear empties one of the app's cache buckets, or every bucket it has.
+	//
+	//op: POST /
+	Clear(ctx context.Context, a extkit.Auth, in ClearInput) (ClearResult, error)
+}
+```
+
+Clearer empties an app's cache buckets.
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is cache.clear/v1's operations over HTTP, for the CLI and other apps. It implements Clearer; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls cache.clear/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientclear"></a>
+
+#### Client.Clear
+
+```go
+func (c *Client) Clear(ctx context.Context, _ extkit.Auth, in ClearInput) (ClearResult, error)
+```
+
 ## License
 
 MIT

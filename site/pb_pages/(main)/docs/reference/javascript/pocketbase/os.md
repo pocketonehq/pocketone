@@ -18,30 +18,30 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/os#osfile">f
 
 | Member | Type | |
 |---|---|---|
-| `readdir()` | <code>(n: number): Array&lt;<a href="/docs/reference/javascript/pocketbase/os#osfileinfo">FileInfo</a>&gt;</code> | Readdir reads the contents of the directory associated with file and returns a slice of up to n [`FileInfo`](/docs/reference/javascript/pocketbase/os#osfileinfo) values, as would be returned by `Lstat`, in directory order. Subsequent calls on the same file will yield further FileInfos. |
-| `readdirnames()` | <code>(n: number): Array&lt;string&gt;</code> | Readdirnames reads the contents of the directory associated with file and returns a slice of up to n names of files in the directory, in directory order. Subsequent calls on the same file will yield further names. |
-| `readDir()` | <code>(n: number): Array&lt;<a href="/docs/reference/javascript/pocketbase/os#osdirentry">DirEntry</a>&gt;</code> | ReadDir reads the contents of the directory associated with the file f and returns a slice of [`DirEntry`](/docs/reference/javascript/pocketbase/os#osdirentry) values in directory order. Subsequent calls on the same file will yield later DirEntry records in the directory. |
-| `name()` | <code>(): string</code> | Name returns the name of the file as presented to Open. |
-| `read()` | <code>(b: string&#124;Array&lt;number&gt;): number</code> | Read reads up to len(b) bytes from the File and stores them in b. It returns the number of bytes read and any error encountered. At end of file, Read returns 0, io.EOF. |
-| `readAt()` | <code>(b: string&#124;Array&lt;number&gt;, off: number): number</code> | ReadAt reads len(b) bytes from the File starting at byte offset off. It returns the number of bytes read and the error, if any. ReadAt always returns a non-nil error when n < len(b). At end of file, that error is io.EOF. |
-| `readFrom()` | <code>(r: <a href="/docs/reference/javascript/pocketbase/io#ioreader">io.Reader</a>): number</code> | ReadFrom implements io.ReaderFrom. |
-| `write()` | <code>(b: string&#124;Array&lt;number&gt;): number</code> | Write writes len(b) bytes from b to the File. It returns the number of bytes written and an error, if any. Write returns a non-nil error when n != len(b). |
-| `writeAt()` | <code>(b: string&#124;Array&lt;number&gt;, off: number): number</code> | WriteAt writes len(b) bytes to the File starting at byte offset off. It returns the number of bytes written and an error, if any. WriteAt returns a non-nil error when n != len(b). |
-| `writeTo()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): number</code> | WriteTo implements io.WriterTo. |
-| `seek()` | <code>(offset: number, whence: number): number</code> | Seek sets the offset for the next Read or Write on file to offset, interpreted according to whence: 0 means relative to the origin of the file, 1 means relative to the current offset, and 2 means relative to the end. It returns the new offset and an error, if any. The behavior of Seek on a file opened with `O_APPEND` is not specified. |
-| `writeString()` | <code>(s: string): number</code> | WriteString is like Write, but writes the contents of string s rather than a slice of bytes. |
-| `chmod()` | <code>(mode: <a href="/docs/reference/javascript/pocketbase/os#osfilemode">FileMode</a>): void</code> | Chmod changes the mode of the file to mode. If there is an error, it will be of type [*PathError]. |
-| `setDeadline()` | <code>(t: <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a>): void</code> | SetDeadline sets the read and write deadlines for a File. It is equivalent to calling both SetReadDeadline and SetWriteDeadline. |
-| `setReadDeadline()` | <code>(t: <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a>): void</code> | SetReadDeadline sets the deadline for future Read calls and any currently-blocked Read call. A zero value for t means Read will not time out. Not all files support setting deadlines; see SetDeadline. |
-| `setWriteDeadline()` | <code>(t: <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a>): void</code> | SetWriteDeadline sets the deadline for any future Write calls and any currently-blocked Write call. Even if Write times out, it may return n > 0, indicating that some of the data was successfully written. A zero value for t means Write will not time out. Not all files support setting deadlines; see SetDeadline. |
-| `syscallConn()` | <code>(): <a href="/docs/reference/javascript/pocketbase/syscall#syscallrawconn">syscall.RawConn</a></code> | SyscallConn returns a raw file. This implements the syscall.Conn interface. |
-| `fd()` | <code>(): number</code> | Fd returns the system file descriptor or handle referencing the open file. If f is closed, the descriptor becomes invalid. If f is garbage collected, a finalizer may close the descriptor, making it invalid; see `runtime.setFinalizer` for more information on when a finalizer might be run. |
-| `close()` | <code>(): void</code> | Close closes the [`File`](/docs/reference/javascript/pocketbase/os#osfile), rendering it unusable for I/O. On files that support [`File.setDeadline`](/docs/reference/javascript/pocketbase/os#osfile), any pending I/O operations will be canceled and return immediately with an `ErrClosed` error. Close will return an error if it has already been called. |
-| `chown()` | <code>(uid: number, gid: number): void</code> | Chown changes the numeric uid and gid of the named file. If there is an error, it will be of type [*PathError]. |
-| `truncate()` | <code>(size: number): void</code> | Truncate changes the size of the file. It does not change the I/O offset. If there is an error, it will be of type [*PathError]. |
-| `sync()` | <code>(): void</code> | Sync commits the current contents of the file to stable storage. Typically, this means flushing the file system's in-memory copy of recently written data to disk. |
-| `chdir()` | <code>(): void</code> | Chdir changes the current working directory to the file, which must be a directory. If there is an error, it will be of type [*PathError]. |
-| `stat()` | <code>(): <a href="/docs/reference/javascript/pocketbase/os#osfileinfo">FileInfo</a></code> | Stat returns the [`FileInfo`](/docs/reference/javascript/pocketbase/os#osfileinfo) structure describing file. If there is an error, it will be of type [*PathError]. |
+| `readdir()` | <code>(n: number): Array&lt;<a href="/docs/reference/javascript/pocketbase/os#osfileinfo">FileInfo</a>&gt;</code> | `readdir()` reads the contents of the directory associated with file and returns a slice of up to n [`FileInfo`](/docs/reference/javascript/pocketbase/os#osfileinfo) values, as would be returned by `Lstat`, in directory order. Subsequent calls on the same file will yield further FileInfos. |
+| `readdirnames()` | <code>(n: number): Array&lt;string&gt;</code> | `readdirnames()` reads the contents of the directory associated with file and returns a slice of up to n names of files in the directory, in directory order. Subsequent calls on the same file will yield further names. |
+| `readDir()` | <code>(n: number): Array&lt;<a href="/docs/reference/javascript/pocketbase/os#osdirentry">DirEntry</a>&gt;</code> | `readDir()` reads the contents of the directory associated with the file f and returns a slice of [`DirEntry`](/docs/reference/javascript/pocketbase/os#osdirentry) values in directory order. Subsequent calls on the same file will yield later DirEntry records in the directory. |
+| `name()` | <code>(): string</code> | `name()` returns the name of the file as presented to Open. |
+| `read()` | <code>(b: string&#124;Array&lt;number&gt;): number</code> | `read()` reads up to len(b) bytes from the File and stores them in b. It returns the number of bytes read and any error encountered. At end of file, Read returns 0, io.EOF. |
+| `readAt()` | <code>(b: string&#124;Array&lt;number&gt;, off: number): number</code> | `readAt()` reads len(b) bytes from the File starting at byte offset off. It returns the number of bytes read and the error, if any. ReadAt always returns a non-nil error when n < len(b). At end of file, that error is io.EOF. |
+| `readFrom()` | <code>(r: <a href="/docs/reference/javascript/pocketbase/io#ioreader">io.Reader</a>): number</code> | `readFrom()` implements io.ReaderFrom. |
+| `write()` | <code>(b: string&#124;Array&lt;number&gt;): number</code> | `write()` writes len(b) bytes from b to the File. It returns the number of bytes written and an error, if any. Write returns a non-nil error when n != len(b). |
+| `writeAt()` | <code>(b: string&#124;Array&lt;number&gt;, off: number): number</code> | `writeAt()` writes len(b) bytes to the File starting at byte offset off. It returns the number of bytes written and an error, if any. WriteAt returns a non-nil error when n != len(b). |
+| `writeTo()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): number</code> | `writeTo()` implements io.WriterTo. |
+| `seek()` | <code>(offset: number, whence: number): number</code> | `seek()` sets the offset for the next Read or Write on file to offset, interpreted according to whence: 0 means relative to the origin of the file, 1 means relative to the current offset, and 2 means relative to the end. It returns the new offset and an error, if any. The behavior of Seek on a file opened with `O_APPEND` is not specified. |
+| `writeString()` | <code>(s: string): number</code> | `writeString()` is like Write, but writes the contents of string s rather than a slice of bytes. |
+| `chmod()` | <code>(mode: <a href="/docs/reference/javascript/pocketbase/os#osfilemode">FileMode</a>): void</code> | `chmod()` changes the mode of the file to mode. If there is an error, it will be of type [*PathError]. |
+| `setDeadline()` | <code>(t: <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a>): void</code> | `setDeadline()` sets the read and write deadlines for a File. It is equivalent to calling both SetReadDeadline and SetWriteDeadline. |
+| `setReadDeadline()` | <code>(t: <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a>): void</code> | `setReadDeadline()` sets the deadline for future Read calls and any currently-blocked Read call. A zero value for t means Read will not time out. Not all files support setting deadlines; see SetDeadline. |
+| `setWriteDeadline()` | <code>(t: <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a>): void</code> | `setWriteDeadline()` sets the deadline for any future Write calls and any currently-blocked Write call. Even if Write times out, it may return n > 0, indicating that some of the data was successfully written. A zero value for t means Write will not time out. Not all files support setting deadlines; see SetDeadline. |
+| `syscallConn()` | <code>(): <a href="/docs/reference/javascript/pocketbase/syscall#syscallrawconn">syscall.RawConn</a></code> | `syscallConn()` returns a raw file. This implements the syscall.Conn interface. |
+| `fd()` | <code>(): number</code> | `fd()` returns the system file descriptor or handle referencing the open file. If f is closed, the descriptor becomes invalid. If f is garbage collected, a finalizer may close the descriptor, making it invalid; see `runtime.setFinalizer` for more information on when a finalizer might be run. |
+| `close()` | <code>(): void</code> | `close()` closes the [`File`](/docs/reference/javascript/pocketbase/os#osfile), rendering it unusable for I/O. On files that support [`File.setDeadline`](/docs/reference/javascript/pocketbase/os#osfile), any pending I/O operations will be canceled and return immediately with an `ErrClosed` error. Close will return an error if it has already been called. |
+| `chown()` | <code>(uid: number, gid: number): void</code> | `chown()` changes the numeric uid and gid of the named file. If there is an error, it will be of type [*PathError]. |
+| `truncate()` | <code>(size: number): void</code> | `truncate()` changes the size of the file. It does not change the I/O offset. If there is an error, it will be of type [*PathError]. |
+| `sync()` | <code>(): void</code> | `sync()` commits the current contents of the file to stable storage. Typically, this means flushing the file system's in-memory copy of recently written data to disk. |
+| `chdir()` | <code>(): void</code> | `chdir()` changes the current working directory to the file, which must be a directory. If there is an error, it will be of type [*PathError]. |
+| `stat()` | <code>(): <a href="/docs/reference/javascript/pocketbase/os#osfileinfo">FileInfo</a></code> | `stat()` returns the [`FileInfo`](/docs/reference/javascript/pocketbase/os#osfileinfo) structure describing file. If there is an error, it will be of type [*PathError]. |
 
 ## os.DirEntry
 
@@ -76,7 +76,7 @@ SyscallError records an error from a specific system call.
 | `err` | <code>Error</code> |  |
 | `error()` | <code>(): string</code> |  |
 | `unwrap()` | <code>(): void</code> |  |
-| `timeout()` | <code>(): boolean</code> | Timeout reports whether this error represents a timeout. |
+| `timeout()` | <code>(): boolean</code> | `timeout()` reports whether this error represents a timeout. |
 
 ## os.syscallErrorType
 
@@ -94,12 +94,12 @@ Process stores the information about a process created by `StartProcess`.
 
 | Member | Type | |
 |---|---|---|
-| `pid` | <code>number</code> | Pid is the operating system process ID. |
-| `release()` | <code>(): void</code> | Release releases any resources associated with the [`Process`](/docs/reference/javascript/pocketbase/os#osprocess) p, rendering it unusable in the future. Release only needs to be called if [`Process.wait`](/docs/reference/javascript/pocketbase/os#osprocess) is not. |
-| `kill()` | <code>(): void</code> | Kill causes the [`Process`](/docs/reference/javascript/pocketbase/os#osprocess) to exit immediately. Kill does not wait until the Process has actually exited. This only kills the Process itself, not any other processes it may have started. |
-| `wait()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/os#osprocessstate">ProcessState</a>)</code> | Wait waits for the [`Process`](/docs/reference/javascript/pocketbase/os#osprocess) to exit, and then returns a ProcessState describing its status and an error, if any. Wait releases any resources associated with the Process. On most operating systems, the Process must be a child of the current process or an error will be returned. |
-| `signal()` | <code>(sig: <a href="/docs/reference/javascript/pocketbase/os#ossignal">Signal</a>): void</code> | Signal sends a signal to the [`Process`](/docs/reference/javascript/pocketbase/os#osprocess). Sending `Interrupt` on Windows is not implemented. |
-| `withHandle()` | <code>(f: (handle: number) =&gt; void): void</code> | WithHandle calls a supplied function f with a valid process handle as an argument. The handle is guaranteed to refer to process p until f returns, even if p terminates. This function cannot be used after [`Process.release`](/docs/reference/javascript/pocketbase/os#osprocess) or [`Process.wait`](/docs/reference/javascript/pocketbase/os#osprocess). |
+| `pid` | <code>number</code> | `pid` is the operating system process ID. |
+| `release()` | <code>(): void</code> | `release()` releases any resources associated with the [`Process`](/docs/reference/javascript/pocketbase/os#osprocess) p, rendering it unusable in the future. Release only needs to be called if [`Process.wait`](/docs/reference/javascript/pocketbase/os#osprocess) is not. |
+| `kill()` | <code>(): void</code> | `kill()` causes the [`Process`](/docs/reference/javascript/pocketbase/os#osprocess) to exit immediately. Kill does not wait until the Process has actually exited. This only kills the Process itself, not any other processes it may have started. |
+| `wait()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/os#osprocessstate">ProcessState</a>)</code> | `wait()` waits for the [`Process`](/docs/reference/javascript/pocketbase/os#osprocess) to exit, and then returns a ProcessState describing its status and an error, if any. Wait releases any resources associated with the Process. On most operating systems, the Process must be a child of the current process or an error will be returned. |
+| `signal()` | <code>(sig: <a href="/docs/reference/javascript/pocketbase/os#ossignal">Signal</a>): void</code> | `signal()` sends a signal to the [`Process`](/docs/reference/javascript/pocketbase/os#osprocess). Sending `Interrupt` on Windows is not implemented. |
+| `withHandle()` | <code>(f: (handle: number) =&gt; void): void</code> | `withHandle()` calls a supplied function f with a valid process handle as an argument. The handle is guaranteed to refer to process p until f returns, even if p terminates. This function cannot be used after [`Process.release`](/docs/reference/javascript/pocketbase/os#osprocess) or [`Process.wait`](/docs/reference/javascript/pocketbase/os#osprocess). |
 
 ## os.processHandle
 
@@ -118,7 +118,7 @@ started by StartProcess.
 |---|---|---|
 | `dir` | <code>string</code> | If Dir is non-empty, the child changes into the directory before creating the process. |
 | `env` | <code>Array&lt;string&gt;</code> | If Env is non-nil, it gives the environment variables for the new process in the form returned by Environ. If it is nil, the result of Environ will be used. |
-| `files` | <code>Array&lt;(<a href="/docs/reference/javascript/pocketbase/os#osfile">File</a> &#124; undefined)&gt;</code> | Files specifies the open files inherited by the new process. The first three entries correspond to standard input, standard output, and standard error. An implementation may support additional entries, depending on the underlying operating system. A nil entry corresponds to that file being closed when the process starts. On Unix systems, StartProcess will change these File values to blocking mode, which means that SetDeadline will stop working and calling Close will not interrupt a Read or Write. |
+| `files` | <code>Array&lt;(<a href="/docs/reference/javascript/pocketbase/os#osfile">File</a> &#124; undefined)&gt;</code> | `files` specifies the open files inherited by the new process. The first three entries correspond to standard input, standard output, and standard error. An implementation may support additional entries, depending on the underlying operating system. A nil entry corresponds to that file being closed when the process starts. On Unix systems, StartProcess will change these File values to blocking mode, which means that SetDeadline will stop working and calling Close will not interrupt a Read or Write. |
 | `sys?` | <code><a href="/docs/reference/javascript/pocketbase/syscall#syscallsysprocattr">syscall.SysProcAttr</a></code> | Operating system-specific process creation attributes. Note that setting this field means that your program may not execute properly or even compile on some operating systems. |
 
 ## os.Signal
@@ -138,15 +138,15 @@ ProcessState stores information about a process, as reported by Wait.
 
 | Member | Type | |
 |---|---|---|
-| `userTime()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a></code> | UserTime returns the user CPU time of the exited process and its children. |
-| `systemTime()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a></code> | SystemTime returns the system CPU time of the exited process and its children. |
-| `exited()` | <code>(): boolean</code> | Exited reports whether the program has exited. On Unix systems this reports true if the program exited due to calling exit, but false if the program terminated due to a signal. |
-| `success()` | <code>(): boolean</code> | Success reports whether the program exited successfully, such as with exit status 0 on Unix. |
-| `sys()` | <code>(): any</code> | Sys returns system-dependent exit information about the process. Convert it to the appropriate underlying type, such as `syscall.waitStatus` on Unix, to access its contents. |
-| `sysUsage()` | <code>(): any</code> | SysUsage returns system-dependent resource usage information about the exited process. Convert it to the appropriate underlying type, such as [*syscall.Rusage] on Unix, to access its contents. (On Unix, *syscall.Rusage matches struct rusage as defined in the getrusage(2) manual page.) |
-| `pid()` | <code>(): number</code> | Pid returns the process id of the exited process. |
+| `userTime()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a></code> | `userTime()` returns the user CPU time of the exited process and its children. |
+| `systemTime()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a></code> | `systemTime()` returns the system CPU time of the exited process and its children. |
+| `exited()` | <code>(): boolean</code> | `exited()` reports whether the program has exited. On Unix systems this reports true if the program exited due to calling exit, but false if the program terminated due to a signal. |
+| `success()` | <code>(): boolean</code> | `success()` reports whether the program exited successfully, such as with exit status 0 on Unix. |
+| `sys()` | <code>(): any</code> | `sys()` returns system-dependent exit information about the process. Convert it to the appropriate underlying type, such as `syscall.waitStatus` on Unix, to access its contents. |
+| `sysUsage()` | <code>(): any</code> | `sysUsage()` returns system-dependent resource usage information about the exited process. Convert it to the appropriate underlying type, such as [*syscall.Rusage] on Unix, to access its contents. (On Unix, *syscall.Rusage matches struct rusage as defined in the getrusage(2) manual page.) |
+| `pid()` | <code>(): number</code> | `pid()` returns the process id of the exited process. |
 | `string()` | <code>(): string</code> |  |
-| `exitCode()` | <code>(): number</code> | ExitCode returns the exit code of the exited process, or -1 if the process hasn't exited or was terminated by a signal. |
+| `exitCode()` | <code>(): number</code> | `exitCode()` returns the exit code of the exited process, or -1 if the process hasn't exited or was terminated by a signal. |
 
 ## os.LinkError
 
@@ -169,7 +169,7 @@ hide the ReadFrom method of that other type.
 
 | Member | Type | |
 |---|---|---|
-| `readFrom()` | <code>(_arg0: <a href="/docs/reference/javascript/pocketbase/io#ioreader">io.Reader</a>): number</code> | ReadFrom hides another ReadFrom method. It should never be called. |
+| `readFrom()` | <code>(_arg0: <a href="/docs/reference/javascript/pocketbase/io#ioreader">io.Reader</a>): number</code> | `readFrom()` hides another ReadFrom method. It should never be called. |
 
 ## os.fileWithoutReadFrom
 
@@ -182,7 +182,7 @@ hide the WriteTo method of that other type.
 
 | Member | Type | |
 |---|---|---|
-| `writeTo()` | <code>(_arg0: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): number</code> | WriteTo hides another WriteTo method. It should never be called. |
+| `writeTo()` | <code>(_arg0: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): number</code> | `writeTo()` hides another WriteTo method. It should never be called. |
 
 ## os.fileWithoutWriteTo
 
@@ -262,29 +262,29 @@ Root's behavior differs on some platforms:
 
 | Member | Type | |
 |---|---|---|
-| `name()` | <code>(): string</code> | Name returns the name of the directory presented to OpenRoot. |
-| `close()` | <code>(): void</code> | Close closes the Root. After Close is called, methods on Root return errors. |
-| `open()` | <code>(name: string): (<a href="/docs/reference/javascript/pocketbase/os#osfile">File</a>)</code> | Open opens the named file in the root for reading. See `Open` for more details. |
-| `create()` | <code>(name: string): (<a href="/docs/reference/javascript/pocketbase/os#osfile">File</a>)</code> | Create creates or truncates the named file in the root. See `Create` for more details. |
-| `openFile()` | <code>(name: string, flag: number, perm: <a href="/docs/reference/javascript/pocketbase/os#osfilemode">FileMode</a>): (<a href="/docs/reference/javascript/pocketbase/os#osfile">File</a>)</code> | OpenFile opens the named file in the root. See `OpenFile` for more details. |
-| `openRoot()` | <code>(name: string): (<a href="/docs/reference/javascript/pocketbase/os#osroot">Root</a>)</code> | OpenRoot opens the named directory in the root. If there is an error, it will be of type [*PathError]. |
-| `chmod()` | <code>(name: string, mode: <a href="/docs/reference/javascript/pocketbase/os#osfilemode">FileMode</a>): void</code> | Chmod changes the mode of the named file in the root to mode. See `Chmod` for more details. |
-| `mkdir()` | <code>(name: string, perm: <a href="/docs/reference/javascript/pocketbase/os#osfilemode">FileMode</a>): void</code> | Mkdir creates a new directory in the root with the specified name and permission bits (before umask). See `Mkdir` for more details. |
-| `mkdirAll()` | <code>(name: string, perm: <a href="/docs/reference/javascript/pocketbase/os#osfilemode">FileMode</a>): void</code> | MkdirAll creates a new directory in the root, along with any necessary parents. See `MkdirAll` for more details. |
-| `chown()` | <code>(name: string, uid: number, gid: number): void</code> | Chown changes the numeric uid and gid of the named file in the root. See `Chown` for more details. |
-| `lchown()` | <code>(name: string, uid: number, gid: number): void</code> | Lchown changes the numeric uid and gid of the named file in the root. See `Lchown` for more details. |
-| `chtimes()` | <code>(name: string, atime: <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a>, mtime: <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a>): void</code> | Chtimes changes the access and modification times of the named file in the root. See `Chtimes` for more details. |
-| `remove()` | <code>(name: string): void</code> | Remove removes the named file or (empty) directory in the root. See `Remove` for more details. |
-| `removeAll()` | <code>(name: string): void</code> | RemoveAll removes the named file or directory and any children that it contains. See `RemoveAll` for more details. |
-| `stat()` | <code>(name: string): <a href="/docs/reference/javascript/pocketbase/os#osfileinfo">FileInfo</a></code> | Stat returns a [`FileInfo`](/docs/reference/javascript/pocketbase/os#osfileinfo) describing the named file in the root. See `Stat` for more details. |
-| `lstat()` | <code>(name: string): <a href="/docs/reference/javascript/pocketbase/os#osfileinfo">FileInfo</a></code> | Lstat returns a [`FileInfo`](/docs/reference/javascript/pocketbase/os#osfileinfo) describing the named file in the root. If the file is a symbolic link, the returned FileInfo describes the symbolic link. See `Lstat` for more details. |
-| `readlink()` | <code>(name: string): string</code> | Readlink returns the destination of the named symbolic link in the root. See `Readlink` for more details. |
-| `rename()` | <code>(oldname: string, newname: string): void</code> | Rename renames (moves) oldname to newname. Both paths are relative to the root. See `Rename` for more details. |
-| `link()` | <code>(oldname: string, newname: string): void</code> | Link creates newname as a hard link to the oldname file. Both paths are relative to the root. See `Link` for more details. |
-| `symlink()` | <code>(oldname: string, newname: string): void</code> | Symlink creates newname as a symbolic link to oldname. See `Symlink` for more details. |
-| `readFile()` | <code>(name: string): string&#124;Array&lt;number&gt;</code> | ReadFile reads the named file in the root and returns its contents. See `ReadFile` for more details. |
-| `writeFile()` | <code>(name: string, data: string&#124;Array&lt;number&gt;, perm: <a href="/docs/reference/javascript/pocketbase/os#osfilemode">FileMode</a>): void</code> | WriteFile writes data to the named file in the root, creating it if necessary. See `WriteFile` for more details. |
-| `fs()` | <code>(): <a href="/docs/reference/javascript/pocketbase/fs#fsfs">fs.FS</a></code> | FS returns a file system (an fs.FS) for the tree of files in the root. |
+| `name()` | <code>(): string</code> | `name()` returns the name of the directory presented to OpenRoot. |
+| `close()` | <code>(): void</code> | `close()` closes the Root. After Close is called, methods on Root return errors. |
+| `open()` | <code>(name: string): (<a href="/docs/reference/javascript/pocketbase/os#osfile">File</a>)</code> | `open()` opens the named file in the root for reading. See `Open` for more details. |
+| `create()` | <code>(name: string): (<a href="/docs/reference/javascript/pocketbase/os#osfile">File</a>)</code> | `create()` creates or truncates the named file in the root. See `Create` for more details. |
+| `openFile()` | <code>(name: string, flag: number, perm: <a href="/docs/reference/javascript/pocketbase/os#osfilemode">FileMode</a>): (<a href="/docs/reference/javascript/pocketbase/os#osfile">File</a>)</code> | `openFile()` opens the named file in the root. See `OpenFile` for more details. |
+| `openRoot()` | <code>(name: string): (<a href="/docs/reference/javascript/pocketbase/os#osroot">Root</a>)</code> | `openRoot()` opens the named directory in the root. If there is an error, it will be of type [*PathError]. |
+| `chmod()` | <code>(name: string, mode: <a href="/docs/reference/javascript/pocketbase/os#osfilemode">FileMode</a>): void</code> | `chmod()` changes the mode of the named file in the root to mode. See `Chmod` for more details. |
+| `mkdir()` | <code>(name: string, perm: <a href="/docs/reference/javascript/pocketbase/os#osfilemode">FileMode</a>): void</code> | `mkdir()` creates a new directory in the root with the specified name and permission bits (before umask). See `Mkdir` for more details. |
+| `mkdirAll()` | <code>(name: string, perm: <a href="/docs/reference/javascript/pocketbase/os#osfilemode">FileMode</a>): void</code> | `mkdirAll()` creates a new directory in the root, along with any necessary parents. See `MkdirAll` for more details. |
+| `chown()` | <code>(name: string, uid: number, gid: number): void</code> | `chown()` changes the numeric uid and gid of the named file in the root. See `Chown` for more details. |
+| `lchown()` | <code>(name: string, uid: number, gid: number): void</code> | `lchown()` changes the numeric uid and gid of the named file in the root. See `Lchown` for more details. |
+| `chtimes()` | <code>(name: string, atime: <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a>, mtime: <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a>): void</code> | `chtimes()` changes the access and modification times of the named file in the root. See `Chtimes` for more details. |
+| `remove()` | <code>(name: string): void</code> | `remove()` removes the named file or (empty) directory in the root. See `Remove` for more details. |
+| `removeAll()` | <code>(name: string): void</code> | `removeAll()` removes the named file or directory and any children that it contains. See `RemoveAll` for more details. |
+| `stat()` | <code>(name: string): <a href="/docs/reference/javascript/pocketbase/os#osfileinfo">FileInfo</a></code> | `stat()` returns a [`FileInfo`](/docs/reference/javascript/pocketbase/os#osfileinfo) describing the named file in the root. See `Stat` for more details. |
+| `lstat()` | <code>(name: string): <a href="/docs/reference/javascript/pocketbase/os#osfileinfo">FileInfo</a></code> | `lstat()` returns a [`FileInfo`](/docs/reference/javascript/pocketbase/os#osfileinfo) describing the named file in the root. If the file is a symbolic link, the returned FileInfo describes the symbolic link. See `Lstat` for more details. |
+| `readlink()` | <code>(name: string): string</code> | `readlink()` returns the destination of the named symbolic link in the root. See `Readlink` for more details. |
+| `rename()` | <code>(oldname: string, newname: string): void</code> | `rename()` renames (moves) oldname to newname. Both paths are relative to the root. See `Rename` for more details. |
+| `link()` | <code>(oldname: string, newname: string): void</code> | `link()` creates newname as a hard link to the oldname file. Both paths are relative to the root. See `Link` for more details. |
+| `symlink()` | <code>(oldname: string, newname: string): void</code> | `symlink()` creates newname as a symbolic link to oldname. See `Symlink` for more details. |
+| `readFile()` | <code>(name: string): string&#124;Array&lt;number&gt;</code> | `readFile()` reads the named file in the root and returns its contents. See `ReadFile` for more details. |
+| `writeFile()` | <code>(name: string, data: string&#124;Array&lt;number&gt;, perm: <a href="/docs/reference/javascript/pocketbase/os#osfilemode">FileMode</a>): void</code> | `writeFile()` writes data to the named file in the root, creating it if necessary. See `WriteFile` for more details. |
+| `fs()` | <code>(): <a href="/docs/reference/javascript/pocketbase/fs#fsfs">fs.FS</a></code> | `fs()` returns a file system (an fs.FS) for the tree of files in the root. |
 
 ## os.rootFS
 

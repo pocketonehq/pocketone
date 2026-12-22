@@ -14,33 +14,33 @@ Types from PocketBase's Go package `auth`, as JavaScript sees them: you get thes
 |---|---|---|
 | `logo()` | <code>(): string</code> |  |
 | `order()` | <code>(): number</code> |  |
-| `context()` | <code>(): <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> | Context returns the context associated with the provider (if any). |
-| `setContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): void</code> | SetContext assigns the specified context to the current provider. |
-| `pkce()` | <code>(): boolean</code> | PKCE indicates whether the provider can use the PKCE flow. |
-| `setPKCE()` | <code>(enable: boolean): void</code> | SetPKCE toggles the state whether the provider can use the PKCE flow or not. |
-| `displayName()` | <code>(): string</code> | DisplayName usually returns provider name as it is officially written and it could be used directly in the UI. |
-| `setDisplayName()` | <code>(displayName: string): void</code> | SetDisplayName sets the provider's display name. |
-| `scopes()` | <code>(): Array&lt;string&gt;</code> | Scopes returns the provider access permissions that will be requested. |
-| `setScopes()` | <code>(scopes: Array&lt;string&gt;): void</code> | SetScopes sets the provider access permissions that will be requested later. |
-| `clientId()` | <code>(): string</code> | ClientId returns the provider client's app ID. |
-| `setClientId()` | <code>(clientId: string): void</code> | SetClientId sets the provider client's ID. |
-| `clientSecret()` | <code>(): string</code> | ClientSecret returns the provider client's app secret. |
-| `setClientSecret()` | <code>(secret: string): void</code> | SetClientSecret sets the provider client's app secret. |
-| `redirectURL()` | <code>(): string</code> | RedirectURL returns the end address to redirect the user going through the OAuth flow. |
-| `setRedirectURL()` | <code>(url: string): void</code> | SetRedirectURL sets the provider's RedirectURL. |
-| `authURL()` | <code>(): string</code> | AuthURL returns the provider's authorization service url. |
-| `setAuthURL()` | <code>(url: string): void</code> | SetAuthURL sets the provider's AuthURL. |
-| `tokenURL()` | <code>(): string</code> | TokenURL returns the provider's token exchange service url. |
-| `setTokenURL()` | <code>(url: string): void</code> | SetTokenURL sets the provider's TokenURL. |
-| `userInfoURL()` | <code>(): string</code> | UserInfoURL returns the provider's user info api url. |
-| `setUserInfoURL()` | <code>(url: string): void</code> | SetUserInfoURL sets the provider's UserInfoURL. |
-| `extra()` | <code>(): { [key: string]: any }</code> | Extra returns a shallow copy of any custom config data that the provider may need. |
-| `setExtra()` | <code>(data: { [key: string]: any }): void</code> | SetExtra updates the provider's custom config data. |
-| `client()` | <code>(token: <a href="/docs/reference/javascript/pocketbase/oauth2#oauth2token">oauth2.Token</a>): (any)</code> | Client returns an http client using the provided token. |
-| `buildAuthURL()` | <code>(state: string, ...opts: <a href="/docs/reference/javascript/pocketbase/oauth2#oauth2authcodeoption">oauth2.AuthCodeOption</a>[]): string</code> | BuildAuthURL returns a URL to the provider's consent page that asks for permissions for the required scopes explicitly. |
-| `fetchToken()` | <code>(code: string, ...opts: <a href="/docs/reference/javascript/pocketbase/oauth2#oauth2authcodeoption">oauth2.AuthCodeOption</a>[]): (<a href="/docs/reference/javascript/pocketbase/oauth2#oauth2token">oauth2.Token</a>)</code> | FetchToken converts an authorization code to token. |
-| `fetchRawUserInfo()` | <code>(token: <a href="/docs/reference/javascript/pocketbase/oauth2#oauth2token">oauth2.Token</a>): string&#124;Array&lt;number&gt;</code> | FetchRawUserInfo requests and marshalizes into `result` the the OAuth user api response. |
-| `fetchAuthUser()` | <code>(token: <a href="/docs/reference/javascript/pocketbase/oauth2#oauth2token">oauth2.Token</a>): (<a href="/docs/reference/javascript/pocketbase/auth#authauthuser">AuthUser</a>)</code> | FetchAuthUser is similar to FetchRawUserInfo, but normalizes and marshalizes the user api response into a standardized AuthUser struct. |
+| `context()` | <code>(): <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> | `context()` returns the context associated with the provider (if any). |
+| `setContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): void</code> | `setContext()` assigns the specified context to the current provider. |
+| `pkce()` | <code>(): boolean</code> | `pkce()` indicates whether the provider can use the PKCE flow. |
+| `setPKCE()` | <code>(enable: boolean): void</code> | `setPKCE()` toggles the state whether the provider can use the PKCE flow or not. |
+| `displayName()` | <code>(): string</code> | `displayName()` usually returns provider name as it is officially written and it could be used directly in the UI. |
+| `setDisplayName()` | <code>(displayName: string): void</code> | `setDisplayName()` sets the provider's display name. |
+| `scopes()` | <code>(): Array&lt;string&gt;</code> | `scopes()` returns the provider access permissions that will be requested. |
+| `setScopes()` | <code>(scopes: Array&lt;string&gt;): void</code> | `setScopes()` sets the provider access permissions that will be requested later. |
+| `clientId()` | <code>(): string</code> | `clientId()` returns the provider client's app ID. |
+| `setClientId()` | <code>(clientId: string): void</code> | `setClientId()` sets the provider client's ID. |
+| `clientSecret()` | <code>(): string</code> | `clientSecret()` returns the provider client's app secret. |
+| `setClientSecret()` | <code>(secret: string): void</code> | `setClientSecret()` sets the provider client's app secret. |
+| `redirectURL()` | <code>(): string</code> | `redirectURL()` returns the end address to redirect the user going through the OAuth flow. |
+| `setRedirectURL()` | <code>(url: string): void</code> | `setRedirectURL()` sets the provider's RedirectURL. |
+| `authURL()` | <code>(): string</code> | `authURL()` returns the provider's authorization service url. |
+| `setAuthURL()` | <code>(url: string): void</code> | `setAuthURL()` sets the provider's AuthURL. |
+| `tokenURL()` | <code>(): string</code> | `tokenURL()` returns the provider's token exchange service url. |
+| `setTokenURL()` | <code>(url: string): void</code> | `setTokenURL()` sets the provider's TokenURL. |
+| `userInfoURL()` | <code>(): string</code> | `userInfoURL()` returns the provider's user info api url. |
+| `setUserInfoURL()` | <code>(url: string): void</code> | `setUserInfoURL()` sets the provider's UserInfoURL. |
+| `extra()` | <code>(): { [key: string]: any }</code> | `extra()` returns a shallow copy of any custom config data that the provider may need. |
+| `setExtra()` | <code>(data: { [key: string]: any }): void</code> | `setExtra()` updates the provider's custom config data. |
+| `client()` | <code>(token: <a href="/docs/reference/javascript/pocketbase/oauth2#oauth2token">oauth2.Token</a>): (any)</code> | `client()` returns an http client using the provided token. |
+| `buildAuthURL()` | <code>(state: string, ...opts: <a href="/docs/reference/javascript/pocketbase/oauth2#oauth2authcodeoption">oauth2.AuthCodeOption</a>[]): string</code> | `buildAuthURL()` returns a URL to the provider's consent page that asks for permissions for the required scopes explicitly. |
+| `fetchToken()` | <code>(code: string, ...opts: <a href="/docs/reference/javascript/pocketbase/oauth2#oauth2authcodeoption">oauth2.AuthCodeOption</a>[]): (<a href="/docs/reference/javascript/pocketbase/oauth2#oauth2token">oauth2.Token</a>)</code> | `fetchToken()` converts an authorization code to token. |
+| `fetchRawUserInfo()` | <code>(token: <a href="/docs/reference/javascript/pocketbase/oauth2#oauth2token">oauth2.Token</a>): string&#124;Array&lt;number&gt;</code> | `fetchRawUserInfo()` requests and marshalizes into `result` the the OAuth user api response. |
+| `fetchAuthUser()` | <code>(token: <a href="/docs/reference/javascript/pocketbase/oauth2#oauth2token">oauth2.Token</a>): (<a href="/docs/reference/javascript/pocketbase/auth#authauthuser">AuthUser</a>)</code> | `fetchAuthUser()` is similar to FetchRawUserInfo, but normalizes and marshalizes the user api response into a standardized AuthUser struct. |
 
 ## auth.AuthUser
 
@@ -58,5 +58,4 @@ AuthUser defines a standardized OAuth2 user data structure.
 | `refreshToken` | <code>string</code> |  |
 | `email` | <code>string</code> | The VERIFIED OAuth2 account email. |
 | `avatarUrl` | <code>string</code> |  |
-| `marshalJSON()` | <code>(): string&#124;Array&lt;number&gt;</code> | MarshalJSON implements the `json.marshaler` interface. |
 

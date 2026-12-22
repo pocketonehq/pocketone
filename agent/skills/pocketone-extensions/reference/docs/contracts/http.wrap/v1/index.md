@@ -34,6 +34,38 @@ wrapv1.Contract.ProvideIn(h.Scope, myWrapper)
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import wrapv1 "pocketone.dev/ext/contracts/http/wrap/v1"
+```
+
+Every exported name in [`ext/contracts/http/wrap/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/http/wrap/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Wrapper]("http.wrap/v1", extkit.Many)
+```
+
+Contract is http.wrap/v1, on a host's scope.
+
+### Types
+
+<a id="go-wrapper"></a>
+
+#### Wrapper
+
+```go
+type Wrapper interface {
+	Wrap(next http.Handler) http.Handler
+}
+```
+
+Wrapper wraps the host's handler.
+
 ## License
 
 MIT

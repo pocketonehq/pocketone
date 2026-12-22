@@ -154,6 +154,445 @@ Removes a value. Deleting a name with no value is not an error.
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import kvv1 "pocketone.dev/ext/contracts/kv/v1"
+```
+
+Every exported name in [`ext/contracts/kv/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/kv/v1), with its doc comment.
+
+### Constants
+
+<a id="go-maxnamelength"></a>
+
+```go
+const MaxNameLength = 128
+```
+
+MaxNameLength is the longest name.
+
+<a id="go-maxvaluebytes"></a>
+
+```go
+const MaxValueBytes = 1 << 20
+```
+
+MaxValueBytes is the largest value, as JSON.
+
+<a id="go-prefix"></a>
+
+```go
+const Prefix = "kv:"
+```
+
+Prefix starts the \_params id of every value in the store: name "storytime/settings" is row "kv:storytime/settings".
+
+<a id="go-privateprefix"></a>
+
+```go
+const PrivatePrefix = "_"
+```
+
+PrivatePrefix starts a private name ("\_llm/settings"): Go code reads and writes it through these helpers, but the wire API (HTTP, the CLI, MCP) and page code's $kv never reach or list it. Keep secrets (API keys, signing keys) there.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Store]("kv/v1", extkit.One)
+```
+
+Contract is kv/v1.
+
+<a id="go-errinvalidname"></a>
+
+```go
+var ErrInvalidName = &extkit.Error{Code: "invalid_name", Message: "a name is 1 to 128 characters: letters, digits and _ - . : /, starting with a letter or digit (_ first makes it private)", Status: 400}
+```
+
+ErrInvalidName: the name is empty, too long or has a character names can't have.
+
+<a id="go-errinvalidvalue"></a>
+
+```go
+var ErrInvalidValue = &extkit.Error{Code: "invalid_value", Message: "the value must be JSON of at most 1 MiB", Status: 400}
+```
+
+ErrInvalidValue: the value isn't JSON, or is bigger than [MaxValueBytes](#go-maxvaluebytes).
+
+<a id="go-errnotfound"></a>
+
+```go
+var ErrNotFound = &extkit.Error{Code: "not_found", Message: "no value under that name", Status: 404}
+```
+
+ErrNotFound: no value under that name.
+
+<a id="go-errprivate"></a>
+
+```go
+var ErrPrivate = &extkit.Error{Code: "private", Message: "names starting with _ are private to the app's Go code", Status: 403}
+```
+
+ErrPrivate: the name is private (starts with \_), so only Go code on the app reaches it.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is kv/v1's operations: routes at /api/\_c/kv/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-delete"></a>
+
+#### Delete
+
+```go
+func Delete(app core.App, name string) error
+```
+
+Delete removes name's value. Deleting a name with no value is not an error.
+
+Example:
+
+```go
+_ = kvv1.Delete(app, "myapp/settings")
+```
+
+<a id="go-get"></a>
+
+#### Get
+
+```go
+func Get(app core.App, name string, dst any) (found bool, err error)
+```
+
+Get decodes name's value into dst (as json.Unmarshal). found is false, and dst untouched, when it has none.
+
+	var s Settings
+	if _, err := kvv1.Get(app, "storytime/settings", &s); err != nil { ... }
+
+Example:
+
+```go
+var settings struct{ Theme string }
+found, err := kvv1.Get(app, "myapp/settings", &settings)
+if err != nil {
+	return
+}
+if !found {
+	settings.Theme = "light"
+}
+fmt.Println(settings.Theme)
+```
+
+<a id="go-isprivate"></a>
+
+#### IsPrivate
+
+```go
+func IsPrivate(name string) bool
+```
+
+IsPrivate says whether name is private (starts with [PrivatePrefix](#go-privateprefix)).
+
+<a id="go-moveparam"></a>
+
+#### MoveParam
+
+```go
+func MoveParam(app core.App, fromID, name string) (moved bool, err error)
+```
+
+MoveParam moves the \_params row fromID (an extension's own row from before kv/v1) to name, once: when name has no value yet, it gets the row's value and times, and the row is deleted. When name already has one, a leftover row is just deleted. moved says whether a value was moved. PocketBase's own rows and the store's rows can't be moved.
+
+<a id="go-moveparamonce"></a>
+
+#### MoveParamOnce
+
+```go
+func MoveParamOnce(app core.App, fromID, name string) error
+```
+
+MoveParamOnce is [MoveParam](#go-moveparam) at most once per app and row, for a load path that runs often: after the first call that succeeds, later ones return at once.
+
+<a id="go-ondelete"></a>
+
+#### OnDelete
+
+```go
+func OnDelete(owner any, fn func(e *extkit.CallEvent, in *Key) error)
+```
+
+OnDelete binds fn to delete calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onget"></a>
+
+#### OnGet
+
+```go
+func OnGet(owner any, fn func(e *extkit.CallEvent, in *Key) error)
+```
+
+OnGet binds fn to get calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onlist"></a>
+
+#### OnList
+
+```go
+func OnList(owner any, fn func(e *extkit.CallEvent, in *ListInput) error)
+```
+
+OnList binds fn to list calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onset"></a>
+
+#### OnSet
+
+```go
+func OnSet(owner any, fn func(e *extkit.CallEvent, in *SetInput) error)
+```
+
+OnSet binds fn to set calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-paramid"></a>
+
+#### ParamID
+
+```go
+func ParamID(name string) string
+```
+
+ParamID is the \_params id that holds name's value.
+
+<a id="go-set"></a>
+
+#### Set
+
+```go
+func Set(app core.App, name string, v any) error
+```
+
+Set stores v (as json.Marshal) under name, replacing any value it had.
+
+Example:
+
+```go
+err := kvv1.Set(app, "myapp/settings", map[string]any{"theme": "dark"})
+if err != nil {
+	return
+}
+```
+
+<a id="go-validname"></a>
+
+#### ValidName
+
+```go
+func ValidName(name string) error
+```
+
+ValidName returns [ErrInvalidName](#go-errinvalidname) unless name can name a value: after an optional [PrivatePrefix](#go-privateprefix), a letter or digit, then letters, digits and \_ - . : / , at most [MaxNameLength](#go-maxnamelength) in all.
+
+### Types
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is kv/v1's operations over HTTP, for the CLI and other apps. It implements Store; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls kv/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientdelete"></a>
+
+#### Client.Delete
+
+```go
+func (c *Client) Delete(ctx context.Context, _ extkit.Auth, in Key) error
+```
+
+<a id="go-clientget"></a>
+
+#### Client.Get
+
+```go
+func (c *Client) Get(ctx context.Context, _ extkit.Auth, in Key) (Entry, error)
+```
+
+<a id="go-clientlist"></a>
+
+#### Client.List
+
+```go
+func (c *Client) List(ctx context.Context, _ extkit.Auth, in ListInput) (Listing, error)
+```
+
+<a id="go-clientset"></a>
+
+#### Client.Set
+
+```go
+func (c *Client) Set(ctx context.Context, _ extkit.Auth, in SetInput) (Entry, error)
+```
+
+<a id="go-entry"></a>
+
+#### Entry
+
+```go
+type Entry struct {
+	Name    string          `json:"name"`
+	Value   json.RawMessage `json:"value"`
+	Created time.Time       `json:"created"`
+	Updated time.Time       `json:"updated"`
+}
+```
+
+Entry is one stored value.
+
+<a id="go-list"></a>
+
+#### List
+
+```go
+func List(app core.App, prefix string) ([]Entry, error)
+```
+
+List returns the values whose names start with prefix (every value when it's empty), sorted by name.
+
+Example:
+
+```go
+entries, err := kvv1.List(app, "myapp/")
+if err != nil {
+	return
+}
+for _, e := range entries {
+	fmt.Println(e.Name, e.Updated)
+}
+```
+
+<a id="go-lookup"></a>
+
+#### Lookup
+
+```go
+func Lookup(app core.App, name string) (e Entry, found bool, err error)
+```
+
+Lookup returns name's stored value; found is false when it has none.
+
+<a id="go-setraw"></a>
+
+#### SetRaw
+
+```go
+func SetRaw(app core.App, name string, raw json.RawMessage) (Entry, error)
+```
+
+SetRaw stores raw JSON under name and returns the stored entry.
+
+<a id="go-key"></a>
+
+#### Key
+
+```go
+type Key struct {
+	Name string `json:"name"`
+}
+```
+
+Key names a value.
+
+<a id="go-listinput"></a>
+
+#### ListInput
+
+```go
+type ListInput struct {
+	Prefix string `json:"prefix,omitempty"`
+}
+```
+
+ListInput picks the values to list.
+
+<a id="go-listing"></a>
+
+#### Listing
+
+```go
+type Listing struct {
+	Entries []Entry `json:"entries"`
+}
+```
+
+Listing is the values [Store.List](#go-store) found.
+
+<a id="go-setinput"></a>
+
+#### SetInput
+
+```go
+type SetInput struct {
+	Name  string          `json:"name"`
+	Value json.RawMessage `json:"value"`
+}
+```
+
+SetInput is a value to store.
+
+<a id="go-store"></a>
+
+#### Store
+
+```go
+type Store interface {
+	// List returns the values whose names start with prefix (all of them when it's empty), sorted by name. Private names
+	// (starting with _) are left out.
+	//
+	//op: GET /
+	List(ctx context.Context, a extkit.Auth, in ListInput) (Listing, error)
+
+	// Get returns one value. A name with no value is a not_found error; a private name is a private error.
+	//
+	//op: GET get
+	Get(ctx context.Context, a extkit.Auth, in Key) (Entry, error)
+
+	// Set stores a JSON value under a name, replacing any value it had.
+	//
+	//op: POST set
+	Set(ctx context.Context, a extkit.Auth, in SetInput) (Entry, error)
+
+	// Delete removes a value. Deleting a name with no value is not an error.
+	//
+	//op: POST delete
+	Delete(ctx context.Context, a extkit.Auth, in Key) error
+}
+```
+
+Store reads and changes the app's key-value store.
+
 ## License
 
 MIT

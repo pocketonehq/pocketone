@@ -60,7 +60,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 |---|---|
 | [PITR](https://pocketone.dev/docs/extensions/pitr) | Also provides restore/v1, at any second rather than at backup times; when it's on for an app, Backups steps aside. |
 | [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback) | Backups kept on the host's storage are listed and restored the same way. |
-| [Contracts](https://pocketone.dev/docs/contracts) | restore/v1 is the contract; any extension or host can provide it instead. |
+| [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | restore/v1 is the contract; any extension or host can provide it instead. |
 
 ## Example
 

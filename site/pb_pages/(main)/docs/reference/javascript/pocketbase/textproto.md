@@ -17,9 +17,9 @@ Has everything <code>{ [key: string]: any }</code> has.
 
 | Member | Type | |
 |---|---|---|
-| `add()` | <code>(key: string, value: string): void</code> | Add adds the key, value pair to the header. It appends to any existing values associated with key. |
-| `set()` | <code>(key: string, value: string): void</code> | Set sets the header entries associated with key to the single element value. It replaces any existing values associated with key. |
-| `get()` | <code>(key: string): string</code> | Get gets the first value associated with the given key. It is case insensitive; `CanonicalMIMEHeaderKey` is used to canonicalize the provided key. If there are no values associated with the key, Get returns "". To use non-canonical keys, access the map directly. |
-| `values()` | <code>(key: string): Array&lt;string&gt;</code> | Values returns all values associated with the given key. It is case insensitive; `CanonicalMIMEHeaderKey` is used to canonicalize the provided key. To use non-canonical keys, access the map directly. The returned slice is not a copy. |
-| `del()` | <code>(key: string): void</code> | Del deletes the values associated with key. |
+| `add()` | <code>(key: string, value: string): void</code> | `add()` adds the key, value pair to the header. It appends to any existing values associated with key. |
+| `set()` | <code>(key: string, value: string): void</code> | `set()` sets the header entries associated with key to the single element value. It replaces any existing values associated with key. |
+| `get()` | <code>(key: string): string</code> | `get()` gets the first value associated with the given key. It is case insensitive; `CanonicalMIMEHeaderKey` is used to canonicalize the provided key. If there are no values associated with the key, Get returns "". To use non-canonical keys, access the map directly. |
+| `values()` | <code>(key: string): Array&lt;string&gt;</code> | `values()` returns all values associated with the given key. It is case insensitive; `CanonicalMIMEHeaderKey` is used to canonicalize the provided key. To use non-canonical keys, access the map directly. The returned slice is not a copy. |
+| `del()` | <code>(key: string): void</code> | `del()` deletes the values associated with key. |
 

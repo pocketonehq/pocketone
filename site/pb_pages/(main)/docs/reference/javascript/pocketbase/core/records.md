@@ -14,38 +14,42 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core/records
 
 | Member | Type | |
 |---|---|---|
-| `preValidate()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PreValidate implements the [`PreValidator`](/docs/reference/javascript/pocketbase/core#coreprevalidator) interface and checks whether the proxy is properly loaded. |
-| `proxyRecord()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | ProxyRecord returns the proxied Record model. |
-| `setProxyRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | SetProxyRecord loads the specified record model into the current proxy. |
-| `collectionRef()` | <code>(): string</code> | CollectionRef returns the "collectionRef" field value. |
-| `setCollectionRef()` | <code>(collectionId: string): void</code> | SetCollectionRef updates the "collectionRef" record field value. |
-| `recordRef()` | <code>(): string</code> | RecordRef returns the "recordRef" record field value. |
-| `setRecordRef()` | <code>(recordId: string): void</code> | SetRecordRef updates the "recordRef" record field value. |
-| `fingerprint()` | <code>(): string</code> | Fingerprint returns the "fingerprint" record field value. |
-| `setFingerprint()` | <code>(fingerprint: string): void</code> | SetFingerprint updates the "fingerprint" record field value. |
-| `created()` | <code>(): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | Created returns the "created" record field value. |
-| `updated()` | <code>(): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | Updated returns the "updated" record field value. |
+| `preValidate()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | `preValidate()` implements the [`PreValidator`](/docs/reference/javascript/pocketbase/core#coreprevalidator) interface and checks whether the proxy is properly loaded. |
+| `proxyRecord()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | `proxyRecord()` returns the proxied Record model. |
+| `setProxyRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `setProxyRecord()` loads the specified record model into the current proxy. |
+| `collectionRef()` | <code>(): string</code> | `collectionRef()` returns the "collectionRef" field value. |
+| `setCollectionRef()` | <code>(collectionId: string): void</code> | `setCollectionRef()` updates the "collectionRef" record field value. |
+| `recordRef()` | <code>(): string</code> | `recordRef()` returns the "recordRef" record field value. |
+| `setRecordRef()` | <code>(recordId: string): void</code> | `setRecordRef()` updates the "recordRef" record field value. |
+| `fingerprint()` | <code>(): string</code> | `fingerprint()` returns the "fingerprint" record field value. |
+| `setFingerprint()` | <code>(fingerprint: string): void</code> | `setFingerprint()` updates the "fingerprint" record field value. |
+| `created()` | <code>(): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | `created()` returns the "created" record field value. |
+| `updated()` | <code>(): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | `updated()` returns the "updated" record field value. |
 
 ## core.Collection
+
+```js
+const posts = $app.findCollectionByNameOrId("posts")
+console.log(posts.name, posts.type, posts.fields.length)
+
+posts.listRule = "published = true"
+$app.save(posts)
+```
 
 Has everything <code><a href="/docs/reference/javascript/pocketbase/core#corebasecollection">baseCollection</a></code>, <code><a href="/docs/reference/javascript/pocketbase/core/settings#corecollectionauthoptions">collectionAuthOptions</a></code>, <code><a href="/docs/reference/javascript/pocketbase/core/settings#corecollectionviewoptions">collectionViewOptions</a></code> has.
 
 | Member | Type | |
 |---|---|---|
-| `tableName()` | <code>(): string</code> | TableName returns the Collection model SQL table name. |
-| `baseFilesPath()` | <code>(): string</code> | BaseFilesPath returns the storage dir path used by the collection. |
-| `isBase()` | <code>(): boolean</code> | IsBase checks if the current collection has "base" type. |
-| `isAuth()` | <code>(): boolean</code> | IsAuth checks if the current collection has "auth" type. |
-| `isView()` | <code>(): boolean</code> | IsView checks if the current collection has "view" type. |
-| `integrityChecks()` | <code>(enable: boolean): void</code> | IntegrityChecks toggles the current collection integrity checks (ex. checking references on delete). |
-| `postScan()` | <code>(): void</code> | PostScan implements the [`dbx.postScanner`](/docs/reference/javascript/pocketbase/dbx#dbxpostscanner) interface to auto unmarshal the raw serialized options into the concrete type specific fields. |
-| `unmarshalJSON()` | <code>(b: string&#124;Array&lt;number&gt;): void</code> | UnmarshalJSON implements the `json.unmarshaler` interface. |
-| `marshalJSON()` | <code>(): string&#124;Array&lt;number&gt;</code> | MarshalJSON implements the `json.marshaler` interface. |
-| `string()` | <code>(): string</code> | String returns a string representation of the current collection. |
-| `dbExport()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): { [key: string]: any }</code> | DBExport prepares and exports the current collection data for db persistence. |
-| `getIndex()` | <code>(name: string): string</code> | GetIndex returns s single Collection index expression by its name. |
-| `addIndex()` | <code>(name: string, unique: boolean, columnsExpr: string, optWhereExpr: string): void</code> | AddIndex adds a new index into the current collection. |
-| `removeIndex()` | <code>(name: string): void</code> | RemoveIndex removes a single index with the specified name from the current collection. |
+| `baseFilesPath()` | <code>(): string</code> | `baseFilesPath()` returns the storage dir path used by the collection. |
+| `isBase()` | <code>(): boolean</code> | `isBase()` checks if the current collection has "base" type. |
+| `isAuth()` | <code>(): boolean</code> | `isAuth()` checks if the current collection has "auth" type. |
+| `isView()` | <code>(): boolean</code> | `isView()` checks if the current collection has "view" type. |
+| `integrityChecks()` | <code>(enable: boolean): void</code> | `integrityChecks()` toggles the current collection integrity checks (ex. checking references on delete). |
+| `string()` | <code>(): string</code> | `string()` returns a string representation of the current collection. |
+| `dbExport()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): { [key: string]: any }</code> | `dbExport()` prepares and exports the current collection data for db persistence. |
+| `getIndex()` | <code>(name: string): string</code> | `getIndex()` returns s single Collection index expression by its name. |
+| `addIndex()` | <code>(name: string, unique: boolean, columnsExpr: string, optWhereExpr: string): void</code> | `addIndex()` adds a new index into the current collection. |
+| `removeIndex()` | <code>(name: string): void</code> | `removeIndex()` removes a single index with the specified name from the current collection. |
 
 ## core.Model
 
@@ -55,7 +59,6 @@ Note: for simplicity composite pk are not supported.
 
 | Member | Type | |
 |---|---|---|
-| `tableName()` | <code>(): string</code> |  |
 | `pk()` | <code>(): any</code> |  |
 | `lastSavedPK()` | <code>(): any</code> |  |
 | `isNew()` | <code>(): boolean</code> |  |
@@ -68,13 +71,12 @@ BaseModel defines a base struct that is intended to be embedded into other custo
 
 | Member | Type | |
 |---|---|---|
-| `id` | <code>string</code> | Id is the primary key of the model. It is usually autogenerated by the parent model implementation. |
-| `lastSavedPK()` | <code>(): any</code> | LastSavedPK returns the last saved primary key of the model. |
+| `id` | <code>string</code> | `id` is the primary key of the model. It is usually autogenerated by the parent model implementation. |
+| `lastSavedPK()` | <code>(): any</code> | `lastSavedPK()` returns the last saved primary key of the model. |
 | `pk()` | <code>(): any</code> |  |
-| `isNew()` | <code>(): boolean</code> | IsNew indicates what type of db query (insert or update) should be used with the model instance. |
-| `markAsNew()` | <code>(): void</code> | MarkAsNew clears the pk field and marks the current model as "new" (aka. forces m.IsNew() to be true). |
+| `isNew()` | <code>(): boolean</code> | `isNew()` indicates what type of db query (insert or update) should be used with the model instance. |
+| `markAsNew()` | <code>(): void</code> | `markAsNew()` clears the pk field and marks the current model as "new" (aka. forces m.IsNew() to be true). |
 | `markAsNotNew()` | <code>(): void</code> | MarkAsNew set the pk field to the Id value and marks the current model as NOT "new" (aka. forces m.IsNew() to be false). |
-| `postScan()` | <code>(): void</code> | PostScan implements the [`dbx.postScanner`](/docs/reference/javascript/pocketbase/dbx#dbxpostscanner) interface. |
 
 ## core.ExternalAuth
 
@@ -82,19 +84,19 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core/records
 
 | Member | Type | |
 |---|---|---|
-| `preValidate()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PreValidate implements the [`PreValidator`](/docs/reference/javascript/pocketbase/core#coreprevalidator) interface and checks whether the proxy is properly loaded. |
-| `proxyRecord()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | ProxyRecord returns the proxied Record model. |
-| `setProxyRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | SetProxyRecord loads the specified record model into the current proxy. |
-| `collectionRef()` | <code>(): string</code> | CollectionRef returns the "collectionRef" field value. |
-| `setCollectionRef()` | <code>(collectionId: string): void</code> | SetCollectionRef updates the "collectionRef" record field value. |
-| `recordRef()` | <code>(): string</code> | RecordRef returns the "recordRef" record field value. |
-| `setRecordRef()` | <code>(recordId: string): void</code> | SetRecordRef updates the "recordRef" record field value. |
-| `provider()` | <code>(): string</code> | Provider returns the "provider" record field value. |
-| `setProvider()` | <code>(provider: string): void</code> | SetProvider updates the "provider" record field value. |
+| `preValidate()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | `preValidate()` implements the [`PreValidator`](/docs/reference/javascript/pocketbase/core#coreprevalidator) interface and checks whether the proxy is properly loaded. |
+| `proxyRecord()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | `proxyRecord()` returns the proxied Record model. |
+| `setProxyRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `setProxyRecord()` loads the specified record model into the current proxy. |
+| `collectionRef()` | <code>(): string</code> | `collectionRef()` returns the "collectionRef" field value. |
+| `setCollectionRef()` | <code>(collectionId: string): void</code> | `setCollectionRef()` updates the "collectionRef" record field value. |
+| `recordRef()` | <code>(): string</code> | `recordRef()` returns the "recordRef" record field value. |
+| `setRecordRef()` | <code>(recordId: string): void</code> | `setRecordRef()` updates the "recordRef" record field value. |
+| `provider()` | <code>(): string</code> | `provider()` returns the "provider" record field value. |
+| `setProvider()` | <code>(provider: string): void</code> | `setProvider()` updates the "provider" record field value. |
 | `providerId()` | <code>(): string</code> | Provider returns the "providerId" record field value. |
 | `setProviderId()` | <code>(providerId: string): void</code> | SetProvider updates the "providerId" record field value. |
-| `created()` | <code>(): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | Created returns the "created" record field value. |
-| `updated()` | <code>(): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | Updated returns the "updated" record field value. |
+| `created()` | <code>(): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | `created()` returns the "created" record field value. |
+| `updated()` | <code>(): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | `updated()` returns the "updated" record field value. |
 
 ## core.RecordInterceptor
 
@@ -115,8 +117,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core/records
 | `data` | <code><a href="/docs/reference/javascript/pocketbase/types#typesjsonmap">types.JSONMap</a>&lt;any&gt;</code> |  |
 | `message` | <code>string</code> |  |
 | `level` | <code>number</code> |  |
-| `tableName()` | <code>(): string</code> |  |
-| `dbExport()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): { [key: string]: any }</code> | DBExport prepares and exports the current log model for db persistence. |
+| `dbExport()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): { [key: string]: any }</code> | `dbExport()` prepares and exports the current log model for db persistence. |
 
 ## core.LogsStatsItem
 
@@ -133,18 +134,18 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core/records
 
 | Member | Type | |
 |---|---|---|
-| `preValidate()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PreValidate implements the [`PreValidator`](/docs/reference/javascript/pocketbase/core#coreprevalidator) interface and checks whether the proxy is properly loaded. |
-| `proxyRecord()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | ProxyRecord returns the proxied Record model. |
-| `setProxyRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | SetProxyRecord loads the specified record model into the current proxy. |
-| `collectionRef()` | <code>(): string</code> | CollectionRef returns the "collectionRef" field value. |
-| `setCollectionRef()` | <code>(collectionId: string): void</code> | SetCollectionRef updates the "collectionRef" record field value. |
-| `recordRef()` | <code>(): string</code> | RecordRef returns the "recordRef" record field value. |
-| `setRecordRef()` | <code>(recordId: string): void</code> | SetRecordRef updates the "recordRef" record field value. |
-| `method()` | <code>(): string</code> | Method returns the "method" record field value. |
-| `setMethod()` | <code>(method: string): void</code> | SetMethod updates the "method" record field value. |
-| `created()` | <code>(): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | Created returns the "created" record field value. |
-| `updated()` | <code>(): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | Updated returns the "updated" record field value. |
-| `hasExpired()` | <code>(maxElapsed: <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a>): boolean</code> | HasExpired checks if the mfa is expired, aka. whether it has been more than maxElapsed time since its creation. |
+| `preValidate()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | `preValidate()` implements the [`PreValidator`](/docs/reference/javascript/pocketbase/core#coreprevalidator) interface and checks whether the proxy is properly loaded. |
+| `proxyRecord()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | `proxyRecord()` returns the proxied Record model. |
+| `setProxyRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `setProxyRecord()` loads the specified record model into the current proxy. |
+| `collectionRef()` | <code>(): string</code> | `collectionRef()` returns the "collectionRef" field value. |
+| `setCollectionRef()` | <code>(collectionId: string): void</code> | `setCollectionRef()` updates the "collectionRef" record field value. |
+| `recordRef()` | <code>(): string</code> | `recordRef()` returns the "recordRef" record field value. |
+| `setRecordRef()` | <code>(recordId: string): void</code> | `setRecordRef()` updates the "recordRef" record field value. |
+| `method()` | <code>(): string</code> | `method()` returns the "method" record field value. |
+| `setMethod()` | <code>(method: string): void</code> | `setMethod()` updates the "method" record field value. |
+| `created()` | <code>(): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | `created()` returns the "created" record field value. |
+| `updated()` | <code>(): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | `updated()` returns the "updated" record field value. |
+| `hasExpired()` | <code>(maxElapsed: <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a>): boolean</code> | `hasExpired()` checks if the mfa is expired, aka. whether it has been more than maxElapsed time since its creation. |
 
 ## core.OTP
 
@@ -152,18 +153,18 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core/records
 
 | Member | Type | |
 |---|---|---|
-| `preValidate()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PreValidate implements the [`PreValidator`](/docs/reference/javascript/pocketbase/core#coreprevalidator) interface and checks whether the proxy is properly loaded. |
-| `proxyRecord()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | ProxyRecord returns the proxied Record model. |
-| `setProxyRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | SetProxyRecord loads the specified record model into the current proxy. |
-| `collectionRef()` | <code>(): string</code> | CollectionRef returns the "collectionRef" field value. |
-| `setCollectionRef()` | <code>(collectionId: string): void</code> | SetCollectionRef updates the "collectionRef" record field value. |
-| `recordRef()` | <code>(): string</code> | RecordRef returns the "recordRef" record field value. |
-| `setRecordRef()` | <code>(recordId: string): void</code> | SetRecordRef updates the "recordRef" record field value. |
-| `sentTo()` | <code>(): string</code> | SentTo returns the "sentTo" record field value. |
-| `setSentTo()` | <code>(val: string): void</code> | SetSentTo updates the "sentTo" record field value. |
-| `created()` | <code>(): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | Created returns the "created" record field value. |
-| `updated()` | <code>(): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | Updated returns the "updated" record field value. |
-| `hasExpired()` | <code>(maxElapsed: <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a>): boolean</code> | HasExpired checks if the otp is expired, aka. whether it has been more than maxElapsed time since its creation. |
+| `preValidate()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | `preValidate()` implements the [`PreValidator`](/docs/reference/javascript/pocketbase/core#coreprevalidator) interface and checks whether the proxy is properly loaded. |
+| `proxyRecord()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | `proxyRecord()` returns the proxied Record model. |
+| `setProxyRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `setProxyRecord()` loads the specified record model into the current proxy. |
+| `collectionRef()` | <code>(): string</code> | `collectionRef()` returns the "collectionRef" field value. |
+| `setCollectionRef()` | <code>(collectionId: string): void</code> | `setCollectionRef()` updates the "collectionRef" record field value. |
+| `recordRef()` | <code>(): string</code> | `recordRef()` returns the "recordRef" record field value. |
+| `setRecordRef()` | <code>(recordId: string): void</code> | `setRecordRef()` updates the "recordRef" record field value. |
+| `sentTo()` | <code>(): string</code> | `sentTo()` returns the "sentTo" record field value. |
+| `setSentTo()` | <code>(val: string): void</code> | `setSentTo()` updates the "sentTo" record field value. |
+| `created()` | <code>(): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | `created()` returns the "created" record field value. |
+| `updated()` | <code>(): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | `updated()` returns the "updated" record field value. |
+| `hasExpired()` | <code>(maxElapsed: <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a>): boolean</code> | `hasExpired()` checks if the otp is expired, aka. whether it has been more than maxElapsed time since its creation. |
 
 ## core.RecordFieldResolver
 
@@ -186,81 +187,92 @@ Example:
 
 | Member | Type | |
 |---|---|---|
-| `allowedFields()` | <code>(): Array&lt;string&gt;</code> | AllowedFields returns a copy of the resolver's allowed fields. |
-| `setAllowedFields()` | <code>(newAllowedFields: Array&lt;string&gt;): void</code> | SetAllowedFields replaces the resolver's allowed fields with the new ones. |
-| `allowHiddenFields()` | <code>(): boolean</code> | AllowHiddenFields returns whether the current resolver allows filtering hidden fields. |
-| `setAllowHiddenFields()` | <code>(allowHiddenFields: boolean): void</code> | SetAllowHiddenFields enables or disables hidden fields filtering. |
+| `allowedFields()` | <code>(): Array&lt;string&gt;</code> | `allowedFields()` returns a copy of the resolver's allowed fields. |
+| `setAllowedFields()` | <code>(newAllowedFields: Array&lt;string&gt;): void</code> | `setAllowedFields()` replaces the resolver's allowed fields with the new ones. |
+| `allowHiddenFields()` | <code>(): boolean</code> | `allowHiddenFields()` returns whether the current resolver allows filtering hidden fields. |
+| `setAllowHiddenFields()` | <code>(allowHiddenFields: boolean): void</code> | `setAllowHiddenFields()` enables or disables hidden fields filtering. |
 | `updateQuery()` | <code>(query: <a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">dbx.SelectQuery</a>): void</code> |  |
-| `resolve()` | <code>(fieldName: string): (<a href="/docs/reference/javascript/pocketbase/search#searchresolverresult">search.ResolverResult</a>)</code> | Resolve implements `search.FieldResolver` interface. |
+| `resolve()` | <code>(fieldName: string): (<a href="/docs/reference/javascript/pocketbase/search#searchresolverresult">search.ResolverResult</a>)</code> | `resolve()` implements `search.FieldResolver` interface. |
 
 ## core.Record
+
+```js
+const post = $app.findRecordById("posts", "a1b2c3d4e5f6g7h")
+
+post.getString("title") // field values by type
+post.getInt("views")
+post.getBool("published")
+post.get("created") // any field, as its stored value
+
+post.set("views", post.getInt("views") + 1)
+$app.save(post)
+
+const draft = new Record($app.findCollectionByNameOrId("posts"), { title: "Draft" })
+$app.save(draft)
+console.log(draft.id) // set by save
+```
 
 Has everything <code><a href="/docs/reference/javascript/pocketbase/core/records#corebasemodel">BaseModel</a></code> has.
 
 | Member | Type | |
 |---|---|---|
-| `collection()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>)</code> | Collection returns the Collection model associated with the current Record model. |
-| `tableName()` | <code>(): string</code> | TableName returns the table name associated with the current Record model. |
-| `postScan()` | <code>(): void</code> | PostScan implements the [`dbx.postScanner`](/docs/reference/javascript/pocketbase/dbx#dbxpostscanner) interface. |
-| `hookTags()` | <code>(): Array&lt;string&gt;</code> | HookTags returns the hook tags associated with the current record. |
-| `baseFilesPath()` | <code>(): string</code> | BaseFilesPath returns the storage dir path used by the record. |
-| `original()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | Original returns a shallow copy of the current record model populated with its ORIGINAL db data state (aka. right after PostScan()) and everything else reset to the defaults. |
-| `fresh()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | Fresh returns a shallow copy of the current record model populated with its LATEST data state and everything else reset to the defaults (aka. no expand, no unknown fields and with default visibility flags). |
-| `clone()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | Clone returns a shallow copy of the current record model with all of its collection and unknown fields data, expand and flags copied. |
-| `expand()` | <code>(): { [key: string]: any }</code> | Expand returns a shallow copy of the current Record model expand data (if any). |
-| `setExpand()` | <code>(expand: { [key: string]: any }): void</code> | SetExpand replaces the current Record's expand with the provided expand arg data (shallow copied). |
-| `mergeExpand()` | <code>(expand: { [key: string]: any }): void</code> | MergeExpand merges recursively the provided expand data into the current model's expand (if any). |
-| `fieldsData()` | <code>(): { [key: string]: any }</code> | FieldsData returns a shallow copy ONLY of the collection's fields record's data. |
-| `customData()` | <code>(): { [key: string]: any }</code> | CustomData returns a shallow copy ONLY of the custom record fields data, aka. fields that are neither defined by the collection, nor special system ones. |
-| `withCustomData()` | <code>(state: boolean): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | WithCustomData toggles the export/serialization of custom data fields (false by default). |
-| `ignoreEmailVisibility()` | <code>(state: boolean): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | IgnoreEmailVisibility toggles the flag to ignore the auth record email visibility check. |
-| `ignoreUnchangedFields()` | <code>(state: boolean): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | IgnoreUnchangedFields toggles the flag to ignore the unchanged fields from the DB export for the UPDATE SQL query. |
+| `collection()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>)</code> | `collection()` returns the Collection model associated with the current Record model. |
+| `baseFilesPath()` | <code>(): string</code> | `baseFilesPath()` returns the storage dir path used by the record. |
+| `original()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | `original()` returns a shallow copy of the current record model populated with its ORIGINAL db data state (aka. right after PostScan()) and everything else reset to the defaults. |
+| `fresh()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | `fresh()` returns a shallow copy of the current record model populated with its LATEST data state and everything else reset to the defaults (aka. no expand, no unknown fields and with default visibility flags). |
+| `clone()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | `clone()` returns a shallow copy of the current record model with all of its collection and unknown fields data, expand and flags copied. |
+| `expand()` | <code>(): { [key: string]: any }</code> | `expand()` returns a shallow copy of the current Record model expand data (if any). |
+| `setExpand()` | <code>(expand: { [key: string]: any }): void</code> | `setExpand()` replaces the current Record's expand with the provided expand arg data (shallow copied). |
+| `mergeExpand()` | <code>(expand: { [key: string]: any }): void</code> | `mergeExpand()` merges recursively the provided expand data into the current model's expand (if any). |
+| `fieldsData()` | <code>(): { [key: string]: any }</code> | `fieldsData()` returns a shallow copy ONLY of the collection's fields record's data. |
+| `customData()` | <code>(): { [key: string]: any }</code> | `customData()` returns a shallow copy ONLY of the custom record fields data, aka. fields that are neither defined by the collection, nor special system ones. |
+| `withCustomData()` | <code>(state: boolean): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | `withCustomData()` toggles the export/serialization of custom data fields (false by default). |
+| `ignoreEmailVisibility()` | <code>(state: boolean): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | `ignoreEmailVisibility()` toggles the flag to ignore the auth record email visibility check. |
+| `ignoreUnchangedFields()` | <code>(state: boolean): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | `ignoreUnchangedFields()` toggles the flag to ignore the unchanged fields from the DB export for the UPDATE SQL query. |
 | `setRaw()` | <code>(key: string, value: any): void</code> | Set sets the provided key-value data pair into the current Record model directly as it is WITHOUT NORMALIZATIONS. |
-| `setIfFieldExists()` | <code>(key: string, value: any): <a href="/docs/reference/javascript/pocketbase/core/fields#corefield">Field</a></code> | SetIfFieldExists sets the provided key-value data pair into the current Record model ONLY if key is existing Collection field name/modifier. |
-| `set()` | <code>(key: string, value: any): void</code> | Set sets the provided key-value data pair into the current Record model. |
+| `setIfFieldExists()` | <code>(key: string, value: any): <a href="/docs/reference/javascript/pocketbase/core/fields#corefield">Field</a></code> | `setIfFieldExists()` sets the provided key-value data pair into the current Record model ONLY if key is existing Collection field name/modifier. |
+| `set()` | <code>(key: string, value: any): void</code> | `set()` sets the provided key-value data pair into the current Record model. |
 | `getRaw()` | <code>(key: string): any</code> |  |
-| `get()` | <code>(key: string): any</code> | Get returns a normalized single record model data value for "key". |
-| `load()` | <code>(data: { [key: string]: any }): void</code> | Load bulk loads the provided data into the current Record model. |
-| `getBool()` | <code>(key: string): boolean</code> | GetBool returns the data value for "key" as a bool. |
-| `getString()` | <code>(key: string): string</code> | GetString returns the data value for "key" as a string. |
-| `getInt()` | <code>(key: string): number</code> | GetInt returns the data value for "key" as an int. |
-| `getInt64()` | <code>(key: string): number</code> | GetInt64 returns the data value for "key" as an int64. |
-| `getFloat()` | <code>(key: string): number</code> | GetFloat returns the data value for "key" as a float64. |
-| `getDateTime()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | GetDateTime returns the data value for "key" as a DateTime instance. |
-| `getGeoPoint()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/types#typesgeopoint">types.GeoPoint</a></code> | GetGeoPoint returns the data value for "key" as a GeoPoint instance. |
-| `getStringSlice()` | <code>(key: string): Array&lt;string&gt;</code> | GetStringSlice returns the data value for "key" as a slice of non-zero unique strings. |
-| `getUnsavedFiles()` | <code>(key: string): Array&lt;(<a href="/docs/reference/javascript/pocketbase/filesystem#filesystemfile">filesystem.File</a> &#124; undefined)&gt;</code> | GetUnsavedFiles returns the uploaded files for the provided "file" field key, (aka. the current [*filesystem.File] values) so that you can apply further validations or modifications (including changing the file name or content before persisting). |
+| `get()` | <code>(key: string): any</code> | `get()` returns a normalized single record model data value for "key". |
+| `load()` | <code>(data: { [key: string]: any }): void</code> | `load()` bulk loads the provided data into the current Record model. |
+| `getBool()` | <code>(key: string): boolean</code> | `getBool()` returns the data value for "key" as a bool. |
+| `getString()` | <code>(key: string): string</code> | `getString()` returns the data value for "key" as a string. |
+| `getInt()` | <code>(key: string): number</code> | `getInt()` returns the data value for "key" as an int. |
+| `getInt64()` | <code>(key: string): number</code> | `getInt64()` returns the data value for "key" as an int64. |
+| `getFloat()` | <code>(key: string): number</code> | `getFloat()` returns the data value for "key" as a float64. |
+| `getDateTime()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | `getDateTime()` returns the data value for "key" as a DateTime instance. |
+| `getGeoPoint()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/types#typesgeopoint">types.GeoPoint</a></code> | `getGeoPoint()` returns the data value for "key" as a GeoPoint instance. |
+| `getStringSlice()` | <code>(key: string): Array&lt;string&gt;</code> | `getStringSlice()` returns the data value for "key" as a slice of non-zero unique strings. |
+| `getUnsavedFiles()` | <code>(key: string): Array&lt;(<a href="/docs/reference/javascript/pocketbase/filesystem#filesystemfile">filesystem.File</a> &#124; undefined)&gt;</code> | `getUnsavedFiles()` returns the uploaded files for the provided "file" field key, (aka. the current [*filesystem.File] values) so that you can apply further validations or modifications (including changing the file name or content before persisting). |
 | `getUploadedFiles()` | <code>(key: string): Array&lt;(<a href="/docs/reference/javascript/pocketbase/filesystem#filesystemfile">filesystem.File</a> &#124; undefined)&gt;</code> | Deprecated: replaced with GetUnsavedFiles. |
 | `unmarshalJSONField()` | <code>(key: string, result: any): void</code> | Retrieves the "key" json field value and unmarshals it into "result". |
-| `expandedOne()` | <code>(relField: string): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | ExpandedOne retrieves a single relation Record from the already loaded expand data of the current model. |
-| `expandedAll()` | <code>(relField: string): Array&lt;(<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a> &#124; undefined)&gt;</code> | ExpandedAll retrieves a slice of relation Records from the already loaded expand data of the current model. |
-| `findFileFieldByFile()` | <code>(filename: string): (<a href="/docs/reference/javascript/pocketbase/core/fields#corefilefield">FileField</a>)</code> | FindFileFieldByFile returns the first file type field for which any of the record's data contains the provided filename. |
-| `dbExport()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): { [key: string]: any }</code> | DBExport implements the [`DBExporter`](/docs/reference/javascript/pocketbase/core#coredbexporter) interface and returns a key-value map with the data to be persisted when saving the Record in the database. |
-| `hide()` | <code>(...fieldNames: string[]): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | Hide hides the specified fields from the public safe serialization of the record. |
-| `unhide()` | <code>(...fieldNames: string[]): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | Unhide forces to unhide the specified fields from the public safe serialization of the record (even when the collection field itself is marked as hidden). |
-| `publicExport()` | <code>(): { [key: string]: any }</code> | PublicExport exports only the record fields that are safe to be public. |
-| `marshalJSON()` | <code>(): string&#124;Array&lt;number&gt;</code> | MarshalJSON implements the `json.marshaler` interface. |
-| `unmarshalJSON()` | <code>(data: string&#124;Array&lt;number&gt;): void</code> | UnmarshalJSON implements the `json.unmarshaler` interface. |
-| `replaceModifiers()` | <code>(data: { [key: string]: any }): { [key: string]: any }</code> | ReplaceModifiers returns a new map with applied modifier values based on the current record and the specified data. |
-| `email()` | <code>(): string</code> | Email returns the "email" record field value (usually available with Auth collections). |
-| `setEmail()` | <code>(email: string): void</code> | SetEmail sets the "email" record field value (usually available with Auth collections). |
+| `expandedOne()` | <code>(relField: string): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | `expandedOne()` retrieves a single relation Record from the already loaded expand data of the current model. |
+| `expandedAll()` | <code>(relField: string): Array&lt;(<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a> &#124; undefined)&gt;</code> | `expandedAll()` retrieves a slice of relation Records from the already loaded expand data of the current model. |
+| `findFileFieldByFile()` | <code>(filename: string): (<a href="/docs/reference/javascript/pocketbase/core/fields#corefilefield">FileField</a>)</code> | `findFileFieldByFile()` returns the first file type field for which any of the record's data contains the provided filename. |
+| `dbExport()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): { [key: string]: any }</code> | `dbExport()` implements the [`DBExporter`](/docs/reference/javascript/pocketbase/core#coredbexporter) interface and returns a key-value map with the data to be persisted when saving the Record in the database. |
+| `hide()` | <code>(...fieldNames: string[]): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | `hide()` hides the specified fields from the public safe serialization of the record. |
+| `unhide()` | <code>(...fieldNames: string[]): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | `unhide()` forces to unhide the specified fields from the public safe serialization of the record (even when the collection field itself is marked as hidden). |
+| `publicExport()` | <code>(): { [key: string]: any }</code> | `publicExport()` exports only the record fields that are safe to be public. |
+| `replaceModifiers()` | <code>(data: { [key: string]: any }): { [key: string]: any }</code> | `replaceModifiers()` returns a new map with applied modifier values based on the current record and the specified data. |
+| `email()` | <code>(): string</code> | `email()` returns the "email" record field value (usually available with Auth collections). |
+| `setEmail()` | <code>(email: string): void</code> | `setEmail()` sets the "email" record field value (usually available with Auth collections). |
 | `emailVisibility()` | <code>(): boolean</code> | Verified returns the "emailVisibility" record field value (usually available with Auth collections). |
-| `setEmailVisibility()` | <code>(visible: boolean): void</code> | SetEmailVisibility sets the "emailVisibility" record field value (usually available with Auth collections). |
-| `verified()` | <code>(): boolean</code> | Verified returns the "verified" record field value (usually available with Auth collections). |
-| `setVerified()` | <code>(verified: boolean): void</code> | SetVerified sets the "verified" record field value (usually available with Auth collections). |
-| `tokenKey()` | <code>(): string</code> | TokenKey returns the "tokenKey" record field value (usually available with Auth collections). |
-| `setTokenKey()` | <code>(key: string): void</code> | SetTokenKey sets the "tokenKey" record field value (usually available with Auth collections). |
-| `refreshTokenKey()` | <code>(): void</code> | RefreshTokenKey generates and sets a new random auth record "tokenKey". |
-| `setPassword()` | <code>(password: string): void</code> | SetPassword sets the "password" record field value (usually available with Auth collections). |
-| `setRandomPassword()` | <code>(): string</code> | SetRandomPassword sets the "password" auth record field to a random autogenerated value. |
-| `validatePassword()` | <code>(password: string): boolean</code> | ValidatePassword validates a plain password against the "password" record field. |
-| `isSuperuser()` | <code>(): boolean</code> | IsSuperuser returns whether the current record is a superuser, aka. whether the record is from the _superusers collection. |
-| `newStaticAuthToken()` | <code>(duration: <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a>): string</code> | NewStaticAuthToken generates and returns a new static record authentication token. |
-| `newAuthToken()` | <code>(): string</code> | NewAuthToken generates and returns a new record authentication token. |
-| `newVerificationToken()` | <code>(): string</code> | NewVerificationToken generates and returns a new record verification token. |
-| `newPasswordResetToken()` | <code>(): string</code> | NewPasswordResetToken generates and returns a new auth record password reset request token. |
-| `newEmailChangeToken()` | <code>(newEmail: string): string</code> | NewEmailChangeToken generates and returns a new auth record change email request token. |
-| `newFileToken()` | <code>(): string</code> | NewFileToken generates and returns a new record private file access token. |
+| `setEmailVisibility()` | <code>(visible: boolean): void</code> | `setEmailVisibility()` sets the "emailVisibility" record field value (usually available with Auth collections). |
+| `verified()` | <code>(): boolean</code> | `verified()` returns the "verified" record field value (usually available with Auth collections). |
+| `setVerified()` | <code>(verified: boolean): void</code> | `setVerified()` sets the "verified" record field value (usually available with Auth collections). |
+| `tokenKey()` | <code>(): string</code> | `tokenKey()` returns the "tokenKey" record field value (usually available with Auth collections). |
+| `setTokenKey()` | <code>(key: string): void</code> | `setTokenKey()` sets the "tokenKey" record field value (usually available with Auth collections). |
+| `refreshTokenKey()` | <code>(): void</code> | `refreshTokenKey()` generates and sets a new random auth record "tokenKey". |
+| `setPassword()` | <code>(password: string): void</code> | `setPassword()` sets the "password" record field value (usually available with Auth collections). |
+| `setRandomPassword()` | <code>(): string</code> | `setRandomPassword()` sets the "password" auth record field to a random autogenerated value. |
+| `validatePassword()` | <code>(password: string): boolean</code> | `validatePassword()` validates a plain password against the "password" record field. |
+| `isSuperuser()` | <code>(): boolean</code> | `isSuperuser()` returns whether the current record is a superuser, aka. whether the record is from the _superusers collection. |
+| `newStaticAuthToken()` | <code>(duration: <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a>): string</code> | `newStaticAuthToken()` generates and returns a new static record authentication token. |
+| `newAuthToken()` | <code>(): string</code> | `newAuthToken()` generates and returns a new record authentication token. |
+| `newVerificationToken()` | <code>(): string</code> | `newVerificationToken()` generates and returns a new record verification token. |
+| `newPasswordResetToken()` | <code>(): string</code> | `newPasswordResetToken()` generates and returns a new auth record password reset request token. |
+| `newEmailChangeToken()` | <code>(newEmail: string): string</code> | `newEmailChangeToken()` generates and returns a new auth record change email request token. |
+| `newFileToken()` | <code>(): string</code> | `newFileToken()` generates and returns a new record private file access token. |
 
 ## core.RecordProxy
 
@@ -272,8 +284,8 @@ To implement the interface it is usually enough to embed the [`BaseRecordProxy`]
 
 | Member | Type | |
 |---|---|---|
-| `proxyRecord()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | ProxyRecord returns the proxied Record model. |
-| `setProxyRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | SetProxyRecord loads the specified record model into the current proxy. |
+| `proxyRecord()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | `proxyRecord()` returns the proxied Record model. |
+| `setProxyRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `setProxyRecord()` loads the specified record model into the current proxy. |
 
 ## core.BaseRecordProxy
 
@@ -281,8 +293,8 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core/records
 
 | Member | Type | |
 |---|---|---|
-| `proxyRecord()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | ProxyRecord returns the proxied Record model. |
-| `setProxyRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | SetProxyRecord loads the specified record model into the current proxy. |
+| `proxyRecord()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | `proxyRecord()` returns the proxied Record model. |
+| `setProxyRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `setProxyRecord()` loads the specified record model into the current proxy. |
 
 ## core.Param
 
@@ -293,5 +305,4 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core/records
 | `created` | <code><a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> |  |
 | `updated` | <code><a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> |  |
 | `value` | <code><a href="/docs/reference/javascript/pocketbase/types#typesjsonraw">types.JSONRaw</a></code> |  |
-| `tableName()` | <code>(): string</code> |  |
 

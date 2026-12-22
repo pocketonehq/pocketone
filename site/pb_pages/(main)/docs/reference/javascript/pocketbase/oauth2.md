@@ -24,14 +24,14 @@ implementing derivative OAuth2 flows.
 
 | Member | Type | |
 |---|---|---|
-| `accessToken` | <code>string</code> | AccessToken is the token that authorizes and authenticates the requests. |
-| `tokenType` | <code>string</code> | TokenType is the type of token. The Type method returns either this or "Bearer", the default. |
-| `refreshToken` | <code>string</code> | RefreshToken is a token that's used by the application (as opposed to the user) to refresh the access token if it expires. |
-| `expiry` | <code><a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a></code> | Expiry is the optional expiration time of the access token. |
-| `expiresIn` | <code>number</code> | ExpiresIn is the OAuth2 wire format "expires_in" field, which specifies how many seconds later the token expires, relative to an unknown time base approximately around "now". It is the application's responsibility to populate `Expiry` from `ExpiresIn` when required. |
-| `type()` | <code>(): string</code> | Type returns t.TokenType if non-empty, else "Bearer". |
-| `setAuthHeader()` | <code>(r: <a href="/docs/reference/javascript/pocketbase/http#httprequest">http.Request</a>): void</code> | SetAuthHeader sets the Authorization header to r using the access token in t. |
-| `withExtra()` | <code>(extra: any): (<a href="/docs/reference/javascript/pocketbase/oauth2#oauth2token">Token</a>)</code> | WithExtra returns a new [`Token`](/docs/reference/javascript/pocketbase/oauth2#oauth2token) that's a clone of t, but using the provided raw extra map. This is only intended for use by packages implementing derivative OAuth2 flows. |
-| `extra()` | <code>(key: string): any</code> | Extra returns an extra field. Extra fields are key-value pairs returned by the server as part of the token retrieval response. |
-| `valid()` | <code>(): boolean</code> | Valid reports whether t is non-nil, has an AccessToken, and is not expired. |
+| `accessToken` | <code>string</code> | `accessToken` is the token that authorizes and authenticates the requests. |
+| `tokenType` | <code>string</code> | `tokenType` is the type of token. The Type method returns either this or "Bearer", the default. |
+| `refreshToken` | <code>string</code> | `refreshToken` is a token that's used by the application (as opposed to the user) to refresh the access token if it expires. |
+| `expiry` | <code><a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a></code> | `expiry` is the optional expiration time of the access token. |
+| `expiresIn` | <code>number</code> | `expiresIn` is the OAuth2 wire format "expires_in" field, which specifies how many seconds later the token expires, relative to an unknown time base approximately around "now". It is the application's responsibility to populate `Expiry` from `ExpiresIn` when required. |
+| `type()` | <code>(): string</code> | `type()` returns t.TokenType if non-empty, else "Bearer". |
+| `setAuthHeader()` | <code>(r: <a href="/docs/reference/javascript/pocketbase/http#httprequest">http.Request</a>): void</code> | `setAuthHeader()` sets the Authorization header to r using the access token in t. |
+| `withExtra()` | <code>(extra: any): (<a href="/docs/reference/javascript/pocketbase/oauth2#oauth2token">Token</a>)</code> | `withExtra()` returns a new [`Token`](/docs/reference/javascript/pocketbase/oauth2#oauth2token) that's a clone of t, but using the provided raw extra map. This is only intended for use by packages implementing derivative OAuth2 flows. |
+| `extra()` | <code>(key: string): any</code> | `extra()` returns an extra field. Extra fields are key-value pairs returned by the server as part of the token retrieval response. |
+| `valid()` | <code>(): boolean</code> | `valid()` reports whether t is non-nil, has an AccessToken, and is not expired. |
 

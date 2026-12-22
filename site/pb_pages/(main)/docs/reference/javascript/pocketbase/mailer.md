@@ -12,6 +12,16 @@ Types from PocketBase's Go package `mailer`, as JavaScript sees them: you get th
 
 Message defines a generic email message struct.
 
+```js
+const message = new MailerMessage({
+  from: { address: $app.settings().meta.senderAddress, name: $app.settings().meta.senderName },
+  to: [{ address: "someone@example.com" }],
+  subject: "Your report",
+  html: "<p>It's ready.</p>",
+})
+$app.newMailClient().send(message)
+```
+
 | Member | Type | |
 |---|---|---|
 | `from` | <code>{ address: string; name?: string; }</code> |  |
@@ -31,5 +41,5 @@ Mailer defines a base mail client interface.
 
 | Member | Type | |
 |---|---|---|
-| `send()` | <code>(message: <a href="/docs/reference/javascript/pocketbase/mailer#mailermessage">Message</a>): void</code> | Send sends an email with the provided Message. |
+| `send()` | <code>(message: <a href="/docs/reference/javascript/pocketbase/mailer#mailermessage">Message</a>): void</code> | `send()` sends an email with the provided Message. |
 

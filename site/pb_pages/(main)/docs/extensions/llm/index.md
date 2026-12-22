@@ -164,7 +164,7 @@ promise rejects with its cause and the provider's request is cancelled ([Time li
 
 **Over HTTP** each kind is a contract at `/api/_c/llm.<kind>/v1/` (`llm.text/v1/complete`, `llm.image/v1/generate`...),
 for superusers and for API tokens with the `llm` scope (`llm:read` for `models`, `voices`, `get` and `content`); see
-[llm.text/v1](/docs/contracts/llm.text/v1) and the others in the [catalogue](/docs/contracts).
+[llm.text/v1](/docs/contracts/llm.text/v1) and the others in the [catalogue](/docs/contracts#all-contracts).
 
 What each provider type covers:
 

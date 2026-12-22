@@ -43,6 +43,90 @@ callbacks run in the transaction that deletes the token, for every deletion exce
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import issuev1 "pocketone.dev/ext/contracts/api-tokens/issue/v1"
+```
+
+Every exported name in [`ext/contracts/api-tokens/issue/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/api-tokens/issue/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Issuer]("api-tokens.issue/v1", extkit.One)
+```
+
+Contract is api-tokens.issue/v1.
+
+### Types
+
+<a id="go-issued"></a>
+
+#### Issued
+
+```go
+type Issued struct {
+	Secret  string             // "pbt_...": the only time it's seen
+	Grant   granttypesv1.Grant // what it grants (TokenID identifies it for Revoke)
+	Expires time.Time          // zero: never
+}
+```
+
+Issued is a new token.
+
+<a id="go-issuer"></a>
+
+#### Issuer
+
+```go
+type Issuer interface {
+	// Issue creates a token owned by owner and returns its secret (shown once, never stored) with what it grants. The
+	// provider checks the request as for any new token: owner's collection may own tokens (CanOwn), the scopes are
+	// registered ones owner may hold, and the expiry is within the app's cap (the returned Expires may be earlier
+	// than asked).
+	Issue(owner *core.Record, opts Options) (Issued, error)
+
+	// Revoke deletes the token with id (Grant.TokenID). A token that's already gone is sql.ErrNoRows.
+	Revoke(id string) error
+
+	// CanOwn reports whether records of c may own tokens on this app.
+	CanOwn(c *core.Collection) bool
+
+	// OnRevoke runs fn whenever a token is deleted, inside the deleting transaction (tx): revoked by its owner, by a
+	// superuser, through the records API, with its owner's account, or by Revoke. Not when the app clears out a token
+	// that expired. An error from fn undoes the deletion. An issuer that keeps state of its own per token (an OAuth
+	// refresh token) drops it here.
+	OnRevoke(fn func(tx core.App, tokenID string) error)
+}
+```
+
+Issuer issues and revokes an app's API tokens on an account's behalf.
+
+<a id="go-options"></a>
+
+#### Options
+
+```go
+type Options struct {
+	// Name labels the token in the dashboard ("Claude (OAuth)").
+	Name string
+	// Scopes limit the token: registered names, or "name=value" for a scope with values. Empty: the owner's full rights.
+	Scopes []string
+	// Expires is when the token stops working (zero: never, unless the app caps lifetimes).
+	Expires time.Time
+	// ClientID is the OAuth client the token is issued to, if any (granttypesv1.Grant.ClientID).
+	ClientID string
+	// Audience binds the token to a resource URL (RFC 8707): it authenticates only under that URL's path. Empty:
+	// anywhere its scopes allow.
+	Audience string
+}
+```
+
+Options describe a new token.
+
 ## License
 
 MIT

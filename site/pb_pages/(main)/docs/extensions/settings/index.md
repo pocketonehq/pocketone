@@ -58,7 +58,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 |---|---|
 | [PITR](/docs/extensions/pitr) | Its S3 destination is a section. |
 | [Bulk Mail](/docs/extensions/bulkmail) | Its sending settings are a section. |
-| [Contracts](/docs/contracts) | settings/v1 is the contract; a host could provide it instead. |
+| [Contracts](/docs/contracts#all-contracts) | settings/v1 is the contract; a host could provide it instead. |
 
 ## Example
 

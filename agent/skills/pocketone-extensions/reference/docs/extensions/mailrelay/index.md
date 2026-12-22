@@ -73,7 +73,7 @@ Once it's in, there's nothing to run. Each instance's mail is relayed whenever i
 
 | Extension | How they fit |
 |---|---|
-| [Contracts](https://pocketone.dev/docs/contracts) | Provides `mail.fallback/v1`: with SMTP off, an app's mail goes to the contract's providers in order (`providers: { mail.fallback/v1: [mailtrap, mailrelay] }`); Mail Relay sends it within the instance's limits. |
+| [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | Provides `mail.fallback/v1`: with SMTP off, an app's mail goes to the contract's providers in order (`providers: { mail.fallback/v1: [mailtrap, mailrelay] }`); Mail Relay sends it within the instance's limits. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | What it's built for: isolates, instances that share the host's process (an isolate runtime such as [Pocker](https://pocketone.dev/docs/extensions/pocker)). Every instance gets the relay, its own address and its own limits. |
 | [Mail Trap](https://pocketone.dev/docs/extensions/mailtrap) | In development, point `SMTPUpstream` at the trap's SMTP port and every relayed message lands in one inbox, tagged with the instance. The example below does this. |
 | [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Campaigns go through PocketBase's mailer by default, so with SMTP off they are relayed and count against the instance's limits. |

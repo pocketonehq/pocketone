@@ -101,6 +101,273 @@ Stops changes for a hostname on a stream.
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import watchv1 "pocketone.dev/ext/contracts/instance/watch/v1"
+```
+
+Every exported name in [`ext/contracts/instance/watch/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/instance/watch/v1), with its doc comment.
+
+### Constants
+
+<a id="go-kindhello"></a><a id="go-kindhost"></a><a id="go-kindedges"></a><a id="go-kindstanding"></a><a id="go-kindping"></a>
+
+```go
+const (
+	KindHello    = "hello"    // the first event: Conn, Self, Edges, Standing
+	KindHost     = "host"     // Host's answer (the first after a Watch, or a change)
+	KindEdges    = "edges"    // the edges list changed: Edges
+	KindStanding = "standing" // this edge's standing set changed: Standing (all of it)
+	KindPing     = "ping"     // nothing happened: sent when the stream was idle for PingEvery, so a dead one shows
+)
+```
+
+Event kinds, in Event.Kind.
+
+<a id="go-pingevery"></a>
+
+```go
+const PingEvery = 25 * time.Second
+```
+
+PingEvery is how often an idle stream gets a ping; an edge that hears nothing for a few of them reconnects.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Watcher]("instance.watch/v1", extkit.One)
+```
+
+Contract is instance.watch/v1.
+
+<a id="go-errunknownconn"></a>
+
+```go
+var ErrUnknownConn = &extkit.Error{Code: "unknown_conn", Message: "no open stream has that connection id", Status: 404}
+```
+
+ErrUnknownConn: the connection named isn't open (on Unwatch; Watch answers in its reply instead).
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is instance.watch/v1's operations: routes at /api/\_c/instance.watch/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-onstream"></a>
+
+#### OnStream
+
+```go
+func OnStream(owner any, fn func(e *extkit.CallEvent, in *StreamInput) error)
+```
+
+OnStream binds fn to stream calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onunwatch"></a>
+
+#### OnUnwatch
+
+```go
+func OnUnwatch(owner any, fn func(e *extkit.CallEvent, in *UnwatchInput) error)
+```
+
+OnUnwatch binds fn to unwatch calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onwatch"></a>
+
+#### OnWatch
+
+```go
+func OnWatch(owner any, fn func(e *extkit.CallEvent, in *WatchInput) error)
+```
+
+OnWatch binds fn to watch calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### Types
+
+<a id="go-answer"></a>
+
+#### Answer
+
+```go
+type Answer struct {
+	Found    bool                      `json:"found"`
+	Instance *instancetypesv1.Instance `json:"instance,omitempty"`
+}
+```
+
+Answer is what a hostname serves: an instance, or nothing (Found false; "no such host" is an answer too, watched like any other, so the instance that later takes the name reaches the edge).
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is instance.watch/v1's operations over HTTP, for the CLI and other apps. It implements Watcher; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls instance.watch/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientstream"></a>
+
+#### Client.Stream
+
+```go
+func (c *Client) Stream(ctx context.Context, _ extkit.Auth, in StreamInput) (extkit.Stream, error)
+```
+
+<a id="go-clientunwatch"></a>
+
+#### Client.Unwatch
+
+```go
+func (c *Client) Unwatch(ctx context.Context, _ extkit.Auth, in UnwatchInput) (UnwatchResult, error)
+```
+
+<a id="go-clientwatch"></a>
+
+#### Client.Watch
+
+```go
+func (c *Client) Watch(ctx context.Context, _ extkit.Auth, in WatchInput) (WatchResult, error)
+```
+
+<a id="go-event"></a>
+
+#### Event
+
+```go
+type Event struct {
+	Kind string `json:"kind"`
+	// Seq numbers a connection's events from 1, so an edge can tell it missed nothing.
+	Seq uint64 `json:"seq"`
+
+	Conn     string                     `json:"conn,omitempty"`     // hello
+	Self     *edgetypesv1.Edge          `json:"self,omitempty"`     // hello: this edge's record, if it has one
+	Edges    []edgetypesv1.Edge         `json:"edges,omitempty"`    // hello, edges
+	Standing []instancetypesv1.Instance `json:"standing,omitempty"` // hello, standing
+	Host     string                     `json:"host,omitempty"`     // host
+	Answer   *Answer                    `json:"answer,omitempty"`   // host
+	Watch    uint64                     `json:"watch,omitempty"`    // host: the number of the latest Watch for Host on the connection
+}
+```
+
+Event is one entry on the stream (the SSE event is "stream", the data this JSON).
+
+<a id="go-streaminput"></a>
+
+#### StreamInput
+
+```go
+type StreamInput struct {
+	Edge string `json:"edge"`
+}
+```
+
+StreamInput names the edge opening the stream (its edge id, such as lax-1). Edges sign in as superusers today, so the edge says who it is; a per-edge credential will carry it instead.
+
+<a id="go-unwatchinput"></a>
+
+#### UnwatchInput
+
+```go
+type UnwatchInput struct {
+	Conn string `json:"conn"`
+	Host string `json:"host"`
+	// Watch, when set, is the Watch number of the host event that prompted the unwatch: the hostname is unwatched
+	// only if no Watch for it came after that event (a fresh Watch racing a stale unwatch keeps its follow). 0
+	// unwatches it whatever came after.
+	Watch uint64 `json:"watch,omitempty"`
+}
+```
+
+UnwatchInput is a hostname to stop watching on a connection.
+
+<a id="go-unwatchresult"></a>
+
+#### UnwatchResult
+
+```go
+type UnwatchResult struct {
+	Removed bool `json:"removed"`
+}
+```
+
+UnwatchResult says whether the hostname was watched on the connection.
+
+<a id="go-watchinput"></a>
+
+#### WatchInput
+
+```go
+type WatchInput struct {
+	Conn string `json:"conn"`
+	Edge string `json:"edge"` // the edge asking, for an answer in the reply (no live Conn)
+	Host string `json:"host"`
+}
+```
+
+WatchInput is a hostname to watch on a connection (Conn from the stream's hello). An empty or unknown Conn gets the answer in the reply, unwatched.
+
+<a id="go-watchresult"></a>
+
+#### WatchResult
+
+```go
+type WatchResult struct {
+	Registered bool    `json:"registered"`
+	Answer     *Answer `json:"answer,omitempty"`
+}
+```
+
+WatchResult says whether the hostname is watched. Registered: its answer comes on the stream. Not registered: Answer is the answer, for this once.
+
+<a id="go-watcher"></a>
+
+#### Watcher
+
+```go
+type Watcher interface {
+	// Stream opens this edge's stream: a hello first, then answers and changes for the hostnames it watches, the
+	// edges list when it changes, and its standing set when that changes.
+	//
+	//op: GET stream
+	Stream(ctx context.Context, a extkit.Auth, in StreamInput) (extkit.Stream, error)
+
+	// Watch registers a hostname on a stream and sends its answer there (or, with no live stream, in the reply).
+	//
+	//op: POST watch
+	Watch(ctx context.Context, a extkit.Auth, in WatchInput) (WatchResult, error)
+
+	// Unwatch stops changes for a hostname on a stream.
+	//
+	//op: POST unwatch
+	Unwatch(ctx context.Context, a extkit.Auth, in UnwatchInput) (UnwatchResult, error)
+}
+```
+
+Watcher lets edges follow the instances behind the hostnames they serve.
+
 ## License
 
 MIT

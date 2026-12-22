@@ -95,16 +95,7 @@ ErrNotLoggedIn is returned by [Open](#open) when there's no credential for the r
 <a id="openbrowser"></a>
 
 ```go
-var OpenBrowser = func(u string) error {
-	switch runtime.GOOS {
-	case "darwin":
-		return exec.Command("open", u).Start()
-	case "windows":
-		return exec.Command("rundll32", "url.dll,FileProtocolHandler", u).Start()
-	default:
-		return exec.Command("xdg-open", u).Start()
-	}
-}
+var OpenBrowser = func(…)
 ```
 
 OpenBrowser opens url in the user's browser (overridable for tests).
@@ -112,16 +103,7 @@ OpenBrowser opens url in the user's browser (overridable for tests).
 <a id="retrysleep"></a>
 
 ```go
-var RetrySleep = func(ctx context.Context, d time.Duration) error {
-	t := time.NewTimer(d)
-	defer t.Stop()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-t.C:
-		return nil
-	}
-}
+var RetrySleep = func(…)
 ```
 
 RetrySleep waits d before a rate-limited request is sent again, or until ctx ends (overridable for tests).

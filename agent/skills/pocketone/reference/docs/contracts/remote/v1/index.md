@@ -101,6 +101,265 @@ Streams the app's log: the last entries, then new ones as they're written.
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import remotev1 "pocketone.dev/ext/contracts/remote/v1"
+```
+
+Every exported name in [`ext/contracts/remote/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/remote/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Remote]("remote/v1", extkit.One).HostProvidable().JS(extkit.JSHooks, nil).JSTypes(jsTypes)
+```
+
+Contract is remote/v1.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is remote/v1's operations: routes at /api/\_c/remote/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-onlogs"></a>
+
+#### OnLogs
+
+```go
+func OnLogs(owner any, fn func(e *extkit.CallEvent, in *LogsInput) error)
+```
+
+OnLogs binds fn to logs calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onrestart"></a>
+
+#### OnRestart
+
+```go
+func OnRestart(owner any, fn func(e *extkit.CallEvent) error)
+```
+
+OnRestart binds fn to restart calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse.
+
+<a id="go-onstatus"></a>
+
+#### OnStatus
+
+```go
+func OnStatus(owner any, fn func(e *extkit.CallEvent) error)
+```
+
+OnStatus binds fn to status calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse.
+
+<a id="go-onwhoami"></a>
+
+#### OnWhoami
+
+```go
+func OnWhoami(owner any, fn func(e *extkit.CallEvent) error)
+```
+
+OnWhoami binds fn to whoami calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse.
+
+### Types
+
+<a id="go-app"></a>
+
+#### App
+
+```go
+type App struct {
+	Name string `json:"name"`
+	URL  string `json:"url"`
+}
+```
+
+App names the app.
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is remote/v1's operations over HTTP, for the CLI and other apps. It implements Remote; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls remote/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientlogs"></a>
+
+#### Client.Logs
+
+```go
+func (c *Client) Logs(ctx context.Context, _ extkit.Auth, in LogsInput) (extkit.Stream, error)
+```
+
+<a id="go-clientrestart"></a>
+
+#### Client.Restart
+
+```go
+func (c *Client) Restart(ctx context.Context, _ extkit.Auth) (RestartResult, error)
+```
+
+<a id="go-clientstatus"></a>
+
+#### Client.Status
+
+```go
+func (c *Client) Status(ctx context.Context, _ extkit.Auth) (Status, error)
+```
+
+<a id="go-clientwhoami"></a>
+
+#### Client.Whoami
+
+```go
+func (c *Client) Whoami(ctx context.Context, _ extkit.Auth) (Whoami, error)
+```
+
+<a id="go-identity"></a>
+
+#### Identity
+
+```go
+type Identity struct {
+	Collection string `json:"collection"`
+	ID         string `json:"id"`
+	Email      string `json:"email,omitempty"`
+}
+```
+
+Identity is the record a credential acts as.
+
+<a id="go-logentry"></a>
+
+#### LogEntry
+
+```go
+type LogEntry struct {
+	Time    string         `json:"time"`
+	Level   string         `json:"level"`
+	Stream  string         `json:"stream,omitempty"` // stdout or stderr, for process output
+	Message string         `json:"message"`
+	Data    map[string]any `json:"data,omitempty"`
+}
+```
+
+LogEntry is one line of an app's log.
+
+<a id="go-logsinput"></a>
+
+#### LogsInput
+
+```go
+type LogsInput struct {
+	N int `json:"n"` // entries to replay first (default 100, at most 1000)
+}
+```
+
+LogsInput picks how much history a log stream starts with.
+
+<a id="go-remote"></a>
+
+#### Remote
+
+```go
+type Remote interface {
+	// Whoami says who the credential is, the app's name and URL, and the contracts it offers.
+	//
+	//op: GET / public proof=none identity
+	Whoami(ctx context.Context, a extkit.Auth) (Whoami, error)
+
+	// Status reports whether the app is running, its versions, uptime and mode.
+	//
+	//op: GET status
+	Status(ctx context.Context, a extkit.Auth) (Status, error)
+
+	// Restart restarts the app; requests in flight finish first.
+	//
+	//op: POST restart
+	Restart(ctx context.Context, a extkit.Auth) (RestartResult, error)
+
+	// Logs streams the app's log: the last entries, then new ones as they're written.
+	//
+	//op: GET logs
+	Logs(ctx context.Context, a extkit.Auth, in LogsInput) (extkit.Stream, error)
+}
+```
+
+Remote controls an app from afar.
+
+<a id="go-restartresult"></a>
+
+#### RestartResult
+
+```go
+type RestartResult struct {
+	Restarting bool   `json:"restarting"`
+	Message    string `json:"message,omitempty"`
+}
+```
+
+RestartResult says what a restart did.
+
+<a id="go-status"></a>
+
+#### Status
+
+```go
+type Status struct {
+	Running    bool   `json:"running"`
+	Version    string `json:"version"`    // the PocketOne build ("0.0.2", "dev+87f81fd2")
+	PocketBase string `json:"pocketbase"` // the PocketBase version it's based on
+	Uptime     string `json:"uptime"`     // since this app last started ("3h2m5s")
+	Dev        bool   `json:"dev"`
+}
+```
+
+Status is how the app is doing.
+
+<a id="go-whoami"></a>
+
+#### Whoami
+
+```go
+type Whoami struct {
+	Auth *Identity `json:"auth"` // nil for an anonymous caller
+	// Via: "token" (API token), "jwt", or "" (anonymous).
+	Via     string   `json:"via"`
+	Scopes  []string `json:"scopes"` // a token's scopes; empty: the owner's full rights
+	TokenID string   `json:"tokenId,omitempty"`
+	App     App      `json:"app"`
+	// Contracts are the wire contracts the app offers ("deploy/v1"): each at /api/_c/<id>/.
+	Contracts []string `json:"contracts"`
+	// Extensions are the extensions running on the app; only for a signed-in caller.
+	Extensions []string `json:"extensions,omitempty"`
+}
+```
+
+Whoami is who a credential is and what the app offers.
+
 ## License
 
 MIT

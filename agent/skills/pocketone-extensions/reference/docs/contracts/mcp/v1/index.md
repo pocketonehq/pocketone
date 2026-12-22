@@ -67,6 +67,147 @@ error="invalid_token"` challenge, never a guest's answer.
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import mcpv1 "pocketone.dev/ext/contracts/mcp/v1"
+```
+
+Every exported name in [`ext/contracts/mcp/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/mcp/v1), with its doc comment.
+
+### Constants
+
+<a id="go-metadatapath"></a>
+
+```go
+const MetadataPath = "/.well-known/oauth-protected-resource" + Path
+```
+
+MetadataPath is its protected resource metadata (RFC 9728); the bare well-known path answers too.
+
+<a id="go-path"></a>
+
+```go
+const Path = "/mcp"
+```
+
+Path is where the endpoint is served.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Endpoint]("mcp/v1", extkit.One)
+```
+
+Contract is mcp/v1.
+
+### Functions
+
+<a id="go-addinstructions"></a>
+
+#### AddInstructions
+
+```go
+func AddInstructions(app core.App, text string)
+```
+
+AddInstructions adds a paragraph to what the server tells clients when they connect (what your tools are for).
+
+<a id="go-addtool"></a>
+
+#### AddTool
+
+```go
+func AddTool(app core.App, t Tool)
+```
+
+AddTool adds a tool to app's MCP server (call it in Register). A second tool with the same name replaces the first.
+
+<a id="go-bind"></a>
+
+#### Bind
+
+```go
+func Bind(app core.App)
+```
+
+Bind serves the provider's endpoint at /mcp and its metadata on app. Providers call it in Register; it binds once.
+
+<a id="go-instructions"></a>
+
+#### Instructions
+
+```go
+func Instructions(app core.App) []string
+```
+
+Instructions are the paragraphs extensions added.
+
+### Types
+
+<a id="go-endpoint"></a>
+
+#### Endpoint
+
+```go
+type Endpoint interface {
+	// ServeMCP answers one request to /mcp (Streamable HTTP: POST; GET and DELETE answer 405 without sessions).
+	ServeMCP(e *core.RequestEvent) error
+	// Metadata is the protected resource metadata for /mcp: where clients sign in.
+	Metadata(e *core.RequestEvent) map[string]any
+}
+```
+
+Endpoint is an app's MCP server.
+
+<a id="go-tool"></a>
+
+#### Tool
+
+```go
+type Tool struct {
+	// Name: lowercase `<extension>_<verb>_<noun>`, unique per app.
+	Name        string
+	Title       string
+	Description string
+	// InputSchema is a JSON Schema object for the arguments (nil: none).
+	InputSchema map[string]any
+	ReadOnly    bool
+	Destructive bool
+	// Scope is the token scope a connection limited to scopes needs to see and call it ("" for any). A ReadOnly tool
+	// also passes with its read half (Scope + ":read").
+	Scope string
+	// Contract is the contract whose operation it calls ("" for a tool an extension added).
+	Contract extkit.ContractID
+	// Public: a contract tool that needs no caller (Scope is ""). A contract tool is listed to callers whose grants
+	// (extkit.GrantsOf) hold its Scope; Call decides either way.
+	Public bool
+	// SuperuserOnly hides an extension's tool from other callers in tools/list (presentation: Call still decides).
+	// Contract tools don't use it: their scope and the app's policy decide.
+	SuperuserOnly bool
+	// Roles, when not empty, hides it in tools/list from callers who hold none of these roles (presentation: Call
+	// still decides). Every auth collection is a role of the same name: {"users"} is a tool for users,
+	// {"_superusers"} the same as SuperuserOnly.
+	Roles []string
+	// Call runs it as a (the signed-in caller, as extkit.Auth); the result is any JSON-able value.
+	Call func(ctx context.Context, a extkit.Auth, args json.RawMessage) (any, error)
+}
+```
+
+Tool is a tool an extension adds to the app's MCP server, whoever provides it.
+
+<a id="go-tools"></a>
+
+#### Tools
+
+```go
+func Tools(app core.App) []Tool
+```
+
+Tools are the tools every provider serves on app, by name: every provided wire contract's operations, then the ones extensions added (which win on a name clash).
+
 ## License
 
 MIT

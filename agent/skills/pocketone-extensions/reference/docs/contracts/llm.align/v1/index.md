@@ -5,7 +5,7 @@ A model says when each line and each word of a known text is said in its audio. 
 every word that comes back is one you sent, in order. For captions timed to a narration, karaoke-style highlighting,
 or finding a phrase in a recording. Every call names its model as `provider/model`: a provider the app's admins added
 in Settings → LLM, a slash, and that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, the
-errors) are in [`pocketone.dev/ext/contracts/llm`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/llm.go).
+errors) are in [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
 A wire contract at `/api/_c/llm.align/v1` ([align.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/align/v1/align.go)), one provider. The
 [llm](https://pocketone.dev/docs/extensions/llm) extension provides it, over Vultr (`aligner-1`).
@@ -98,6 +98,206 @@ Lists the alignment models of every provider in Settings → LLM.
 | [llm](https://pocketone.dev/docs/extensions/llm) | provides |
 
 <!-- /contracts:index -->
+
+## Go API
+
+```go
+import alignv1 "pocketone.dev/ext/contracts/llm/align/v1"
+```
+
+Every exported name in [`ext/contracts/llm/align/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/llm/align/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Align]("llm.align/v1", extkit.One).JS(extkit.JSHooks, nil).JSTypes(jsTypes)
+```
+
+Contract is llm.align/v1.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is llm.align/v1's operations: routes at /api/\_c/llm.align/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-onalign"></a>
+
+#### OnAlign
+
+```go
+func OnAlign(owner any, fn func(e *extkit.CallEvent, in *AlignInput) error)
+```
+
+OnAlign binds fn to align calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onmodels"></a>
+
+#### OnModels
+
+```go
+func OnModels(owner any, fn func(e *extkit.CallEvent, in *llmcalltypesv1.ModelsInput) error)
+```
+
+OnModels binds fn to models calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### Types
+
+<a id="go-align"></a>
+
+#### Align
+
+```go
+type Align interface {
+	// Align says when each line and word of the text is said in the audio.
+	//
+	//op: POST align
+	Align(ctx context.Context, a extkit.Auth, in AlignInput) (Result, error)
+	// Models lists the alignment models of every provider in Settings → LLM.
+	//
+	//op: GET models
+	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
+}
+```
+
+Align times the words of a recording.
+
+<a id="go-aligninput"></a>
+
+#### AlignInput
+
+```go
+type AlignInput struct {
+	Model string              `json:"model"` // "provider/model", required
+	Audio llmcalltypesv1.File `json:"audio"` // its Name's extension (story.mp3) or Type tells the provider the format
+	// Text is the words in the audio, one line per line. A line in square brackets ([Chorus]) labels the lines under it
+	// and isn't timed.
+	Text string `json:"text"`
+	// Mode is "speech" for a voice recording, or "lyrics" (the provider's default) to separate a sung vocal from the
+	// music first.
+	Mode string `json:"mode,omitempty"`
+	// Language is the text's language as an ISO 639-1 code ("en"); empty lets the model tell.
+	Language string                 `json:"language,omitempty"`
+	Options  llmcalltypesv1.Options `json:"options,omitempty"`
+}
+```
+
+AlignInput is the recording and its words.
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is llm.align/v1's operations over HTTP, for the CLI and other apps. It implements Align; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls llm.align/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientalign"></a>
+
+#### Client.Align
+
+```go
+func (c *Client) Align(ctx context.Context, _ extkit.Auth, in AlignInput) (Result, error)
+```
+
+<a id="go-clientmodels"></a>
+
+#### Client.Models
+
+```go
+func (c *Client) Models(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
+```
+
+<a id="go-line"></a>
+
+#### Line
+
+```go
+type Line struct {
+	Index int     `json:"index"` // which line of Text, counting from 0, skipping labels and blank lines
+	Text  string  `json:"text"`
+	Start float64 `json:"start"` // seconds from the start of the audio to its first word
+	End   float64 `json:"end"`   // seconds to the end of its last word
+	// Score is the model's confidence (higher is better); Certain is its judgement that the line is placed right.
+	Score   float64 `json:"score"`
+	Certain bool    `json:"certain"`
+	// Tag is the label of the line's section ("Chorus" for [Chorus]), when there is one.
+	Tag string `json:"tag,omitempty"`
+}
+```
+
+Line is one line's place in the audio.
+
+<a id="go-result"></a>
+
+#### Result
+
+```go
+type Result struct {
+	// Duration is the audio's length in seconds.
+	Duration float64 `json:"duration"`
+	// Lines are the lines placed in the audio, in order (labels and blank lines aren't lines).
+	Lines []Line `json:"lines"`
+	// Words are every word of those lines, in order.
+	Words []Word `json:"words"`
+	// Unaligned are lines the model couldn't place, listed instead of left out.
+	Unaligned []Unaligned          `json:"unaligned,omitempty"`
+	Model     string               `json:"model"`
+	Usage     llmcalltypesv1.Usage `json:"usage"`
+}
+```
+
+Result is when each line and word is said.
+
+<a id="go-unaligned"></a>
+
+#### Unaligned
+
+```go
+type Unaligned struct {
+	Line   int    `json:"line"`
+	Text   string `json:"text"`
+	Reason string `json:"reason"`
+}
+```
+
+Unaligned is a line the model couldn't place.
+
+<a id="go-word"></a>
+
+#### Word
+
+```go
+type Word struct {
+	Line  int     `json:"line"` // the Index of its line
+	Text  string  `json:"text"`
+	Start float64 `json:"start"`
+	End   float64 `json:"end"`
+	Score float64 `json:"score"`
+}
+```
+
+Word is one word's place in the audio.
 
 ## License
 

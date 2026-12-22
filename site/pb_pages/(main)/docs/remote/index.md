@@ -15,7 +15,7 @@ Everything an extension lets you do to an app, you can do from afar, three ways:
 - the REST API, from a script or another service;
 - MCP, from an AI agent.
 
-Nobody writes these by hand. Each extension API is a [contract](/docs/how-pocketone-fits-together): a Go interface with one method per
+Nobody writes these by hand. Each extension API is a [contract](/docs/contracts): a Go interface with one method per
 operation. PocketOne generates the command, the endpoint and the tool from that interface. Install an extension, or
 use a host that provides a contract, and its commands show up in the `pocketone` you already have. There's no other
 tool to install.

@@ -10,15 +10,28 @@ Part of [core](/docs/reference/javascript/pocketbase/core), PocketBase's Go pack
 
 ## core.RequestEvent
 
+```js
+routerAdd("POST", "/api/posts/{id}/views", (e) => {
+  const id = e.request.pathValue("id") // from the path
+  const info = e.requestInfo() // query, headers, body and the signed-in record
+  const by = info.query.by || "1"
+
+  if (!e.auth) {
+    throw new UnauthorizedError("Sign in first.")
+  }
+  return e.json(200, { id, by, user: e.auth.id, ip: e.realIP() })
+})
+```
+
 Has everything <code><a href="/docs/reference/javascript/pocketbase/router#routerevent">router.Event</a></code> has.
 
 | Member | Type | |
 |---|---|---|
 | `app` | <code><a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a></code> |  |
 | `auth?` | <code><a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a></code> |  |
-| `realIP()` | <code>(): string</code> | RealIP returns the "real" IP address from the configured trusted proxy headers. |
-| `hasSuperuserAuth()` | <code>(): boolean</code> | HasSuperuserAuth checks whether the current RequestEvent has superuser authentication loaded. |
-| `requestInfo()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core#corerequestinfo">RequestInfo</a>)</code> | RequestInfo parses the current request into RequestInfo instance. |
+| `realIP()` | <code>(): string</code> | `realIP()` returns the "real" IP address from the configured trusted proxy headers. |
+| `hasSuperuserAuth()` | <code>(): boolean</code> | `hasSuperuserAuth()` checks whether the current RequestEvent has superuser authentication loaded. |
+| `requestInfo()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core#corerequestinfo">RequestInfo</a>)</code> | `requestInfo()` parses the current request into RequestInfo instance. |
 
 ## core.BatchRequestEvent
 
@@ -86,10 +99,10 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 | `router?` | <code><a href="/docs/reference/javascript/pocketbase/router#routerrouter">router.Router</a>&lt;<a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a> &#124; undefined&gt;</code> |  |
 | `server?` | <code><a href="/docs/reference/javascript/pocketbase/http#httpserver">http.Server</a></code> |  |
 | `certManager?` | <code>any</code> |  |
-| `listener` | <code><a href="/docs/reference/javascript/pocketbase/net#netlistener">net.Listener</a></code> | Listener allow specifying a custom network listener. |
-| `installerFunc` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, systemSuperuser: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, baseURL: string) =&gt; void</code> | InstallerFunc is the "installer" function that is called after successful server tcp bind but only if there is no explicit superuser record created yet. |
+| `listener` | <code><a href="/docs/reference/javascript/pocketbase/net#netlistener">net.Listener</a></code> | `listener` allow specifying a custom network listener. |
+| `installerFunc` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, systemSuperuser: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, baseURL: string) =&gt; void</code> | `installerFunc` is the "installer" function that is called after successful server tcp bind but only if there is no explicit superuser record created yet. |
 | `uiExtensions` | <code>Array&lt;<a href="/docs/reference/javascript/pocketbase/core#coreuiextension">UIExtension</a>&gt;</code> |  |
-| `startBannerFunc` | <code>(baseURL: string) =&gt; void</code> | StartBannerFunc defines a custom console startup banner. |
+| `startBannerFunc` | <code>(baseURL: string) =&gt; void</code> | `startBannerFunc` defines a custom console startup banner. |
 
 ## core.SettingsListRequestEvent
 
@@ -149,8 +162,8 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 | Member | Type | |
 |---|---|---|
 | `app` | <code><a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a></code> |  |
-| `kind` | <code>string</code> | Kind is `FilesystemKindStorage`, `FilesystemKindBackups` or a plugin's own kind. |
-| `filesystem?` | <code><a href="/docs/reference/javascript/pocketbase/filesystem#filesystemsystem">filesystem.System</a></code> | Filesystem is the result. Left nil, the default one is created after the handlers. |
+| `kind` | <code>string</code> | `kind` is `FilesystemKindStorage`, `FilesystemKindBackups` or a plugin's own kind. |
+| `filesystem?` | <code><a href="/docs/reference/javascript/pocketbase/filesystem#filesystemsystem">filesystem.System</a></code> | `filesystem` is the result. Left nil, the default one is created after the handlers. |
 
 ## core.FilesystemDeleteEvent
 
@@ -178,6 +191,16 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core/events#
 | `error` | <code>Error</code> |  |
 
 ## core.RecordEvent
+
+```js
+onRecordUpdate((e) => {
+  // e.record is the record being saved; e.record.original() is how it was before
+  if (e.record.getString("title") !== e.record.original().getString("title")) {
+    e.app.logger().info("post renamed", "id", e.record.id)
+  }
+  e.next()
+}, "posts")
+```
 
 Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookevent">hook.Event</a></code>, <code><a href="/docs/reference/javascript/pocketbase/core/events#corebaserecordeventdata">baseRecordEventData</a></code> has.
 
@@ -229,7 +252,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 | `fileField?` | <code><a href="/docs/reference/javascript/pocketbase/core/fields#corefilefield">FileField</a></code> |  |
 | `servedPath` | <code>string</code> |  |
 | `servedName` | <code>string</code> |  |
-| `thumbError` | <code>Error</code> | ThumbError indicates the a thumb wasn't able to be generated (e.g. because it didn't satisfy the support image formats or it timed out). |
+| `thumbError` | <code>Error</code> | `thumbError` indicates the a thumb wasn't able to be generated (e.g. because it didn't satisfy the support image formats or it timed out). |
 
 ## core.CollectionsListRequestEvent
 
@@ -260,8 +283,8 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 | Member | Type | |
 |---|---|---|
 | `client` | <code><a href="/docs/reference/javascript/pocketbase/subscriptions#subscriptionsclient">subscriptions.Client</a></code> |  |
-| `idleTimeout` | <code><a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a></code> | IdleTimeout specifies the max duration to wait for a new message before closing the connection. |
-| `maxTimeout` | <code><a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a></code> | MaxTimeout specifies the maximum duration a realtime connection can remain open (including even if there are ongoing messages). |
+| `idleTimeout` | <code><a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a></code> | `idleTimeout` specifies the max duration to wait for a new message before closing the connection. |
+| `maxTimeout` | <code><a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a></code> | `maxTimeout` specifies the maximum duration a realtime connection can remain open (including even if there are ongoing messages). |
 
 ## core.RealtimeMessageEvent
 

@@ -17,7 +17,7 @@ A FileHeader describes a file part of a multipart request.
 | `filename` | <code>string</code> |  |
 | `header` | <code><a href="/docs/reference/javascript/pocketbase/textproto#textprotomimeheader">textproto.MIMEHeader</a></code> |  |
 | `size` | <code>number</code> |  |
-| `open()` | <code>(): <a href="/docs/reference/javascript/pocketbase/multipart#multipartfile">File</a></code> | Open opens and returns the [`FileHeader`](/docs/reference/javascript/pocketbase/multipart#multipartfileheader)'s associated File. |
+| `open()` | <code>(): <a href="/docs/reference/javascript/pocketbase/multipart#multipartfile">File</a></code> | `open()` opens and returns the [`FileHeader`](/docs/reference/javascript/pocketbase/multipart#multipartfileheader)'s associated File. |
 
 ## multipart.Part
 
@@ -26,9 +26,9 @@ A Part represents a single part in a multipart body.
 | Member | Type | |
 |---|---|---|
 | `header` | <code><a href="/docs/reference/javascript/pocketbase/textproto#textprotomimeheader">textproto.MIMEHeader</a></code> | The headers of the body, if any, with the keys canonicalized in the same fashion that the Go http.Request headers are. For example, "foo-bar" changes case to "Foo-Bar" |
-| `formName()` | <code>(): string</code> | FormName returns the name parameter if p has a Content-Disposition of type "form-data". Otherwise it returns the empty string. |
-| `fileName()` | <code>(): string</code> | FileName returns the filename parameter of the [`Part`](/docs/reference/javascript/pocketbase/multipart#multipartpart)'s Content-Disposition header. If not empty, the filename is passed through filepath.Base (which is platform dependent) before being returned. |
-| `read()` | <code>(d: string&#124;Array&lt;number&gt;): number</code> | Read reads the body of a part, after its headers and before the next part (if any) begins. |
+| `formName()` | <code>(): string</code> | `formName()` returns the name parameter if p has a Content-Disposition of type "form-data". Otherwise it returns the empty string. |
+| `fileName()` | <code>(): string</code> | `fileName()` returns the filename parameter of the [`Part`](/docs/reference/javascript/pocketbase/multipart#multipartpart)'s Content-Disposition header. If not empty, the filename is passed through filepath.Base (which is platform dependent) before being returned. |
+| `read()` | <code>(d: string&#124;Array&lt;number&gt;): number</code> | `read()` reads the body of a part, after its headers and before the next part (if any) begins. |
 | `close()` | <code>(): void</code> |  |
 
 ## multipart.Reader
@@ -39,9 +39,9 @@ isn't supported.
 
 | Member | Type | |
 |---|---|---|
-| `readForm()` | <code>(maxMemory: number): (<a href="/docs/reference/javascript/pocketbase/multipart#multipartform">Form</a>)</code> | ReadForm parses an entire multipart message whose parts have a Content-Disposition of "form-data". It stores up to maxMemory bytes + 10MB (reserved for non-file parts) in memory. File parts which can't be stored in memory will be stored on disk in temporary files. It returns `ErrMessageTooLarge` if all non-file parts can't be stored in memory. |
-| `nextPart()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/multipart#multipartpart">Part</a>)</code> | NextPart returns the next part in the multipart or an error. When there are no more parts, the error `io.eOF` is returned. |
-| `nextRawPart()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/multipart#multipartpart">Part</a>)</code> | NextRawPart returns the next part in the multipart or an error. When there are no more parts, the error `io.eOF` is returned. |
+| `readForm()` | <code>(maxMemory: number): (<a href="/docs/reference/javascript/pocketbase/multipart#multipartform">Form</a>)</code> | `readForm()` parses an entire multipart message whose parts have a Content-Disposition of "form-data". It stores up to maxMemory bytes + 10MB (reserved for non-file parts) in memory. File parts which can't be stored in memory will be stored on disk in temporary files. It returns `ErrMessageTooLarge` if all non-file parts can't be stored in memory. |
+| `nextPart()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/multipart#multipartpart">Part</a>)</code> | `nextPart()` returns the next part in the multipart or an error. When there are no more parts, the error `io.eOF` is returned. |
+| `nextRawPart()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/multipart#multipartpart">Part</a>)</code> | `nextRawPart()` returns the next part in the multipart or an error. When there are no more parts, the error `io.eOF` is returned. |
 
 ## multipart.Form
 
@@ -55,7 +55,7 @@ Both are keyed by field name.
 |---|---|---|
 | `value` | <code>{ [key: string]: any }</code> |  |
 | `file` | <code>{ [key: string]: any }</code> |  |
-| `removeAll()` | <code>(): void</code> | RemoveAll removes any temporary files associated with a [`Form`](/docs/reference/javascript/pocketbase/multipart#multipartform). |
+| `removeAll()` | <code>(): void</code> | `removeAll()` removes any temporary files associated with a [`Form`](/docs/reference/javascript/pocketbase/multipart#multipartform). |
 
 ## multipart.File
 

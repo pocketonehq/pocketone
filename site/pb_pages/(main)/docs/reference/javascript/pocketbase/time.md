@@ -16,7 +16,7 @@ Has everything <code>Number</code> has.
 
 | Member | Type | |
 |---|---|---|
-| `string()` | <code>(): string</code> | String returns the English name of the month ("January", "February", ...). |
+| `string()` | <code>(): string</code> | `string()` returns the English name of the month ("January", "February", ...). |
 
 ## time.Weekday
 
@@ -26,7 +26,7 @@ Has everything <code>Number</code> has.
 
 | Member | Type | |
 |---|---|---|
-| `string()` | <code>(): string</code> | String returns the English name of the day ("Sunday", "Monday", ...). |
+| `string()` | <code>(): string</code> | `string()` returns the English name of the day ("Sunday", "Monday", ...). |
 
 ## time.Location
 
@@ -41,7 +41,7 @@ boundaries.
 
 | Member | Type | |
 |---|---|---|
-| `string()` | <code>(): string</code> | String returns a descriptive name for the time zone information, corresponding to the name argument to `LoadLocation` or `FixedZone`. |
+| `string()` | <code>(): string</code> | `string()` returns a descriptive name for the time zone information, corresponding to the name argument to `LoadLocation` or `FixedZone`. |
 
 ## time.Time
 
@@ -89,53 +89,51 @@ clock reading.
 
 | Member | Type | |
 |---|---|---|
-| `string()` | <code>(): string</code> | String returns the time formatted using the format string |
-| `goString()` | <code>(): string</code> | GoString implements `fmt.goStringer` and formats t to be printed in Go source code. |
-| `format()` | <code>(layout: string): string</code> | Format returns a textual representation of the time value formatted according to the layout defined by the argument. See the documentation for the constant called `Layout` to see how to represent the layout format. |
-| `appendFormat()` | <code>(b: string&#124;Array&lt;number&gt;, layout: string): string&#124;Array&lt;number&gt;</code> | AppendFormat is like [`Time.format`](/docs/reference/javascript/pocketbase/time#timetime) but appends the textual representation to b and returns the extended buffer. |
-| `isZero()` | <code>(): boolean</code> | IsZero reports whether t represents the zero time instant, January 1, year 1, 00:00:00 UTC. |
-| `after()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a>): boolean</code> | After reports whether the time instant t is after u. |
-| `before()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a>): boolean</code> | Before reports whether the time instant t is before u. |
-| `compare()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a>): number</code> | Compare compares the time instant t with u. If t is before u, it returns -1; if t is after u, it returns +1; if they're the same, it returns 0. |
-| `equal()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a>): boolean</code> | Equal reports whether t and u represent the same time instant. Two times can be equal even if they are in different locations. For example, 6:00 +0200 and 4:00 UTC are Equal. See the documentation on the Time type for the pitfalls of using == with Time values; most code should use Equal instead. |
-| `date()` | <code>(): [number, <a href="/docs/reference/javascript/pocketbase/time#timemonth">Month</a>, number]</code> | Date returns the year, month, and day in which t occurs. |
-| `year()` | <code>(): number</code> | Year returns the year in which t occurs. |
-| `month()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timemonth">Month</a></code> | Month returns the month of the year specified by t. |
-| `day()` | <code>(): number</code> | Day returns the day of the month specified by t. |
-| `weekday()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timeweekday">Weekday</a></code> | Weekday returns the day of the week specified by t. |
-| `isoWeek()` | <code>(): [number, number]</code> | ISOWeek returns the ISO 8601 year and week number in which t occurs. Week ranges from 1 to 53. Jan 01 to Jan 03 of year n might belong to week 52 or 53 of year n-1, and Dec 29 to Dec 31 might belong to week 1 of year n+1. |
-| `clock()` | <code>(): [number, number, number]</code> | Clock returns the hour, minute, and second within the day specified by t. |
-| `hour()` | <code>(): number</code> | Hour returns the hour within the day specified by t, in the range [0, 23]. |
-| `minute()` | <code>(): number</code> | Minute returns the minute offset within the hour specified by t, in the range [0, 59]. |
-| `second()` | <code>(): number</code> | Second returns the second offset within the minute specified by t, in the range [0, 59]. |
-| `nanosecond()` | <code>(): number</code> | Nanosecond returns the nanosecond offset within the second specified by t, in the range [0, 999999999]. |
-| `yearDay()` | <code>(): number</code> | YearDay returns the day of the year specified by t, in the range [1,365] for non-leap years, and [1,366] in leap years. |
-| `add()` | <code>(d: <a href="/docs/reference/javascript/pocketbase/time#timeduration">Duration</a>): <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a></code> | Add returns the time t+d. |
-| `sub()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a>): <a href="/docs/reference/javascript/pocketbase/time#timeduration">Duration</a></code> | Sub returns the duration t-u. If the result exceeds the maximum (or minimum) value that can be stored in a [`Duration`](/docs/reference/javascript/pocketbase/time#timeduration), the maximum (or minimum) duration will be returned. To compute t-d for a duration d, use t.Add(-d). |
-| `addDate()` | <code>(years: number, months: number, days: number): <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a></code> | AddDate returns the time corresponding to adding the given number of years, months, and days to t. For example, AddDate(-1, 2, 3) applied to January 1, 2011 returns March 4, 2010. |
-| `utc()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a></code> | UTC returns t with the location set to UTC. |
-| `local()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a></code> | Local returns t with the location set to local time. |
-| `in()` | <code>(loc: <a href="/docs/reference/javascript/pocketbase/time#timelocation">Location</a>): <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a></code> | In returns a copy of t representing the same time instant, but with the copy's location information set to loc for display purposes. |
-| `location()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/time#timelocation">Location</a>)</code> | Location returns the time zone information associated with t. |
-| `zone()` | <code>(): [string, number]</code> | Zone computes the time zone in effect at time t, returning the abbreviated name of the zone (such as "CET") and its offset in seconds east of UTC. |
-| `zoneBounds()` | <code>(): [<a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a>, <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a>]</code> | ZoneBounds returns the bounds of the time zone in effect at time t. The zone begins at start and the next zone begins at end. If the zone begins at the beginning of time, start will be returned as a zero Time. If the zone goes on forever, end will be returned as a zero Time. The Location of the returned times will be the same as t. |
-| `unix()` | <code>(): number</code> | Unix returns t as a Unix time, the number of seconds elapsed since January 1, 1970 UTC. The result does not depend on the location associated with t. Unix-like operating systems often record time as a 32-bit count of seconds, but since the method here returns a 64-bit value it is valid for billions of years into the past or future. |
-| `unixMilli()` | <code>(): number</code> | UnixMilli returns t as a Unix time, the number of milliseconds elapsed since January 1, 1970 UTC. The result is undefined if the Unix time in milliseconds cannot be represented by an int64 (a date more than 292 million years before or after 1970). The result does not depend on the location associated with t. |
-| `unixMicro()` | <code>(): number</code> | UnixMicro returns t as a Unix time, the number of microseconds elapsed since January 1, 1970 UTC. The result is undefined if the Unix time in microseconds cannot be represented by an int64 (a date before year -290307 or after year 294246). The result does not depend on the location associated with t. |
-| `unixNano()` | <code>(): number</code> | UnixNano returns t as a Unix time, the number of nanoseconds elapsed since January 1, 1970 UTC. The result is undefined if the Unix time in nanoseconds cannot be represented by an int64 (a date before the year 1678 or after 2262). Note that this means the result of calling UnixNano on the zero Time is undefined. The result does not depend on the location associated with t. |
-| `appendBinary()` | <code>(b: string&#124;Array&lt;number&gt;): string&#124;Array&lt;number&gt;</code> | AppendBinary implements the `encoding.binaryAppender` interface. |
-| `marshalBinary()` | <code>(): string&#124;Array&lt;number&gt;</code> | MarshalBinary implements the `encoding.binaryMarshaler` interface. |
-| `unmarshalBinary()` | <code>(data: string&#124;Array&lt;number&gt;): void</code> | UnmarshalBinary implements the `encoding.binaryUnmarshaler` interface. |
-| `gobEncode()` | <code>(): string&#124;Array&lt;number&gt;</code> | GobEncode implements the gob.GobEncoder interface. |
-| `gobDecode()` | <code>(data: string&#124;Array&lt;number&gt;): void</code> | GobDecode implements the gob.GobDecoder interface. |
-| `marshalJSON()` | <code>(): string&#124;Array&lt;number&gt;</code> | MarshalJSON implements the [encoding/json.Marshaler] interface. The time is a quoted string in the RFC 3339 format with sub-second precision. If the timestamp cannot be represented as valid RFC 3339 (e.g., the year is out of range), then an error is reported. |
-| `unmarshalJSON()` | <code>(data: string&#124;Array&lt;number&gt;): void</code> | UnmarshalJSON implements the [encoding/json.Unmarshaler] interface. The time must be a quoted string in the RFC 3339 format. |
-| `appendText()` | <code>(b: string&#124;Array&lt;number&gt;): string&#124;Array&lt;number&gt;</code> | AppendText implements the `encoding.textAppender` interface. The time is formatted in RFC 3339 format with sub-second precision. If the timestamp cannot be represented as valid RFC 3339 (e.g., the year is out of range), then an error is returned. |
-| `marshalText()` | <code>(): string&#124;Array&lt;number&gt;</code> | MarshalText implements the `encoding.textMarshaler` interface. The output matches that of calling the [`Time.appendText`](/docs/reference/javascript/pocketbase/time#timetime) method. |
-| `unmarshalText()` | <code>(data: string&#124;Array&lt;number&gt;): void</code> | UnmarshalText implements the `encoding.textUnmarshaler` interface. The time must be in the RFC 3339 format. |
-| `isDST()` | <code>(): boolean</code> | IsDST reports whether the time in the configured location is in Daylight Savings Time. |
-| `truncate()` | <code>(d: <a href="/docs/reference/javascript/pocketbase/time#timeduration">Duration</a>): <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a></code> | Truncate returns the result of rounding t down to a multiple of d (since the zero time). If d <= 0, Truncate returns t stripped of any monotonic clock reading but otherwise unchanged. |
-| `round()` | <code>(d: <a href="/docs/reference/javascript/pocketbase/time#timeduration">Duration</a>): <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a></code> | Round returns the result of rounding t to the nearest multiple of d (since the zero time). The rounding behavior for halfway values is to round up. If d <= 0, Round returns t stripped of any monotonic clock reading but otherwise unchanged. |
+| `string()` | <code>(): string</code> | `string()` returns the time formatted using the format string |
+| `goString()` | <code>(): string</code> | `goString()` implements `fmt.goStringer` and formats t to be printed in Go source code. |
+| `format()` | <code>(layout: string): string</code> | `format()` returns a textual representation of the time value formatted according to the layout defined by the argument. See the documentation for the constant called `Layout` to see how to represent the layout format. |
+| `appendFormat()` | <code>(b: string&#124;Array&lt;number&gt;, layout: string): string&#124;Array&lt;number&gt;</code> | `appendFormat()` is like [`Time.format`](/docs/reference/javascript/pocketbase/time#timetime) but appends the textual representation to b and returns the extended buffer. |
+| `isZero()` | <code>(): boolean</code> | `isZero()` reports whether t represents the zero time instant, January 1, year 1, 00:00:00 UTC. |
+| `after()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a>): boolean</code> | `after()` reports whether the time instant t is after u. |
+| `before()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a>): boolean</code> | `before()` reports whether the time instant t is before u. |
+| `compare()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a>): number</code> | `compare()` compares the time instant t with u. If t is before u, it returns -1; if t is after u, it returns +1; if they're the same, it returns 0. |
+| `equal()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a>): boolean</code> | `equal()` reports whether t and u represent the same time instant. Two times can be equal even if they are in different locations. For example, 6:00 +0200 and 4:00 UTC are Equal. See the documentation on the Time type for the pitfalls of using == with Time values; most code should use Equal instead. |
+| `date()` | <code>(): [number, <a href="/docs/reference/javascript/pocketbase/time#timemonth">Month</a>, number]</code> | `date()` returns the year, month, and day in which t occurs. |
+| `year()` | <code>(): number</code> | `year()` returns the year in which t occurs. |
+| `month()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timemonth">Month</a></code> | `month()` returns the month of the year specified by t. |
+| `day()` | <code>(): number</code> | `day()` returns the day of the month specified by t. |
+| `weekday()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timeweekday">Weekday</a></code> | `weekday()` returns the day of the week specified by t. |
+| `isoWeek()` | <code>(): [number, number]</code> | `isoWeek()` returns the ISO 8601 year and week number in which t occurs. Week ranges from 1 to 53. Jan 01 to Jan 03 of year n might belong to week 52 or 53 of year n-1, and Dec 29 to Dec 31 might belong to week 1 of year n+1. |
+| `clock()` | <code>(): [number, number, number]</code> | `clock()` returns the hour, minute, and second within the day specified by t. |
+| `hour()` | <code>(): number</code> | `hour()` returns the hour within the day specified by t, in the range [0, 23]. |
+| `minute()` | <code>(): number</code> | `minute()` returns the minute offset within the hour specified by t, in the range [0, 59]. |
+| `second()` | <code>(): number</code> | `second()` returns the second offset within the minute specified by t, in the range [0, 59]. |
+| `nanosecond()` | <code>(): number</code> | `nanosecond()` returns the nanosecond offset within the second specified by t, in the range [0, 999999999]. |
+| `yearDay()` | <code>(): number</code> | `yearDay()` returns the day of the year specified by t, in the range [1,365] for non-leap years, and [1,366] in leap years. |
+| `add()` | <code>(d: <a href="/docs/reference/javascript/pocketbase/time#timeduration">Duration</a>): <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a></code> | `add()` returns the time t+d. |
+| `sub()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a>): <a href="/docs/reference/javascript/pocketbase/time#timeduration">Duration</a></code> | `sub()` returns the duration t-u. If the result exceeds the maximum (or minimum) value that can be stored in a [`Duration`](/docs/reference/javascript/pocketbase/time#timeduration), the maximum (or minimum) duration will be returned. To compute t-d for a duration d, use t.Add(-d). |
+| `addDate()` | <code>(years: number, months: number, days: number): <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a></code> | `addDate()` returns the time corresponding to adding the given number of years, months, and days to t. For example, AddDate(-1, 2, 3) applied to January 1, 2011 returns March 4, 2010. |
+| `utc()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a></code> | `utc()` returns t with the location set to UTC. |
+| `local()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a></code> | `local()` returns t with the location set to local time. |
+| `in()` | <code>(loc: <a href="/docs/reference/javascript/pocketbase/time#timelocation">Location</a>): <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a></code> | `in()` returns a copy of t representing the same time instant, but with the copy's location information set to loc for display purposes. |
+| `location()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/time#timelocation">Location</a>)</code> | `location()` returns the time zone information associated with t. |
+| `zone()` | <code>(): [string, number]</code> | `zone()` computes the time zone in effect at time t, returning the abbreviated name of the zone (such as "CET") and its offset in seconds east of UTC. |
+| `zoneBounds()` | <code>(): [<a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a>, <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a>]</code> | `zoneBounds()` returns the bounds of the time zone in effect at time t. The zone begins at start and the next zone begins at end. If the zone begins at the beginning of time, start will be returned as a zero Time. If the zone goes on forever, end will be returned as a zero Time. The Location of the returned times will be the same as t. |
+| `unix()` | <code>(): number</code> | `unix()` returns t as a Unix time, the number of seconds elapsed since January 1, 1970 UTC. The result does not depend on the location associated with t. Unix-like operating systems often record time as a 32-bit count of seconds, but since the method here returns a 64-bit value it is valid for billions of years into the past or future. |
+| `unixMilli()` | <code>(): number</code> | `unixMilli()` returns t as a Unix time, the number of milliseconds elapsed since January 1, 1970 UTC. The result is undefined if the Unix time in milliseconds cannot be represented by an int64 (a date more than 292 million years before or after 1970). The result does not depend on the location associated with t. |
+| `unixMicro()` | <code>(): number</code> | `unixMicro()` returns t as a Unix time, the number of microseconds elapsed since January 1, 1970 UTC. The result is undefined if the Unix time in microseconds cannot be represented by an int64 (a date before year -290307 or after year 294246). The result does not depend on the location associated with t. |
+| `unixNano()` | <code>(): number</code> | `unixNano()` returns t as a Unix time, the number of nanoseconds elapsed since January 1, 1970 UTC. The result is undefined if the Unix time in nanoseconds cannot be represented by an int64 (a date before the year 1678 or after 2262). Note that this means the result of calling UnixNano on the zero Time is undefined. The result does not depend on the location associated with t. |
+| `appendBinary()` | <code>(b: string&#124;Array&lt;number&gt;): string&#124;Array&lt;number&gt;</code> | `appendBinary()` implements the `encoding.binaryAppender` interface. |
+| `marshalBinary()` | <code>(): string&#124;Array&lt;number&gt;</code> | `marshalBinary()` implements the `encoding.binaryMarshaler` interface. |
+| `unmarshalBinary()` | <code>(data: string&#124;Array&lt;number&gt;): void</code> | `unmarshalBinary()` implements the `encoding.binaryUnmarshaler` interface. |
+| `gobEncode()` | <code>(): string&#124;Array&lt;number&gt;</code> | `gobEncode()` implements the gob.GobEncoder interface. |
+| `gobDecode()` | <code>(data: string&#124;Array&lt;number&gt;): void</code> | `gobDecode()` implements the gob.GobDecoder interface. |
+| `appendText()` | <code>(b: string&#124;Array&lt;number&gt;): string&#124;Array&lt;number&gt;</code> | `appendText()` implements the `encoding.textAppender` interface. The time is formatted in RFC 3339 format with sub-second precision. If the timestamp cannot be represented as valid RFC 3339 (e.g., the year is out of range), then an error is returned. |
+| `marshalText()` | <code>(): string&#124;Array&lt;number&gt;</code> | `marshalText()` implements the `encoding.textMarshaler` interface. The output matches that of calling the [`Time.appendText`](/docs/reference/javascript/pocketbase/time#timetime) method. |
+| `unmarshalText()` | <code>(data: string&#124;Array&lt;number&gt;): void</code> | `unmarshalText()` implements the `encoding.textUnmarshaler` interface. The time must be in the RFC 3339 format. |
+| `isDST()` | <code>(): boolean</code> | `isDST()` reports whether the time in the configured location is in Daylight Savings Time. |
+| `truncate()` | <code>(d: <a href="/docs/reference/javascript/pocketbase/time#timeduration">Duration</a>): <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a></code> | `truncate()` returns the result of rounding t down to a multiple of d (since the zero time). If d <= 0, Truncate returns t stripped of any monotonic clock reading but otherwise unchanged. |
+| `round()` | <code>(d: <a href="/docs/reference/javascript/pocketbase/time#timeduration">Duration</a>): <a href="/docs/reference/javascript/pocketbase/time#timetime">Time</a></code> | `round()` returns the result of rounding t to the nearest multiple of d (since the zero time). The rounding behavior for halfway values is to round up. If d <= 0, Round returns t stripped of any monotonic clock reading but otherwise unchanged. |
 
 ## time.Duration
 
@@ -147,14 +145,14 @@ Has everything <code>Number</code> has.
 
 | Member | Type | |
 |---|---|---|
-| `string()` | <code>(): string</code> | String returns a string representing the duration in the form "72h3m0.5s". Leading zero units are omitted. As a special case, durations less than one second format use a smaller unit (milli-, micro-, or nanoseconds) to ensure that the leading digit is non-zero. The zero duration formats as 0s. |
-| `nanoseconds()` | <code>(): number</code> | Nanoseconds returns the duration as an integer nanosecond count. |
-| `microseconds()` | <code>(): number</code> | Microseconds returns the duration as an integer microsecond count. |
-| `milliseconds()` | <code>(): number</code> | Milliseconds returns the duration as an integer millisecond count. |
-| `seconds()` | <code>(): number</code> | Seconds returns the duration as a floating point number of seconds. |
-| `minutes()` | <code>(): number</code> | Minutes returns the duration as a floating point number of minutes. |
-| `hours()` | <code>(): number</code> | Hours returns the duration as a floating point number of hours. |
-| `truncate()` | <code>(m: <a href="/docs/reference/javascript/pocketbase/time#timeduration">Duration</a>): <a href="/docs/reference/javascript/pocketbase/time#timeduration">Duration</a></code> | Truncate returns the result of rounding d toward zero to a multiple of m. If m <= 0, Truncate returns d unchanged. |
-| `round()` | <code>(m: <a href="/docs/reference/javascript/pocketbase/time#timeduration">Duration</a>): <a href="/docs/reference/javascript/pocketbase/time#timeduration">Duration</a></code> | Round returns the result of rounding d to the nearest multiple of m. The rounding behavior for halfway values is to round away from zero. If the result exceeds the maximum (or minimum) value that can be stored in a [`Duration`](/docs/reference/javascript/pocketbase/time#timeduration), Round returns the maximum (or minimum) duration. If m <= 0, Round returns d unchanged. |
-| `abs()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timeduration">Duration</a></code> | Abs returns the absolute value of d. As a special case, Duration(`math.minInt64`) is converted to Duration(`math.maxInt64`), reducing its magnitude by 1 nanosecond. |
+| `string()` | <code>(): string</code> | `string()` returns a string representing the duration in the form "72h3m0.5s". Leading zero units are omitted. As a special case, durations less than one second format use a smaller unit (milli-, micro-, or nanoseconds) to ensure that the leading digit is non-zero. The zero duration formats as 0s. |
+| `nanoseconds()` | <code>(): number</code> | `nanoseconds()` returns the duration as an integer nanosecond count. |
+| `microseconds()` | <code>(): number</code> | `microseconds()` returns the duration as an integer microsecond count. |
+| `milliseconds()` | <code>(): number</code> | `milliseconds()` returns the duration as an integer millisecond count. |
+| `seconds()` | <code>(): number</code> | `seconds()` returns the duration as a floating point number of seconds. |
+| `minutes()` | <code>(): number</code> | `minutes()` returns the duration as a floating point number of minutes. |
+| `hours()` | <code>(): number</code> | `hours()` returns the duration as a floating point number of hours. |
+| `truncate()` | <code>(m: <a href="/docs/reference/javascript/pocketbase/time#timeduration">Duration</a>): <a href="/docs/reference/javascript/pocketbase/time#timeduration">Duration</a></code> | `truncate()` returns the result of rounding d toward zero to a multiple of m. If m <= 0, Truncate returns d unchanged. |
+| `round()` | <code>(m: <a href="/docs/reference/javascript/pocketbase/time#timeduration">Duration</a>): <a href="/docs/reference/javascript/pocketbase/time#timeduration">Duration</a></code> | `round()` returns the result of rounding d to the nearest multiple of m. The rounding behavior for halfway values is to round away from zero. If the result exceeds the maximum (or minimum) value that can be stored in a [`Duration`](/docs/reference/javascript/pocketbase/time#timeduration), Round returns the maximum (or minimum) duration. If m <= 0, Round returns d unchanged. |
+| `abs()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timeduration">Duration</a></code> | `abs()` returns the absolute value of d. As a special case, Duration(`math.minInt64`) is converted to Duration(`math.maxInt64`), reducing its magnitude by 1 nanosecond. |
 

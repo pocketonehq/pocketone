@@ -868,10 +868,10 @@ type LlmMessage = { role: "system" | "user" | "assistant"; content: string }
 
 ### LlmPassage
 
-A passage enrich added to the prompt, from a search bucket.
+A search hit enrich added to the prompt: what was searched (for LLM Search, the bucket), the item it's in, and the matched text.
 
 ```ts
-type LlmPassage = { bucket: string; document: string; heading?: string; text: string; score: number }
+type LlmPassage = { index: string; id: string; title?: string; heading?: string; text: string; url?: string; record?: { collection: string; id: string }; score: number }
 ```
 
 ### LlmEnrich

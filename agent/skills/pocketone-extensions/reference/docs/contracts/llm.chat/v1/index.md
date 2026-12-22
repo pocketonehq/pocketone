@@ -230,6 +230,457 @@ Deletes every chat whose meta matches (as in List), e.g. all of a user the app d
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import chatv1 "pocketone.dev/ext/contracts/llm/chat/v1"
+```
+
+Every exported name in [`ext/contracts/llm/chat/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/llm/chat/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Chats]("llm.chat/v1", extkit.One).JS(extkit.JSHooks, nil).JSTypes(jsTypes)
+```
+
+Contract is llm.chat/v1.
+
+<a id="go-errnochat"></a>
+
+```go
+var ErrNoChat = &extkit.Error{Code: "not_found", Status: 404, Message: "no chat with that id"}
+```
+
+ErrNoChat: no chat has that id.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is llm.chat/v1's operations: routes at /api/\_c/llm.chat/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-onforget"></a>
+
+#### OnForget
+
+```go
+func OnForget(owner any, fn func(e *extkit.CallEvent, in *Ref) error)
+```
+
+OnForget binds fn to forget calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onforgetwhere"></a>
+
+#### OnForgetWhere
+
+```go
+func OnForgetWhere(owner any, fn func(e *extkit.CallEvent, in *ListInput) error)
+```
+
+OnForgetWhere binds fn to forget\_where calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onget"></a>
+
+#### OnGet
+
+```go
+func OnGet(owner any, fn func(e *extkit.CallEvent, in *Ref) error)
+```
+
+OnGet binds fn to get calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onhistory"></a>
+
+#### OnHistory
+
+```go
+func OnHistory(owner any, fn func(e *extkit.CallEvent, in *HistoryInput) error)
+```
+
+OnHistory binds fn to history calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onlist"></a>
+
+#### OnList
+
+```go
+func OnList(owner any, fn func(e *extkit.CallEvent, in *ListInput) error)
+```
+
+OnList binds fn to list calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onnew"></a>
+
+#### OnNew
+
+```go
+func OnNew(owner any, fn func(e *extkit.CallEvent, in *NewInput) error)
+```
+
+OnNew binds fn to new calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onsend"></a>
+
+#### OnSend
+
+```go
+func OnSend(owner any, fn func(e *extkit.CallEvent, in *SendInput) error)
+```
+
+OnSend binds fn to send calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onsendstream"></a>
+
+#### OnSendStream
+
+```go
+func OnSendStream(owner any, fn func(e *extkit.CallEvent, in *SendInput) error)
+```
+
+OnSendStream binds fn to send\_stream calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onupdate"></a>
+
+#### OnUpdate
+
+```go
+func OnUpdate(owner any, fn func(e *extkit.CallEvent, in *UpdateInput) error)
+```
+
+OnUpdate binds fn to update calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### Types
+
+<a id="go-chat"></a>
+
+#### Chat
+
+```go
+type Chat struct {
+	ID       string          `json:"id"`
+	Title    string          `json:"title"`
+	Summary  string          `json:"summary"`
+	Meta     json.RawMessage `json:"meta"`
+	Messages int             `json:"messages"`
+	Created  time.Time       `json:"created"`
+	Updated  time.Time       `json:"updated"`
+}
+```
+
+Chat is a stored conversation.
+
+<a id="go-chatlist"></a>
+
+#### ChatList
+
+```go
+type ChatList struct {
+	Chats []Chat `json:"chats"`
+}
+```
+
+ChatList is a page of chats.
+
+<a id="go-chats"></a>
+
+#### Chats
+
+```go
+type Chats interface {
+	// New starts a chat and returns it; its id is how the app finds it again.
+	//
+	//op: POST new
+	New(ctx context.Context, a extkit.Auth, in NewInput) (Chat, error)
+	// Send asks the chat a question: the provider sends the system text, the chat's summary, its recent messages and
+	// the question (with Context after it) to llm.text/v1, saves both turns, and folds older messages into the summary
+	// when it's due.
+	//
+	//op: POST send
+	Send(ctx context.Context, a extkit.Auth, in SendInput) (SendResult, error)
+	// SendStream is Send with the answer as it's written: llm.text/v1 chunks, the last one with done and the result.
+	//
+	//op: POST send-stream
+	SendStream(ctx context.Context, a extkit.Auth, in SendInput) (extkit.Stream, error)
+	// Get returns a chat.
+	//
+	//op: POST get read
+	Get(ctx context.Context, a extkit.Auth, in Ref) (Chat, error)
+	// History returns a chat's messages, oldest first: the last Limit before the message Before (all when 0 and "").
+	//
+	//op: POST history read
+	History(ctx context.Context, a extkit.Auth, in HistoryInput) (History, error)
+	// Update sets a chat's title or meta (fields left out stay).
+	//
+	//op: POST update
+	Update(ctx context.Context, a extkit.Auth, in UpdateInput) (Chat, error)
+	// List returns chats, most recently updated first; Meta keeps those whose meta has each of its top-level keys
+	// with that value.
+	//
+	//op: POST list read
+	List(ctx context.Context, a extkit.Auth, in ListInput) (ChatList, error)
+	// Forget deletes a chat, its messages and the model's state for it.
+	//
+	//op: POST forget
+	Forget(ctx context.Context, a extkit.Auth, in Ref) (Forgotten, error)
+	// ForgetWhere deletes every chat whose meta matches (as in List), e.g. all of a user the app deleted.
+	//
+	//op: POST forget-where
+	ForgetWhere(ctx context.Context, a extkit.Auth, in ListInput) (Forgotten, error)
+}
+```
+
+Chats stores an app's conversations with its language model.
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is llm.chat/v1's operations over HTTP, for the CLI and other apps. It implements Chats; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls llm.chat/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientforget"></a>
+
+#### Client.Forget
+
+```go
+func (c *Client) Forget(ctx context.Context, _ extkit.Auth, in Ref) (Forgotten, error)
+```
+
+<a id="go-clientforgetwhere"></a>
+
+#### Client.ForgetWhere
+
+```go
+func (c *Client) ForgetWhere(ctx context.Context, _ extkit.Auth, in ListInput) (Forgotten, error)
+```
+
+<a id="go-clientget"></a>
+
+#### Client.Get
+
+```go
+func (c *Client) Get(ctx context.Context, _ extkit.Auth, in Ref) (Chat, error)
+```
+
+<a id="go-clienthistory"></a>
+
+#### Client.History
+
+```go
+func (c *Client) History(ctx context.Context, _ extkit.Auth, in HistoryInput) (History, error)
+```
+
+<a id="go-clientlist"></a>
+
+#### Client.List
+
+```go
+func (c *Client) List(ctx context.Context, _ extkit.Auth, in ListInput) (ChatList, error)
+```
+
+<a id="go-clientnew"></a>
+
+#### Client.New
+
+```go
+func (c *Client) New(ctx context.Context, _ extkit.Auth, in NewInput) (Chat, error)
+```
+
+<a id="go-clientsend"></a>
+
+#### Client.Send
+
+```go
+func (c *Client) Send(ctx context.Context, _ extkit.Auth, in SendInput) (SendResult, error)
+```
+
+<a id="go-clientsendstream"></a>
+
+#### Client.SendStream
+
+```go
+func (c *Client) SendStream(ctx context.Context, _ extkit.Auth, in SendInput) (extkit.Stream, error)
+```
+
+<a id="go-clientupdate"></a>
+
+#### Client.Update
+
+```go
+func (c *Client) Update(ctx context.Context, _ extkit.Auth, in UpdateInput) (Chat, error)
+```
+
+<a id="go-forgotten"></a>
+
+#### Forgotten
+
+```go
+type Forgotten struct {
+	Count int `json:"count"`
+}
+```
+
+Forgotten says how many chats were deleted.
+
+<a id="go-history"></a>
+
+#### History
+
+```go
+type History struct {
+	Messages []Message `json:"messages"`
+}
+```
+
+History is a page of messages, oldest first.
+
+<a id="go-historyinput"></a>
+
+#### HistoryInput
+
+```go
+type HistoryInput struct {
+	ID     string `json:"id"`
+	Limit  int    `json:"limit,omitempty"`
+	Before string `json:"before,omitempty"` // a message id
+}
+```
+
+HistoryInput picks a page of a chat's messages.
+
+<a id="go-listinput"></a>
+
+#### ListInput
+
+```go
+type ListInput struct {
+	Meta   map[string]any `json:"meta,omitempty"`
+	Limit  int            `json:"limit,omitempty"` // default 50
+	Offset int            `json:"offset,omitempty"`
+}
+```
+
+ListInput filters and pages chats.
+
+<a id="go-message"></a>
+
+#### Message
+
+```go
+type Message struct {
+	ID      string    `json:"id"`
+	Role    string    `json:"role"` // user or assistant
+	Content string    `json:"content"`
+	Created time.Time `json:"created"`
+}
+```
+
+Message is one saved turn.
+
+<a id="go-newinput"></a>
+
+#### NewInput
+
+```go
+type NewInput struct {
+	Title string          `json:"title,omitempty"`
+	Meta  json.RawMessage `json:"meta,omitempty"`
+}
+```
+
+NewInput is a new chat's optional title and meta (the app's own JSON object).
+
+<a id="go-ref"></a>
+
+#### Ref
+
+```go
+type Ref struct {
+	ID string `json:"id"`
+}
+```
+
+Ref names a chat.
+
+<a id="go-sendinput"></a>
+
+#### SendInput
+
+```go
+type SendInput struct {
+	ID   string `json:"id"`
+	Text string `json:"text"`
+	// System is the preamble, sent first on every turn (keep it the same for the prompt cache).
+	System string `json:"system,omitempty"`
+	// Window is how many recent messages to send (default 12); older ones reach the model through the summary.
+	Window int `json:"window,omitempty"`
+	// SummarizeEvery folds the messages that left the window into the summary once that many have (default 6).
+	SummarizeEvery int `json:"summarizeEvery,omitempty"`
+	// Context is text sent after the question (the passages that answer it, say). The chat keeps the question as sent, to send it the same way next turn; history shows the question alone.
+	Context     string          `json:"context,omitempty"`
+	Schema      json.RawMessage `json:"schema,omitempty"`
+	MaxTokens   int             `json:"maxTokens,omitempty"`
+	Temperature *float64        `json:"temperature,omitempty"`
+	// Model is the text model to answer with ("provider/model", required).
+	Model string `json:"model"`
+	// Reasoning is how much a reasoning model thinks first: "", "off", "low", "medium" or "high".
+	Reasoning string `json:"reasoning,omitempty"` // Enrich adds the best passages from the app's search buckets after the question, beside Context (search/v1);
+	// the answer's Passages lists them.
+	Enrich *llmcalltypesv1.Enrich `json:"enrich,omitempty"`
+}
+```
+
+SendInput is a question for a chat and how to ask it.
+
+<a id="go-sendresult"></a>
+
+#### SendResult
+
+```go
+type SendResult struct {
+	Answer     llmcalltypesv1.CompleteResult `json:"answer"`
+	Summarized bool                          `json:"summarized,omitempty"`
+}
+```
+
+SendResult is the answer, and whether this turn folded older messages into the summary.
+
+<a id="go-updateinput"></a>
+
+#### UpdateInput
+
+```go
+type UpdateInput struct {
+	ID    string          `json:"id"`
+	Title *string         `json:"title,omitempty"`
+	Meta  json.RawMessage `json:"meta,omitempty"`
+}
+```
+
+UpdateInput changes a chat's title or meta.
+
 ## License
 
 MIT

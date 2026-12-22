@@ -15,21 +15,17 @@ and serialized using the app default date layout.
 
 | Member | Type | |
 |---|---|---|
-| `time()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a></code> | Time returns the internal [`time.time`](/docs/reference/javascript/pocketbase/time#timetime) instance. |
-| `add()` | <code>(duration: <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a>): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">DateTime</a></code> | Add returns a new DateTime based on the current DateTime + the specified duration. |
-| `sub()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">DateTime</a>): <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a></code> | Sub returns a [`time.duration`](/docs/reference/javascript/pocketbase/time#timeduration) by subtracting the specified DateTime from the current one. |
-| `addDate()` | <code>(years: number, months: number, days: number): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">DateTime</a></code> | AddDate returns a new DateTime based on the current one + duration. |
-| `after()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">DateTime</a>): boolean</code> | After reports whether the current DateTime instance is after u. |
-| `before()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">DateTime</a>): boolean</code> | Before reports whether the current DateTime instance is before u. |
-| `compare()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">DateTime</a>): number</code> | Compare compares the current DateTime instance with u. If the current instance is before u, it returns -1. If the current instance is after u, it returns +1. If they're the same, it returns 0. |
-| `equal()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">DateTime</a>): boolean</code> | Equal reports whether the current DateTime and u represent the same time instant. Two DateTime can be equal even if they are in different locations. For example, 6:00 +0200 and 4:00 UTC are Equal. |
-| `unix()` | <code>(): number</code> | Unix returns the current DateTime as a Unix time, aka. the number of seconds elapsed since January 1, 1970 UTC. |
-| `isZero()` | <code>(): boolean</code> | IsZero checks whether the current DateTime instance has zero time value. |
-| `string()` | <code>(): string</code> | String serializes the current DateTime instance into a formatted UTC date string. |
-| `marshalJSON()` | <code>(): string&#124;Array&lt;number&gt;</code> | MarshalJSON implements the `json.marshaler` interface. |
-| `unmarshalJSON()` | <code>(b: string&#124;Array&lt;number&gt;): void</code> | UnmarshalJSON implements the `json.unmarshaler` interface. |
-| `value()` | <code>(): any</code> | Value implements the `driver.valuer` interface. |
-| `scan()` | <code>(value: any): void</code> | Scan implements `sql.scanner` interface to scan the provided value into the current DateTime instance. |
+| `time()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a></code> | `time()` returns the internal [`time.time`](/docs/reference/javascript/pocketbase/time#timetime) instance. |
+| `add()` | <code>(duration: <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a>): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">DateTime</a></code> | `add()` returns a new DateTime based on the current DateTime + the specified duration. |
+| `sub()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">DateTime</a>): <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a></code> | `sub()` returns a [`time.duration`](/docs/reference/javascript/pocketbase/time#timeduration) by subtracting the specified DateTime from the current one. |
+| `addDate()` | <code>(years: number, months: number, days: number): <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">DateTime</a></code> | `addDate()` returns a new DateTime based on the current one + duration. |
+| `after()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">DateTime</a>): boolean</code> | `after()` reports whether the current DateTime instance is after u. |
+| `before()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">DateTime</a>): boolean</code> | `before()` reports whether the current DateTime instance is before u. |
+| `compare()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">DateTime</a>): number</code> | `compare()` compares the current DateTime instance with u. If the current instance is before u, it returns -1. If the current instance is after u, it returns +1. If they're the same, it returns 0. |
+| `equal()` | <code>(u: <a href="/docs/reference/javascript/pocketbase/types#typesdatetime">DateTime</a>): boolean</code> | `equal()` reports whether the current DateTime and u represent the same time instant. Two DateTime can be equal even if they are in different locations. For example, 6:00 +0200 and 4:00 UTC are Equal. |
+| `unix()` | <code>(): number</code> | `unix()` returns the current DateTime as a Unix time, aka. the number of seconds elapsed since January 1, 1970 UTC. |
+| `isZero()` | <code>(): boolean</code> | `isZero()` checks whether the current DateTime instance has zero time value. |
+| `string()` | <code>(): string</code> | `string()` serializes the current DateTime instance into a formatted UTC date string. |
 
 ## types.GeoPoint
 
@@ -43,10 +39,8 @@ as there doesn't seem to be a fixed standard for the coordinates order.
 |---|---|---|
 | `lon` | <code>number</code> |  |
 | `lat` | <code>number</code> |  |
-| `string()` | <code>(): string</code> | String returns the string representation of the current GeoPoint instance. |
-| `asMap()` | <code>(): { [key: string]: any }</code> | AsMap implements [core.mapExtractor] and returns a value suitable to be used in an API rule expression. |
-| `value()` | <code>(): any</code> | Value implements the `driver.valuer` interface. |
-| `scan()` | <code>(value: any): void</code> | Scan implements `sql.scanner` interface to scan the provided value into the current GeoPoint instance. |
+| `string()` | <code>(): string</code> | `string()` returns the string representation of the current GeoPoint instance. |
+| `asMap()` | <code>(): { [key: string]: any }</code> | `asMap()` implements [core.mapExtractor] and returns a value suitable to be used in an API rule expression. |
 
 ## types.JSONArray
 
@@ -56,10 +50,7 @@ Has everything <code>Array&lt;T&gt;</code> has.
 
 | Member | Type | |
 |---|---|---|
-| `marshalJSON()` | <code>(): string&#124;Array&lt;number&gt;</code> | MarshalJSON implements the `json.marshaler` interface. |
-| `string()` | <code>(): string</code> | String returns the string representation of the current json array. |
-| `value()` | <code>(): any</code> | Value implements the `driver.valuer` interface. |
-| `scan()` | <code>(value: any): void</code> | Scan implements `sql.scanner` interface to scan the provided value into the current JSONArray`T` instance. |
+| `string()` | <code>(): string</code> | `string()` returns the string representation of the current json array. |
 
 ## types.JSONMap
 
@@ -69,12 +60,9 @@ Has everything <code>{ [key: string]: any }</code> has.
 
 | Member | Type | |
 |---|---|---|
-| `get()` | <code>(key: string): T</code> | Get retrieves a single value from the current JSONMap`T`. |
-| `set()` | <code>(key: string, value: T): void</code> | Set sets a single value in the current JSONMap`T`. |
-| `marshalJSON()` | <code>(): string&#124;Array&lt;number&gt;</code> | MarshalJSON implements the `json.marshaler` interface. |
-| `string()` | <code>(): string</code> | String returns the string representation of the current json map. |
-| `value()` | <code>(): any</code> | Value implements the `driver.valuer` interface. |
-| `scan()` | <code>(value: any): void</code> | Scan implements `sql.scanner` interface to scan the provided value into the current JSONMap`T` instance. |
+| `get()` | <code>(key: string): T</code> | `get()` retrieves a single value from the current JSONMap`T`. |
+| `set()` | <code>(key: string, value: T): void</code> | `set()` sets a single value in the current JSONMap`T`. |
+| `string()` | <code>(): string</code> | `string()` returns the string representation of the current json map. |
 
 ## types.JSONRaw
 
@@ -84,9 +72,5 @@ Has everything <code>Array&lt;number&gt;</code> has.
 
 | Member | Type | |
 |---|---|---|
-| `string()` | <code>(): string</code> | String returns the current JSONRaw instance as a json encoded string. |
-| `marshalJSON()` | <code>(): string&#124;Array&lt;number&gt;</code> | MarshalJSON implements the `json.marshaler` interface. |
-| `unmarshalJSON()` | <code>(b: string&#124;Array&lt;number&gt;): void</code> | UnmarshalJSON implements the `json.unmarshaler` interface. |
-| `value()` | <code>(): any</code> | Value implements the `driver.valuer` interface. |
-| `scan()` | <code>(value: any): void</code> | Scan implements `sql.scanner` interface to scan the provided value into the current JSONRaw instance. |
+| `string()` | <code>(): string</code> | `string()` returns the current JSONRaw instance as a json encoded string. |
 

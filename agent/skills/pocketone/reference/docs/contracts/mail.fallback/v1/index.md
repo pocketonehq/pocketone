@@ -50,6 +50,59 @@ onContracts((e) => {
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import fallbackv1 "pocketone.dev/ext/contracts/mail/fallback/v1"
+```
+
+Every exported name in [`ext/contracts/mail/fallback/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/mail/fallback/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Sender]("mail.fallback/v1", extkit.Many).JS(extkit.JSOpen, func(o *extkit.JSObject) Sender { return jsSender{o} }).JSTypes(jsTypes)
+```
+
+Contract is mail.fallback/v1.
+
+<a id="go-errpass"></a>
+
+```go
+var ErrPass = errors.New("mail.fallback: passed")
+```
+
+ErrPass is a provider's "not mine": the next provider (or PocketBase) sends the message.
+
+### Functions
+
+<a id="go-bind"></a>
+
+#### Bind
+
+```go
+func Bind(app core.App)
+```
+
+Bind makes app's mail go through mail.fallback/v1's providers whenever its SMTP is off. Providers call it in Register; it binds the hook once per app, last (the app's own onMailerSend hooks run, and may change the message, first).
+
+### Types
+
+<a id="go-sender"></a>
+
+#### Sender
+
+```go
+type Sender interface {
+	// Send delivers m, or returns ErrPass to leave it to the next provider.
+	Send(ctx context.Context, m *mailer.Message) error
+}
+```
+
+Sender delivers an app's mail when its SMTP is off.
+
 ## License
 
 MIT

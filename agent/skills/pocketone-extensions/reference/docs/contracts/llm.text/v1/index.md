@@ -3,7 +3,7 @@
 
 A language model answers a prompt or a conversation, whole or as it's written. With a JSON schema the answer's parsed value comes back as `data`. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
-[`pocketone.dev/ext/contracts/llm`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/llm.go).
+[`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
 A wire contract at `/api/_c/llm.text/v1` ([text.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/text/v1/text.go)), one provider. The
 [llm](https://pocketone.dev/docs/extensions/llm) extension provides it, over Vultr, Cloudflare Workers AI, OpenRouter and any
@@ -145,6 +145,242 @@ Lists the text models of every provider in Settings → LLM.
 | [llm-chat](https://pocketone.dev/docs/extensions/llm-chat) | requires |
 
 <!-- /contracts:index -->
+
+## Go API
+
+```go
+import textv1 "pocketone.dev/ext/contracts/llm/text/v1"
+```
+
+Every exported name in [`ext/contracts/llm/text/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/llm/text/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Text]("llm.text/v1", extkit.One).JS(extkit.JSHooks, nil).JSTypes(jsTypes)
+```
+
+Contract is llm.text/v1.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is llm.text/v1's operations: routes at /api/\_c/llm.text/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-oncomplete"></a>
+
+#### OnComplete
+
+```go
+func OnComplete(owner any, fn func(e *extkit.CallEvent, in *CompleteInput) error)
+```
+
+OnComplete binds fn to complete calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-oncount"></a>
+
+#### OnCount
+
+```go
+func OnCount(owner any, fn func(e *extkit.CallEvent, in *CountInput) error)
+```
+
+OnCount binds fn to count calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onmodels"></a>
+
+#### OnModels
+
+```go
+func OnModels(owner any, fn func(e *extkit.CallEvent, in *llmcalltypesv1.ModelsInput) error)
+```
+
+OnModels binds fn to models calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onstream"></a>
+
+#### OnStream
+
+```go
+func OnStream(owner any, fn func(e *extkit.CallEvent, in *CompleteInput) error)
+```
+
+OnStream binds fn to stream calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### Types
+
+<a id="go-chunk"></a>
+
+#### Chunk
+
+```go
+type Chunk struct {
+	Text      string                         `json:"text,omitempty"`
+	Reasoning string                         `json:"reasoning,omitempty"`
+	Done      bool                           `json:"done,omitempty"`
+	Result    *llmcalltypesv1.CompleteResult `json:"result,omitempty"`
+}
+```
+
+Chunk is one entry of a streamed answer: a piece of text (or of reasoning) as it's written, or, last, done with the whole result.
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is llm.text/v1's operations over HTTP, for the CLI and other apps. It implements Text; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls llm.text/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientcomplete"></a>
+
+#### Client.Complete
+
+```go
+func (c *Client) Complete(ctx context.Context, _ extkit.Auth, in CompleteInput) (llmcalltypesv1.CompleteResult, error)
+```
+
+<a id="go-clientcount"></a>
+
+#### Client.Count
+
+```go
+func (c *Client) Count(ctx context.Context, _ extkit.Auth, in CountInput) (CountResult, error)
+```
+
+<a id="go-clientmodels"></a>
+
+#### Client.Models
+
+```go
+func (c *Client) Models(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
+```
+
+<a id="go-clientstream"></a>
+
+#### Client.Stream
+
+```go
+func (c *Client) Stream(ctx context.Context, _ extkit.Auth, in CompleteInput) (extkit.Stream, error)
+```
+
+<a id="go-completeinput"></a>
+
+#### CompleteInput
+
+```go
+type CompleteInput struct {
+	// Model is "provider/model" (required).
+	Model    string    `json:"model"`
+	System   string    `json:"system,omitempty"`
+	Prompt   string    `json:"prompt,omitempty"`
+	Messages []Message `json:"messages,omitempty"`
+	// Schema, when set, is a JSON schema the answer must match; the result's Data is then the parsed answer.
+	Schema json.RawMessage `json:"schema,omitempty"`
+	// MaxTokens caps the answer's length, thinking included (0: the provider's default).
+	MaxTokens   int      `json:"maxTokens,omitempty"`
+	Temperature *float64 `json:"temperature,omitempty"` // nil: the provider's default
+	Stop        []string `json:"stop,omitempty"`
+	// Reasoning is how much a reasoning model thinks first: "" (its default), "off", "low" or "high". A model that
+	// doesn't reason ignores it.
+	Reasoning string                 `json:"reasoning,omitempty"`
+	Options   llmcalltypesv1.Options `json:"options,omitempty"`
+	// Enrich adds the best passages from the app's search buckets after the prompt (search/v1).
+	Enrich *llmcalltypesv1.Enrich `json:"enrich,omitempty"`
+}
+```
+
+CompleteInput is a prompt: Prompt, or Messages for a conversation (Prompt is then added as the last user message).
+
+<a id="go-countinput"></a>
+
+#### CountInput
+
+```go
+type CountInput struct {
+	Model    string    `json:"model,omitempty"` // optional: the count is an estimate either way
+	Text     string    `json:"text,omitempty"`
+	System   string    `json:"system,omitempty"`
+	Messages []Message `json:"messages,omitempty"`
+}
+```
+
+CountInput is a text, or a conversation as a call would send it.
+
+<a id="go-countresult"></a>
+
+#### CountResult
+
+```go
+type CountResult struct {
+	Tokens int  `json:"tokens"`
+	Exact  bool `json:"exact"`
+}
+```
+
+CountResult is a token count. Exact is false when it's an estimate (about four characters a token).
+
+<a id="go-message"></a>
+
+#### Message
+
+```go
+type Message struct {
+	Role    string `json:"role"` // system, user or assistant
+	Content string `json:"content"`
+}
+```
+
+Message is one turn of a conversation.
+
+<a id="go-text"></a>
+
+#### Text
+
+```go
+type Text interface {
+	// Complete answers a prompt or a conversation.
+	//
+	//op: POST complete
+	Complete(ctx context.Context, a extkit.Auth, in CompleteInput) (llmcalltypesv1.CompleteResult, error)
+	// Stream answers like Complete, sending the answer as it's written: a chunk with text (or reasoning) for each
+	// piece, then one with done and the whole result.
+	//
+	//op: POST stream
+	Stream(ctx context.Context, a extkit.Auth, in CompleteInput) (extkit.Stream, error)
+	// Count says about how many tokens a text or a conversation is, for budgeting what to send.
+	//
+	//op: POST count read
+	Count(ctx context.Context, a extkit.Auth, in CountInput) (CountResult, error)
+	// Models lists the text models of every provider in Settings → LLM.
+	//
+	//op: GET models
+	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
+}
+```
+
+Text answers prompts with a language model.
 
 ## License
 

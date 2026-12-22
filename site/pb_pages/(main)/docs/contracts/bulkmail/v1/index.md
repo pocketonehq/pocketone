@@ -182,6 +182,405 @@ Queues a mail template (mail that code sends to whoever it names) for the recipi
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import bulkmailv1 "pocketone.dev/ext/contracts/bulkmail/v1"
+```
+
+Every exported name in [`ext/contracts/bulkmail/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/bulkmail/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[BulkMail]("bulkmail/v1", extkit.One).JS(extkit.JSHooks, nil).JSTypes(jsTypes)
+```
+
+Contract is bulkmail/v1.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is bulkmail/v1's operations: routes at /api/\_c/bulkmail/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-oncancel"></a>
+
+#### OnCancel
+
+```go
+func OnCancel(owner any, fn func(e *extkit.CallEvent, in *Ref) error)
+```
+
+OnCancel binds fn to cancel calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-oncount"></a>
+
+#### OnCount
+
+```go
+func OnCount(owner any, fn func(e *extkit.CallEvent, in *CountInput) error)
+```
+
+OnCount binds fn to count calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onpause"></a>
+
+#### OnPause
+
+```go
+func OnPause(owner any, fn func(e *extkit.CallEvent, in *Ref) error)
+```
+
+OnPause binds fn to pause calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onpreview"></a>
+
+#### OnPreview
+
+```go
+func OnPreview(owner any, fn func(e *extkit.CallEvent, in *PreviewInput) error)
+```
+
+OnPreview binds fn to preview calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onresume"></a>
+
+#### OnResume
+
+```go
+func OnResume(owner any, fn func(e *extkit.CallEvent, in *Ref) error)
+```
+
+OnResume binds fn to resume calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onsend"></a>
+
+#### OnSend
+
+```go
+func OnSend(owner any, fn func(e *extkit.CallEvent, in *SendInput) error)
+```
+
+OnSend binds fn to send calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onstart"></a>
+
+#### OnStart
+
+```go
+func OnStart(owner any, fn func(e *extkit.CallEvent, in *StartInput) error)
+```
+
+OnStart binds fn to start calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-ontest"></a>
+
+#### OnTest
+
+```go
+func OnTest(owner any, fn func(e *extkit.CallEvent, in *TestInput) error)
+```
+
+OnTest binds fn to test calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### Types
+
+<a id="go-bulkmail"></a>
+
+#### BulkMail
+
+```go
+type BulkMail interface {
+	// Count says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses.
+	//
+	//op: POST count read
+	Count(ctx context.Context, a extkit.Auth, in CountInput) (CountResult, error)
+
+	// Start queues a campaign's recipients and starts sending (Limit > 0: at most that many new recipients).
+	//
+	//op: POST start
+	Start(ctx context.Context, a extkit.Auth, in StartInput) (Campaign, error)
+
+	// Pause stops sending a campaign; Resume carries on.
+	//
+	//op: POST pause
+	Pause(ctx context.Context, a extkit.Auth, in Ref) (Campaign, error)
+
+	// Resume carries on sending a paused campaign.
+	//
+	//op: POST resume
+	Resume(ctx context.Context, a extkit.Auth, in Ref) (Campaign, error)
+
+	// Cancel stops a campaign for good; recipients not yet sent to are dropped.
+	//
+	//op: POST cancel
+	Cancel(ctx context.Context, a extkit.Auth, in Ref) (Campaign, error)
+
+	// Preview renders a campaign's message for one recipient (the first in its audience when Email is empty).
+	//
+	//op: POST preview read
+	Preview(ctx context.Context, a extkit.Auth, in PreviewInput) (Preview, error)
+
+	// Test sends a campaign's message, marked as a test, to To, else the campaign's test address, else the caller's
+	// own email.
+	//
+	//op: POST test
+	Test(ctx context.Context, a extkit.Auth, in TestInput) (Sent, error)
+
+	// Send queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from
+	// now. A Key makes it once per (template, key, address): a repeat queues nothing and counts as skipped.
+	//
+	//op: POST send
+	Send(ctx context.Context, a extkit.Auth, in SendInput) (SendResult, error)
+}
+```
+
+BulkMail runs an app's bulk mail: its campaigns, and the mail templates code sends.
+
+<a id="go-campaign"></a>
+
+#### Campaign
+
+```go
+type Campaign struct {
+	Campaign json.RawMessage `json:"campaign"`
+}
+```
+
+Campaign is the campaign's record after the action, as PocketBase's records API returns it.
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is bulkmail/v1's operations over HTTP, for the CLI and other apps. It implements BulkMail; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls bulkmail/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientcancel"></a>
+
+#### Client.Cancel
+
+```go
+func (c *Client) Cancel(ctx context.Context, _ extkit.Auth, in Ref) (Campaign, error)
+```
+
+<a id="go-clientcount"></a>
+
+#### Client.Count
+
+```go
+func (c *Client) Count(ctx context.Context, _ extkit.Auth, in CountInput) (CountResult, error)
+```
+
+<a id="go-clientpause"></a>
+
+#### Client.Pause
+
+```go
+func (c *Client) Pause(ctx context.Context, _ extkit.Auth, in Ref) (Campaign, error)
+```
+
+<a id="go-clientpreview"></a>
+
+#### Client.Preview
+
+```go
+func (c *Client) Preview(ctx context.Context, _ extkit.Auth, in PreviewInput) (Preview, error)
+```
+
+<a id="go-clientresume"></a>
+
+#### Client.Resume
+
+```go
+func (c *Client) Resume(ctx context.Context, _ extkit.Auth, in Ref) (Campaign, error)
+```
+
+<a id="go-clientsend"></a>
+
+#### Client.Send
+
+```go
+func (c *Client) Send(ctx context.Context, _ extkit.Auth, in SendInput) (SendResult, error)
+```
+
+<a id="go-clientstart"></a>
+
+#### Client.Start
+
+```go
+func (c *Client) Start(ctx context.Context, _ extkit.Auth, in StartInput) (Campaign, error)
+```
+
+<a id="go-clienttest"></a>
+
+#### Client.Test
+
+```go
+func (c *Client) Test(ctx context.Context, _ extkit.Auth, in TestInput) (Sent, error)
+```
+
+<a id="go-countinput"></a>
+
+#### CountInput
+
+```go
+type CountInput struct {
+	Audience      json.RawMessage `json:"audience"`
+	Transactional bool            `json:"transactional,omitempty"` // count as a transactional campaign would: unsubscribed addresses still count
+	Topic         string          `json:"topic,omitempty"`         // count as a campaign about this topic would: its unsubscribes don't count
+}
+```
+
+CountInput is an audience, in the provider's audience shape (see its README).
+
+<a id="go-countresult"></a>
+
+#### CountResult
+
+```go
+type CountResult struct {
+	Count      int      `json:"count"`
+	Suppressed int      `json:"suppressed"`
+	Sample     []string `json:"sample"`
+}
+```
+
+CountResult is an audience's size.
+
+<a id="go-preview"></a>
+
+#### Preview
+
+```go
+type Preview struct {
+	To      string            `json:"to"`
+	From    string            `json:"from"`
+	Subject string            `json:"subject"`
+	HTML    string            `json:"html"`
+	Text    string            `json:"text"`
+	Headers map[string]string `json:"headers"`
+}
+```
+
+Preview is a rendered message.
+
+<a id="go-previewinput"></a>
+
+#### PreviewInput
+
+```go
+type PreviewInput struct {
+	Campaign string `json:"campaign"`
+	Email    string `json:"email,omitempty"`
+}
+```
+
+PreviewInput picks the recipient to render for.
+
+<a id="go-ref"></a>
+
+#### Ref
+
+```go
+type Ref struct {
+	Campaign string `json:"campaign"`
+}
+```
+
+Ref names a campaign (its record id).
+
+<a id="go-sendinput"></a>
+
+#### SendInput
+
+```go
+type SendInput struct {
+	Template string `json:"template"` // the mail template's name or record id
+	// To is who gets it: an address, {"collection": "users", "id": "..."} (a record), {"collection": "users",
+	// "filter": "verified = true && team = {:team}", "params": {"team": "..."}} (params are bound), or an array of these.
+	To   json.RawMessage `json:"to"`
+	Key  string          `json:"key,omitempty"`  // once-only key, such as the id of the record the mail is about
+	Vars map[string]any  `json:"vars,omitempty"` // merged over the mail template's default vars
+	Hold string          `json:"hold,omitempty"` // how long to wait before sending, such as "10m" (default: none)
+}
+```
+
+SendInput sends a mail template.
+
+<a id="go-sendresult"></a>
+
+#### SendResult
+
+```go
+type SendResult struct {
+	Queued  int `json:"queued"`
+	Skipped int `json:"skipped"`
+}
+```
+
+SendResult counts what a send did: sends queued (or held), and addresses skipped (suppressed, unsubscribed from the mail template's topic, or already sent with this key).
+
+<a id="go-sent"></a>
+
+#### Sent
+
+```go
+type Sent struct {
+	Sent bool `json:"sent"`
+}
+```
+
+Sent says a message went out.
+
+<a id="go-startinput"></a>
+
+#### StartInput
+
+```go
+type StartInput struct {
+	Campaign string `json:"campaign"`
+	Limit    int    `json:"limit,omitempty"`
+}
+```
+
+StartInput starts a campaign.
+
+<a id="go-testinput"></a>
+
+#### TestInput
+
+```go
+type TestInput struct {
+	Campaign string `json:"campaign"`
+	To       string `json:"to"`
+}
+```
+
+TestInput is where a test message goes.
+
 ## License
 
 MIT

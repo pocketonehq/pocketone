@@ -46,6 +46,61 @@ Its own HTTP API under `/api/_c/oauth/v1/`, described above. It has no generated
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import oauthv1 "pocketone.dev/ext/contracts/oauth/v1"
+```
+
+Every exported name in [`ext/contracts/oauth/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/oauth/v1), with its doc comment.
+
+### Constants
+
+<a id="go-metadatapath"></a>
+
+```go
+const MetadataPath = "/.well-known/oauth-authorization-server"
+```
+
+MetadataPath is where the server's metadata lives (RFC 8414 fixes it at the root): a client that finds oauth/v1 in whoami's contracts reads it here.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Server]("oauth/v1", extkit.One)
+```
+
+Contract is oauth/v1.
+
+<a id="go-prefix"></a>
+
+```go
+var Prefix = extkit.Routed(Contract)
+```
+
+Prefix is where oauth/v1 is served: /api/\_c/oauth/v1.
+
+### Types
+
+<a id="go-server"></a>
+
+#### Server
+
+```go
+type Server interface {
+	// Issuer is the server's issuer URL, as seen by the request.
+	Issuer(e *core.RequestEvent) string
+	// EnableDynamicRegistration turns on POST /register (MCP clients register themselves).
+	EnableDynamicRegistration()
+	// SetAccessTTL sets how long access tokens for the resource at resourcePath live (0: until revoked).
+	SetAccessTTL(resourcePath string, ttl time.Duration)
+}
+```
+
+Server is the app's authorization server, as other extensions (ext/mcp) use it. Its provider serves the routes above (extkit.EventServer).
+
 ## License
 
 MIT

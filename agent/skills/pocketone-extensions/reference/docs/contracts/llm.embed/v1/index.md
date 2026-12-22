@@ -3,7 +3,7 @@
 
 A model turns texts into vectors, one per text, for search by meaning. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
-[`pocketone.dev/ext/contracts/llm`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/llm.go).
+[`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
 A wire contract at `/api/_c/llm.embed/v1` ([embed.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/embed/v1/embed.go)), one provider. The
 [llm](https://pocketone.dev/docs/extensions/llm) extension provides it, over Vultr, Cloudflare Workers AI, OpenRouter and any
@@ -85,6 +85,143 @@ Lists the embedding models of every provider in Settings → LLM.
 | [llm-search](https://pocketone.dev/docs/extensions/llm-search) | works with |
 
 <!-- /contracts:index -->
+
+## Go API
+
+```go
+import embedv1 "pocketone.dev/ext/contracts/llm/embed/v1"
+```
+
+Every exported name in [`ext/contracts/llm/embed/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/llm/embed/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Embed]("llm.embed/v1", extkit.One).JS(extkit.JSHooks, nil).JSTypes(jsTypes)
+```
+
+Contract is llm.embed/v1.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is llm.embed/v1's operations: routes at /api/\_c/llm.embed/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-onembed"></a>
+
+#### OnEmbed
+
+```go
+func OnEmbed(owner any, fn func(e *extkit.CallEvent, in *EmbedInput) error)
+```
+
+OnEmbed binds fn to embed calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onmodels"></a>
+
+#### OnModels
+
+```go
+func OnModels(owner any, fn func(e *extkit.CallEvent, in *llmcalltypesv1.ModelsInput) error)
+```
+
+OnModels binds fn to models calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### Types
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is llm.embed/v1's operations over HTTP, for the CLI and other apps. It implements Embed; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls llm.embed/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientembed"></a>
+
+#### Client.Embed
+
+```go
+func (c *Client) Embed(ctx context.Context, _ extkit.Auth, in EmbedInput) (Result, error)
+```
+
+<a id="go-clientmodels"></a>
+
+#### Client.Models
+
+```go
+func (c *Client) Models(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
+```
+
+<a id="go-embed"></a>
+
+#### Embed
+
+```go
+type Embed interface {
+	// Embed returns one vector per input text, in order.
+	//
+	//op: POST embed
+	Embed(ctx context.Context, a extkit.Auth, in EmbedInput) (Result, error)
+	// Models lists the embedding models of every provider in Settings → LLM.
+	//
+	//op: GET models
+	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
+}
+```
+
+Embed turns texts into vectors.
+
+<a id="go-embedinput"></a>
+
+#### EmbedInput
+
+```go
+type EmbedInput struct {
+	Model string   `json:"model"` // "provider/model", required
+	Input []string `json:"input"`
+	// Dimensions shortens the vectors, for models that allow it.
+	Dimensions int                    `json:"dimensions,omitempty"`
+	Options    llmcalltypesv1.Options `json:"options,omitempty"`
+}
+```
+
+EmbedInput is the texts.
+
+<a id="go-result"></a>
+
+#### Result
+
+```go
+type Result struct {
+	Vectors [][]float64          `json:"vectors"`
+	Model   string               `json:"model"`
+	Usage   llmcalltypesv1.Usage `json:"usage"`
+}
+```
+
+Result is the vectors, one per input.
 
 ## License
 

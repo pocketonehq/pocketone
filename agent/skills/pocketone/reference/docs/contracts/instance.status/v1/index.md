@@ -32,6 +32,79 @@ No extension declares this contract yet.
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import statusv1 "pocketone.dev/ext/contracts/instance/status/v1"
+```
+
+Every exported name in [`ext/contracts/instance/status/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/instance/status/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Statuses]("instance.status/v1", extkit.One)
+```
+
+Contract is instance.status/v1, on a host's scope.
+
+### Types
+
+<a id="go-state"></a>
+
+#### State
+
+```go
+type State string
+```
+
+State is where an instance is in its run.
+
+<a id="go-starting"></a><a id="go-running"></a><a id="go-idle"></a><a id="go-failed"></a>
+
+```go
+const (
+	Starting State = "starting" // launched; its health endpoint hasn't answered yet
+	Running  State = "running"  // its health endpoint answered
+	Idle     State = "idle"     // not running (stopped by the runtime, or never started)
+	Failed   State = "failed"   // it didn't come up, or it ended on its own (Reason has why)
+)
+```
+
+<a id="go-status"></a>
+
+#### Status
+
+```go
+type Status struct {
+	InstanceID string
+	State      State
+	Reason     string // why it failed; empty otherwise
+	At         time.Time
+}
+```
+
+Status is an instance's state as of At.
+
+<a id="go-statuses"></a>
+
+#### Statuses
+
+```go
+type Statuses interface {
+	// Subscribe calls fn for every change from now on, in order per instance, from the host's own goroutine (fn must
+	// not block for long). The returned func stops the calls.
+	Subscribe(fn func(Status)) (cancel func())
+	// Current lists every instance that isn't idle (starting, running, failed), e.g. to resend the full picture after
+	// a control plane reconnects.
+	Current() []Status
+}
+```
+
+Statuses reports instance states as they change.
+
 ## License
 
 MIT

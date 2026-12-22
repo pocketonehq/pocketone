@@ -21,7 +21,7 @@ correctness.
 
 | Member | Type | |
 |---|---|---|
-| `open()` | <code>(name: string): <a href="/docs/reference/javascript/pocketbase/fs#fsfile">File</a></code> | Open opens the named file. [`File.close`](/docs/reference/javascript/pocketbase/fs#fsfile) must be called to release any associated resources. |
+| `open()` | <code>(name: string): <a href="/docs/reference/javascript/pocketbase/fs#fsfile">File</a></code> | `open()` opens the named file. [`File.close`](/docs/reference/javascript/pocketbase/fs#fsfile) must be called to release any associated resources. |
 
 ## fs.File
 
@@ -43,10 +43,10 @@ A DirEntry is an entry read from a directory
 
 | Member | Type | |
 |---|---|---|
-| `name()` | <code>(): string</code> | Name returns the name of the file (or subdirectory) described by the entry. This name is only the final element of the path (the base name), not the entire path. For example, Name would return "hello.go" not "home/gopher/hello.go". |
-| `isDir()` | <code>(): boolean</code> | IsDir reports whether the entry describes a directory. |
-| `type()` | <code>(): <a href="/docs/reference/javascript/pocketbase/fs#fsfilemode">FileMode</a></code> | Type returns the type bits for the entry. The type bits are a subset of the usual FileMode bits, those returned by the FileMode.Type method. |
-| `info()` | <code>(): <a href="/docs/reference/javascript/pocketbase/fs#fsfileinfo">FileInfo</a></code> | Info returns the FileInfo for the file or subdirectory described by the entry. The returned FileInfo may be from the time of the original directory read or from the time of the call to Info. If the file has been removed or renamed since the directory read, Info may return an error satisfying errors.Is(err, ErrNotExist). If the entry denotes a symbolic link, Info reports the information about the link itself, not the link's target. |
+| `name()` | <code>(): string</code> | `name()` returns the name of the file (or subdirectory) described by the entry. This name is only the final element of the path (the base name), not the entire path. For example, Name would return "hello.go" not "home/gopher/hello.go". |
+| `isDir()` | <code>(): boolean</code> | `isDir()` reports whether the entry describes a directory. |
+| `type()` | <code>(): <a href="/docs/reference/javascript/pocketbase/fs#fsfilemode">FileMode</a></code> | `type()` returns the type bits for the entry. The type bits are a subset of the usual FileMode bits, those returned by the FileMode.Type method. |
+| `info()` | <code>(): <a href="/docs/reference/javascript/pocketbase/fs#fsfileinfo">FileInfo</a></code> | `info()` returns the FileInfo for the file or subdirectory described by the entry. The returned FileInfo may be from the time of the original directory read or from the time of the call to Info. If the file has been removed or renamed since the directory read, Info may return an error satisfying errors.Is(err, ErrNotExist). If the entry denotes a symbolic link, Info reports the information about the link itself, not the link's target. |
 
 ## fs.FileInfo
 
@@ -74,10 +74,10 @@ Has everything <code>Number</code> has.
 | Member | Type | |
 |---|---|---|
 | `string()` | <code>(): string</code> |  |
-| `isDir()` | <code>(): boolean</code> | IsDir reports whether m describes a directory. That is, it tests for the `ModeDir` bit being set in m. |
-| `isRegular()` | <code>(): boolean</code> | IsRegular reports whether m describes a regular file. That is, it tests that no mode type bits are set. |
-| `perm()` | <code>(): <a href="/docs/reference/javascript/pocketbase/fs#fsfilemode">FileMode</a></code> | Perm returns the Unix permission bits in m (m & `ModePerm`). |
-| `type()` | <code>(): <a href="/docs/reference/javascript/pocketbase/fs#fsfilemode">FileMode</a></code> | Type returns type bits in m (m & `ModeType`). |
+| `isDir()` | <code>(): boolean</code> | `isDir()` reports whether m describes a directory. That is, it tests for the `ModeDir` bit being set in m. |
+| `isRegular()` | <code>(): boolean</code> | `isRegular()` reports whether m describes a regular file. That is, it tests that no mode type bits are set. |
+| `perm()` | <code>(): <a href="/docs/reference/javascript/pocketbase/fs#fsfilemode">FileMode</a></code> | `perm()` returns the Unix permission bits in m (m & `ModePerm`). |
+| `type()` | <code>(): <a href="/docs/reference/javascript/pocketbase/fs#fsfilemode">FileMode</a></code> | `type()` returns type bits in m (m & `ModeType`). |
 
 ## fs.PathError
 
@@ -90,7 +90,7 @@ PathError records an error and the operation and file path that caused it.
 | `err` | <code>Error</code> |  |
 | `error()` | <code>(): string</code> |  |
 | `unwrap()` | <code>(): void</code> |  |
-| `timeout()` | <code>(): boolean</code> | Timeout reports whether this error represents a timeout. |
+| `timeout()` | <code>(): boolean</code> | `timeout()` reports whether this error represents a timeout. |
 
 ## fs.WalkDirFunc
 

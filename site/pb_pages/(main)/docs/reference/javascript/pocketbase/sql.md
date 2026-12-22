@@ -16,7 +16,7 @@ Has everything <code>Number</code> has.
 
 | Member | Type | |
 |---|---|---|
-| `string()` | <code>(): string</code> | String returns the name of the transaction isolation level. |
+| `string()` | <code>(): string</code> | `string()` returns the name of the transaction isolation level. |
 
 ## sql.DBStats
 
@@ -48,14 +48,14 @@ connection fail with `ErrConnDone`.
 
 | Member | Type | |
 |---|---|---|
-| `pingContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): void</code> | PingContext verifies the connection to the database is still alive. |
-| `execContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: any[]): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">Result</a></code> | ExecContext executes a query without returning any rows. The args are for any placeholder parameters in the query. |
-| `queryContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrows">Rows</a>)</code> | QueryContext executes a query that returns rows, typically a SELECT. The args are for any placeholder parameters in the query. |
-| `queryRowContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrow">Row</a>)</code> | QueryRowContext executes a query that is expected to return at most one row. QueryRowContext always returns a non-nil value. Errors are deferred until the [*Row.Scan] method is called. If the query selects no rows, the [*Row.Scan] will return `ErrNoRows`. Otherwise, the [*Row.Scan] scans the first selected row and discards the rest. |
-| `prepareContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string): (<a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">Stmt</a>)</code> | PrepareContext creates a prepared statement for later queries or executions. Multiple queries or executions may be run concurrently from the returned statement. The caller must call the statement's [*Stmt.Close] method when the statement is no longer needed. |
-| `raw()` | <code>(f: (driverConn: any) =&gt; void): void</code> | Raw executes f exposing the underlying driver connection for the duration of f. The driverConn must not be used outside of f. |
-| `beginTx()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, opts: <a href="/docs/reference/javascript/pocketbase/sql#sqltxoptions">TxOptions</a>): (<a href="/docs/reference/javascript/pocketbase/sql#sqltx">Tx</a>)</code> | BeginTx starts a transaction. |
-| `close()` | <code>(): void</code> | Close returns the connection to the connection pool. All operations after a Close will return with `ErrConnDone`. Close is safe to call concurrently with other operations and will block until all other operations finish. It may be useful to first cancel any used context and then call close directly after. |
+| `pingContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): void</code> | `pingContext()` verifies the connection to the database is still alive. |
+| `execContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: any[]): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">Result</a></code> | `execContext()` executes a query without returning any rows. The args are for any placeholder parameters in the query. |
+| `queryContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrows">Rows</a>)</code> | `queryContext()` executes a query that returns rows, typically a SELECT. The args are for any placeholder parameters in the query. |
+| `queryRowContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrow">Row</a>)</code> | `queryRowContext()` executes a query that is expected to return at most one row. QueryRowContext always returns a non-nil value. Errors are deferred until the [*Row.Scan] method is called. If the query selects no rows, the [*Row.Scan] will return `ErrNoRows`. Otherwise, the [*Row.Scan] scans the first selected row and discards the rest. |
+| `prepareContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string): (<a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">Stmt</a>)</code> | `prepareContext()` creates a prepared statement for later queries or executions. Multiple queries or executions may be run concurrently from the returned statement. The caller must call the statement's [*Stmt.Close] method when the statement is no longer needed. |
+| `raw()` | <code>(f: (driverConn: any) =&gt; void): void</code> | `raw()` executes f exposing the underlying driver connection for the duration of f. The driverConn must not be used outside of f. |
+| `beginTx()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, opts: <a href="/docs/reference/javascript/pocketbase/sql#sqltxoptions">TxOptions</a>): (<a href="/docs/reference/javascript/pocketbase/sql#sqltx">Tx</a>)</code> | `beginTx()` starts a transaction. |
+| `close()` | <code>(): void</code> | `close()` returns the connection to the connection pool. All operations after a Close will return with `ErrConnDone`. Close is safe to call concurrently with other operations and will block until all other operations finish. It may be useful to first cancel any used context and then call close directly after. |
 
 ## sql.ColumnType
 
@@ -63,12 +63,12 @@ ColumnType contains the name and type of a column.
 
 | Member | Type | |
 |---|---|---|
-| `name()` | <code>(): string</code> | Name returns the name or alias of the column. |
-| `length()` | <code>(): [number, boolean]</code> | Length returns the column type length for variable length column types such as text and binary field types. If the type length is unbounded the value will be `math.maxInt64` (any database limits will still apply). If the column type is not variable length, such as an int, or if not supported by the driver ok is false. |
-| `decimalSize()` | <code>(): [number, number, boolean]</code> | DecimalSize returns the scale and precision of a decimal type. If not applicable or if not supported ok is false. |
-| `scanType()` | <code>(): any</code> | ScanType returns a Go type suitable for scanning into using [`Rows.scan`](/docs/reference/javascript/pocketbase/sql#sqlrows). If a driver does not support this property ScanType will return the type of an empty interface. |
-| `nullable()` | <code>(): [boolean, boolean]</code> | Nullable reports whether the column may be null. If a driver does not support this property ok will be false. |
-| `databaseTypeName()` | <code>(): string</code> | DatabaseTypeName returns the database system name of the column type. If an empty string is returned, then the driver type name is not supported. Consult your driver documentation for a list of driver data types. [`ColumnType.length`](/docs/reference/javascript/pocketbase/sql#sqlcolumntype) specifiers are not included. Common type names include "VARCHAR", "TEXT", "NVARCHAR", "DECIMAL", "BOOL", "INT", and "BIGINT". |
+| `name()` | <code>(): string</code> | `name()` returns the name or alias of the column. |
+| `length()` | <code>(): [number, boolean]</code> | `length()` returns the column type length for variable length column types such as text and binary field types. If the type length is unbounded the value will be `math.maxInt64` (any database limits will still apply). If the column type is not variable length, such as an int, or if not supported by the driver ok is false. |
+| `decimalSize()` | <code>(): [number, number, boolean]</code> | `decimalSize()` returns the scale and precision of a decimal type. If not applicable or if not supported ok is false. |
+| `scanType()` | <code>(): any</code> | `scanType()` returns a Go type suitable for scanning into using [`Rows.scan`](/docs/reference/javascript/pocketbase/sql#sqlrows). If a driver does not support this property ScanType will return the type of an empty interface. |
+| `nullable()` | <code>(): [boolean, boolean]</code> | `nullable()` reports whether the column may be null. If a driver does not support this property ok will be false. |
+| `databaseTypeName()` | <code>(): string</code> | `databaseTypeName()` returns the database system name of the column type. If an empty string is returned, then the driver type name is not supported. Consult your driver documentation for a list of driver data types. [`ColumnType.length`](/docs/reference/javascript/pocketbase/sql#sqlcolumntype) specifiers are not included. Common type names include "VARCHAR", "TEXT", "NVARCHAR", "DECIMAL", "BOOL", "INT", and "BIGINT". |
 
 ## sql.Row
 
@@ -76,8 +76,7 @@ Row is the result of calling [`DB.queryRow`](/docs/reference/javascript/pocketba
 
 | Member | Type | |
 |---|---|---|
-| `scan()` | <code>(...dest: any[]): void</code> | Scan copies the columns from the matched row into the values pointed at by dest. See the documentation on [`Rows.scan`](/docs/reference/javascript/pocketbase/sql#sqlrows) for details. If more than one row matches the query, Scan uses the first row and discards the rest. If no row matches the query, Scan returns `ErrNoRows`. |
-| `err()` | <code>(): void</code> | Err provides a way for wrapping packages to check for query errors without calling [`Row.scan`](/docs/reference/javascript/pocketbase/sql#sqlrow). Err returns the error, if any, that was encountered while running the query. If this error is not nil, this error will also be returned from [`Row.scan`](/docs/reference/javascript/pocketbase/sql#sqlrow). |
+| `err()` | <code>(): void</code> | `err()` provides a way for wrapping packages to check for query errors without calling [`Row.scan`](/docs/reference/javascript/pocketbase/sql#sqlrow). Err returns the error, if any, that was encountered while running the query. If this error is not nil, this error will also be returned from [`Row.scan`](/docs/reference/javascript/pocketbase/sql#sqlrow). |
 
 ## sql.TxOptions
 
@@ -85,7 +84,7 @@ TxOptions holds the transaction options to be used in [`DB.beginTx`](/docs/refer
 
 | Member | Type | |
 |---|---|---|
-| `isolation` | <code><a href="/docs/reference/javascript/pocketbase/sql#sqlisolationlevel">IsolationLevel</a></code> | Isolation is the transaction isolation level. If zero, the driver or database's default level is used. |
+| `isolation` | <code><a href="/docs/reference/javascript/pocketbase/sql#sqlisolationlevel">IsolationLevel</a></code> | `isolation` is the transaction isolation level. If zero, the driver or database's default level is used. |
 | `readOnly` | <code>boolean</code> |  |
 
 ## sql.NullString
@@ -109,8 +108,6 @@ it can be used as a scan destination:
 |---|---|---|
 | `string` | <code>string</code> |  |
 | `valid` | <code>boolean // Valid is true if String is not NULL</code> |  |
-| `scan()` | <code>(value: any): void</code> | Scan implements the `Scanner` interface. |
-| `value()` | <code>(): any</code> | Value implements the `driver.valuer` interface. |
 
 ## sql.DB
 
@@ -129,26 +126,26 @@ can be controlled with [`DB.setMaxIdleConns`](/docs/reference/javascript/pocketb
 
 | Member | Type | |
 |---|---|---|
-| `pingContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): void</code> | PingContext verifies a connection to the database is still alive, establishing a connection if necessary. |
-| `ping()` | <code>(): void</code> | Ping verifies a connection to the database is still alive, establishing a connection if necessary. |
-| `close()` | <code>(): void</code> | Close closes the database and prevents new queries from starting. Close then waits for all queries that have started processing on the server to finish. |
-| `setMaxIdleConns()` | <code>(n: number): void</code> | SetMaxIdleConns sets the maximum number of connections in the idle connection pool. |
-| `setMaxOpenConns()` | <code>(n: number): void</code> | SetMaxOpenConns sets the maximum number of open connections to the database. |
-| `setConnMaxLifetime()` | <code>(d: <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a>): void</code> | SetConnMaxLifetime sets the maximum amount of time a connection may be reused. |
-| `setConnMaxIdleTime()` | <code>(d: <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a>): void</code> | SetConnMaxIdleTime sets the maximum amount of time a connection may be idle. |
-| `stats()` | <code>(): <a href="/docs/reference/javascript/pocketbase/sql#sqldbstats">DBStats</a></code> | Stats returns database statistics. |
-| `prepareContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string): (<a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">Stmt</a>)</code> | PrepareContext creates a prepared statement for later queries or executions. Multiple queries or executions may be run concurrently from the returned statement. The caller must call the statement's [*Stmt.Close] method when the statement is no longer needed. |
-| `prepare()` | <code>(query: string): (<a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">Stmt</a>)</code> | Prepare creates a prepared statement for later queries or executions. Multiple queries or executions may be run concurrently from the returned statement. The caller must call the statement's [*Stmt.Close] method when the statement is no longer needed. |
-| `execContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: any[]): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">Result</a></code> | ExecContext executes a query without returning any rows. The args are for any placeholder parameters in the query. |
-| `exec()` | <code>(query: string, ...args: any[]): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">Result</a></code> | Exec executes a query without returning any rows. The args are for any placeholder parameters in the query. |
-| `queryContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrows">Rows</a>)</code> | QueryContext executes a query that returns rows, typically a SELECT. The args are for any placeholder parameters in the query. |
-| `query()` | <code>(query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrows">Rows</a>)</code> | Query executes a query that returns rows, typically a SELECT. The args are for any placeholder parameters in the query. |
-| `queryRowContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrow">Row</a>)</code> | QueryRowContext executes a query that is expected to return at most one row. QueryRowContext always returns a non-nil value. Errors are deferred until [`Row`](/docs/reference/javascript/pocketbase/sql#sqlrow)'s Scan method is called. If the query selects no rows, the [*Row.Scan] will return `ErrNoRows`. Otherwise, [*Row.Scan] scans the first selected row and discards the rest. |
-| `queryRow()` | <code>(query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrow">Row</a>)</code> | QueryRow executes a query that is expected to return at most one row. QueryRow always returns a non-nil value. Errors are deferred until [`Row`](/docs/reference/javascript/pocketbase/sql#sqlrow)'s Scan method is called. If the query selects no rows, the [*Row.Scan] will return `ErrNoRows`. Otherwise, [*Row.Scan] scans the first selected row and discards the rest. |
-| `beginTx()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, opts: <a href="/docs/reference/javascript/pocketbase/sql#sqltxoptions">TxOptions</a>): (<a href="/docs/reference/javascript/pocketbase/sql#sqltx">Tx</a>)</code> | BeginTx starts a transaction. |
-| `begin()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/sql#sqltx">Tx</a>)</code> | Begin starts a transaction. The default isolation level is dependent on the driver. |
-| `driver()` | <code>(): any</code> | Driver returns the database's underlying driver. |
-| `conn()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): (<a href="/docs/reference/javascript/pocketbase/sql#sqlconn">Conn</a>)</code> | Conn returns a single connection by either opening a new connection or returning an existing connection from the connection pool. Conn will block until either a connection is returned or ctx is canceled. Queries run on the same Conn will be run in the same database session. |
+| `pingContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): void</code> | `pingContext()` verifies a connection to the database is still alive, establishing a connection if necessary. |
+| `ping()` | <code>(): void</code> | `ping()` verifies a connection to the database is still alive, establishing a connection if necessary. |
+| `close()` | <code>(): void</code> | `close()` closes the database and prevents new queries from starting. Close then waits for all queries that have started processing on the server to finish. |
+| `setMaxIdleConns()` | <code>(n: number): void</code> | `setMaxIdleConns()` sets the maximum number of connections in the idle connection pool. |
+| `setMaxOpenConns()` | <code>(n: number): void</code> | `setMaxOpenConns()` sets the maximum number of open connections to the database. |
+| `setConnMaxLifetime()` | <code>(d: <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a>): void</code> | `setConnMaxLifetime()` sets the maximum amount of time a connection may be reused. |
+| `setConnMaxIdleTime()` | <code>(d: <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a>): void</code> | `setConnMaxIdleTime()` sets the maximum amount of time a connection may be idle. |
+| `stats()` | <code>(): <a href="/docs/reference/javascript/pocketbase/sql#sqldbstats">DBStats</a></code> | `stats()` returns database statistics. |
+| `prepareContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string): (<a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">Stmt</a>)</code> | `prepareContext()` creates a prepared statement for later queries or executions. Multiple queries or executions may be run concurrently from the returned statement. The caller must call the statement's [*Stmt.Close] method when the statement is no longer needed. |
+| `prepare()` | <code>(query: string): (<a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">Stmt</a>)</code> | `prepare()` creates a prepared statement for later queries or executions. Multiple queries or executions may be run concurrently from the returned statement. The caller must call the statement's [*Stmt.Close] method when the statement is no longer needed. |
+| `execContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: any[]): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">Result</a></code> | `execContext()` executes a query without returning any rows. The args are for any placeholder parameters in the query. |
+| `exec()` | <code>(query: string, ...args: any[]): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">Result</a></code> | `exec()` executes a query without returning any rows. The args are for any placeholder parameters in the query. |
+| `queryContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrows">Rows</a>)</code> | `queryContext()` executes a query that returns rows, typically a SELECT. The args are for any placeholder parameters in the query. |
+| `query()` | <code>(query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrows">Rows</a>)</code> | `query()` executes a query that returns rows, typically a SELECT. The args are for any placeholder parameters in the query. |
+| `queryRowContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrow">Row</a>)</code> | `queryRowContext()` executes a query that is expected to return at most one row. QueryRowContext always returns a non-nil value. Errors are deferred until [`Row`](/docs/reference/javascript/pocketbase/sql#sqlrow)'s Scan method is called. If the query selects no rows, the [*Row.Scan] will return `ErrNoRows`. Otherwise, [*Row.Scan] scans the first selected row and discards the rest. |
+| `queryRow()` | <code>(query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrow">Row</a>)</code> | `queryRow()` executes a query that is expected to return at most one row. QueryRow always returns a non-nil value. Errors are deferred until [`Row`](/docs/reference/javascript/pocketbase/sql#sqlrow)'s Scan method is called. If the query selects no rows, the [*Row.Scan] will return `ErrNoRows`. Otherwise, [*Row.Scan] scans the first selected row and discards the rest. |
+| `beginTx()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, opts: <a href="/docs/reference/javascript/pocketbase/sql#sqltxoptions">TxOptions</a>): (<a href="/docs/reference/javascript/pocketbase/sql#sqltx">Tx</a>)</code> | `beginTx()` starts a transaction. |
+| `begin()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/sql#sqltx">Tx</a>)</code> | `begin()` starts a transaction. The default isolation level is dependent on the driver. |
+| `driver()` | <code>(): any</code> | `driver()` returns the database's underlying driver. |
+| `conn()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): (<a href="/docs/reference/javascript/pocketbase/sql#sqlconn">Conn</a>)</code> | `conn()` returns a single connection by either opening a new connection or returning an existing connection from the connection pool. Conn will block until either a connection is returned or ctx is canceled. Queries run on the same Conn will be run in the same database session. |
 
 ## sql.Tx
 
@@ -165,18 +162,18 @@ by the call to [`Tx.commit`](/docs/reference/javascript/pocketbase/sql#sqltx) or
 
 | Member | Type | |
 |---|---|---|
-| `commit()` | <code>(): void</code> | Commit commits the transaction. |
-| `rollback()` | <code>(): void</code> | Rollback aborts the transaction. |
-| `prepareContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string): (<a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">Stmt</a>)</code> | PrepareContext creates a prepared statement for use within a transaction. |
-| `prepare()` | <code>(query: string): (<a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">Stmt</a>)</code> | Prepare creates a prepared statement for use within a transaction. |
-| `stmtContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, stmt: <a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">Stmt</a>): (<a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">Stmt</a>)</code> | StmtContext returns a transaction-specific prepared statement from an existing statement. |
-| `stmt()` | <code>(stmt: <a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">Stmt</a>): (<a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">Stmt</a>)</code> | Stmt returns a transaction-specific prepared statement from an existing statement. |
-| `execContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: any[]): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">Result</a></code> | ExecContext executes a query that doesn't return rows. For example: an INSERT and UPDATE. |
-| `exec()` | <code>(query: string, ...args: any[]): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">Result</a></code> | Exec executes a query that doesn't return rows. For example: an INSERT and UPDATE. |
-| `queryContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrows">Rows</a>)</code> | QueryContext executes a query that returns rows, typically a SELECT. |
-| `query()` | <code>(query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrows">Rows</a>)</code> | Query executes a query that returns rows, typically a SELECT. |
-| `queryRowContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrow">Row</a>)</code> | QueryRowContext executes a query that is expected to return at most one row. QueryRowContext always returns a non-nil value. Errors are deferred until [`Row`](/docs/reference/javascript/pocketbase/sql#sqlrow)'s Scan method is called. If the query selects no rows, the [*Row.Scan] will return `ErrNoRows`. Otherwise, the [*Row.Scan] scans the first selected row and discards the rest. |
-| `queryRow()` | <code>(query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrow">Row</a>)</code> | QueryRow executes a query that is expected to return at most one row. QueryRow always returns a non-nil value. Errors are deferred until [`Row`](/docs/reference/javascript/pocketbase/sql#sqlrow)'s Scan method is called. If the query selects no rows, the [*Row.Scan] will return `ErrNoRows`. Otherwise, the [*Row.Scan] scans the first selected row and discards the rest. |
+| `commit()` | <code>(): void</code> | `commit()` commits the transaction. |
+| `rollback()` | <code>(): void</code> | `rollback()` aborts the transaction. |
+| `prepareContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string): (<a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">Stmt</a>)</code> | `prepareContext()` creates a prepared statement for use within a transaction. |
+| `prepare()` | <code>(query: string): (<a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">Stmt</a>)</code> | `prepare()` creates a prepared statement for use within a transaction. |
+| `stmtContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, stmt: <a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">Stmt</a>): (<a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">Stmt</a>)</code> | `stmtContext()` returns a transaction-specific prepared statement from an existing statement. |
+| `stmt()` | <code>(stmt: <a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">Stmt</a>): (<a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">Stmt</a>)</code> | `stmt()` returns a transaction-specific prepared statement from an existing statement. |
+| `execContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: any[]): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">Result</a></code> | `execContext()` executes a query that doesn't return rows. For example: an INSERT and UPDATE. |
+| `exec()` | <code>(query: string, ...args: any[]): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">Result</a></code> | `exec()` executes a query that doesn't return rows. For example: an INSERT and UPDATE. |
+| `queryContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrows">Rows</a>)</code> | `queryContext()` executes a query that returns rows, typically a SELECT. |
+| `query()` | <code>(query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrows">Rows</a>)</code> | `query()` executes a query that returns rows, typically a SELECT. |
+| `queryRowContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrow">Row</a>)</code> | `queryRowContext()` executes a query that is expected to return at most one row. QueryRowContext always returns a non-nil value. Errors are deferred until [`Row`](/docs/reference/javascript/pocketbase/sql#sqlrow)'s Scan method is called. If the query selects no rows, the [*Row.Scan] will return `ErrNoRows`. Otherwise, the [*Row.Scan] scans the first selected row and discards the rest. |
+| `queryRow()` | <code>(query: string, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrow">Row</a>)</code> | `queryRow()` executes a query that is expected to return at most one row. QueryRow always returns a non-nil value. Errors are deferred until [`Row`](/docs/reference/javascript/pocketbase/sql#sqlrow)'s Scan method is called. If the query selects no rows, the [*Row.Scan] will return `ErrNoRows`. Otherwise, the [*Row.Scan] scans the first selected row and discards the rest. |
 
 ## sql.Stmt
 
@@ -192,13 +189,13 @@ prepare itself on the new connection automatically.
 
 | Member | Type | |
 |---|---|---|
-| `execContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, ...args: any[]): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">Result</a></code> | ExecContext executes a prepared statement with the given arguments and returns a [`Result`](/docs/reference/javascript/pocketbase/sql#sqlresult) summarizing the effect of the statement. |
-| `exec()` | <code>(...args: any[]): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">Result</a></code> | Exec executes a prepared statement with the given arguments and returns a [`Result`](/docs/reference/javascript/pocketbase/sql#sqlresult) summarizing the effect of the statement. |
-| `queryContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrows">Rows</a>)</code> | QueryContext executes a prepared query statement with the given arguments and returns the query results as a [*Rows]. |
-| `query()` | <code>(...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrows">Rows</a>)</code> | Query executes a prepared query statement with the given arguments and returns the query results as a *Rows. |
-| `queryRowContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrow">Row</a>)</code> | QueryRowContext executes a prepared query statement with the given arguments. If an error occurs during the execution of the statement, that error will be returned by a call to Scan on the returned [*Row], which is always non-nil. If the query selects no rows, the [*Row.Scan] will return `ErrNoRows`. Otherwise, the [*Row.Scan] scans the first selected row and discards the rest. |
-| `queryRow()` | <code>(...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrow">Row</a>)</code> | QueryRow executes a prepared query statement with the given arguments. If an error occurs during the execution of the statement, that error will be returned by a call to Scan on the returned [*Row], which is always non-nil. If the query selects no rows, the [*Row.Scan] will return `ErrNoRows`. Otherwise, the [*Row.Scan] scans the first selected row and discards the rest. |
-| `close()` | <code>(): void</code> | Close closes the statement. |
+| `execContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, ...args: any[]): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">Result</a></code> | `execContext()` executes a prepared statement with the given arguments and returns a [`Result`](/docs/reference/javascript/pocketbase/sql#sqlresult) summarizing the effect of the statement. |
+| `exec()` | <code>(...args: any[]): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">Result</a></code> | `exec()` executes a prepared statement with the given arguments and returns a [`Result`](/docs/reference/javascript/pocketbase/sql#sqlresult) summarizing the effect of the statement. |
+| `queryContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrows">Rows</a>)</code> | `queryContext()` executes a prepared query statement with the given arguments and returns the query results as a [*Rows]. |
+| `query()` | <code>(...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrows">Rows</a>)</code> | `query()` executes a prepared query statement with the given arguments and returns the query results as a *Rows. |
+| `queryRowContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, ...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrow">Row</a>)</code> | `queryRowContext()` executes a prepared query statement with the given arguments. If an error occurs during the execution of the statement, that error will be returned by a call to Scan on the returned [*Row], which is always non-nil. If the query selects no rows, the [*Row.Scan] will return `ErrNoRows`. Otherwise, the [*Row.Scan] scans the first selected row and discards the rest. |
+| `queryRow()` | <code>(...args: any[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrow">Row</a>)</code> | `queryRow()` executes a prepared query statement with the given arguments. If an error occurs during the execution of the statement, that error will be returned by a call to Scan on the returned [*Row], which is always non-nil. If the query selects no rows, the [*Row.Scan] will return `ErrNoRows`. Otherwise, the [*Row.Scan] scans the first selected row and discards the rest. |
+| `close()` | <code>(): void</code> | `close()` closes the statement. |
 
 ## sql.Rows
 
@@ -207,13 +204,12 @@ of the result set. Use [`Rows.next`](/docs/reference/javascript/pocketbase/sql#s
 
 | Member | Type | |
 |---|---|---|
-| `next()` | <code>(): boolean</code> | Next prepares the next result row for reading with the [`Rows.scan`](/docs/reference/javascript/pocketbase/sql#sqlrows) method. It returns true on success, or false if there is no next result row or an error happened while preparing it. [`Rows.err`](/docs/reference/javascript/pocketbase/sql#sqlrows) should be consulted to distinguish between the two cases. |
-| `nextResultSet()` | <code>(): boolean</code> | NextResultSet prepares the next result set for reading. It reports whether there is further result sets, or false if there is no further result set or if there is an error advancing to it. The [`Rows.err`](/docs/reference/javascript/pocketbase/sql#sqlrows) method should be consulted to distinguish between the two cases. |
-| `err()` | <code>(): void</code> | Err returns the error, if any, that was encountered during iteration. Err may be called after an explicit or implicit [`Rows.close`](/docs/reference/javascript/pocketbase/sql#sqlrows). |
-| `columns()` | <code>(): Array&lt;string&gt;</code> | Columns returns the column names. Columns returns an error if the rows are closed. |
-| `columnTypes()` | <code>(): Array&lt;(<a href="/docs/reference/javascript/pocketbase/sql#sqlcolumntype">ColumnType</a> &#124; undefined)&gt;</code> | ColumnTypes returns column information such as column type, length, and nullable. Some information may not be available from some drivers. |
-| `scan()` | <code>(...dest: any[]): void</code> | Scan copies the columns in the current row into the values pointed at by dest. The number of values in dest must be the same as the number of columns in [`Rows`](/docs/reference/javascript/pocketbase/sql#sqlrows). |
-| `close()` | <code>(): void</code> | Close closes the [`Rows`](/docs/reference/javascript/pocketbase/sql#sqlrows), preventing further enumeration. If [`Rows.next`](/docs/reference/javascript/pocketbase/sql#sqlrows) is called and returns false and there are no further result sets, the [`Rows`](/docs/reference/javascript/pocketbase/sql#sqlrows) are closed automatically and it will suffice to check the result of [`Rows.err`](/docs/reference/javascript/pocketbase/sql#sqlrows). Close is idempotent and does not affect the result of [`Rows.err`](/docs/reference/javascript/pocketbase/sql#sqlrows). |
+| `next()` | <code>(): boolean</code> | `next()` prepares the next result row for reading with the [`Rows.scan`](/docs/reference/javascript/pocketbase/sql#sqlrows) method. It returns true on success, or false if there is no next result row or an error happened while preparing it. [`Rows.err`](/docs/reference/javascript/pocketbase/sql#sqlrows) should be consulted to distinguish between the two cases. |
+| `nextResultSet()` | <code>(): boolean</code> | `nextResultSet()` prepares the next result set for reading. It reports whether there is further result sets, or false if there is no further result set or if there is an error advancing to it. The [`Rows.err`](/docs/reference/javascript/pocketbase/sql#sqlrows) method should be consulted to distinguish between the two cases. |
+| `err()` | <code>(): void</code> | `err()` returns the error, if any, that was encountered during iteration. Err may be called after an explicit or implicit [`Rows.close`](/docs/reference/javascript/pocketbase/sql#sqlrows). |
+| `columns()` | <code>(): Array&lt;string&gt;</code> | `columns()` returns the column names. Columns returns an error if the rows are closed. |
+| `columnTypes()` | <code>(): Array&lt;(<a href="/docs/reference/javascript/pocketbase/sql#sqlcolumntype">ColumnType</a> &#124; undefined)&gt;</code> | `columnTypes()` returns column information such as column type, length, and nullable. Some information may not be available from some drivers. |
+| `close()` | <code>(): void</code> | `close()` closes the [`Rows`](/docs/reference/javascript/pocketbase/sql#sqlrows), preventing further enumeration. If [`Rows.next`](/docs/reference/javascript/pocketbase/sql#sqlrows) is called and returns false and there are no further result sets, the [`Rows`](/docs/reference/javascript/pocketbase/sql#sqlrows) are closed automatically and it will suffice to check the result of [`Rows.err`](/docs/reference/javascript/pocketbase/sql#sqlrows). Close is idempotent and does not affect the result of [`Rows.err`](/docs/reference/javascript/pocketbase/sql#sqlrows). |
 
 ## sql.Result
 
@@ -221,6 +217,6 @@ A Result summarizes an executed SQL command.
 
 | Member | Type | |
 |---|---|---|
-| `lastInsertId()` | <code>(): number</code> | LastInsertId returns the integer generated by the database in response to a command. Typically this will be from an "auto increment" column when inserting a new row. Not all databases support this feature, and the syntax of such statements varies. |
-| `rowsAffected()` | <code>(): number</code> | RowsAffected returns the number of rows affected by an update, insert, or delete. Not every database or database driver may support this. |
+| `lastInsertId()` | <code>(): number</code> | `lastInsertId()` returns the integer generated by the database in response to a command. Typically this will be from an "auto increment" column when inserting a new row. Not all databases support this feature, and the syntax of such statements varies. |
+| `rowsAffected()` | <code>(): number</code> | `rowsAffected()` returns the number of rows affected by an update, insert, or delete. Not every database or database driver may support this. |
 

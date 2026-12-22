@@ -3,7 +3,7 @@
 
 A model writes down what's said in audio. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
-[`pocketone.dev/ext/contracts/llm`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/llm.go).
+[`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
 A wire contract at `/api/_c/llm.transcribe/v1` ([transcribe.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/transcribe/v1/transcribe.go)), one provider. The
 [llm](https://pocketone.dev/docs/extensions/llm) extension provides it, over Vultr, Cloudflare Workers AI, OpenRouter and any
@@ -85,6 +85,146 @@ Lists the transcription models of every provider in Settings → LLM.
 | [llm](https://pocketone.dev/docs/extensions/llm) | provides |
 
 <!-- /contracts:index -->
+
+## Go API
+
+```go
+import transcribev1 "pocketone.dev/ext/contracts/llm/transcribe/v1"
+```
+
+Every exported name in [`ext/contracts/llm/transcribe/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/llm/transcribe/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Transcribe]("llm.transcribe/v1", extkit.One).JS(extkit.JSHooks, nil).JSTypes(jsTypes)
+```
+
+Contract is llm.transcribe/v1.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is llm.transcribe/v1's operations: routes at /api/\_c/llm.transcribe/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-onmodels"></a>
+
+#### OnModels
+
+```go
+func OnModels(owner any, fn func(e *extkit.CallEvent, in *llmcalltypesv1.ModelsInput) error)
+```
+
+OnModels binds fn to models calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-ontranscribe"></a>
+
+#### OnTranscribe
+
+```go
+func OnTranscribe(owner any, fn func(e *extkit.CallEvent, in *TranscribeInput) error)
+```
+
+OnTranscribe binds fn to transcribe calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### Types
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is llm.transcribe/v1's operations over HTTP, for the CLI and other apps. It implements Transcribe; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls llm.transcribe/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientmodels"></a>
+
+#### Client.Models
+
+```go
+func (c *Client) Models(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
+```
+
+<a id="go-clienttranscribe"></a>
+
+#### Client.Transcribe
+
+```go
+func (c *Client) Transcribe(ctx context.Context, _ extkit.Auth, in TranscribeInput) (Result, error)
+```
+
+<a id="go-result"></a>
+
+#### Result
+
+```go
+type Result struct {
+	Text     string               `json:"text"`
+	Language string               `json:"language,omitempty"`
+	Model    string               `json:"model"`
+	Usage    llmcalltypesv1.Usage `json:"usage"`
+}
+```
+
+Result is what was said.
+
+<a id="go-transcribe"></a>
+
+#### Transcribe
+
+```go
+type Transcribe interface {
+	// Transcribe writes down what's said in the audio.
+	//
+	//op: POST transcribe
+	Transcribe(ctx context.Context, a extkit.Auth, in TranscribeInput) (Result, error)
+	// Models lists the transcription models of every provider in Settings → LLM.
+	//
+	//op: GET models
+	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
+}
+```
+
+Transcribe turns audio into text.
+
+<a id="go-transcribeinput"></a>
+
+#### TranscribeInput
+
+```go
+type TranscribeInput struct {
+	Model string              `json:"model"` // "provider/model", required
+	Audio llmcalltypesv1.File `json:"audio"` // its Name's extension (story.mp3) or Type tells the provider the format
+	// Language is the spoken language as an ISO code ("en"), when known; empty lets the model tell.
+	Language string `json:"language,omitempty"`
+	// Prompt is text that helps the model (names, words it might not know), for models that take one.
+	Prompt  string                 `json:"prompt,omitempty"`
+	Options llmcalltypesv1.Options `json:"options,omitempty"`
+}
+```
+
+TranscribeInput is the audio, with hints.
 
 ## License
 

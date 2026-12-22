@@ -17,7 +17,7 @@ found, err := kvv1.Get(app, "storytime/settings", &settings)
 There's no collection to create and no migration to write. Values live in PocketBase's own `_params` table, beside its
 settings, so they ride along in every backup. It's built into `pocketone` and on by default.
 
-The examples show each thing in TypeScript, as [Pages](https://pocketone.dev/docs/pages/overview) page code or `pb_hooks`, and in
+The examples show each thing in TypeScript, as [Pages](https://pocketone.dev/docs/pages) page code or `pb_hooks`, and in
 Go. The Go examples use the contract's helpers (`kvv1` is `pocketone.dev/ext/contracts/kv/v1`).
 
 ## Read and write values

@@ -9,7 +9,7 @@ themselves. A wire contract at `/api/_c/llm.ledger/v1` ([ledger.go](https://gith
 
 A subject is whom calls were for: `user:<collection>/<id>`, `guest:<id>`, `guest:ip:<address>`, or a name an app's
 `$llm.onCall` handler gave it (`team:acme`). See `llm.WithSubject` in
-[`pocketone.dev/ext/contracts/llm`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/llm.go).
+[`pocketone.dev/ext/contracts/llm`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/subject.go).
 
 ## Use
 
@@ -145,6 +145,371 @@ Lists the ledger's rows, newest first.
 | [llm](https://pocketone.dev/docs/extensions/llm) | provides |
 
 <!-- /contracts:index -->
+
+## Go API
+
+```go
+import ledgerv1 "pocketone.dev/ext/contracts/llm/ledger/v1"
+```
+
+Every exported name in [`ext/contracts/llm/ledger/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/llm/ledger/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Ledger]("llm.ledger/v1", extkit.One).JS(extkit.JSHooks, nil).JSTypes(jsTypes)
+```
+
+Contract is llm.ledger/v1.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is llm.ledger/v1's operations: routes at /api/\_c/llm.ledger/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-oncalls"></a>
+
+#### OnCalls
+
+```go
+func OnCalls(owner any, fn func(e *extkit.CallEvent, in *CallsInput) error)
+```
+
+OnCalls binds fn to calls calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onremaining"></a>
+
+#### OnRemaining
+
+```go
+func OnRemaining(owner any, fn func(e *extkit.CallEvent, in *RemainingInput) error)
+```
+
+OnRemaining binds fn to remaining calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onspent"></a>
+
+#### OnSpent
+
+```go
+func OnSpent(owner any, fn func(e *extkit.CallEvent, in *SpentInput) error)
+```
+
+OnSpent binds fn to spent calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onsummary"></a>
+
+#### OnSummary
+
+```go
+func OnSummary(owner any, fn func(e *extkit.CallEvent, in *SummaryInput) error)
+```
+
+OnSummary binds fn to summary calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### Types
+
+<a id="go-call"></a>
+
+#### Call
+
+```go
+type Call struct {
+	ID           string  `json:"id"`
+	Created      string  `json:"created"`
+	Kind         string  `json:"kind"`
+	Model        string  `json:"model"`
+	Subject      string  `json:"subject"`
+	Via          string  `json:"via"`
+	Input        int64   `json:"input"`
+	Cached       int64   `json:"cached"`
+	Output       int64   `json:"output"`
+	Seconds      float64 `json:"seconds"`
+	CostMicroUSD int64   `json:"costMicroUSD"`
+	Estimated    bool    `json:"estimated"`
+	Refused      string  `json:"refused,omitempty"` // why a limit refused it
+	Job          string  `json:"job,omitempty"`
+}
+```
+
+Call is one row of the ledger.
+
+<a id="go-calllist"></a>
+
+#### CallList
+
+```go
+type CallList struct {
+	Calls []Call `json:"calls"`
+	More  bool   `json:"more"` // there are more after this page
+}
+```
+
+CallList is a page of rows.
+
+<a id="go-callsinput"></a>
+
+#### CallsInput
+
+```go
+type CallsInput struct {
+	// Window is "day" or "month": the UTC calendar day or month holding now. Or give Since and Until (RFC 3339 or
+	// YYYY-MM-DD, UTC; Until is exclusive). With none of them, all of the ledger (it keeps 13 months).
+	Window  string `json:"window,omitempty"`
+	Since   string `json:"since,omitempty"`
+	Until   string `json:"until,omitempty"`
+	Subject string `json:"subject,omitempty"`
+	Kind    string `json:"kind,omitempty"`
+	Model   string `json:"model,omitempty"`
+	// Status is "ok" for calls that reached a provider, "refused" for calls a limit refused, empty for both.
+	Status string `json:"status,omitempty"`
+	Limit  int    `json:"limit,omitempty"` // default 50, at most 500
+	Offset int    `json:"offset,omitempty"`
+}
+```
+
+CallsInput filters and pages the rows.
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is llm.ledger/v1's operations over HTTP, for the CLI and other apps. It implements Ledger; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls llm.ledger/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientcalls"></a>
+
+#### Client.Calls
+
+```go
+func (c *Client) Calls(ctx context.Context, _ extkit.Auth, in CallsInput) (CallList, error)
+```
+
+<a id="go-clientownerof"></a>
+
+#### Client.OwnerOf
+
+```go
+func (c *Client) OwnerOf(context.Context, string, string) (extkit.Principal, error)
+```
+
+OwnerOf is answered on the server, where the access check runs; a client never asks it.
+
+<a id="go-clientremaining"></a>
+
+#### Client.Remaining
+
+```go
+func (c *Client) Remaining(ctx context.Context, _ extkit.Auth, in RemainingInput) (Remaining, error)
+```
+
+<a id="go-clientspent"></a>
+
+#### Client.Spent
+
+```go
+func (c *Client) Spent(ctx context.Context, _ extkit.Auth, in SpentInput) (Totals, error)
+```
+
+<a id="go-clientsummary"></a>
+
+#### Client.Summary
+
+```go
+func (c *Client) Summary(ctx context.Context, _ extkit.Auth, in SummaryInput) (Summary, error)
+```
+
+<a id="go-ledger"></a>
+
+#### Ledger
+
+```go
+type Ledger interface {
+	// Remaining is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in
+	// its current window, the tightest first.
+	//
+	//op: GET remaining perm=usage owned=subject
+	Remaining(ctx context.Context, a extkit.Auth, in RemainingInput) (Remaining, error)
+	// Spent is what the subject's calls used in a window.
+	//
+	//op: GET spent perm=usage owned=subject
+	Spent(ctx context.Context, a extkit.Auth, in SpentInput) (Totals, error)
+	// Summary is what calls used, grouped by model, kind, subject or day.
+	//
+	//op: GET summary
+	Summary(ctx context.Context, a extkit.Auth, in SummaryInput) (Summary, error)
+	// Calls lists the ledger's rows, newest first.
+	//
+	//op: GET calls
+	Calls(ctx context.Context, a extkit.Auth, in CallsInput) (CallList, error)
+
+	// OwnerOf reports whose a subject is (field "subject"): a "user:<collection>/<id>" subject is that auth record's;
+	// a guest's or a team's is nobody's, so only a grant reaching every owner (llm:usage@all) reads it.
+	OwnerOf(ctx context.Context, field, id string) (extkit.Principal, error)
+}
+```
+
+Ledger reads the ledger.
+
+Remaining and Spent answer about one subject (whom calls were for: see llm.WithSubject). A superuser, an API token with the llm:read scope, and page code may name any subject; a signed-in user is answered about themselves only. Page code calling through $llm.for(e) gets the request's own subject when it names none.
+
+<a id="go-limitleft"></a>
+
+#### LimitLeft
+
+```go
+type LimitLeft struct {
+	// Limit is the limit in words: "each guest, $0.10 a day".
+	Limit  string `json:"limit"`
+	Scope  string `json:"scope"`  // app, user, guest or guests
+	Window string `json:"window"` // day or month
+	Metric string `json:"metric"` // cost, input, output or calls
+	Kind   string `json:"kind,omitempty"`
+	Model  string `json:"model,omitempty"`
+	// Amount, Used and Left are in the metric's unit: US dollars for cost, else tokens or calls.
+	Amount float64 `json:"amount"`
+	Used   float64 `json:"used"`
+	Left   float64 `json:"left"`
+	// Resets is when the window ends (RFC 3339, UTC).
+	Resets string `json:"resets"`
+}
+```
+
+LimitLeft is one limit and how much of it is left.
+
+<a id="go-remaining"></a>
+
+#### Remaining
+
+```go
+type Remaining struct {
+	Limits []LimitLeft `json:"limits"`
+}
+```
+
+Remaining is the limits that count a subject's calls.
+
+<a id="go-remaininginput"></a>
+
+#### RemainingInput
+
+```go
+type RemainingInput struct {
+	// Subject is whom to answer about ("user:users/abc", "guest:<id>", "team:acme"); empty means the caller's own
+	// subject, or none, which only limits on the whole app count.
+	Subject string `json:"subject,omitempty"`
+}
+```
+
+RemainingInput names the subject.
+
+<a id="go-spentinput"></a>
+
+#### SpentInput
+
+```go
+type SpentInput struct {
+	// Subject: as for Remaining, except that empty with no caller's subject means every call (the whole app).
+	Subject string `json:"subject,omitempty"`
+	// Window is "day" or "month": the UTC calendar day or month holding now. Or give Since and Until (RFC 3339 or
+	// YYYY-MM-DD, UTC; Until is exclusive). With none of them, all of the ledger (it keeps 13 months).
+	Window string `json:"window,omitempty"`
+	Since  string `json:"since,omitempty"`
+	Until  string `json:"until,omitempty"`
+	Kind   string `json:"kind,omitempty"`
+	Model  string `json:"model,omitempty"`
+}
+```
+
+SpentInput is a subject and a window, optionally narrowed to a kind or a model.
+
+<a id="go-summary"></a>
+
+#### Summary
+
+```go
+type Summary struct {
+	Rows []SummaryRow `json:"rows"`
+}
+```
+
+Summary is the groups.
+
+<a id="go-summaryinput"></a>
+
+#### SummaryInput
+
+```go
+type SummaryInput struct {
+	// By is what to group by: "model" (the default), "kind", "subject" or "day".
+	By string `json:"by,omitempty"`
+	// Window is "day" or "month": the UTC calendar day or month holding now. Or give Since and Until (RFC 3339 or
+	// YYYY-MM-DD, UTC; Until is exclusive). With none of them, all of the ledger (it keeps 13 months).
+	Window  string `json:"window,omitempty"`
+	Since   string `json:"since,omitempty"`
+	Until   string `json:"until,omitempty"`
+	Subject string `json:"subject,omitempty"`
+	Kind    string `json:"kind,omitempty"`
+	Model   string `json:"model,omitempty"`
+	// Limit is how many groups, the costliest first (by day: the latest first); default 100, at most 1000.
+	Limit int `json:"limit,omitempty"`
+}
+```
+
+SummaryInput groups calls in a window.
+
+<a id="go-summaryrow"></a>
+
+#### SummaryRow
+
+```go
+type SummaryRow struct {
+	Key string `json:"key"` // the model, kind, subject or day (YYYY-MM-DD)
+	Totals
+}
+```
+
+SummaryRow is one group's totals.
+
+<a id="go-totals"></a>
+
+#### Totals
+
+```go
+type Totals struct {
+	Calls        int64   `json:"calls"`   // calls that reached a provider
+	Refused      int64   `json:"refused"` // calls a limit refused
+	Input        int64   `json:"input"`
+	Cached       int64   `json:"cached"`
+	Output       int64   `json:"output"`
+	Seconds      float64 `json:"seconds"`
+	CostMicroUSD int64   `json:"costMicroUSD"` // millionths of a US dollar
+}
+```
+
+Totals is what calls used.
 
 ## License
 

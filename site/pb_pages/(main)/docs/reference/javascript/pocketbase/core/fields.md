@@ -18,19 +18,19 @@ Field defines a common interface that all Collection fields should implement.
 
 | Member | Type | |
 |---|---|---|
-| `getId()` | <code>(): string</code> | GetId returns the field id. |
-| `setId()` | <code>(id: string): void</code> | SetId changes the field id. |
-| `getName()` | <code>(): string</code> | GetName returns the field name. |
-| `setName()` | <code>(name: string): void</code> | SetName changes the field name. |
-| `getSystem()` | <code>(): boolean</code> | GetSystem returns the field system flag state. |
-| `setSystem()` | <code>(system: boolean): void</code> | SetSystem changes the field system flag state. |
-| `getHidden()` | <code>(): boolean</code> | GetHidden returns the field hidden flag state. |
-| `setHidden()` | <code>(hidden: boolean): void</code> | SetHidden changes the field hidden flag state. |
-| `type()` | <code>(): string</code> | Type returns the unique type of the field. |
-| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | ColumnType returns the DB column definition of the field. |
-| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | PrepareValue returns a properly formatted field value based on the provided raw one. |
+| `getId()` | <code>(): string</code> | `getId()` returns the field id. |
+| `setId()` | <code>(id: string): void</code> | `setId()` changes the field id. |
+| `getName()` | <code>(): string</code> | `getName()` returns the field name. |
+| `setName()` | <code>(name: string): void</code> | `setName()` changes the field name. |
+| `getSystem()` | <code>(): boolean</code> | `getSystem()` returns the field system flag state. |
+| `setSystem()` | <code>(system: boolean): void</code> | `setSystem()` changes the field system flag state. |
+| `getHidden()` | <code>(): boolean</code> | `getHidden()` returns the field hidden flag state. |
+| `setHidden()` | <code>(hidden: boolean): void</code> | `setHidden()` changes the field hidden flag state. |
+| `type()` | <code>(): string</code> | `type()` returns the unique type of the field. |
+| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | `columnType()` returns the DB column definition of the field. |
+| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | `prepareValue()` returns a properly formatted field value based on the provided raw one. |
 | `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | ValidateSettings validates the current field value associated with the provided record. |
-| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | ValidateSettings validates the current field settings. |
+| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | `validateSettings()` validates the current field settings. |
 
 ## core.AutodateField
 
@@ -43,28 +43,28 @@ Requires either both or at least one of the OnCreate or OnUpdate options to be s
 
 | Member | Type | |
 |---|---|---|
-| `name` | <code>string</code> | Name (required) is the unique name of the field. |
-| `id` | <code>string</code> | Id is the unique stable field identifier. |
-| `system` | <code>boolean</code> | System prevents the renaming and removal of the field. |
-| `hidden` | <code>boolean</code> | Hidden hides the field from the API response. |
-| `presentable` | <code>boolean</code> | Presentable hints the Dashboard UI to use the underlying field record value in the relation preview label. |
-| `onCreate` | <code>boolean</code> | OnCreate auto sets the current datetime as field value on record create. |
-| `onUpdate` | <code>boolean</code> | OnUpdate auto sets the current datetime as field value on record update. |
-| `type()` | <code>(): string</code> | Type implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getId()` | <code>(): string</code> | GetId implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setId()` | <code>(id: string): void</code> | SetId implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getName()` | <code>(): string</code> | GetName implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setName()` | <code>(name: string): void</code> | SetName implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getSystem()` | <code>(): boolean</code> | GetSystem implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setSystem()` | <code>(system: boolean): void</code> | SetSystem implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getHidden()` | <code>(): boolean</code> | GetHidden implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setHidden()` | <code>(hidden: boolean): void</code> | SetHidden implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | ColumnType implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | PrepareValue implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | ValidateValue implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | ValidateSettings implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `findSetter()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/core#coresetterfunc">SetterFunc</a></code> | FindSetter implements the [`SetterFinder`](/docs/reference/javascript/pocketbase/core#coresetterfinder) interface. |
-| `intercept()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, actionName: string, actionFunc: () =&gt; void): void</code> | Intercept implements the [`RecordInterceptor`](/docs/reference/javascript/pocketbase/core/records#corerecordinterceptor) interface. |
+| `name` | <code>string</code> | `name` (required) is the unique name of the field. |
+| `id` | <code>string</code> | `id` is the unique stable field identifier. |
+| `system` | <code>boolean</code> | `system` prevents the renaming and removal of the field. |
+| `hidden` | <code>boolean</code> | `hidden` hides the field from the API response. |
+| `presentable` | <code>boolean</code> | `presentable` hints the Dashboard UI to use the underlying field record value in the relation preview label. |
+| `onCreate` | <code>boolean</code> | `onCreate` auto sets the current datetime as field value on record create. |
+| `onUpdate` | <code>boolean</code> | `onUpdate` auto sets the current datetime as field value on record update. |
+| `type()` | <code>(): string</code> | `type()` implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getId()` | <code>(): string</code> | `getId()` implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setId()` | <code>(id: string): void</code> | `setId()` implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getName()` | <code>(): string</code> | `getName()` implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setName()` | <code>(name: string): void</code> | `setName()` implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getSystem()` | <code>(): boolean</code> | `getSystem()` implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setSystem()` | <code>(system: boolean): void</code> | `setSystem()` implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getHidden()` | <code>(): boolean</code> | `getHidden()` implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setHidden()` | <code>(hidden: boolean): void</code> | `setHidden()` implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | `columnType()` implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | `prepareValue()` implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `validateValue()` implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | `validateSettings()` implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `findSetter()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/core#coresetterfunc">SetterFunc</a></code> | `findSetter()` implements the [`SetterFinder`](/docs/reference/javascript/pocketbase/core#coresetterfinder) interface. |
+| `intercept()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, actionName: string, actionFunc: () =&gt; void): void</code> | `intercept()` implements the [`RecordInterceptor`](/docs/reference/javascript/pocketbase/core/records#corerecordinterceptor) interface. |
 
 ## core.BoolField
 
@@ -74,26 +74,26 @@ The respective zero record field value is false.
 
 | Member | Type | |
 |---|---|---|
-| `name` | <code>string</code> | Name (required) is the unique name of the field. |
-| `id` | <code>string</code> | Id is the unique stable field identifier. |
-| `system` | <code>boolean</code> | System prevents the renaming and removal of the field. |
-| `hidden` | <code>boolean</code> | Hidden hides the field from the API response. |
-| `presentable` | <code>boolean</code> | Presentable hints the Dashboard UI to use the underlying field record value in the relation preview label. |
-| `help` | <code>string</code> | Help is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
-| `required` | <code>boolean</code> | Required will require the field value to be always "true". |
-| `type()` | <code>(): string</code> | Type implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getId()` | <code>(): string</code> | GetId implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setId()` | <code>(id: string): void</code> | SetId implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getName()` | <code>(): string</code> | GetName implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setName()` | <code>(name: string): void</code> | SetName implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getSystem()` | <code>(): boolean</code> | GetSystem implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setSystem()` | <code>(system: boolean): void</code> | SetSystem implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getHidden()` | <code>(): boolean</code> | GetHidden implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setHidden()` | <code>(hidden: boolean): void</code> | SetHidden implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | ColumnType implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | PrepareValue implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | ValidateValue implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | ValidateSettings implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `name` | <code>string</code> | `name` (required) is the unique name of the field. |
+| `id` | <code>string</code> | `id` is the unique stable field identifier. |
+| `system` | <code>boolean</code> | `system` prevents the renaming and removal of the field. |
+| `hidden` | <code>boolean</code> | `hidden` hides the field from the API response. |
+| `presentable` | <code>boolean</code> | `presentable` hints the Dashboard UI to use the underlying field record value in the relation preview label. |
+| `help` | <code>string</code> | `help` is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
+| `required` | <code>boolean</code> | `required` will require the field value to be always "true". |
+| `type()` | <code>(): string</code> | `type()` implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getId()` | <code>(): string</code> | `getId()` implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setId()` | <code>(id: string): void</code> | `setId()` implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getName()` | <code>(): string</code> | `getName()` implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setName()` | <code>(name: string): void</code> | `setName()` implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getSystem()` | <code>(): boolean</code> | `getSystem()` implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setSystem()` | <code>(system: boolean): void</code> | `setSystem()` implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getHidden()` | <code>(): boolean</code> | `getHidden()` implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setHidden()` | <code>(hidden: boolean): void</code> | `setHidden()` implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | `columnType()` implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | `prepareValue()` implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `validateValue()` implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | `validateSettings()` implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
 
 ## core.DateField
 
@@ -103,28 +103,28 @@ The respective zero record field value is the zero [`types.dateTime`](/docs/refe
 
 | Member | Type | |
 |---|---|---|
-| `name` | <code>string</code> | Name (required) is the unique name of the field. |
-| `id` | <code>string</code> | Id is the unique stable field identifier. |
-| `system` | <code>boolean</code> | System prevents the renaming and removal of the field. |
-| `hidden` | <code>boolean</code> | Hidden hides the field from the API response. |
-| `presentable` | <code>boolean</code> | Presentable hints the Dashboard UI to use the underlying field record value in the relation preview label. |
-| `help` | <code>string</code> | Help is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
-| `min` | <code><a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | Min specifies the min allowed field value. |
-| `max` | <code><a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | Max specifies the max allowed field value. |
-| `required` | <code>boolean</code> | Required will require the field value to be non-zero [`types.dateTime`](/docs/reference/javascript/pocketbase/types#typesdatetime). |
-| `type()` | <code>(): string</code> | Type implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getId()` | <code>(): string</code> | GetId implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setId()` | <code>(id: string): void</code> | SetId implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getName()` | <code>(): string</code> | GetName implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setName()` | <code>(name: string): void</code> | SetName implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getSystem()` | <code>(): boolean</code> | GetSystem implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setSystem()` | <code>(system: boolean): void</code> | SetSystem implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getHidden()` | <code>(): boolean</code> | GetHidden implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setHidden()` | <code>(hidden: boolean): void</code> | SetHidden implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | ColumnType implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | PrepareValue implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | ValidateValue implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | ValidateSettings implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `name` | <code>string</code> | `name` (required) is the unique name of the field. |
+| `id` | <code>string</code> | `id` is the unique stable field identifier. |
+| `system` | <code>boolean</code> | `system` prevents the renaming and removal of the field. |
+| `hidden` | <code>boolean</code> | `hidden` hides the field from the API response. |
+| `presentable` | <code>boolean</code> | `presentable` hints the Dashboard UI to use the underlying field record value in the relation preview label. |
+| `help` | <code>string</code> | `help` is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
+| `min` | <code><a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | `min` specifies the min allowed field value. |
+| `max` | <code><a href="/docs/reference/javascript/pocketbase/types#typesdatetime">types.DateTime</a></code> | `max` specifies the max allowed field value. |
+| `required` | <code>boolean</code> | `required` will require the field value to be non-zero [`types.dateTime`](/docs/reference/javascript/pocketbase/types#typesdatetime). |
+| `type()` | <code>(): string</code> | `type()` implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getId()` | <code>(): string</code> | `getId()` implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setId()` | <code>(id: string): void</code> | `setId()` implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getName()` | <code>(): string</code> | `getName()` implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setName()` | <code>(name: string): void</code> | `setName()` implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getSystem()` | <code>(): boolean</code> | `getSystem()` implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setSystem()` | <code>(system: boolean): void</code> | `setSystem()` implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getHidden()` | <code>(): boolean</code> | `getHidden()` implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setHidden()` | <code>(hidden: boolean): void</code> | `setHidden()` implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | `columnType()` implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | `prepareValue()` implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `validateValue()` implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | `validateSettings()` implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
 
 ## core.EditorField
 
@@ -134,29 +134,29 @@ The respective zero record field value is empty string.
 
 | Member | Type | |
 |---|---|---|
-| `name` | <code>string</code> | Name (required) is the unique name of the field. |
-| `id` | <code>string</code> | Id is the unique stable field identifier. |
-| `system` | <code>boolean</code> | System prevents the renaming and removal of the field. |
-| `hidden` | <code>boolean</code> | Hidden hides the field from the API response. |
-| `presentable` | <code>boolean</code> | Presentable hints the Dashboard UI to use the underlying field record value in the relation preview label. |
-| `help` | <code>string</code> | Help is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
-| `maxSize` | <code>number</code> | MaxSize specifies the maximum size of the allowed field value (in bytes and up to 2^53-1). |
-| `convertURLs` | <code>boolean</code> | ConvertURLs is usually used to instruct the editor whether to apply url conversion (eg. stripping the domain name in case the urls are using the same domain as the one where the editor is loaded). |
-| `required` | <code>boolean</code> | Required will require the field value to be non-empty string. |
-| `type()` | <code>(): string</code> | Type implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getId()` | <code>(): string</code> | GetId implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setId()` | <code>(id: string): void</code> | SetId implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getName()` | <code>(): string</code> | GetName implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setName()` | <code>(name: string): void</code> | SetName implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getSystem()` | <code>(): boolean</code> | GetSystem implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setSystem()` | <code>(system: boolean): void</code> | SetSystem implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getHidden()` | <code>(): boolean</code> | GetHidden implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setHidden()` | <code>(hidden: boolean): void</code> | SetHidden implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | ColumnType implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | PrepareValue implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | ValidateValue implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | ValidateSettings implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `calculateMaxBodySize()` | <code>(): number</code> | CalculateMaxBodySize implements the [`MaxBodySizeCalculator`](/docs/reference/javascript/pocketbase/core#coremaxbodysizecalculator) interface. |
+| `name` | <code>string</code> | `name` (required) is the unique name of the field. |
+| `id` | <code>string</code> | `id` is the unique stable field identifier. |
+| `system` | <code>boolean</code> | `system` prevents the renaming and removal of the field. |
+| `hidden` | <code>boolean</code> | `hidden` hides the field from the API response. |
+| `presentable` | <code>boolean</code> | `presentable` hints the Dashboard UI to use the underlying field record value in the relation preview label. |
+| `help` | <code>string</code> | `help` is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
+| `maxSize` | <code>number</code> | `maxSize` specifies the maximum size of the allowed field value (in bytes and up to 2^53-1). |
+| `convertURLs` | <code>boolean</code> | `convertURLs` is usually used to instruct the editor whether to apply url conversion (eg. stripping the domain name in case the urls are using the same domain as the one where the editor is loaded). |
+| `required` | <code>boolean</code> | `required` will require the field value to be non-empty string. |
+| `type()` | <code>(): string</code> | `type()` implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getId()` | <code>(): string</code> | `getId()` implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setId()` | <code>(id: string): void</code> | `setId()` implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getName()` | <code>(): string</code> | `getName()` implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setName()` | <code>(name: string): void</code> | `setName()` implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getSystem()` | <code>(): boolean</code> | `getSystem()` implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setSystem()` | <code>(system: boolean): void</code> | `setSystem()` implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getHidden()` | <code>(): boolean</code> | `getHidden()` implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setHidden()` | <code>(hidden: boolean): void</code> | `setHidden()` implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | `columnType()` implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | `prepareValue()` implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `validateValue()` implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | `validateSettings()` implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `calculateMaxBodySize()` | <code>(): number</code> | `calculateMaxBodySize()` implements the [`MaxBodySizeCalculator`](/docs/reference/javascript/pocketbase/core#coremaxbodysizecalculator) interface. |
 
 ## core.EmailField
 
@@ -166,28 +166,28 @@ The respective zero record field value is empty string.
 
 | Member | Type | |
 |---|---|---|
-| `name` | <code>string</code> | Name (required) is the unique name of the field. |
-| `id` | <code>string</code> | Id is the unique stable field identifier. |
-| `system` | <code>boolean</code> | System prevents the renaming and removal of the field. |
-| `hidden` | <code>boolean</code> | Hidden hides the field from the API response. |
-| `presentable` | <code>boolean</code> | Presentable hints the Dashboard UI to use the underlying field record value in the relation preview label. |
-| `help` | <code>string</code> | Help is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
-| `exceptDomains` | <code>Array&lt;string&gt;</code> | ExceptDomains will require the email domain to NOT be included in the listed ones. |
-| `onlyDomains` | <code>Array&lt;string&gt;</code> | OnlyDomains will require the email domain to be included in the listed ones. |
-| `required` | <code>boolean</code> | Required will require the field value to be non-empty email string. |
-| `type()` | <code>(): string</code> | Type implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getId()` | <code>(): string</code> | GetId implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setId()` | <code>(id: string): void</code> | SetId implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getName()` | <code>(): string</code> | GetName implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setName()` | <code>(name: string): void</code> | SetName implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getSystem()` | <code>(): boolean</code> | GetSystem implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setSystem()` | <code>(system: boolean): void</code> | SetSystem implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getHidden()` | <code>(): boolean</code> | GetHidden implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setHidden()` | <code>(hidden: boolean): void</code> | SetHidden implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | ColumnType implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | PrepareValue implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | ValidateValue implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | ValidateSettings implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `name` | <code>string</code> | `name` (required) is the unique name of the field. |
+| `id` | <code>string</code> | `id` is the unique stable field identifier. |
+| `system` | <code>boolean</code> | `system` prevents the renaming and removal of the field. |
+| `hidden` | <code>boolean</code> | `hidden` hides the field from the API response. |
+| `presentable` | <code>boolean</code> | `presentable` hints the Dashboard UI to use the underlying field record value in the relation preview label. |
+| `help` | <code>string</code> | `help` is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
+| `exceptDomains` | <code>Array&lt;string&gt;</code> | `exceptDomains` will require the email domain to NOT be included in the listed ones. |
+| `onlyDomains` | <code>Array&lt;string&gt;</code> | `onlyDomains` will require the email domain to be included in the listed ones. |
+| `required` | <code>boolean</code> | `required` will require the field value to be non-empty email string. |
+| `type()` | <code>(): string</code> | `type()` implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getId()` | <code>(): string</code> | `getId()` implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setId()` | <code>(id: string): void</code> | `setId()` implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getName()` | <code>(): string</code> | `getName()` implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setName()` | <code>(name: string): void</code> | `setName()` implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getSystem()` | <code>(): boolean</code> | `getSystem()` implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setSystem()` | <code>(system: boolean): void</code> | `setSystem()` implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getHidden()` | <code>(): boolean</code> | `getHidden()` implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setHidden()` | <code>(hidden: boolean): void</code> | `setHidden()` implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | `columnType()` implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | `prepareValue()` implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `validateValue()` implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | `validateSettings()` implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
 
 ## core.FileField
 
@@ -225,37 +225,37 @@ The following additional setter keys are available:
 
 | Member | Type | |
 |---|---|---|
-| `name` | <code>string</code> | Name (required) is the unique name of the field. |
-| `id` | <code>string</code> | Id is the unique stable field identifier. |
-| `system` | <code>boolean</code> | System prevents the renaming and removal of the field. |
-| `hidden` | <code>boolean</code> | Hidden hides the field from the API response. |
-| `presentable` | <code>boolean</code> | Presentable hints the Dashboard UI to use the underlying field record value in the relation preview label. |
-| `help` | <code>string</code> | Help is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
-| `maxSize` | <code>number</code> | MaxSize specifies the maximum size of a single uploaded file (in bytes and up to 2^53-1). |
-| `maxSelect` | <code>number</code> | MaxSelect specifies the max allowed files. |
-| `mimeTypes` | <code>Array&lt;string&gt;</code> | MimeTypes specifies an optional list of the allowed file mime types. |
-| `thumbs` | <code>Array&lt;string&gt;</code> | Thumbs specifies an optional list of the supported thumbs for image based files. |
-| `protected` | <code>boolean</code> | Protected will require the users to provide a special file token to access the file. |
-| `required` | <code>boolean</code> | Required will require the field value to have at least one file. |
-| `type()` | <code>(): string</code> | Type implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getId()` | <code>(): string</code> | GetId implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setId()` | <code>(id: string): void</code> | SetId implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getName()` | <code>(): string</code> | GetName implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setName()` | <code>(name: string): void</code> | SetName implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getSystem()` | <code>(): boolean</code> | GetSystem implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setSystem()` | <code>(system: boolean): void</code> | SetSystem implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getHidden()` | <code>(): boolean</code> | GetHidden implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setHidden()` | <code>(hidden: boolean): void</code> | SetHidden implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `isMultiple()` | <code>(): boolean</code> | IsMultiple implements MultiValuer interface and checks whether the current field options support multiple values. |
-| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | ColumnType implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | PrepareValue implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `driverValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): any</code> | DriverValue implements the [`DriverValuer`](/docs/reference/javascript/pocketbase/core#coredrivervaluer) interface. |
-| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | ValidateSettings implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | ValidateValue implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `calculateMaxBodySize()` | <code>(): number</code> | CalculateMaxBodySize implements the [`MaxBodySizeCalculator`](/docs/reference/javascript/pocketbase/core#coremaxbodysizecalculator) interface. |
-| `intercept()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, actionName: string, actionFunc: () =&gt; void): void</code> | Intercept implements the [`RecordInterceptor`](/docs/reference/javascript/pocketbase/core/records#corerecordinterceptor) interface. |
-| `findGetter()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/core#coregetterfunc">GetterFunc</a></code> | FindGetter implements the [`GetterFinder`](/docs/reference/javascript/pocketbase/core#coregetterfinder) interface. |
-| `findSetter()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/core#coresetterfunc">SetterFunc</a></code> | FindSetter implements the [`SetterFinder`](/docs/reference/javascript/pocketbase/core#coresetterfinder) interface. |
+| `name` | <code>string</code> | `name` (required) is the unique name of the field. |
+| `id` | <code>string</code> | `id` is the unique stable field identifier. |
+| `system` | <code>boolean</code> | `system` prevents the renaming and removal of the field. |
+| `hidden` | <code>boolean</code> | `hidden` hides the field from the API response. |
+| `presentable` | <code>boolean</code> | `presentable` hints the Dashboard UI to use the underlying field record value in the relation preview label. |
+| `help` | <code>string</code> | `help` is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
+| `maxSize` | <code>number</code> | `maxSize` specifies the maximum size of a single uploaded file (in bytes and up to 2^53-1). |
+| `maxSelect` | <code>number</code> | `maxSelect` specifies the max allowed files. |
+| `mimeTypes` | <code>Array&lt;string&gt;</code> | `mimeTypes` specifies an optional list of the allowed file mime types. |
+| `thumbs` | <code>Array&lt;string&gt;</code> | `thumbs` specifies an optional list of the supported thumbs for image based files. |
+| `protected` | <code>boolean</code> | `protected` will require the users to provide a special file token to access the file. |
+| `required` | <code>boolean</code> | `required` will require the field value to have at least one file. |
+| `type()` | <code>(): string</code> | `type()` implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getId()` | <code>(): string</code> | `getId()` implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setId()` | <code>(id: string): void</code> | `setId()` implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getName()` | <code>(): string</code> | `getName()` implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setName()` | <code>(name: string): void</code> | `setName()` implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getSystem()` | <code>(): boolean</code> | `getSystem()` implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setSystem()` | <code>(system: boolean): void</code> | `setSystem()` implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getHidden()` | <code>(): boolean</code> | `getHidden()` implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setHidden()` | <code>(hidden: boolean): void</code> | `setHidden()` implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `isMultiple()` | <code>(): boolean</code> | `isMultiple()` implements MultiValuer interface and checks whether the current field options support multiple values. |
+| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | `columnType()` implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | `prepareValue()` implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `driverValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): any</code> | `driverValue()` implements the [`DriverValuer`](/docs/reference/javascript/pocketbase/core#coredrivervaluer) interface. |
+| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | `validateSettings()` implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `validateValue()` implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `calculateMaxBodySize()` | <code>(): number</code> | `calculateMaxBodySize()` implements the [`MaxBodySizeCalculator`](/docs/reference/javascript/pocketbase/core#coremaxbodysizecalculator) interface. |
+| `intercept()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, actionName: string, actionFunc: () =&gt; void): void</code> | `intercept()` implements the [`RecordInterceptor`](/docs/reference/javascript/pocketbase/core/records#corerecordinterceptor) interface. |
+| `findGetter()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/core#coregetterfunc">GetterFunc</a></code> | `findGetter()` implements the [`GetterFinder`](/docs/reference/javascript/pocketbase/core#coregetterfinder) interface. |
+| `findSetter()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/core#coresetterfunc">SetterFunc</a></code> | `findSetter()` implements the [`SetterFinder`](/docs/reference/javascript/pocketbase/core#coresetterfinder) interface. |
 
 ## core.GeoPointField
 
@@ -275,26 +275,26 @@ Examples of updating a record's GeoPointField value programmatically:
 
 | Member | Type | |
 |---|---|---|
-| `name` | <code>string</code> | Name (required) is the unique name of the field. |
-| `id` | <code>string</code> | Id is the unique stable field identifier. |
-| `system` | <code>boolean</code> | System prevents the renaming and removal of the field. |
-| `hidden` | <code>boolean</code> | Hidden hides the field from the API response. |
-| `presentable` | <code>boolean</code> | Presentable hints the Dashboard UI to use the underlying field record value in the relation preview label. |
-| `help` | <code>string</code> | Help is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
-| `required` | <code>boolean</code> | Required will require the field coordinates to be non-zero (aka. not "Null Island"). |
-| `type()` | <code>(): string</code> | Type implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getId()` | <code>(): string</code> | GetId implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setId()` | <code>(id: string): void</code> | SetId implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getName()` | <code>(): string</code> | GetName implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setName()` | <code>(name: string): void</code> | SetName implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getSystem()` | <code>(): boolean</code> | GetSystem implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setSystem()` | <code>(system: boolean): void</code> | SetSystem implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getHidden()` | <code>(): boolean</code> | GetHidden implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setHidden()` | <code>(hidden: boolean): void</code> | SetHidden implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | ColumnType implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | PrepareValue implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | ValidateValue implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | ValidateSettings implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `name` | <code>string</code> | `name` (required) is the unique name of the field. |
+| `id` | <code>string</code> | `id` is the unique stable field identifier. |
+| `system` | <code>boolean</code> | `system` prevents the renaming and removal of the field. |
+| `hidden` | <code>boolean</code> | `hidden` hides the field from the API response. |
+| `presentable` | <code>boolean</code> | `presentable` hints the Dashboard UI to use the underlying field record value in the relation preview label. |
+| `help` | <code>string</code> | `help` is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
+| `required` | <code>boolean</code> | `required` will require the field coordinates to be non-zero (aka. not "Null Island"). |
+| `type()` | <code>(): string</code> | `type()` implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getId()` | <code>(): string</code> | `getId()` implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setId()` | <code>(id: string): void</code> | `setId()` implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getName()` | <code>(): string</code> | `getName()` implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setName()` | <code>(name: string): void</code> | `setName()` implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getSystem()` | <code>(): boolean</code> | `getSystem()` implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setSystem()` | <code>(system: boolean): void</code> | `setSystem()` implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getHidden()` | <code>(): boolean</code> | `getHidden()` implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setHidden()` | <code>(hidden: boolean): void</code> | `setHidden()` implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | `columnType()` implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | `prepareValue()` implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `validateValue()` implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | `validateSettings()` implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
 
 ## core.JSONField
 
@@ -304,28 +304,28 @@ The respective zero record field value is the zero [`types.jSONRaw`](/docs/refer
 
 | Member | Type | |
 |---|---|---|
-| `name` | <code>string</code> | Name (required) is the unique name of the field. |
-| `id` | <code>string</code> | Id is the unique stable field identifier. |
-| `system` | <code>boolean</code> | System prevents the renaming and removal of the field. |
-| `hidden` | <code>boolean</code> | Hidden hides the field from the API response. |
-| `presentable` | <code>boolean</code> | Presentable hints the Dashboard UI to use the underlying field record value in the relation preview label. |
-| `help` | <code>string</code> | Help is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
-| `maxSize` | <code>number</code> | MaxSize specifies the maximum size of the allowed field value (in bytes and up to 2^53-1). |
-| `required` | <code>boolean</code> | Required will require the field value to be non-empty JSON value (aka. not "null", `""`, "[]", "{}"). |
-| `type()` | <code>(): string</code> | Type implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getId()` | <code>(): string</code> | GetId implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setId()` | <code>(id: string): void</code> | SetId implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getName()` | <code>(): string</code> | GetName implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setName()` | <code>(name: string): void</code> | SetName implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getSystem()` | <code>(): boolean</code> | GetSystem implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setSystem()` | <code>(system: boolean): void</code> | SetSystem implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getHidden()` | <code>(): boolean</code> | GetHidden implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setHidden()` | <code>(hidden: boolean): void</code> | SetHidden implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | ColumnType implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | PrepareValue implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | ValidateValue implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | ValidateSettings implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `calculateMaxBodySize()` | <code>(): number</code> | CalculateMaxBodySize implements the [`MaxBodySizeCalculator`](/docs/reference/javascript/pocketbase/core#coremaxbodysizecalculator) interface. |
+| `name` | <code>string</code> | `name` (required) is the unique name of the field. |
+| `id` | <code>string</code> | `id` is the unique stable field identifier. |
+| `system` | <code>boolean</code> | `system` prevents the renaming and removal of the field. |
+| `hidden` | <code>boolean</code> | `hidden` hides the field from the API response. |
+| `presentable` | <code>boolean</code> | `presentable` hints the Dashboard UI to use the underlying field record value in the relation preview label. |
+| `help` | <code>string</code> | `help` is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
+| `maxSize` | <code>number</code> | `maxSize` specifies the maximum size of the allowed field value (in bytes and up to 2^53-1). |
+| `required` | <code>boolean</code> | `required` will require the field value to be non-empty JSON value (aka. not "null", `""`, "[]", "{}"). |
+| `type()` | <code>(): string</code> | `type()` implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getId()` | <code>(): string</code> | `getId()` implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setId()` | <code>(id: string): void</code> | `setId()` implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getName()` | <code>(): string</code> | `getName()` implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setName()` | <code>(name: string): void</code> | `setName()` implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getSystem()` | <code>(): boolean</code> | `getSystem()` implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setSystem()` | <code>(system: boolean): void</code> | `setSystem()` implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getHidden()` | <code>(): boolean</code> | `getHidden()` implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setHidden()` | <code>(hidden: boolean): void</code> | `setHidden()` implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | `columnType()` implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | `prepareValue()` implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `validateValue()` implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | `validateSettings()` implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `calculateMaxBodySize()` | <code>(): number</code> | `calculateMaxBodySize()` implements the [`MaxBodySizeCalculator`](/docs/reference/javascript/pocketbase/core#coremaxbodysizecalculator) interface. |
 
 ## core.NumberField
 
@@ -344,30 +344,30 @@ The following additional setter keys are available:
 
 | Member | Type | |
 |---|---|---|
-| `name` | <code>string</code> | Name (required) is the unique name of the field. |
-| `id` | <code>string</code> | Id is the unique stable field identifier. |
-| `system` | <code>boolean</code> | System prevents the renaming and removal of the field. |
-| `hidden` | <code>boolean</code> | Hidden hides the field from the API response. |
-| `presentable` | <code>boolean</code> | Presentable hints the Dashboard UI to use the underlying field record value in the relation preview label. |
-| `help` | <code>string</code> | Help is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
-| `min?` | <code>number</code> | Min specifies the min allowed field value. |
-| `max?` | <code>number</code> | Max specifies the max allowed field value. |
-| `onlyInt` | <code>boolean</code> | OnlyInt will require the field value to be integer. |
-| `required` | <code>boolean</code> | Required will require the field value to be non-zero. |
-| `type()` | <code>(): string</code> | Type implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getId()` | <code>(): string</code> | GetId implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setId()` | <code>(id: string): void</code> | SetId implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getName()` | <code>(): string</code> | GetName implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setName()` | <code>(name: string): void</code> | SetName implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getSystem()` | <code>(): boolean</code> | GetSystem implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setSystem()` | <code>(system: boolean): void</code> | SetSystem implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getHidden()` | <code>(): boolean</code> | GetHidden implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setHidden()` | <code>(hidden: boolean): void</code> | SetHidden implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | ColumnType implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | PrepareValue implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | ValidateValue implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | ValidateSettings implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `findSetter()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/core#coresetterfunc">SetterFunc</a></code> | FindSetter implements the [`SetterFinder`](/docs/reference/javascript/pocketbase/core#coresetterfinder) interface. |
+| `name` | <code>string</code> | `name` (required) is the unique name of the field. |
+| `id` | <code>string</code> | `id` is the unique stable field identifier. |
+| `system` | <code>boolean</code> | `system` prevents the renaming and removal of the field. |
+| `hidden` | <code>boolean</code> | `hidden` hides the field from the API response. |
+| `presentable` | <code>boolean</code> | `presentable` hints the Dashboard UI to use the underlying field record value in the relation preview label. |
+| `help` | <code>string</code> | `help` is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
+| `min?` | <code>number</code> | `min` specifies the min allowed field value. |
+| `max?` | <code>number</code> | `max` specifies the max allowed field value. |
+| `onlyInt` | <code>boolean</code> | `onlyInt` will require the field value to be integer. |
+| `required` | <code>boolean</code> | `required` will require the field value to be non-zero. |
+| `type()` | <code>(): string</code> | `type()` implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getId()` | <code>(): string</code> | `getId()` implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setId()` | <code>(id: string): void</code> | `setId()` implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getName()` | <code>(): string</code> | `getName()` implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setName()` | <code>(name: string): void</code> | `setName()` implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getSystem()` | <code>(): boolean</code> | `getSystem()` implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setSystem()` | <code>(system: boolean): void</code> | `setSystem()` implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getHidden()` | <code>(): boolean</code> | `getHidden()` implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setHidden()` | <code>(hidden: boolean): void</code> | `setHidden()` implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | `columnType()` implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | `prepareValue()` implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `validateValue()` implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | `validateSettings()` implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `findSetter()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/core#coresetterfunc">SetterFunc</a></code> | `findSetter()` implements the [`SetterFinder`](/docs/reference/javascript/pocketbase/core#coresetterfinder) interface. |
 
 ## core.PasswordField
 
@@ -395,34 +395,34 @@ The following additional getter keys are available:
 
 | Member | Type | |
 |---|---|---|
-| `name` | <code>string</code> | Name (required) is the unique name of the field. |
-| `id` | <code>string</code> | Id is the unique stable field identifier. |
-| `system` | <code>boolean</code> | System prevents the renaming and removal of the field. |
-| `hidden` | <code>boolean</code> | Hidden hides the field from the API response. |
+| `name` | <code>string</code> | `name` (required) is the unique name of the field. |
+| `id` | <code>string</code> | `id` is the unique stable field identifier. |
+| `system` | <code>boolean</code> | `system` prevents the renaming and removal of the field. |
+| `hidden` | <code>boolean</code> | `hidden` hides the field from the API response. |
 | `presentable` | <code>boolean</code> |  |
-| `help` | <code>string</code> | Help is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
-| `pattern` | <code>string</code> | Pattern specifies an optional regex pattern to match against the field value. |
-| `min` | <code>number</code> | Min specifies an optional required field string length. |
-| `max` | <code>number</code> | Max specifies an optional required field string length. |
-| `cost` | <code>number</code> | Cost specifies the cost/weight/iteration/etc. bcrypt factor. |
-| `required` | <code>boolean</code> | Required will require the field value to be non-empty string. |
-| `type()` | <code>(): string</code> | Type implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getId()` | <code>(): string</code> | GetId implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setId()` | <code>(id: string): void</code> | SetId implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getName()` | <code>(): string</code> | GetName implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setName()` | <code>(name: string): void</code> | SetName implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getSystem()` | <code>(): boolean</code> | GetSystem implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setSystem()` | <code>(system: boolean): void</code> | SetSystem implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getHidden()` | <code>(): boolean</code> | GetHidden implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setHidden()` | <code>(hidden: boolean): void</code> | SetHidden implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | ColumnType implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `driverValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): any</code> | DriverValue implements the [`DriverValuer`](/docs/reference/javascript/pocketbase/core#coredrivervaluer) interface. |
-| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | PrepareValue implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | ValidateValue implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | ValidateSettings implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `intercept()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, actionName: string, actionFunc: () =&gt; void): void</code> | Intercept implements the [`RecordInterceptor`](/docs/reference/javascript/pocketbase/core/records#corerecordinterceptor) interface. |
-| `findGetter()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/core#coregetterfunc">GetterFunc</a></code> | FindGetter implements the [`GetterFinder`](/docs/reference/javascript/pocketbase/core#coregetterfinder) interface. |
-| `findSetter()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/core#coresetterfunc">SetterFunc</a></code> | FindSetter implements the [`SetterFinder`](/docs/reference/javascript/pocketbase/core#coresetterfinder) interface. |
+| `help` | <code>string</code> | `help` is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
+| `pattern` | <code>string</code> | `pattern` specifies an optional regex pattern to match against the field value. |
+| `min` | <code>number</code> | `min` specifies an optional required field string length. |
+| `max` | <code>number</code> | `max` specifies an optional required field string length. |
+| `cost` | <code>number</code> | `cost` specifies the cost/weight/iteration/etc. bcrypt factor. |
+| `required` | <code>boolean</code> | `required` will require the field value to be non-empty string. |
+| `type()` | <code>(): string</code> | `type()` implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getId()` | <code>(): string</code> | `getId()` implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setId()` | <code>(id: string): void</code> | `setId()` implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getName()` | <code>(): string</code> | `getName()` implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setName()` | <code>(name: string): void</code> | `setName()` implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getSystem()` | <code>(): boolean</code> | `getSystem()` implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setSystem()` | <code>(system: boolean): void</code> | `setSystem()` implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getHidden()` | <code>(): boolean</code> | `getHidden()` implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setHidden()` | <code>(hidden: boolean): void</code> | `setHidden()` implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | `columnType()` implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `driverValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): any</code> | `driverValue()` implements the [`DriverValuer`](/docs/reference/javascript/pocketbase/core#coredrivervaluer) interface. |
+| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | `prepareValue()` implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `validateValue()` implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | `validateSettings()` implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `intercept()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, actionName: string, actionFunc: () =&gt; void): void</code> | `intercept()` implements the [`RecordInterceptor`](/docs/reference/javascript/pocketbase/core/records#corerecordinterceptor) interface. |
+| `findGetter()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/core#coregetterfunc">GetterFunc</a></code> | `findGetter()` implements the [`GetterFinder`](/docs/reference/javascript/pocketbase/core#coregetterfinder) interface. |
+| `findSetter()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/core#coresetterfunc">SetterFunc</a></code> | `findSetter()` implements the [`SetterFinder`](/docs/reference/javascript/pocketbase/core#coresetterfinder) interface. |
 
 ## core.RelationField
 
@@ -457,33 +457,33 @@ The following additional setter keys are available:
 
 | Member | Type | |
 |---|---|---|
-| `name` | <code>string</code> | Name (required) is the unique name of the field. |
-| `id` | <code>string</code> | Id is the unique stable field identifier. |
-| `system` | <code>boolean</code> | System prevents the renaming and removal of the field. |
-| `hidden` | <code>boolean</code> | Hidden hides the field from the API response. |
-| `presentable` | <code>boolean</code> | Presentable hints the Dashboard UI to use the underlying field record value in the relation preview label. |
-| `help` | <code>string</code> | Help is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
-| `collectionId` | <code>string</code> | CollectionId is the id of the related collection. |
-| `cascadeDelete` | <code>boolean</code> | CascadeDelete indicates whether the root model should be deleted in case of delete of all linked relations. |
-| `minSelect` | <code>number</code> | MinSelect indicates the min number of allowed relation records that could be linked to the main model. |
-| `maxSelect` | <code>number</code> | MaxSelect indicates the max number of allowed relation records that could be linked to the main model. |
-| `required` | <code>boolean</code> | Required will require the field value to be non-empty. |
-| `type()` | <code>(): string</code> | Type implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getId()` | <code>(): string</code> | GetId implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setId()` | <code>(id: string): void</code> | SetId implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getName()` | <code>(): string</code> | GetName implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setName()` | <code>(name: string): void</code> | SetName implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getSystem()` | <code>(): boolean</code> | GetSystem implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setSystem()` | <code>(system: boolean): void</code> | SetSystem implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getHidden()` | <code>(): boolean</code> | GetHidden implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setHidden()` | <code>(hidden: boolean): void</code> | SetHidden implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `isMultiple()` | <code>(): boolean</code> | IsMultiple implements [`MultiValuer`](/docs/reference/javascript/pocketbase/core#coremultivaluer) interface and checks whether the current field options support multiple values. |
-| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | ColumnType implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | PrepareValue implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `driverValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): any</code> | DriverValue implements the [`DriverValuer`](/docs/reference/javascript/pocketbase/core#coredrivervaluer) interface. |
-| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | ValidateValue implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | ValidateSettings implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `findSetter()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/core#coresetterfunc">SetterFunc</a></code> | FindSetter implements [`SetterFinder`](/docs/reference/javascript/pocketbase/core#coresetterfinder) interface method. |
+| `name` | <code>string</code> | `name` (required) is the unique name of the field. |
+| `id` | <code>string</code> | `id` is the unique stable field identifier. |
+| `system` | <code>boolean</code> | `system` prevents the renaming and removal of the field. |
+| `hidden` | <code>boolean</code> | `hidden` hides the field from the API response. |
+| `presentable` | <code>boolean</code> | `presentable` hints the Dashboard UI to use the underlying field record value in the relation preview label. |
+| `help` | <code>string</code> | `help` is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
+| `collectionId` | <code>string</code> | `collectionId` is the id of the related collection. |
+| `cascadeDelete` | <code>boolean</code> | `cascadeDelete` indicates whether the root model should be deleted in case of delete of all linked relations. |
+| `minSelect` | <code>number</code> | `minSelect` indicates the min number of allowed relation records that could be linked to the main model. |
+| `maxSelect` | <code>number</code> | `maxSelect` indicates the max number of allowed relation records that could be linked to the main model. |
+| `required` | <code>boolean</code> | `required` will require the field value to be non-empty. |
+| `type()` | <code>(): string</code> | `type()` implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getId()` | <code>(): string</code> | `getId()` implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setId()` | <code>(id: string): void</code> | `setId()` implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getName()` | <code>(): string</code> | `getName()` implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setName()` | <code>(name: string): void</code> | `setName()` implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getSystem()` | <code>(): boolean</code> | `getSystem()` implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setSystem()` | <code>(system: boolean): void</code> | `setSystem()` implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getHidden()` | <code>(): boolean</code> | `getHidden()` implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setHidden()` | <code>(hidden: boolean): void</code> | `setHidden()` implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `isMultiple()` | <code>(): boolean</code> | `isMultiple()` implements [`MultiValuer`](/docs/reference/javascript/pocketbase/core#coremultivaluer) interface and checks whether the current field options support multiple values. |
+| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | `columnType()` implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | `prepareValue()` implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `driverValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): any</code> | `driverValue()` implements the [`DriverValuer`](/docs/reference/javascript/pocketbase/core#coredrivervaluer) interface. |
+| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `validateValue()` implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | `validateSettings()` implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `findSetter()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/core#coresetterfunc">SetterFunc</a></code> | `findSetter()` implements [`SetterFinder`](/docs/reference/javascript/pocketbase/core#coresetterfinder) interface method. |
 
 ## core.SelectField
 
@@ -518,31 +518,31 @@ The following additional setter keys are available:
 
 | Member | Type | |
 |---|---|---|
-| `name` | <code>string</code> | Name (required) is the unique name of the field. |
-| `id` | <code>string</code> | Id is the unique stable field identifier. |
-| `system` | <code>boolean</code> | System prevents the renaming and removal of the field. |
-| `hidden` | <code>boolean</code> | Hidden hides the field from the API response. |
-| `presentable` | <code>boolean</code> | Presentable hints the Dashboard UI to use the underlying field record value in the relation preview label. |
-| `help` | <code>string</code> | Help is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
-| `values` | <code>Array&lt;string&gt;</code> | Values specifies the list of accepted values. |
-| `maxSelect` | <code>number</code> | MaxSelect specifies the max allowed selected values. |
-| `required` | <code>boolean</code> | Required will require the field value to be non-empty. |
-| `type()` | <code>(): string</code> | Type implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getId()` | <code>(): string</code> | GetId implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setId()` | <code>(id: string): void</code> | SetId implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getName()` | <code>(): string</code> | GetName implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setName()` | <code>(name: string): void</code> | SetName implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getSystem()` | <code>(): boolean</code> | GetSystem implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setSystem()` | <code>(system: boolean): void</code> | SetSystem implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getHidden()` | <code>(): boolean</code> | GetHidden implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setHidden()` | <code>(hidden: boolean): void</code> | SetHidden implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `isMultiple()` | <code>(): boolean</code> | IsMultiple implements [`MultiValuer`](/docs/reference/javascript/pocketbase/core#coremultivaluer) interface and checks whether the current field options support multiple values. |
-| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | ColumnType implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | PrepareValue implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `driverValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): any</code> | DriverValue implements the [`DriverValuer`](/docs/reference/javascript/pocketbase/core#coredrivervaluer) interface. |
-| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | ValidateValue implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | ValidateSettings implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `findSetter()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/core#coresetterfunc">SetterFunc</a></code> | FindSetter implements the [`SetterFinder`](/docs/reference/javascript/pocketbase/core#coresetterfinder) interface. |
+| `name` | <code>string</code> | `name` (required) is the unique name of the field. |
+| `id` | <code>string</code> | `id` is the unique stable field identifier. |
+| `system` | <code>boolean</code> | `system` prevents the renaming and removal of the field. |
+| `hidden` | <code>boolean</code> | `hidden` hides the field from the API response. |
+| `presentable` | <code>boolean</code> | `presentable` hints the Dashboard UI to use the underlying field record value in the relation preview label. |
+| `help` | <code>string</code> | `help` is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
+| `values` | <code>Array&lt;string&gt;</code> | `values` specifies the list of accepted values. |
+| `maxSelect` | <code>number</code> | `maxSelect` specifies the max allowed selected values. |
+| `required` | <code>boolean</code> | `required` will require the field value to be non-empty. |
+| `type()` | <code>(): string</code> | `type()` implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getId()` | <code>(): string</code> | `getId()` implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setId()` | <code>(id: string): void</code> | `setId()` implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getName()` | <code>(): string</code> | `getName()` implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setName()` | <code>(name: string): void</code> | `setName()` implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getSystem()` | <code>(): boolean</code> | `getSystem()` implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setSystem()` | <code>(system: boolean): void</code> | `setSystem()` implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getHidden()` | <code>(): boolean</code> | `getHidden()` implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setHidden()` | <code>(hidden: boolean): void</code> | `setHidden()` implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `isMultiple()` | <code>(): boolean</code> | `isMultiple()` implements [`MultiValuer`](/docs/reference/javascript/pocketbase/core#coremultivaluer) interface and checks whether the current field options support multiple values. |
+| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | `columnType()` implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | `prepareValue()` implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `driverValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): any</code> | `driverValue()` implements the [`DriverValuer`](/docs/reference/javascript/pocketbase/core#coredrivervaluer) interface. |
+| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `validateValue()` implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | `validateSettings()` implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `findSetter()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/core#coresetterfunc">SetterFunc</a></code> | `findSetter()` implements the [`SetterFinder`](/docs/reference/javascript/pocketbase/core#coresetterfinder) interface. |
 
 ## core.TextField
 
@@ -561,34 +561,34 @@ The following additional setter keys are available:
 
 | Member | Type | |
 |---|---|---|
-| `name` | <code>string</code> | Name (required) is the unique name of the field. |
-| `id` | <code>string</code> | Id is the unique stable field identifier. |
-| `system` | <code>boolean</code> | System prevents the renaming and removal of the field. |
-| `hidden` | <code>boolean</code> | Hidden hides the field from the API response. |
-| `presentable` | <code>boolean</code> | Presentable hints the Dashboard UI to use the underlying field record value in the relation preview label. |
-| `help` | <code>string</code> | Help is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
-| `min` | <code>number</code> | Min specifies the minimum required string characters. |
-| `max` | <code>number</code> | Max specifies the maximum allowed string characters. |
-| `pattern` | <code>string</code> | Pattern specifies an optional regex pattern to match against the field value. |
-| `autogeneratePattern` | <code>string</code> | AutogeneratePattern specifies an optional regex pattern that could be used to generate random string from it and set it automatically on record create if no explicit value is set or when the `:autogenerate` modifier is used. |
-| `required` | <code>boolean</code> | Required will require the field value to be non-empty string. |
-| `primaryKey` | <code>boolean</code> | PrimaryKey will mark the field as primary key. |
-| `type()` | <code>(): string</code> | Type implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getId()` | <code>(): string</code> | GetId implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setId()` | <code>(id: string): void</code> | SetId implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getName()` | <code>(): string</code> | GetName implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setName()` | <code>(name: string): void</code> | SetName implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getSystem()` | <code>(): boolean</code> | GetSystem implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setSystem()` | <code>(system: boolean): void</code> | SetSystem implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getHidden()` | <code>(): boolean</code> | GetHidden implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setHidden()` | <code>(hidden: boolean): void</code> | SetHidden implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | ColumnType implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | PrepareValue implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | ValidateValue implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validatePlainValue()` | <code>(value: string): void</code> | ValidatePlainValue validates the provided string against the field options. |
-| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | ValidateSettings implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `intercept()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, actionName: string, actionFunc: () =&gt; void): void</code> | Intercept implements the [`RecordInterceptor`](/docs/reference/javascript/pocketbase/core/records#corerecordinterceptor) interface. |
-| `findSetter()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/core#coresetterfunc">SetterFunc</a></code> | FindSetter implements the [`SetterFinder`](/docs/reference/javascript/pocketbase/core#coresetterfinder) interface. |
+| `name` | <code>string</code> | `name` (required) is the unique name of the field. |
+| `id` | <code>string</code> | `id` is the unique stable field identifier. |
+| `system` | <code>boolean</code> | `system` prevents the renaming and removal of the field. |
+| `hidden` | <code>boolean</code> | `hidden` hides the field from the API response. |
+| `presentable` | <code>boolean</code> | `presentable` hints the Dashboard UI to use the underlying field record value in the relation preview label. |
+| `help` | <code>string</code> | `help` is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
+| `min` | <code>number</code> | `min` specifies the minimum required string characters. |
+| `max` | <code>number</code> | `max` specifies the maximum allowed string characters. |
+| `pattern` | <code>string</code> | `pattern` specifies an optional regex pattern to match against the field value. |
+| `autogeneratePattern` | <code>string</code> | `autogeneratePattern` specifies an optional regex pattern that could be used to generate random string from it and set it automatically on record create if no explicit value is set or when the `:autogenerate` modifier is used. |
+| `required` | <code>boolean</code> | `required` will require the field value to be non-empty string. |
+| `primaryKey` | <code>boolean</code> | `primaryKey` will mark the field as primary key. |
+| `type()` | <code>(): string</code> | `type()` implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getId()` | <code>(): string</code> | `getId()` implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setId()` | <code>(id: string): void</code> | `setId()` implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getName()` | <code>(): string</code> | `getName()` implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setName()` | <code>(name: string): void</code> | `setName()` implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getSystem()` | <code>(): boolean</code> | `getSystem()` implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setSystem()` | <code>(system: boolean): void</code> | `setSystem()` implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getHidden()` | <code>(): boolean</code> | `getHidden()` implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setHidden()` | <code>(hidden: boolean): void</code> | `setHidden()` implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | `columnType()` implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | `prepareValue()` implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `validateValue()` implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validatePlainValue()` | <code>(value: string): void</code> | `validatePlainValue()` validates the provided string against the field options. |
+| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | `validateSettings()` implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `intercept()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, actionName: string, actionFunc: () =&gt; void): void</code> | `intercept()` implements the [`RecordInterceptor`](/docs/reference/javascript/pocketbase/core/records#corerecordinterceptor) interface. |
+| `findSetter()` | <code>(key: string): <a href="/docs/reference/javascript/pocketbase/core#coresetterfunc">SetterFunc</a></code> | `findSetter()` implements the [`SetterFinder`](/docs/reference/javascript/pocketbase/core#coresetterfinder) interface. |
 
 ## core.URLField
 
@@ -598,28 +598,28 @@ The respective zero record field value is empty string.
 
 | Member | Type | |
 |---|---|---|
-| `name` | <code>string</code> | Name (required) is the unique name of the field. |
-| `id` | <code>string</code> | Id is the unique stable field identifier. |
-| `system` | <code>boolean</code> | System prevents the renaming and removal of the field. |
-| `hidden` | <code>boolean</code> | Hidden hides the field from the API response. |
-| `presentable` | <code>boolean</code> | Presentable hints the Dashboard UI to use the underlying field record value in the relation preview label. |
-| `help` | <code>string</code> | Help is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
-| `exceptDomains` | <code>Array&lt;string&gt;</code> | ExceptDomains will require the URL domain to NOT be included in the listed ones. |
-| `onlyDomains` | <code>Array&lt;string&gt;</code> | OnlyDomains will require the URL domain to be included in the listed ones. |
-| `required` | <code>boolean</code> | Required will require the field value to be non-empty URL string. |
-| `type()` | <code>(): string</code> | Type implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getId()` | <code>(): string</code> | GetId implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setId()` | <code>(id: string): void</code> | SetId implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getName()` | <code>(): string</code> | GetName implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setName()` | <code>(name: string): void</code> | SetName implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getSystem()` | <code>(): boolean</code> | GetSystem implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setSystem()` | <code>(system: boolean): void</code> | SetSystem implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `getHidden()` | <code>(): boolean</code> | GetHidden implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `setHidden()` | <code>(hidden: boolean): void</code> | SetHidden implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | ColumnType implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | PrepareValue implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | ValidateValue implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
-| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | ValidateSettings implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `name` | <code>string</code> | `name` (required) is the unique name of the field. |
+| `id` | <code>string</code> | `id` is the unique stable field identifier. |
+| `system` | <code>boolean</code> | `system` prevents the renaming and removal of the field. |
+| `hidden` | <code>boolean</code> | `hidden` hides the field from the API response. |
+| `presentable` | <code>boolean</code> | `presentable` hints the Dashboard UI to use the underlying field record value in the relation preview label. |
+| `help` | <code>string</code> | `help` is an extra text explaining what the field is about. It is usually shown in Dashboard UI under the field input. |
+| `exceptDomains` | <code>Array&lt;string&gt;</code> | `exceptDomains` will require the URL domain to NOT be included in the listed ones. |
+| `onlyDomains` | <code>Array&lt;string&gt;</code> | `onlyDomains` will require the URL domain to be included in the listed ones. |
+| `required` | <code>boolean</code> | `required` will require the field value to be non-empty URL string. |
+| `type()` | <code>(): string</code> | `type()` implements [`Field.type`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getId()` | <code>(): string</code> | `getId()` implements [`Field.getId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setId()` | <code>(id: string): void</code> | `setId()` implements [`Field.setId`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getName()` | <code>(): string</code> | `getName()` implements [`Field.getName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setName()` | <code>(name: string): void</code> | `setName()` implements [`Field.setName`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getSystem()` | <code>(): boolean</code> | `getSystem()` implements [`Field.getSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setSystem()` | <code>(system: boolean): void</code> | `setSystem()` implements [`Field.setSystem`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `getHidden()` | <code>(): boolean</code> | `getHidden()` implements [`Field.getHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `setHidden()` | <code>(hidden: boolean): void</code> | `setHidden()` implements [`Field.setHidden`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `columnType()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): string</code> | `columnType()` implements [`Field.columnType`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `prepareValue()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, raw: any): any</code> | `prepareValue()` implements [`Field.prepareValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateValue()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | `validateValue()` implements [`Field.validateValue`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
+| `validateSettings()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, collection: <a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a>): void</code> | `validateSettings()` implements [`Field.validateSettings`](/docs/reference/javascript/pocketbase/core/fields#corefield) interface method. |
 
 ## core.FieldsList
 
@@ -629,22 +629,18 @@ Has everything <code>Array&lt;<a href="/docs/reference/javascript/pocketbase/cor
 
 | Member | Type | |
 |---|---|---|
-| `clone()` | <code>(): <a href="/docs/reference/javascript/pocketbase/core/fields#corefieldslist">FieldsList</a></code> | Clone creates a deep clone of the current list. |
-| `fieldNames()` | <code>(): Array&lt;string&gt;</code> | FieldNames returns a slice with the name of all list fields. |
-| `asMap()` | <code>(): { [key: string]: any }</code> | AsMap returns a map with all registered list field. The returned map is indexed with each field name. |
-| `getById()` | <code>(fieldId: string): <a href="/docs/reference/javascript/pocketbase/core/fields#corefield">Field</a></code> | GetById returns a single field by its id. |
-| `getByName()` | <code>(fieldName: string): <a href="/docs/reference/javascript/pocketbase/core/fields#corefield">Field</a></code> | GetByName returns a single field by its name. |
-| `removeById()` | <code>(fieldId: string): void</code> | RemoveById removes a single field by its id. |
-| `removeByName()` | <code>(fieldName: string): void</code> | RemoveByName removes a single field by its name. |
-| `add()` | <code>(...fields: <a href="/docs/reference/javascript/pocketbase/core/fields#corefield">Field</a>[]): void</code> | Add adds one or more fields to the current list. |
-| `addAt()` | <code>(pos: number, ...fields: <a href="/docs/reference/javascript/pocketbase/core/fields#corefield">Field</a>[]): void</code> | AddAt is the same as Add but insert/move the fields at the specific position. |
-| `addMarshaledJSON()` | <code>(rawJSON: string&#124;Array&lt;number&gt;): void</code> | AddMarshaledJSON parses the provided raw json data and adds the found fields into the current list (following the same rule as the Add method). |
-| `addMarshaledJSONAt()` | <code>(pos: number, rawJSON: string&#124;Array&lt;number&gt;): void</code> | AddMarshaledJSONAt is the same as AddMarshaledJSON but insert/move the fields at the specific position. |
-| `string()` | <code>(): string</code> | String returns the string representation of the current list. |
-| `unmarshalJSON()` | <code>(data: string&#124;Array&lt;number&gt;): void</code> | UnmarshalJSON implements `json.unmarshaler` and loads the provided json data into the current FieldsList. |
-| `marshalJSON()` | <code>(): string&#124;Array&lt;number&gt;</code> | MarshalJSON implements the `json.marshaler` interface. |
-| `value()` | <code>(): any</code> | Value implements the `driver.valuer` interface. |
-| `scan()` | <code>(value: any): void</code> | Scan implements `sql.scanner` interface to scan the provided value into the current FieldsList instance. |
+| `clone()` | <code>(): <a href="/docs/reference/javascript/pocketbase/core/fields#corefieldslist">FieldsList</a></code> | `clone()` creates a deep clone of the current list. |
+| `fieldNames()` | <code>(): Array&lt;string&gt;</code> | `fieldNames()` returns a slice with the name of all list fields. |
+| `asMap()` | <code>(): { [key: string]: any }</code> | `asMap()` returns a map with all registered list field. The returned map is indexed with each field name. |
+| `getById()` | <code>(fieldId: string): <a href="/docs/reference/javascript/pocketbase/core/fields#corefield">Field</a></code> | `getById()` returns a single field by its id. |
+| `getByName()` | <code>(fieldName: string): <a href="/docs/reference/javascript/pocketbase/core/fields#corefield">Field</a></code> | `getByName()` returns a single field by its name. |
+| `removeById()` | <code>(fieldId: string): void</code> | `removeById()` removes a single field by its id. |
+| `removeByName()` | <code>(fieldName: string): void</code> | `removeByName()` removes a single field by its name. |
+| `add()` | <code>(...fields: <a href="/docs/reference/javascript/pocketbase/core/fields#corefield">Field</a>[]): void</code> | `add()` adds one or more fields to the current list. |
+| `addAt()` | <code>(pos: number, ...fields: <a href="/docs/reference/javascript/pocketbase/core/fields#corefield">Field</a>[]): void</code> | `addAt()` is the same as Add but insert/move the fields at the specific position. |
+| `addMarshaledJSON()` | <code>(rawJSON: string&#124;Array&lt;number&gt;): void</code> | `addMarshaledJSON()` parses the provided raw json data and adds the found fields into the current list (following the same rule as the Add method). |
+| `addMarshaledJSONAt()` | <code>(pos: number, rawJSON: string&#124;Array&lt;number&gt;): void</code> | `addMarshaledJSONAt()` is the same as AddMarshaledJSON but insert/move the fields at the specific position. |
+| `string()` | <code>(): string</code> | `string()` returns the string representation of the current list. |
 
 ## core.queryField
 

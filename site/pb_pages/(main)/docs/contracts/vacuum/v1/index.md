@@ -56,6 +56,122 @@ Says who compacts the app's databases, whether and how often, and how the last r
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import vacuumv1 "pocketone.dev/ext/contracts/vacuum/v1"
+```
+
+Every exported name in [`ext/contracts/vacuum/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/vacuum/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Vacuum]("vacuum/v1", extkit.One).HostProvidable()
+```
+
+Contract is vacuum/v1.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is vacuum/v1's operations: routes at /api/\_c/vacuum/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-onstatus"></a>
+
+#### OnStatus
+
+```go
+func OnStatus(owner any, fn func(e *extkit.CallEvent) error)
+```
+
+OnStatus binds fn to status calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse.
+
+### Types
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is vacuum/v1's operations over HTTP, for the CLI and other apps. It implements Vacuum; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls vacuum/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientstatus"></a>
+
+#### Client.Status
+
+```go
+func (c *Client) Status(ctx context.Context, _ extkit.Auth) (Status, error)
+```
+
+<a id="go-run"></a>
+
+#### Run
+
+```go
+type Run struct {
+	At      time.Time `json:"at"`
+	Saved   int64     `json:"saved"`             // bytes given back to the disk
+	Skipped []string  `json:"skipped,omitempty"` // databases with too little free space to be worth it
+	Error   string    `json:"error,omitempty"`
+}
+```
+
+Run is one pass over the app's databases.
+
+<a id="go-status"></a>
+
+#### Status
+
+```go
+type Status struct {
+	Provider string     `json:"provider"` // who compacts: "vacuum" (the app itself) or a host
+	Enabled  bool       `json:"enabled"`
+	Every    string     `json:"every,omitempty"` // how often, e.g. "168h"
+	Last     *Run       `json:"last,omitempty"`
+	Next     *time.Time `json:"next,omitempty"`
+}
+```
+
+Status is the app's vacuum status.
+
+<a id="go-vacuum"></a>
+
+#### Vacuum
+
+```go
+type Vacuum interface {
+	// Status says who compacts the app's databases, whether and how often, and how the last run went.
+	//
+	//op: GET /
+	Status(ctx context.Context, a extkit.Auth) (Status, error)
+}
+```
+
+Vacuum reports on compacting the app's databases.
+
 ## License
 
 MIT

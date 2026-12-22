@@ -51,6 +51,105 @@ has none of its own.
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import sitemapxmlv1 "pocketone.dev/ext/contracts/sitemapxml/v1"
+```
+
+Every exported name in [`ext/contracts/sitemapxml/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/sitemapxml/v1), with its doc comment.
+
+### Constants
+
+<a id="go-path"></a>
+
+```go
+const Path = "/sitemap.xml"
+```
+
+Path is where the file is served.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Builder]("sitemapxml/v1", extkit.One)
+```
+
+Contract is sitemapxml/v1.
+
+### Functions
+
+<a id="go-add"></a>
+
+#### Add
+
+```go
+func Add(app core.App, s Source)
+```
+
+Add adds a source to app's sitemap. Call it any time (in Register, from pb\_hooks), whoever provides the contract.
+
+### Types
+
+<a id="go-builder"></a>
+
+#### Builder
+
+```go
+type Builder interface {
+	// Entries are the sitemap's URLs for the request, deduplicated, private paths left out.
+	Entries(e *core.RequestEvent) ([]Entry, error)
+
+	// Listed reports whether robots.txt should point crawlers at /sitemap.xml: it has entries, or the app serves its
+	// own sitemap.xml.
+	Listed(e *core.RequestEvent) bool
+}
+```
+
+Builder builds the app's sitemap.
+
+<a id="go-entry"></a>
+
+#### Entry
+
+```go
+type Entry struct {
+	// Path is a path on this app ("/blog/hello"); Loc, an absolute URL, is used instead when set.
+	Path string
+	Loc  string
+	// LastMod is when the page last changed in a way that matters, if the source knows (zero: left out).
+	LastMod time.Time
+}
+```
+
+Entry is one URL.
+
+<a id="go-source"></a>
+
+#### Source
+
+```go
+type Source struct {
+	// Name names the source (an extension, "pb_hooks", "settings"), for logs.
+	Name    string
+	Entries func(e *core.RequestEvent) ([]Entry, error)
+}
+```
+
+Source lists URLs. Entries runs whenever the sitemap is built (cached briefly by the provider); an error leaves the source out and is logged, and the rest of the sitemap still answers.
+
+<a id="go-sources"></a>
+
+#### Sources
+
+```go
+func Sources(app core.App) []Source
+```
+
+Sources are the sources, in the order added (for providers).
+
 ## License
 
 MIT

@@ -48,27 +48,27 @@ The [`URL.string`](/docs/reference/javascript/pocketbase/url#urlurl) method uses
 | `host` | <code>string // &#34;host&#34; or &#34;host:port&#34; (see Hostname and Port methods)</code> |  |
 | `path` | <code>string // path (relative paths may omit leading slash)</code> |  |
 | `fragment` | <code>string // fragment for references (without &#39;#&#39;)</code> |  |
-| `rawQuery` | <code>string</code> | RawQuery contains the encoded query values, without the initial '?'. Use URL.Query to decode the query. |
-| `rawPath` | <code>string</code> | RawPath is an optional field containing an encoded path hint. See the EscapedPath method for more details. |
-| `rawFragment` | <code>string</code> | RawFragment is an optional field containing an encoded fragment hint. See the EscapedFragment method for more details. |
-| `forceQuery` | <code>boolean</code> | ForceQuery indicates whether the original URL contained a query ('?') character. When set, the String method will include a trailing '?', even when RawQuery is empty. |
-| `omitHost` | <code>boolean</code> | OmitHost indicates the URL has an empty host (authority). When set, the String method will not include the host when it is empty. |
-| `escapedPath()` | <code>(): string</code> | EscapedPath returns the escaped form of u.Path. In general there are multiple possible escaped forms of any path. EscapedPath returns u.RawPath when it is a valid escaping of u.Path. Otherwise EscapedPath ignores u.RawPath and computes an escaped form on its own. The [`URL.string`](/docs/reference/javascript/pocketbase/url#urlurl) and [`URL.requestURI`](/docs/reference/javascript/pocketbase/url#urlurl) methods use EscapedPath to construct their results. In general, code should call EscapedPath instead of reading u.RawPath directly. |
-| `escapedFragment()` | <code>(): string</code> | EscapedFragment returns the escaped form of u.Fragment. In general there are multiple possible escaped forms of any fragment. EscapedFragment returns u.RawFragment when it is a valid escaping of u.Fragment. Otherwise EscapedFragment ignores u.RawFragment and computes an escaped form on its own. The [`URL.string`](/docs/reference/javascript/pocketbase/url#urlurl) method uses EscapedFragment to construct its result. In general, code should call EscapedFragment instead of reading u.RawFragment directly. |
-| `string()` | <code>(): string</code> | String reassembles the [`URL`](/docs/reference/javascript/pocketbase/url#urlurl) into a valid URL string. The general form of the result is one of: |
-| `redacted()` | <code>(): string</code> | Redacted is like [`URL.string`](/docs/reference/javascript/pocketbase/url#urlurl) but replaces any password with "xxxxx". Only the password in u.User is redacted. |
-| `isAbs()` | <code>(): boolean</code> | IsAbs reports whether the [`URL`](/docs/reference/javascript/pocketbase/url#urlurl) is absolute. Absolute means that it has a non-empty scheme. |
-| `parse()` | <code>(ref: string): (<a href="/docs/reference/javascript/pocketbase/url#urlurl">URL</a>)</code> | Parse parses a [`URL`](/docs/reference/javascript/pocketbase/url#urlurl) in the context of the receiver. The provided URL may be relative or absolute. Parse returns nil, err on parse failure, otherwise its return value is the same as [`URL.resolveReference`](/docs/reference/javascript/pocketbase/url#urlurl). |
-| `resolveReference()` | <code>(ref: <a href="/docs/reference/javascript/pocketbase/url#urlurl">URL</a>): (<a href="/docs/reference/javascript/pocketbase/url#urlurl">URL</a>)</code> | ResolveReference resolves a URI reference to an absolute URI from an absolute base URI u, per RFC 3986 Section 5.2. The URI reference may be relative or absolute. ResolveReference always returns a new [`URL`](/docs/reference/javascript/pocketbase/url#urlurl) instance, even if the returned URL is identical to either the base or reference. If ref is an absolute URL, then ResolveReference ignores base and returns a copy of ref. |
-| `query()` | <code>(): <a href="/docs/reference/javascript/pocketbase/url#urlvalues">Values</a></code> | Query parses RawQuery and returns the corresponding values. It silently discards malformed value pairs. To check errors use `ParseQuery`. |
-| `requestURI()` | <code>(): string</code> | RequestURI returns the encoded path?query or opaque?query string that would be used in an HTTP request for u. |
-| `hostname()` | <code>(): string</code> | Hostname returns u.Host, stripping any valid port number if present. |
-| `port()` | <code>(): string</code> | Port returns the port part of u.Host, without the leading colon. |
+| `rawQuery` | <code>string</code> | `rawQuery` contains the encoded query values, without the initial '?'. Use URL.Query to decode the query. |
+| `rawPath` | <code>string</code> | `rawPath` is an optional field containing an encoded path hint. See the EscapedPath method for more details. |
+| `rawFragment` | <code>string</code> | `rawFragment` is an optional field containing an encoded fragment hint. See the EscapedFragment method for more details. |
+| `forceQuery` | <code>boolean</code> | `forceQuery` indicates whether the original URL contained a query ('?') character. When set, the String method will include a trailing '?', even when RawQuery is empty. |
+| `omitHost` | <code>boolean</code> | `omitHost` indicates the URL has an empty host (authority). When set, the String method will not include the host when it is empty. |
+| `escapedPath()` | <code>(): string</code> | `escapedPath()` returns the escaped form of u.Path. In general there are multiple possible escaped forms of any path. EscapedPath returns u.RawPath when it is a valid escaping of u.Path. Otherwise EscapedPath ignores u.RawPath and computes an escaped form on its own. The [`URL.string`](/docs/reference/javascript/pocketbase/url#urlurl) and [`URL.requestURI`](/docs/reference/javascript/pocketbase/url#urlurl) methods use EscapedPath to construct their results. In general, code should call EscapedPath instead of reading u.RawPath directly. |
+| `escapedFragment()` | <code>(): string</code> | `escapedFragment()` returns the escaped form of u.Fragment. In general there are multiple possible escaped forms of any fragment. EscapedFragment returns u.RawFragment when it is a valid escaping of u.Fragment. Otherwise EscapedFragment ignores u.RawFragment and computes an escaped form on its own. The [`URL.string`](/docs/reference/javascript/pocketbase/url#urlurl) method uses EscapedFragment to construct its result. In general, code should call EscapedFragment instead of reading u.RawFragment directly. |
+| `string()` | <code>(): string</code> | `string()` reassembles the [`URL`](/docs/reference/javascript/pocketbase/url#urlurl) into a valid URL string. The general form of the result is one of: |
+| `redacted()` | <code>(): string</code> | `redacted()` is like [`URL.string`](/docs/reference/javascript/pocketbase/url#urlurl) but replaces any password with "xxxxx". Only the password in u.User is redacted. |
+| `isAbs()` | <code>(): boolean</code> | `isAbs()` reports whether the [`URL`](/docs/reference/javascript/pocketbase/url#urlurl) is absolute. Absolute means that it has a non-empty scheme. |
+| `parse()` | <code>(ref: string): (<a href="/docs/reference/javascript/pocketbase/url#urlurl">URL</a>)</code> | `parse()` parses a [`URL`](/docs/reference/javascript/pocketbase/url#urlurl) in the context of the receiver. The provided URL may be relative or absolute. Parse returns nil, err on parse failure, otherwise its return value is the same as [`URL.resolveReference`](/docs/reference/javascript/pocketbase/url#urlurl). |
+| `resolveReference()` | <code>(ref: <a href="/docs/reference/javascript/pocketbase/url#urlurl">URL</a>): (<a href="/docs/reference/javascript/pocketbase/url#urlurl">URL</a>)</code> | `resolveReference()` resolves a URI reference to an absolute URI from an absolute base URI u, per RFC 3986 Section 5.2. The URI reference may be relative or absolute. ResolveReference always returns a new [`URL`](/docs/reference/javascript/pocketbase/url#urlurl) instance, even if the returned URL is identical to either the base or reference. If ref is an absolute URL, then ResolveReference ignores base and returns a copy of ref. |
+| `query()` | <code>(): <a href="/docs/reference/javascript/pocketbase/url#urlvalues">Values</a></code> | `query()` parses RawQuery and returns the corresponding values. It silently discards malformed value pairs. To check errors use `ParseQuery`. |
+| `requestURI()` | <code>(): string</code> | `requestURI()` returns the encoded path?query or opaque?query string that would be used in an HTTP request for u. |
+| `hostname()` | <code>(): string</code> | `hostname()` returns u.Host, stripping any valid port number if present. |
+| `port()` | <code>(): string</code> | `port()` returns the port part of u.Host, without the leading colon. |
 | `marshalBinary()` | <code>(): string&#124;Array&lt;number&gt;</code> |  |
 | `appendBinary()` | <code>(b: string&#124;Array&lt;number&gt;): string&#124;Array&lt;number&gt;</code> |  |
 | `unmarshalBinary()` | <code>(text: string&#124;Array&lt;number&gt;): void</code> |  |
-| `joinPath()` | <code>(...elem: string[]): (<a href="/docs/reference/javascript/pocketbase/url#urlurl">URL</a>)</code> | JoinPath returns a new [`URL`](/docs/reference/javascript/pocketbase/url#urlurl) with the provided path elements joined to any existing path and the resulting path cleaned of any ./ or ../ elements. Any sequences of multiple / characters will be reduced to a single /. Path elements must already be in escaped form, as produced by `PathEscape`. |
-| `clone()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/url#urlurl">URL</a>)</code> | Clone creates a deep copy of the fields of the subject [`URL`](/docs/reference/javascript/pocketbase/url#urlurl). |
+| `joinPath()` | <code>(...elem: string[]): (<a href="/docs/reference/javascript/pocketbase/url#urlurl">URL</a>)</code> | `joinPath()` returns a new [`URL`](/docs/reference/javascript/pocketbase/url#urlurl) with the provided path elements joined to any existing path and the resulting path cleaned of any ./ or ../ elements. Any sequences of multiple / characters will be reduced to a single /. Path elements must already be in escaped form, as produced by `PathEscape`. |
+| `clone()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/url#urlurl">URL</a>)</code> | `clone()` creates a deep copy of the fields of the subject [`URL`](/docs/reference/javascript/pocketbase/url#urlurl). |
 
 ## url.Values
 
@@ -81,13 +81,13 @@ Has everything <code>{ [key: string]: any }</code> has.
 
 | Member | Type | |
 |---|---|---|
-| `get()` | <code>(key: string): string</code> | Get gets the first value associated with the given key. If there are no values associated with the key, Get returns the empty string. To access multiple values, use the map directly. |
-| `set()` | <code>(key: string, value: string): void</code> | Set sets the key to value. It replaces any existing values. |
-| `add()` | <code>(key: string, value: string): void</code> | Add adds the value to key. It appends to any existing values associated with key. |
-| `del()` | <code>(key: string): void</code> | Del deletes the values associated with key. |
-| `has()` | <code>(key: string): boolean</code> | Has checks whether a given key is set. |
-| `clone()` | <code>(): <a href="/docs/reference/javascript/pocketbase/url#urlvalues">Values</a></code> | Clone creates a deep copy of the subject [`Values`](/docs/reference/javascript/pocketbase/url#urlvalues). |
-| `encode()` | <code>(): string</code> | Encode encodes the values into “URL encoded” form ("bar=baz&foo=quux") sorted by key. |
+| `get()` | <code>(key: string): string</code> | `get()` gets the first value associated with the given key. If there are no values associated with the key, Get returns the empty string. To access multiple values, use the map directly. |
+| `set()` | <code>(key: string, value: string): void</code> | `set()` sets the key to value. It replaces any existing values. |
+| `add()` | <code>(key: string, value: string): void</code> | `add()` adds the value to key. It appends to any existing values associated with key. |
+| `del()` | <code>(key: string): void</code> | `del()` deletes the values associated with key. |
+| `has()` | <code>(key: string): boolean</code> | `has()` checks whether a given key is set. |
+| `clone()` | <code>(): <a href="/docs/reference/javascript/pocketbase/url#urlvalues">Values</a></code> | `clone()` creates a deep copy of the subject [`Values`](/docs/reference/javascript/pocketbase/url#urlvalues). |
+| `encode()` | <code>(): string</code> | `encode()` encodes the values into “URL encoded” form ("bar=baz&foo=quux") sorted by key. |
 
 ## url.Userinfo
 
@@ -98,7 +98,7 @@ and optionally a password.
 
 | Member | Type | |
 |---|---|---|
-| `username()` | <code>(): string</code> | Username returns the username. |
-| `password()` | <code>(): [string, boolean]</code> | Password returns the password in case it is set, and whether it is set. |
-| `string()` | <code>(): string</code> | String returns the encoded userinfo information in the standard form of "username[:password]". |
+| `username()` | <code>(): string</code> | `username()` returns the username. |
+| `password()` | <code>(): [string, boolean]</code> | `password()` returns the password in case it is set, and whether it is set. |
+| `string()` | <code>(): string</code> | `string()` returns the encoded userinfo information in the standard form of "username[:password]". |
 

@@ -29,14 +29,14 @@ Multiple goroutines may invoke methods on a Conn simultaneously.
 
 | Member | Type | |
 |---|---|---|
-| `read()` | <code>(b: string&#124;Array&lt;number&gt;): number</code> | Read reads data from the connection. Read can be made to time out and return an error after a fixed time limit; see SetDeadline and SetReadDeadline. |
-| `write()` | <code>(b: string&#124;Array&lt;number&gt;): number</code> | Write writes data to the connection. Write can be made to time out and return an error after a fixed time limit; see SetDeadline and SetWriteDeadline. |
-| `close()` | <code>(): void</code> | Close closes the connection. Any blocked Read or Write operations will be unblocked and return errors. Close may or may not block until any buffered data is sent; for TCP connections see [*TCPConn.SetLinger]. |
-| `localAddr()` | <code>(): <a href="/docs/reference/javascript/pocketbase/net#netaddr">Addr</a></code> | LocalAddr returns the local network address, if known. |
-| `remoteAddr()` | <code>(): <a href="/docs/reference/javascript/pocketbase/net#netaddr">Addr</a></code> | RemoteAddr returns the remote network address, if known. |
-| `setDeadline()` | <code>(t: <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a>): void</code> | SetDeadline sets the read and write deadlines associated with the connection. It is equivalent to calling both SetReadDeadline and SetWriteDeadline. |
-| `setReadDeadline()` | <code>(t: <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a>): void</code> | SetReadDeadline sets the deadline for future Read calls and any currently-blocked Read call. A zero value for t means Read will not time out. |
-| `setWriteDeadline()` | <code>(t: <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a>): void</code> | SetWriteDeadline sets the deadline for future Write calls and any currently-blocked Write call. Even if write times out, it may return n > 0, indicating that some of the data was successfully written. A zero value for t means Write will not time out. |
+| `read()` | <code>(b: string&#124;Array&lt;number&gt;): number</code> | `read()` reads data from the connection. Read can be made to time out and return an error after a fixed time limit; see SetDeadline and SetReadDeadline. |
+| `write()` | <code>(b: string&#124;Array&lt;number&gt;): number</code> | `write()` writes data to the connection. Write can be made to time out and return an error after a fixed time limit; see SetDeadline and SetWriteDeadline. |
+| `close()` | <code>(): void</code> | `close()` closes the connection. Any blocked Read or Write operations will be unblocked and return errors. Close may or may not block until any buffered data is sent; for TCP connections see [*TCPConn.SetLinger]. |
+| `localAddr()` | <code>(): <a href="/docs/reference/javascript/pocketbase/net#netaddr">Addr</a></code> | `localAddr()` returns the local network address, if known. |
+| `remoteAddr()` | <code>(): <a href="/docs/reference/javascript/pocketbase/net#netaddr">Addr</a></code> | `remoteAddr()` returns the remote network address, if known. |
+| `setDeadline()` | <code>(t: <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a>): void</code> | `setDeadline()` sets the read and write deadlines associated with the connection. It is equivalent to calling both SetReadDeadline and SetWriteDeadline. |
+| `setReadDeadline()` | <code>(t: <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a>): void</code> | `setReadDeadline()` sets the deadline for future Read calls and any currently-blocked Read call. A zero value for t means Read will not time out. |
+| `setWriteDeadline()` | <code>(t: <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a>): void</code> | `setWriteDeadline()` sets the deadline for future Write calls and any currently-blocked Write call. Even if write times out, it may return n > 0, indicating that some of the data was successfully written. A zero value for t means Write will not time out. |
 
 ## net.Listener
 
@@ -46,7 +46,7 @@ Multiple goroutines may invoke methods on a Listener simultaneously.
 
 | Member | Type | |
 |---|---|---|
-| `accept()` | <code>(): <a href="/docs/reference/javascript/pocketbase/net#netconn">Conn</a></code> | Accept waits for and returns the next connection to the listener. |
-| `close()` | <code>(): void</code> | Close closes the listener. Any blocked Accept operations will be unblocked and return errors. |
-| `addr()` | <code>(): <a href="/docs/reference/javascript/pocketbase/net#netaddr">Addr</a></code> | Addr returns the listener's network address. |
+| `accept()` | <code>(): <a href="/docs/reference/javascript/pocketbase/net#netconn">Conn</a></code> | `accept()` waits for and returns the next connection to the listener. |
+| `close()` | <code>(): void</code> | `close()` closes the listener. Any blocked Accept operations will be unblocked and return errors. |
+| `addr()` | <code>(): <a href="/docs/reference/javascript/pocketbase/net#netaddr">Addr</a></code> | `addr()` returns the listener's network address. |
 

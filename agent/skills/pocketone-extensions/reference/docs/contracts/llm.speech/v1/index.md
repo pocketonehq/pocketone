@@ -3,7 +3,7 @@
 
 A model reads text aloud and returns the audio as a file. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
-[`pocketone.dev/ext/contracts/llm`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/llm.go).
+[`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
 A wire contract at `/api/_c/llm.speech/v1` ([speech.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/speech/v1/speech.go)), one provider. The
 [llm](https://pocketone.dev/docs/extensions/llm) extension provides it, over Vultr, Cloudflare Workers AI, OpenRouter and any
@@ -113,6 +113,258 @@ Lists the speech models of every provider in Settings → LLM.
 | [llm](https://pocketone.dev/docs/extensions/llm) | provides |
 
 <!-- /contracts:index -->
+
+## Go API
+
+```go
+import speechv1 "pocketone.dev/ext/contracts/llm/speech/v1"
+```
+
+Every exported name in [`ext/contracts/llm/speech/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/llm/speech/v1), with its doc comment.
+
+### Constants
+
+<a id="go-modebuiltin"></a><a id="go-modedesign"></a><a id="go-modeclone"></a>
+
+```go
+const (
+	ModeBuiltin = "builtin"
+	ModeDesign  = "design"
+	ModeClone   = "clone"
+)
+```
+
+Voice modes, in Voice.Mode.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Speech]("llm.speech/v1", extkit.One).JS(extkit.JSHooks, nil).JSTypes(jsTypes)
+```
+
+Contract is llm.speech/v1.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is llm.speech/v1's operations: routes at /api/\_c/llm.speech/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-onmodels"></a>
+
+#### OnModels
+
+```go
+func OnModels(owner any, fn func(e *extkit.CallEvent, in *llmcalltypesv1.ModelsInput) error)
+```
+
+OnModels binds fn to models calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onspeak"></a>
+
+#### OnSpeak
+
+```go
+func OnSpeak(owner any, fn func(e *extkit.CallEvent, in *SpeakInput) error)
+```
+
+OnSpeak binds fn to speak calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onvoices"></a>
+
+#### OnVoices
+
+```go
+func OnVoices(owner any, fn func(e *extkit.CallEvent, in *VoicesInput) error)
+```
+
+OnVoices binds fn to voices calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### Types
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is llm.speech/v1's operations over HTTP, for the CLI and other apps. It implements Speech; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls llm.speech/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientmodels"></a>
+
+#### Client.Models
+
+```go
+func (c *Client) Models(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
+```
+
+<a id="go-clientspeak"></a>
+
+#### Client.Speak
+
+```go
+func (c *Client) Speak(ctx context.Context, _ extkit.Auth, in SpeakInput) (Result, error)
+```
+
+<a id="go-clientvoices"></a>
+
+#### Client.Voices
+
+```go
+func (c *Client) Voices(ctx context.Context, _ extkit.Auth, in VoicesInput) (VoiceList, error)
+```
+
+<a id="go-result"></a>
+
+#### Result
+
+```go
+type Result struct {
+	File  llmcalltypesv1.File  `json:"file"`
+	Model string               `json:"model"`
+	Usage llmcalltypesv1.Usage `json:"usage"`
+}
+```
+
+Result is the audio.
+
+<a id="go-speakinput"></a>
+
+#### SpeakInput
+
+```go
+type SpeakInput struct {
+	Model string `json:"model"` // "provider/model", required
+	Text  string `json:"text"`
+	Voice string `json:"voice,omitempty"`
+	// Format is the audio format: mp3 (default), wav, opus, flac, pcm, as the provider allows.
+	Format string  `json:"format,omitempty"`
+	Speed  float64 `json:"speed,omitempty"`
+	// Instructions describe the delivery ("slow and calm, a bedtime voice"), for models that take them. Not with a
+	// Reference: a cloned voice takes its delivery from the clip.
+	Instructions string `json:"instructions,omitempty"`
+	// Reference clones a voice: the model reads Text in the voice of this clip. Leave Voice empty (or the model's
+	// clone voice, Voices' Mode "clone"). Models that clone list a voice with that mode; a provider that doesn't clone
+	// refuses the call with llmcalltypesv1.ErrNotSupported. Nothing is saved at the provider: send the clip with every call.
+	Reference *VoiceReference        `json:"reference,omitempty"`
+	Options   llmcalltypesv1.Options `json:"options,omitempty"`
+}
+```
+
+SpeakInput is what to say and how.
+
+<a id="go-speech"></a>
+
+#### Speech
+
+```go
+type Speech interface {
+	// Speak reads the text aloud and returns the audio.
+	//
+	//op: POST speak
+	Speak(ctx context.Context, a extkit.Auth, in SpeakInput) (Result, error)
+	// Voices lists a model's voices, when the provider says.
+	//
+	//op: POST voices read
+	Voices(ctx context.Context, a extkit.Auth, in VoicesInput) (VoiceList, error)
+	// Models lists the speech models of every provider in Settings → LLM.
+	//
+	//op: GET models
+	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
+}
+```
+
+Speech turns text into audio.
+
+<a id="go-voice"></a>
+
+#### Voice
+
+```go
+type Voice struct {
+	ID       string `json:"id"`
+	Name     string `json:"name,omitempty"`
+	Language string `json:"language,omitempty"`
+	Gender   string `json:"gender,omitempty"`
+	// Mode is how the voice is made, when the provider says: "builtin" (a speaker the model has), "design" (a new
+	// voice described in Instructions) or "clone" (the voice of a Reference clip). A model with a "clone" voice
+	// clones.
+	Mode        string `json:"mode,omitempty"`
+	Description string `json:"description,omitempty"`
+}
+```
+
+Voice is one voice.
+
+<a id="go-voicelist"></a>
+
+#### VoiceList
+
+```go
+type VoiceList struct {
+	Voices []Voice `json:"voices"`
+}
+```
+
+VoiceList is a model's voices.
+
+<a id="go-voicelistclones"></a>
+
+#### VoiceList.Clones
+
+```go
+func (l VoiceList) Clones() bool
+```
+
+Clones reports whether a model's voices include a clone voice, so a Reference works with it.
+
+<a id="go-voicereference"></a>
+
+#### VoiceReference
+
+```go
+type VoiceReference struct {
+	// Audio is the clip, with its data: a short, clean recording (10 to 30 seconds) read the way the model should
+	// speak. Its Name's extension (me.wav) or Type tells the provider the format.
+	Audio llmcalltypesv1.File `json:"audio"`
+	// Text is what the clip says, word for word. Optional, but most models match the voice more closely with it.
+	Text string `json:"text,omitempty"`
+}
+```
+
+VoiceReference is a clip of the voice to imitate.
+
+<a id="go-voicesinput"></a>
+
+#### VoicesInput
+
+```go
+type VoicesInput struct {
+	Model string `json:"model"` // "provider/model", required
+}
+```
+
+VoicesInput names the model whose voices to list.
 
 ## License
 

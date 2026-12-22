@@ -245,7 +245,7 @@ What it adds to the `pocketone` binary ([CLI reference](/docs/reference/cli)):
 | With | What happens |
 |---|---|
 | [Multisite](/docs/extensions/multisite) | Every instance that runs PocketOne gets the set. Pocker gives it to each instance (`Server.Standard`) with the instance's own `extensions.<name>` settings and the host's extras. A Docker instance on a PocketOne image runs the stock `pocketone` binary: the set with its defaults, no extras. One on a PocketBase image has none. |
-| [Contracts](/docs/contracts) | Members find each other through contracts (`api-tokens/v1`), resolved per app; the startup lines show who provides what. |
+| [Contracts](/docs/contracts#all-contracts) | Members find each other through contracts (`api-tokens/v1`), resolved per app; the startup lines show who provides what. |
 
 ## Example
 

@@ -28,7 +28,7 @@ Returns `any`: the value, or null when the name has none.
 const settings = $kv.get("myapp/settings") ?? { theme: "light" }
 ```
 
-Go: [`kvv1.Get`](https://pocketone.dev/docs/reference/go/kv/v1#get).
+Go: [`kvv1.Get`](https://pocketone.dev/docs/contracts/kv/v1#go-get).
 
 ### $kv.set()
 
@@ -47,7 +47,7 @@ Stores a value under a name, replacing any value it had.
 $kv.set("myapp/settings", { theme: "dark", lastRun: new Date().toISOString() })
 ```
 
-Go: [`kvv1.Set`](https://pocketone.dev/docs/reference/go/kv/v1#set).
+Go: [`kvv1.Set`](https://pocketone.dev/docs/contracts/kv/v1#go-set).
 
 ### $kv.delete()
 
@@ -65,7 +65,7 @@ Removes a name's value. Removing a name with no value isn't an error.
 $kv.delete("myapp/settings")
 ```
 
-Go: [`kvv1.Delete`](https://pocketone.dev/docs/reference/go/kv/v1#delete).
+Go: [`kvv1.Delete`](https://pocketone.dev/docs/contracts/kv/v1#go-delete).
 
 ### $kv.list()
 
@@ -85,7 +85,7 @@ Returns `KvEntry[]`.
 for (const e of $kv.list("myapp/")) console.log(e.name, e.updated)
 ```
 
-Go: [`kvv1.List`](https://pocketone.dev/docs/reference/go/kv/v1#list).
+Go: [`kvv1.List`](https://pocketone.dev/docs/contracts/kv/v1#go-list).
 
 ## Types
 
@@ -100,5 +100,5 @@ One value in the app's key-value store.
 | `created` | `string` | When it was first stored (ISO 8601, UTC). |
 | `updated` | `string` | When it last changed (ISO 8601, UTC). |
 
-Go: [`kvv1.Entry`](https://pocketone.dev/docs/reference/go/kv/v1#entry).
+Go: [`kvv1.Entry`](https://pocketone.dev/docs/contracts/kv/v1#go-entry).
 

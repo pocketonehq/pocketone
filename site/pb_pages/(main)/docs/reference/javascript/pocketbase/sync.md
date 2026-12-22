@@ -35,9 +35,9 @@ relation at all.
 
 | Member | Type | |
 |---|---|---|
-| `lock()` | <code>(): void</code> | Lock locks m. If the lock is already in use, the calling goroutine blocks until the mutex is available. |
-| `tryLock()` | <code>(): boolean</code> | TryLock tries to lock m and reports whether it succeeded. |
-| `unlock()` | <code>(): void</code> | Unlock unlocks m. It is a run-time error if m is not locked on entry to Unlock. |
+| `lock()` | <code>(): void</code> | `lock()` locks m. If the lock is already in use, the calling goroutine blocks until the mutex is available. |
+| `tryLock()` | <code>(): boolean</code> | `tryLock()` tries to lock m and reports whether it succeeded. |
+| `unlock()` | <code>(): void</code> | `unlock()` unlocks m. It is a run-time error if m is not locked on entry to Unlock. |
 
 ## sync.RWMutex
 
@@ -67,11 +67,11 @@ the n+1'th call to Lock.
 
 | Member | Type | |
 |---|---|---|
-| `rLock()` | <code>(): void</code> | RLock locks rw for reading. |
-| `tryRLock()` | <code>(): boolean</code> | TryRLock tries to lock rw for reading and reports whether it succeeded. |
-| `rUnlock()` | <code>(): void</code> | RUnlock undoes a single [`RWMutex.rLock`](/docs/reference/javascript/pocketbase/sync#syncrwmutex) call; it does not affect other simultaneous readers. It is a run-time error if rw is not locked for reading on entry to RUnlock. |
-| `lock()` | <code>(): void</code> | Lock locks rw for writing. If the lock is already locked for reading or writing, Lock blocks until the lock is available. |
-| `tryLock()` | <code>(): boolean</code> | TryLock tries to lock rw for writing and reports whether it succeeded. |
-| `unlock()` | <code>(): void</code> | Unlock unlocks rw for writing. It is a run-time error if rw is not locked for writing on entry to Unlock. |
-| `rLocker()` | <code>(): <a href="/docs/reference/javascript/pocketbase/sync#synclocker">Locker</a></code> | RLocker returns a [`Locker`](/docs/reference/javascript/pocketbase/sync#synclocker) interface that implements the [`Locker.lock`](/docs/reference/javascript/pocketbase/sync#synclocker) and [`Locker.unlock`](/docs/reference/javascript/pocketbase/sync#synclocker) methods by calling rw.RLock and rw.RUnlock. |
+| `rLock()` | <code>(): void</code> | `rLock()` locks rw for reading. |
+| `tryRLock()` | <code>(): boolean</code> | `tryRLock()` tries to lock rw for reading and reports whether it succeeded. |
+| `rUnlock()` | <code>(): void</code> | `rUnlock()` undoes a single [`RWMutex.rLock`](/docs/reference/javascript/pocketbase/sync#syncrwmutex) call; it does not affect other simultaneous readers. It is a run-time error if rw is not locked for reading on entry to RUnlock. |
+| `lock()` | <code>(): void</code> | `lock()` locks rw for writing. If the lock is already locked for reading or writing, Lock blocks until the lock is available. |
+| `tryLock()` | <code>(): boolean</code> | `tryLock()` tries to lock rw for writing and reports whether it succeeded. |
+| `unlock()` | <code>(): void</code> | `unlock()` unlocks rw for writing. It is a run-time error if rw is not locked for writing on entry to Unlock. |
+| `rLocker()` | <code>(): <a href="/docs/reference/javascript/pocketbase/sync#synclocker">Locker</a></code> | `rLocker()` returns a [`Locker`](/docs/reference/javascript/pocketbase/sync#synclocker) interface that implements the [`Locker.lock`](/docs/reference/javascript/pocketbase/sync#synclocker) and [`Locker.unlock`](/docs/reference/javascript/pocketbase/sync#synclocker) methods by calling rw.RLock and rw.RUnlock. |
 

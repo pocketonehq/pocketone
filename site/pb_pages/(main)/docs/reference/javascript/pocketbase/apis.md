@@ -58,7 +58,6 @@ Types from PocketBase's Go package `apis`, as JavaScript sees them: you get thes
 | `error()` | <code>(): string</code> |  |
 | `code()` | <code>(): string</code> |  |
 | `resolve()` | <code>(errData: { [key: string]: any }): any</code> |  |
-| `marshalJSON()` | <code>(): string&#124;Array&lt;number&gt;</code> |  |
 
 ## apis.providerListItem
 
@@ -99,14 +98,14 @@ CORSConfig defines the config for CORS middleware.
 
 | Member | Type | |
 |---|---|---|
-| `allowOrigins` | <code>Array&lt;string&gt;</code> | AllowOrigins determines the value of the Access-Control-Allow-Origin response header. This header defines a list of origins that may access the resource. |
-| `allowOriginFunc` | <code>(origin: string) =&gt; boolean</code> | AllowOriginFunc is a custom function to validate the origin. It takes the origin as an argument and returns true if allowed or false otherwise. If an error is returned, it is returned by the handler. If this option is set, AllowOrigins is ignored. |
-| `allowMethods` | <code>Array&lt;string&gt;</code> | AllowMethods determines the value of the Access-Control-Allow-Methods response header. This header specified the list of methods allowed when accessing the resource. This is used in response to a preflight request. |
-| `allowHeaders` | <code>Array&lt;string&gt;</code> | AllowHeaders determines the value of the Access-Control-Allow-Headers response header. This header is used in response to a preflight request to indicate which HTTP headers can be used when making the actual request. |
-| `allowCredentials` | <code>boolean</code> | AllowCredentials determines the value of the Access-Control-Allow-Credentials response header. This header indicates whether or not the response to the request can be exposed when the credentials mode (Request.credentials) is true. When used as part of a response to a preflight request, this indicates whether or not the actual request can be made using credentials. See also [MDN: Access-Control-Allow-Credentials]. |
-| `unsafeWildcardOriginWithAllowCredentials` | <code>boolean</code> | UnsafeWildcardOriginWithAllowCredentials UNSAFE/INSECURE: allows wildcard '*' origin to be used with AllowCredentials flag. In that case we consider any origin allowed and send it back to the client with `Access-Control-Allow-Origin` header. |
-| `exposeHeaders` | <code>Array&lt;string&gt;</code> | ExposeHeaders determines the value of Access-Control-Expose-Headers, which defines a list of headers that clients are allowed to access. |
-| `maxAge` | <code>number</code> | MaxAge determines the value of the Access-Control-Max-Age response header. This header indicates how long (in seconds) the results of a preflight request can be cached. The header is set only if MaxAge != 0, negative value sends "0" which instructs browsers not to cache that response. |
+| `allowOrigins` | <code>Array&lt;string&gt;</code> | `allowOrigins` determines the value of the Access-Control-Allow-Origin response header. This header defines a list of origins that may access the resource. |
+| `allowOriginFunc` | <code>(origin: string) =&gt; boolean</code> | `allowOriginFunc` is a custom function to validate the origin. It takes the origin as an argument and returns true if allowed or false otherwise. If an error is returned, it is returned by the handler. If this option is set, AllowOrigins is ignored. |
+| `allowMethods` | <code>Array&lt;string&gt;</code> | `allowMethods` determines the value of the Access-Control-Allow-Methods response header. This header specified the list of methods allowed when accessing the resource. This is used in response to a preflight request. |
+| `allowHeaders` | <code>Array&lt;string&gt;</code> | `allowHeaders` determines the value of the Access-Control-Allow-Headers response header. This header is used in response to a preflight request to indicate which HTTP headers can be used when making the actual request. |
+| `allowCredentials` | <code>boolean</code> | `allowCredentials` determines the value of the Access-Control-Allow-Credentials response header. This header indicates whether or not the response to the request can be exposed when the credentials mode (Request.credentials) is true. When used as part of a response to a preflight request, this indicates whether or not the actual request can be made using credentials. See also [MDN: Access-Control-Allow-Credentials]. |
+| `unsafeWildcardOriginWithAllowCredentials` | <code>boolean</code> | `unsafeWildcardOriginWithAllowCredentials` UNSAFE/INSECURE: allows wildcard '*' origin to be used with AllowCredentials flag. In that case we consider any origin allowed and send it back to the client with `Access-Control-Allow-Origin` header. |
+| `exposeHeaders` | <code>Array&lt;string&gt;</code> | `exposeHeaders` determines the value of Access-Control-Expose-Headers, which defines a list of headers that clients are allowed to access. |
+| `maxAge` | <code>number</code> | `maxAge` determines the value of the Access-Control-Max-Age response header. This header indicates how long (in seconds) the results of a preflight request can be cached. The header is set only if MaxAge != 0, negative value sends "0" which instructs browsers not to cache that response. |
 
 ## apis.GzipConfig
 
@@ -171,7 +170,7 @@ recordData represents the broadcasted record subscrition message data.
 
 | Member | Type | |
 |---|---|---|
-| `duration` | <code>number</code> | Duration is the optional custom token duration in seconds. |
+| `duration` | <code>number</code> | `duration` is the optional custom token duration in seconds. |
 
 ## apis.otpResponse
 
@@ -292,7 +291,7 @@ recordData represents the broadcasted record subscrition message data.
 |---|---|---|
 | `identity` | <code>string</code> |  |
 | `password` | <code>string</code> |  |
-| `identityField` | <code>string</code> | IdentityField specifies the field to use to search for the identity (leave it empty for "auto" detection). |
+| `identityField` | <code>string</code> | `identityField` specifies the field to use to search for the identity (leave it empty for "auto" detection). |
 
 ## apis.iterator
 
@@ -302,11 +301,11 @@ ServeConfig defines a configuration struct for apis.Serve().
 
 | Member | Type | |
 |---|---|---|
-| `showStartBanner` | <code>boolean</code> | ShowStartBanner indicates whether to show or hide the server start console message. |
-| `httpAddr` | <code>string</code> | HttpAddr is the TCP address to listen for the HTTP server (eg. "127.0.0.1:80"). |
-| `httpsAddr` | <code>string</code> | HttpsAddr is the TCP address to listen for the HTTPS server (eg. "127.0.0.1:443"). |
+| `showStartBanner` | <code>boolean</code> | `showStartBanner` indicates whether to show or hide the server start console message. |
+| `httpAddr` | <code>string</code> | `httpAddr` is the TCP address to listen for the HTTP server (eg. "127.0.0.1:80"). |
+| `httpsAddr` | <code>string</code> | `httpsAddr` is the TCP address to listen for the HTTPS server (eg. "127.0.0.1:443"). |
 | `certificateDomains` | <code>Array&lt;string&gt;</code> | Optional domains list to use when issuing the TLS certificate. |
-| `allowedOrigins` | <code>Array&lt;string&gt;</code> | AllowedOrigins is an optional list of CORS origins (default to "*"). |
+| `allowedOrigins` | <code>Array&lt;string&gt;</code> | `allowedOrigins` is an optional list of CORS origins (default to "*"). |
 
 ## apis.serverErrorLogWriter
 

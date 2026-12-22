@@ -14,11 +14,11 @@ ListObject represents a single blob returned from List.
 
 | Member | Type | |
 |---|---|---|
-| `key` | <code>string</code> | Key is the key for this blob. |
-| `modTime` | <code><a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a></code> | ModTime is the time the blob was last modified. |
-| `size` | <code>number</code> | Size is the size of the blob's content in bytes. |
-| `md5` | <code>string&#124;Array&lt;number&gt;</code> | MD5 is an MD5 hash of the blob contents or nil if not available. |
-| `isDir` | <code>boolean</code> | IsDir indicates that this result represents a "directory" in the hierarchical namespace, ending in ListOptions.Delimiter. Key can be passed as ListOptions.Prefix to list items in the "directory". Fields other than Key and IsDir will not be set if IsDir is true. |
+| `key` | <code>string</code> | `key` is the key for this blob. |
+| `modTime` | <code><a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a></code> | `modTime` is the time the blob was last modified. |
+| `size` | <code>number</code> | `size` is the size of the blob's content in bytes. |
+| `md5` | <code>string&#124;Array&lt;number&gt;</code> | `md5` is an MD5 hash of the blob contents or nil if not available. |
+| `isDir` | <code>boolean</code> | `isDir` indicates that this result represents a "directory" in the hierarchical namespace, ending in ListOptions.Delimiter. Key can be passed as ListOptions.Prefix to list items in the "directory". Fields other than Key and IsDir will not be set if IsDir is true. |
 
 ## blob.Attributes
 
@@ -26,17 +26,17 @@ Attributes contains attributes about a blob.
 
 | Member | Type | |
 |---|---|---|
-| `cacheControl` | <code>string</code> | CacheControl specifies caching attributes that services may use when serving the blob. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control |
-| `contentDisposition` | <code>string</code> | ContentDisposition specifies whether the blob content is expected to be displayed inline or as an attachment. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Disposition |
-| `contentEncoding` | <code>string</code> | ContentEncoding specifies the encoding used for the blob's content, if any. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Encoding |
-| `contentLanguage` | <code>string</code> | ContentLanguage specifies the language used in the blob's content, if any. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Language |
-| `contentType` | <code>string</code> | ContentType is the MIME type of the blob. It will not be empty. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Type |
-| `metadata` | <code>{ [key: string]: any }</code> | Metadata holds key/value pairs associated with the blob. Keys are guaranteed to be in lowercase, even if the backend service has case-sensitive keys (although note that Metadata written via this package will always be lowercased). If there are duplicate case-insensitive keys (e.g., "foo" and "FOO"), only one value will be kept, and it is undefined which one. |
-| `createTime` | <code><a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a></code> | CreateTime is the time the blob was created, if available. If not available, CreateTime will be the zero time. |
-| `modTime` | <code><a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a></code> | ModTime is the time the blob was last modified. |
-| `size` | <code>number</code> | Size is the size of the blob's content in bytes. |
-| `md5` | <code>string&#124;Array&lt;number&gt;</code> | MD5 is an MD5 hash of the blob contents or nil if not available. |
-| `eTag` | <code>string</code> | ETag for the blob; see https://en.wikipedia.org/wiki/HTTP_ETag. |
+| `cacheControl` | <code>string</code> | `cacheControl` specifies caching attributes that services may use when serving the blob. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control |
+| `contentDisposition` | <code>string</code> | `contentDisposition` specifies whether the blob content is expected to be displayed inline or as an attachment. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Disposition |
+| `contentEncoding` | <code>string</code> | `contentEncoding` specifies the encoding used for the blob's content, if any. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Encoding |
+| `contentLanguage` | <code>string</code> | `contentLanguage` specifies the language used in the blob's content, if any. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Language |
+| `contentType` | <code>string</code> | `contentType` is the MIME type of the blob. It will not be empty. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Type |
+| `metadata` | <code>{ [key: string]: any }</code> | `metadata` holds key/value pairs associated with the blob. Keys are guaranteed to be in lowercase, even if the backend service has case-sensitive keys (although note that Metadata written via this package will always be lowercased). If there are duplicate case-insensitive keys (e.g., "foo" and "FOO"), only one value will be kept, and it is undefined which one. |
+| `createTime` | <code><a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a></code> | `createTime` is the time the blob was created, if available. If not available, CreateTime will be the zero time. |
+| `modTime` | <code><a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a></code> | `modTime` is the time the blob was last modified. |
+| `size` | <code>number</code> | `size` is the size of the blob's content in bytes. |
+| `md5` | <code>string&#124;Array&lt;number&gt;</code> | `md5` is an MD5 hash of the blob contents or nil if not available. |
+| `eTag` | <code>string</code> | `eTag` for the blob; see https://en.wikipedia.org/wiki/HTTP_ETag. |
 
 ## blob.WriterOptions
 
@@ -44,16 +44,16 @@ WriterOptions sets options for NewWriter.
 
 | Member | Type | |
 |---|---|---|
-| `bufferSize` | <code>number</code> | BufferSize changes the default size in bytes of the chunks that Writer will upload in a single request; larger blobs will be split into multiple requests. |
-| `maxConcurrency` | <code>number</code> | MaxConcurrency changes the default concurrency for parts of an upload. |
-| `cacheControl` | <code>string</code> | CacheControl specifies caching attributes that services may use when serving the blob. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control |
-| `contentDisposition` | <code>string</code> | ContentDisposition specifies whether the blob content is expected to be displayed inline or as an attachment. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Disposition |
-| `contentEncoding` | <code>string</code> | ContentEncoding specifies the encoding used for the blob's content, if any. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Encoding |
-| `contentLanguage` | <code>string</code> | ContentLanguage specifies the language used in the blob's content, if any. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Language |
-| `contentType` | <code>string</code> | ContentType specifies the MIME type of the blob being written. If not set, it will be inferred from the content using the algorithm described at http://mimesniff.spec.whatwg.org/. Set DisableContentTypeDetection to true to disable the above and force the ContentType to stay empty. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Type |
+| `bufferSize` | <code>number</code> | `bufferSize` changes the default size in bytes of the chunks that Writer will upload in a single request; larger blobs will be split into multiple requests. |
+| `maxConcurrency` | <code>number</code> | `maxConcurrency` changes the default concurrency for parts of an upload. |
+| `cacheControl` | <code>string</code> | `cacheControl` specifies caching attributes that services may use when serving the blob. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control |
+| `contentDisposition` | <code>string</code> | `contentDisposition` specifies whether the blob content is expected to be displayed inline or as an attachment. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Disposition |
+| `contentEncoding` | <code>string</code> | `contentEncoding` specifies the encoding used for the blob's content, if any. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Encoding |
+| `contentLanguage` | <code>string</code> | `contentLanguage` specifies the language used in the blob's content, if any. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Language |
+| `contentType` | <code>string</code> | `contentType` specifies the MIME type of the blob being written. If not set, it will be inferred from the content using the algorithm described at http://mimesniff.spec.whatwg.org/. Set DisableContentTypeDetection to true to disable the above and force the ContentType to stay empty. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Type |
 | `disableContentTypeDetection` | <code>boolean</code> | When true, if ContentType is the empty string, it will stay the empty string rather than being inferred from the content. Note that while the blob will be written with an empty string ContentType, most providers will fill one in during reads, so don't expect an empty ContentType if you read the blob back. |
-| `contentMD5` | <code>string&#124;Array&lt;number&gt;</code> | ContentMD5 is used as a message integrity check. If len(ContentMD5) > 0, the MD5 hash of the bytes written must match ContentMD5, or Close will return an error without completing the write. https://tools.ietf.org/html/rfc1864 |
-| `metadata` | <code>{ [key: string]: any }</code> | Metadata holds key/value strings to be associated with the blob, or nil. Keys may not be empty, and are lowercased before being written. Duplicate case-insensitive keys (e.g., "foo" and "FOO") will result in an error. |
+| `contentMD5` | <code>string&#124;Array&lt;number&gt;</code> | `contentMD5` is used as a message integrity check. If len(ContentMD5) > 0, the MD5 hash of the bytes written must match ContentMD5, or Close will return an error without completing the write. https://tools.ietf.org/html/rfc1864 |
+| `metadata` | <code>{ [key: string]: any }</code> | `metadata` holds key/value strings to be associated with the blob, or nil. Keys may not be empty, and are lowercased before being written. Duplicate case-insensitive keys (e.g., "foo" and "FOO") will result in an error. |
 
 ## blob.Driver
 
@@ -63,13 +63,13 @@ blob service.
 | Member | Type | |
 |---|---|---|
 | `normalizeError()` | <code>(err: Error): void</code> |  |
-| `attributes()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, key: string): (<a href="/docs/reference/javascript/pocketbase/blob#blobattributes">Attributes</a>)</code> | Attributes returns attributes for the blob. If the specified object does not exist, Attributes must return an ErrNotFound. The portable type will not modify the returned Attributes. |
-| `listPaged()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, opts: <a href="/docs/reference/javascript/pocketbase/blob#bloblistoptions">ListOptions</a>): (<a href="/docs/reference/javascript/pocketbase/blob#bloblistpage">ListPage</a>)</code> | ListPaged lists objects in the bucket, in lexicographical order by UTF-8-encoded key, returning pages of objects at a time. Services are only required to be eventually consistent with respect to recently written or deleted objects. That is to say, there is no guarantee that an object that's been written will immediately be returned from ListPaged. |
-| `newRangeReader()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, key: string, offset: number, length: number): <a href="/docs/reference/javascript/pocketbase/blob#blobdriverreader">DriverReader</a></code> | NewRangeReader returns a Reader that reads part of an object, reading at most length bytes starting at the given offset. If length is negative, it will read until the end of the object. If the specified object does not exist, NewRangeReader must return an ErrNotFound. |
-| `newTypedWriter()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, key: string, contentType: string, opts: <a href="/docs/reference/javascript/pocketbase/blob#blobwriteroptions">WriterOptions</a>): <a href="/docs/reference/javascript/pocketbase/blob#blobdriverwriter">DriverWriter</a></code> | NewTypedWriter returns Writer that writes to an object associated with key. |
-| `copy()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, dstKey: string, srcKey: string): void</code> | Copy copies the object associated with srcKey to dstKey. |
-| `delete()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, key: string): void</code> | Delete deletes the object associated with key. If the specified object does not exist, Delete must return an ErrNotFound. |
-| `close()` | <code>(): void</code> | Close cleans up any resources used by the Bucket. Once Close is called, there will be no method calls to the Bucket other than As, ErrorAs, and ErrorCode. There may be open readers or writers that will receive calls. It is up to the driver as to how these will be handled. |
+| `attributes()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, key: string): (<a href="/docs/reference/javascript/pocketbase/blob#blobattributes">Attributes</a>)</code> | `attributes()` returns attributes for the blob. If the specified object does not exist, Attributes must return an ErrNotFound. The portable type will not modify the returned Attributes. |
+| `listPaged()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, opts: <a href="/docs/reference/javascript/pocketbase/blob#bloblistoptions">ListOptions</a>): (<a href="/docs/reference/javascript/pocketbase/blob#bloblistpage">ListPage</a>)</code> | `listPaged()` lists objects in the bucket, in lexicographical order by UTF-8-encoded key, returning pages of objects at a time. Services are only required to be eventually consistent with respect to recently written or deleted objects. That is to say, there is no guarantee that an object that's been written will immediately be returned from ListPaged. |
+| `newRangeReader()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, key: string, offset: number, length: number): <a href="/docs/reference/javascript/pocketbase/blob#blobdriverreader">DriverReader</a></code> | `newRangeReader()` returns a Reader that reads part of an object, reading at most length bytes starting at the given offset. If length is negative, it will read until the end of the object. If the specified object does not exist, NewRangeReader must return an ErrNotFound. |
+| `newTypedWriter()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, key: string, contentType: string, opts: <a href="/docs/reference/javascript/pocketbase/blob#blobwriteroptions">WriterOptions</a>): <a href="/docs/reference/javascript/pocketbase/blob#blobdriverwriter">DriverWriter</a></code> | `newTypedWriter()` returns Writer that writes to an object associated with key. |
+| `copy()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, dstKey: string, srcKey: string): void</code> | `copy()` copies the object associated with srcKey to dstKey. |
+| `delete()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, key: string): void</code> | `delete()` deletes the object associated with key. If the specified object does not exist, Delete must return an ErrNotFound. |
+| `close()` | <code>(): void</code> | `close()` cleans up any resources used by the Bucket. Once Close is called, there will be no method calls to the Bucket other than As, ErrorAs, and ErrorCode. There may be open readers or writers that will receive calls. It is up to the driver as to how these will be handled. |
 
 ## blob.Reader
 
@@ -78,13 +78,13 @@ It implements io.ReadSeekCloser, and must be closed after reads are finished.
 
 | Member | Type | |
 |---|---|---|
-| `read()` | <code>(p: string&#124;Array&lt;number&gt;): number</code> | Read implements io.Reader (https://golang.org/pkg/io/#Reader). |
-| `seek()` | <code>(offset: number, whence: number): number</code> | Seek implements io.Seeker (https://golang.org/pkg/io/#Seeker). |
-| `close()` | <code>(): void</code> | Close implements io.Closer (https://golang.org/pkg/io/#Closer). |
-| `contentType()` | <code>(): string</code> | ContentType returns the MIME type of the blob. |
-| `modTime()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a></code> | ModTime returns the time the blob was last modified. |
-| `size()` | <code>(): number</code> | Size returns the size of the blob content in bytes. |
-| `writeTo()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): number</code> | WriteTo reads from r and writes to w until there's no more data or an error occurs. The return value is the number of bytes written to w. |
+| `read()` | <code>(p: string&#124;Array&lt;number&gt;): number</code> | `read()` implements io.Reader (https://golang.org/pkg/io/#Reader). |
+| `seek()` | <code>(offset: number, whence: number): number</code> | `seek()` implements io.Seeker (https://golang.org/pkg/io/#Seeker). |
+| `close()` | <code>(): void</code> | `close()` implements io.Closer (https://golang.org/pkg/io/#Closer). |
+| `contentType()` | <code>(): string</code> | `contentType()` returns the MIME type of the blob. |
+| `modTime()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a></code> | `modTime()` returns the time the blob was last modified. |
+| `size()` | <code>(): number</code> | `size()` returns the size of the blob content in bytes. |
+| `writeTo()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): number</code> | `writeTo()` reads from r and writes to w until there's no more data or an error occurs. The return value is the number of bytes written to w. |
 
 ## blob.Writer
 
@@ -95,9 +95,9 @@ closed after all writes are done.
 
 | Member | Type | |
 |---|---|---|
-| `write()` | <code>(p: string&#124;Array&lt;number&gt;): number</code> | Write implements the io.Writer interface (https://golang.org/pkg/io/#Writer). |
-| `close()` | <code>(): void</code> | Close closes the blob writer. The write operation is not guaranteed to have succeeded until Close returns with no error. |
-| `readFrom()` | <code>(r: <a href="/docs/reference/javascript/pocketbase/io#ioreader">io.Reader</a>): number</code> | ReadFrom reads from r and writes to w until EOF or error. The return value is the number of bytes read from r. |
+| `write()` | <code>(p: string&#124;Array&lt;number&gt;): number</code> | `write()` implements the io.Writer interface (https://golang.org/pkg/io/#Writer). |
+| `close()` | <code>(): void</code> | `close()` closes the blob writer. The write operation is not guaranteed to have succeeded until Close returns with no error. |
+| `readFrom()` | <code>(r: <a href="/docs/reference/javascript/pocketbase/io#ioreader">io.Reader</a>): number</code> | `readFrom()` reads from r and writes to w until EOF or error. The return value is the number of bytes read from r. |
 
 ## blob.ListOptions
 
@@ -105,10 +105,10 @@ ListOptions sets options for listing blobs via Bucket.List.
 
 | Member | Type | |
 |---|---|---|
-| `prefix` | <code>string</code> | Prefix indicates that only blobs with a key starting with this prefix should be returned. |
-| `delimiter` | <code>string</code> | Delimiter sets the delimiter used to define a hierarchical namespace, like a filesystem with "directories". It is highly recommended that you use "" or "/" as the Delimiter. Other values should work through this API, but service UIs generally assume "/". |
-| `pageSize` | <code>number</code> | PageSize sets the maximum number of objects to be returned. 0 means no maximum; driver implementations should choose a reasonable max. It is guaranteed to be >= 0. |
-| `pageToken` | <code>string&#124;Array&lt;number&gt;</code> | PageToken may be filled in with the NextPageToken from a previous ListPaged call. |
+| `prefix` | <code>string</code> | `prefix` indicates that only blobs with a key starting with this prefix should be returned. |
+| `delimiter` | <code>string</code> | `delimiter` sets the delimiter used to define a hierarchical namespace, like a filesystem with "directories". It is highly recommended that you use "" or "/" as the Delimiter. Other values should work through this API, but service UIs generally assume "/". |
+| `pageSize` | <code>number</code> | `pageSize` sets the maximum number of objects to be returned. 0 means no maximum; driver implementations should choose a reasonable max. It is guaranteed to be >= 0. |
+| `pageToken` | <code>string&#124;Array&lt;number&gt;</code> | `pageToken` may be filled in with the NextPageToken from a previous ListPaged call. |
 
 ## blob.ListPage
 
@@ -116,8 +116,8 @@ ListPage represents a page of results return from ListPaged.
 
 | Member | Type | |
 |---|---|---|
-| `objects` | <code>Array&lt;(<a href="/docs/reference/javascript/pocketbase/blob#bloblistobject">ListObject</a> &#124; undefined)&gt;</code> | Objects is the slice of objects found. If ListOptions.PageSize > 0, it should have at most ListOptions.PageSize entries. |
-| `nextPageToken` | <code>string&#124;Array&lt;number&gt;</code> | NextPageToken should be left empty unless there are more objects to return. The value may be returned as ListOptions.PageToken on a subsequent ListPaged call, to fetch the next page of results. It can be an arbitrary []byte; it need not be a valid key. |
+| `objects` | <code>Array&lt;(<a href="/docs/reference/javascript/pocketbase/blob#bloblistobject">ListObject</a> &#124; undefined)&gt;</code> | `objects` is the slice of objects found. If ListOptions.PageSize > 0, it should have at most ListOptions.PageSize entries. |
+| `nextPageToken` | <code>string&#124;Array&lt;number&gt;</code> | `nextPageToken` should be left empty unless there are more objects to return. The value may be returned as ListOptions.PageToken on a subsequent ListPaged call, to fetch the next page of results. It can be an arbitrary []byte; it need not be a valid key. |
 
 ## blob.DriverReader
 
@@ -125,7 +125,7 @@ DriverReader reads an object from the blob.
 
 | Member | Type | |
 |---|---|---|
-| `attributes()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/blob#blobreaderattributes">ReaderAttributes</a>)</code> | Attributes returns a subset of attributes about the blob. The portable type will not modify the returned ReaderAttributes. |
+| `attributes()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/blob#blobreaderattributes">ReaderAttributes</a>)</code> | `attributes()` returns a subset of attributes about the blob. The portable type will not modify the returned ReaderAttributes. |
 
 ## blob.DriverWriter
 
@@ -138,7 +138,7 @@ accessible from Reader.
 
 | Member | Type | |
 |---|---|---|
-| `contentType` | <code>string</code> | ContentType is the MIME type of the blob object. It must not be empty. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Type |
-| `modTime` | <code><a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a></code> | ModTime is the time the blob object was last modified. |
-| `size` | <code>number</code> | Size is the size of the object in bytes. |
+| `contentType` | <code>string</code> | `contentType` is the MIME type of the blob object. It must not be empty. https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Type |
+| `modTime` | <code><a href="/docs/reference/javascript/pocketbase/time#timetime">time.Time</a></code> | `modTime` is the time the blob object was last modified. |
+| `size` | <code>number</code> | `size` is the size of the object in bytes. |
 

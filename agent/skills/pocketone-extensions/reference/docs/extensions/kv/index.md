@@ -80,7 +80,7 @@ What it adds to `pb_hooks` and page code: [Key-Value Store JavaScript API](https
 | Extension | How they fit |
 |---|---|
 | [LLM](https://pocketone.dev/docs/extensions/llm), [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail), [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Keep their settings and keys here, under private names. |
-| [Contracts](https://pocketone.dev/docs/contracts) | kv/v1 is the contract. Other extensions keep their own values with its Go helpers (`kvv1.Get(app, name, &v)`, `kvv1.Set`, `kvv1.Delete`, `kvv1.List`), which need no provider, and declare `WorksWith: kv/v1`. |
+| [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | kv/v1 is the contract. Other extensions keep their own values with its Go helpers (`kvv1.Get(app, name, &v)`, `kvv1.Set`, `kvv1.Delete`, `kvv1.List`), which need no provider, and declare `WorksWith: kv/v1`. |
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Page code gets `$kv`. |
 | [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Tokens with the `kv:read` or `kv` scope reach the API. |
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | Agents get the operations as tools. |

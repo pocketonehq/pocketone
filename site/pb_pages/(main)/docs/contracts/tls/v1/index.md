@@ -36,6 +36,38 @@ tlsv1.Contract.ProvideIn(h.Scope, myTLS)
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import tlsv1 "pocketone.dev/ext/contracts/tls/v1"
+```
+
+Every exported name in [`ext/contracts/tls/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/tls/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Provider]("tls/v1", extkit.One)
+```
+
+Contract is tls/v1, on a host's scope.
+
+### Types
+
+<a id="go-provider"></a>
+
+#### Provider
+
+```go
+type Provider interface {
+	TLS(ctx context.Context, served func(host string) bool) (cfg *tls.Config, httpHandler func(http.Handler) http.Handler, err error)
+}
+```
+
+Provider supplies the main listener's TLS. served reports whether a hostname belongs to an instance, for providers that must not issue certificates for anything else. httpHandler, if not nil, wraps the plain-HTTP listener's handler (tls.http\_listen), e.g. to answer ACME challenges. A nil config means "not this time" (the host falls back to its certificate files or plain HTTP).
+
 ## License
 
 MIT

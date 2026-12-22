@@ -57,6 +57,32 @@ Its own HTTP API under `/api/_c/deploy/v1/`, described above. It has no generate
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import deployv1 "pocketone.dev/ext/contracts/deploy/v1"
+```
+
+Every exported name in [`ext/contracts/deploy/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/deploy/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[http.Handler]("deploy/v1", extkit.One).HostProvidable()
+```
+
+Contract is deploy/v1.
+
+<a id="go-prefix"></a>
+
+```go
+var Prefix = extkit.Routed(Contract)
+```
+
+Prefix is where deploy/v1 is served: /api/\_c/deploy/v1.
+
 ## License
 
 MIT

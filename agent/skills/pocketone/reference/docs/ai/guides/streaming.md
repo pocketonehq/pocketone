@@ -16,7 +16,7 @@ s, err := textv1.Contract.Must(app).Stream(ctx, extkit.Internal, textv1.Complete
 if err != nil {
 	return err
 }
-var r *textv1.CompleteResult
+var r *llm.CompleteResult // pocketone.dev/ext/contracts/llm
 err = s.Run(ctx, func(e any) error {
 	c := e.(textv1.Chunk) // a piece of text, in order; the last one is Done, with the whole answer
 	if c.Done {

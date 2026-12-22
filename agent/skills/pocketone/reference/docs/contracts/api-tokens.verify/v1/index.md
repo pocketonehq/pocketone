@@ -74,6 +74,106 @@ Checks an API token and says who it acts as and what it may do (its scopes, with
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import verifyv1 "pocketone.dev/ext/contracts/api-tokens/verify/v1"
+```
+
+Every exported name in [`ext/contracts/api-tokens/verify/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/api-tokens/verify/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Verifier]("api-tokens.verify/v1", extkit.One)
+```
+
+Contract is api-tokens.verify/v1.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is api-tokens.verify/v1's operations: routes at /api/\_c/api-tokens.verify/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-onverify"></a>
+
+#### OnVerify
+
+```go
+func OnVerify(owner any, fn func(e *extkit.CallEvent, in *Input) error)
+```
+
+OnVerify binds fn to verify calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### Types
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is api-tokens.verify/v1's operations over HTTP, for the CLI and other apps. It implements Verifier; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls api-tokens.verify/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientverify"></a>
+
+#### Client.Verify
+
+```go
+func (c *Client) Verify(ctx context.Context, _ extkit.Auth, in Input) (granttypesv1.Verification, error)
+```
+
+<a id="go-input"></a>
+
+#### Input
+
+```go
+type Input struct {
+	Token string `json:"token"` // the secret the client sent ("pbt_...")
+	// IP is the client's address, recorded as the token's last use; "" leaves the last use alone.
+	IP string `json:"ip,omitempty"`
+}
+```
+
+Input is the token to check.
+
+<a id="go-verifier"></a>
+
+#### Verifier
+
+```go
+type Verifier interface {
+	// Verify checks an API token and says who it acts as and what it may do (its scopes, with their values). A token
+	// that isn't valid is an answer (Valid false), not an error, so callers can tell a refused token from an outage.
+	//
+	//op: POST /
+	Verify(ctx context.Context, a extkit.Auth, in Input) (granttypesv1.Verification, error)
+}
+```
+
+Verifier checks an app's API tokens for another server.
+
 ## License
 
 MIT

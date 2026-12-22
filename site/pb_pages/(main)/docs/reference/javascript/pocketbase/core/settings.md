@@ -23,8 +23,8 @@ BaseAppConfig defines a BaseApp configuration option
 | `auxMaxOpenConns` | <code>number</code> |  |
 | `auxMaxIdleConns` | <code>number</code> |  |
 | `isDev` | <code>boolean</code> |  |
-| `appMigrations?` | <code><a href="/docs/reference/javascript/pocketbase/core#coremigrationslist">MigrationsList</a></code> | AppMigrations, when set, is used instead of the global `AppMigrations` list by RunAppMigrations, RunAllMigrations, the jsvm plugin and the migrate command (see `AppMigrationsOf`). |
-| `onLog` | <code>(log: <a href="/docs/reference/javascript/pocketbase/logger#loggerlog">logger.Log</a>) =&gt; void</code> | OnLog, when set, is called with every log entry the app's logger accepts (before the logs settings decide whether it is stored), e.g. to copy them to a host's per-app log. It must not block or log. |
+| `appMigrations?` | <code><a href="/docs/reference/javascript/pocketbase/core#coremigrationslist">MigrationsList</a></code> | `appMigrations`, when set, is used instead of the global `AppMigrations` list by RunAppMigrations, RunAllMigrations, the jsvm plugin and the migrate command (see `AppMigrationsOf`). |
+| `onLog` | <code>(log: <a href="/docs/reference/javascript/pocketbase/logger#loggerlog">logger.Log</a>) =&gt; void</code> | `onLog`, when set, is called with every log entry the app's logger accepts (before the logs settings decide whether it is stored), e.g. to copy them to a host's per-app log. It must not block or log. |
 
 ## core.collectionAuthOptions
 
@@ -32,13 +32,13 @@ collectionAuthOptions defines the options for the "auth" type collection.
 
 | Member | Type | |
 |---|---|---|
-| `authRule?` | <code>string</code> | AuthRule could be used to specify additional record constraints applied after record authentication and right before returning the auth token response to the client. |
-| `manageRule?` | <code>string</code> | ManageRule gives admin-like permissions to allow fully managing the auth record(s), eg. changing the password without requiring to enter the old one, directly updating the verified state and email, etc. |
-| `authAlert` | <code><a href="/docs/reference/javascript/pocketbase/core/settings#coreauthalertconfig">AuthAlertConfig</a></code> | AuthAlert defines options related to the auth alerts on new device login. |
-| `oauth2` | <code><a href="/docs/reference/javascript/pocketbase/core/settings#coreoauth2config">OAuth2Config</a></code> | OAuth2 specifies whether OAuth2 auth is enabled for the collection and which OAuth2 providers are allowed. |
-| `passwordAuth` | <code><a href="/docs/reference/javascript/pocketbase/core/settings#corepasswordauthconfig">PasswordAuthConfig</a></code> | PasswordAuth defines options related to the collection password authentication. |
-| `mfa` | <code><a href="/docs/reference/javascript/pocketbase/core/settings#coremfaconfig">MFAConfig</a></code> | MFA defines options related to the Multi-factor authentication (MFA). |
-| `otp` | <code><a href="/docs/reference/javascript/pocketbase/core/settings#coreotpconfig">OTPConfig</a></code> | OTP defines options related to the One-time password authentication (OTP). |
+| `authRule?` | <code>string</code> | `authRule` could be used to specify additional record constraints applied after record authentication and right before returning the auth token response to the client. |
+| `manageRule?` | <code>string</code> | `manageRule` gives admin-like permissions to allow fully managing the auth record(s), eg. changing the password without requiring to enter the old one, directly updating the verified state and email, etc. |
+| `authAlert` | <code><a href="/docs/reference/javascript/pocketbase/core/settings#coreauthalertconfig">AuthAlertConfig</a></code> | `authAlert` defines options related to the auth alerts on new device login. |
+| `oauth2` | <code><a href="/docs/reference/javascript/pocketbase/core/settings#coreoauth2config">OAuth2Config</a></code> | `oauth2` specifies whether OAuth2 auth is enabled for the collection and which OAuth2 providers are allowed. |
+| `passwordAuth` | <code><a href="/docs/reference/javascript/pocketbase/core/settings#corepasswordauthconfig">PasswordAuthConfig</a></code> | `passwordAuth` defines options related to the collection password authentication. |
+| `mfa` | <code><a href="/docs/reference/javascript/pocketbase/core/settings#coremfaconfig">MFAConfig</a></code> | `mfa` defines options related to the Multi-factor authentication (MFA). |
+| `otp` | <code><a href="/docs/reference/javascript/pocketbase/core/settings#coreotpconfig">OTPConfig</a></code> | `otp` defines options related to the One-time password authentication (OTP). |
 | `authToken` | <code><a href="/docs/reference/javascript/pocketbase/core/settings#coretokenconfig">TokenConfig</a></code> | Various token configurations --- |
 | `passwordResetToken` | <code><a href="/docs/reference/javascript/pocketbase/core/settings#coretokenconfig">TokenConfig</a></code> |  |
 | `emailChangeToken` | <code><a href="/docs/reference/javascript/pocketbase/core/settings#coretokenconfig">TokenConfig</a></code> |  |
@@ -54,45 +54,45 @@ collectionAuthOptions defines the options for the "auth" type collection.
 |---|---|---|
 | `enabled` | <code>boolean</code> |  |
 | `emailTemplate` | <code><a href="/docs/reference/javascript/pocketbase/core#coreemailtemplate">EmailTemplate</a></code> |  |
-| `validate()` | <code>(): void</code> | Validate makes AuthAlertConfig validatable by implementing `validation.validatable` interface. |
+| `validate()` | <code>(): void</code> | `validate()` makes AuthAlertConfig validatable by implementing `validation.validatable` interface. |
 
 ## core.TokenConfig
 
 | Member | Type | |
 |---|---|---|
 | `secret` | <code>string</code> |  |
-| `duration` | <code>number</code> | Duration specifies how long an issued token to be valid (in seconds) |
-| `validate()` | <code>(): void</code> | Validate makes TokenConfig validatable by implementing `validation.validatable` interface. |
-| `durationTime()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a></code> | DurationTime returns the current Duration as [`time.duration`](/docs/reference/javascript/pocketbase/time#timeduration). |
+| `duration` | <code>number</code> | `duration` specifies how long an issued token to be valid (in seconds) |
+| `validate()` | <code>(): void</code> | `validate()` makes TokenConfig validatable by implementing `validation.validatable` interface. |
+| `durationTime()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a></code> | `durationTime()` returns the current Duration as [`time.duration`](/docs/reference/javascript/pocketbase/time#timeduration). |
 
 ## core.OTPConfig
 
 | Member | Type | |
 |---|---|---|
 | `enabled` | <code>boolean</code> |  |
-| `duration` | <code>number</code> | Duration specifies how long the OTP to be valid (in seconds) |
-| `length` | <code>number</code> | Length specifies the auto generated password length. |
-| `emailTemplate` | <code><a href="/docs/reference/javascript/pocketbase/core#coreemailtemplate">EmailTemplate</a></code> | EmailTemplate is the default OTP email template that will be send to the auth record. |
-| `validate()` | <code>(): void</code> | Validate makes OTPConfig validatable by implementing `validation.validatable` interface. |
-| `durationTime()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a></code> | DurationTime returns the current Duration as [`time.duration`](/docs/reference/javascript/pocketbase/time#timeduration). |
+| `duration` | <code>number</code> | `duration` specifies how long the OTP to be valid (in seconds) |
+| `length` | <code>number</code> | `length` specifies the auto generated password length. |
+| `emailTemplate` | <code><a href="/docs/reference/javascript/pocketbase/core#coreemailtemplate">EmailTemplate</a></code> | `emailTemplate` is the default OTP email template that will be send to the auth record. |
+| `validate()` | <code>(): void</code> | `validate()` makes OTPConfig validatable by implementing `validation.validatable` interface. |
+| `durationTime()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a></code> | `durationTime()` returns the current Duration as [`time.duration`](/docs/reference/javascript/pocketbase/time#timeduration). |
 
 ## core.MFAConfig
 
 | Member | Type | |
 |---|---|---|
 | `enabled` | <code>boolean</code> |  |
-| `duration` | <code>number</code> | Duration specifies how long an issued MFA to be valid (in seconds) |
-| `rule` | <code>string</code> | Rule is an optional field to restrict MFA only for the records that satisfy the rule. |
-| `validate()` | <code>(): void</code> | Validate makes MFAConfig validatable by implementing `validation.validatable` interface. |
-| `durationTime()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a></code> | DurationTime returns the current Duration as [`time.duration`](/docs/reference/javascript/pocketbase/time#timeduration). |
+| `duration` | <code>number</code> | `duration` specifies how long an issued MFA to be valid (in seconds) |
+| `rule` | <code>string</code> | `rule` is an optional field to restrict MFA only for the records that satisfy the rule. |
+| `validate()` | <code>(): void</code> | `validate()` makes MFAConfig validatable by implementing `validation.validatable` interface. |
+| `durationTime()` | <code>(): <a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a></code> | `durationTime()` returns the current Duration as [`time.duration`](/docs/reference/javascript/pocketbase/time#timeduration). |
 
 ## core.PasswordAuthConfig
 
 | Member | Type | |
 |---|---|---|
 | `enabled` | <code>boolean</code> |  |
-| `identityFields` | <code>Array&lt;string&gt;</code> | IdentityFields is a list of field names that could be used as identity during password authentication. |
-| `validate()` | <code>(): void</code> | Validate makes PasswordAuthConfig validatable by implementing `validation.validatable` interface. |
+| `identityFields` | <code>Array&lt;string&gt;</code> | `identityFields` is a list of field names that could be used as identity during password authentication. |
+| `validate()` | <code>(): void</code> | `validate()` makes PasswordAuthConfig validatable by implementing `validation.validatable` interface. |
 
 ## core.OAuth2Config
 
@@ -101,15 +101,14 @@ collectionAuthOptions defines the options for the "auth" type collection.
 | `providers` | <code>Array&lt;<a href="/docs/reference/javascript/pocketbase/core/settings#coreoauth2providerconfig">OAuth2ProviderConfig</a>&gt;</code> |  |
 | `mappedFields` | <code><a href="/docs/reference/javascript/pocketbase/core#coreoauth2knownfields">OAuth2KnownFields</a></code> |  |
 | `enabled` | <code>boolean</code> |  |
-| `unmarshalJSON()` | <code>(b: string&#124;Array&lt;number&gt;): void</code> | UnmarshalJSON implements the `json.unmarshaler` interface. |
-| `getProviderConfig()` | <code>(name: string): [<a href="/docs/reference/javascript/pocketbase/core/settings#coreoauth2providerconfig">OAuth2ProviderConfig</a>, boolean]</code> | GetProviderConfig returns the first OAuth2ProviderConfig that matches the specified name. |
-| `validate()` | <code>(): void</code> | Validate makes OAuth2Config validatable by implementing `validation.validatable` interface. |
+| `getProviderConfig()` | <code>(name: string): [<a href="/docs/reference/javascript/pocketbase/core/settings#coreoauth2providerconfig">OAuth2ProviderConfig</a>, boolean]</code> | `getProviderConfig()` returns the first OAuth2ProviderConfig that matches the specified name. |
+| `validate()` | <code>(): void</code> | `validate()` makes OAuth2Config validatable by implementing `validation.validatable` interface. |
 
 ## core.OAuth2ProviderConfig
 
 | Member | Type | |
 |---|---|---|
-| `pkce?` | <code>boolean</code> | PKCE overwrites the default provider PKCE config option. |
+| `pkce?` | <code>boolean</code> | `pkce` overwrites the default provider PKCE config option. |
 | `name` | <code>string</code> |  |
 | `clientId` | <code>string</code> |  |
 | `clientSecret` | <code>string</code> |  |
@@ -118,8 +117,8 @@ collectionAuthOptions defines the options for the "auth" type collection.
 | `userInfoURL` | <code>string</code> |  |
 | `displayName` | <code>string</code> |  |
 | `extra` | <code>{ [key: string]: any }</code> |  |
-| `validate()` | <code>(): void</code> | Validate makes OAuth2ProviderConfig validatable by implementing `validation.validatable` interface. |
-| `initProvider()` | <code>(): <a href="/docs/reference/javascript/pocketbase/auth#authprovider">auth.Provider</a></code> | InitProvider returns a new auth.Provider instance loaded with the current OAuth2ProviderConfig options. |
+| `validate()` | <code>(): void</code> | `validate()` makes OAuth2ProviderConfig validatable by implementing `validation.validatable` interface. |
+| `initProvider()` | <code>(): <a href="/docs/reference/javascript/pocketbase/auth#authprovider">auth.Provider</a></code> | `initProvider()` returns a new auth.Provider instance loaded with the current OAuth2ProviderConfig options. |
 
 ## core.collectionBaseOptions
 
@@ -139,19 +138,16 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core#coreset
 
 | Member | Type | |
 |---|---|---|
-| `tableName()` | <code>(): string</code> | TableName implements [`Model.tableName`](/docs/reference/javascript/pocketbase/core/records#coremodel) interface method. |
 | `lastSavedPK()` | <code>(): any</code> | PK implements [`Model.lastSavedPK`](/docs/reference/javascript/pocketbase/core/records#coremodel) interface method. |
-| `pk()` | <code>(): any</code> | PK implements [`Model.pK`](/docs/reference/javascript/pocketbase/core/records#coremodel) interface method. |
-| `isNew()` | <code>(): boolean</code> | IsNew implements [`Model.isNew`](/docs/reference/javascript/pocketbase/core/records#coremodel) interface method. |
-| `markAsNew()` | <code>(): void</code> | MarkAsNew implements [`Model.markAsNew`](/docs/reference/javascript/pocketbase/core/records#coremodel) interface method. |
+| `pk()` | <code>(): any</code> | `pk()` implements [`Model.pK`](/docs/reference/javascript/pocketbase/core/records#coremodel) interface method. |
+| `isNew()` | <code>(): boolean</code> | `isNew()` implements [`Model.isNew`](/docs/reference/javascript/pocketbase/core/records#coremodel) interface method. |
+| `markAsNew()` | <code>(): void</code> | `markAsNew()` implements [`Model.markAsNew`](/docs/reference/javascript/pocketbase/core/records#coremodel) interface method. |
 | `markAsNotNew()` | <code>(): void</code> | MarkAsNew implements [`Model.markAsNotNew`](/docs/reference/javascript/pocketbase/core/records#coremodel) interface method. |
-| `postScan()` | <code>(): void</code> | PostScan implements [`Model.postScan`](/docs/reference/javascript/pocketbase/core/records#coremodel) interface method. |
-| `string()` | <code>(): string</code> | String returns a serialized string representation of the current settings. |
-| `dbExport()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): { [key: string]: any }</code> | DBExport prepares and exports the current settings for db persistence. |
-| `postValidate()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PostValidate implements the [`PostValidator`](/docs/reference/javascript/pocketbase/core#corepostvalidator) interface and defines the Settings model validations. |
-| `merge()` | <code>(other: <a href="/docs/reference/javascript/pocketbase/core/settings#coresettings">Settings</a>): void</code> | Merge merges the "other" settings into the current one. |
-| `clone()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/settings#coresettings">Settings</a>)</code> | Clone creates a new deep copy of the current settings. |
-| `marshalJSON()` | <code>(): string&#124;Array&lt;number&gt;</code> | MarshalJSON implements the `json.marshaler` interface. |
+| `string()` | <code>(): string</code> | `string()` returns a serialized string representation of the current settings. |
+| `dbExport()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): { [key: string]: any }</code> | `dbExport()` prepares and exports the current settings for db persistence. |
+| `postValidate()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | `postValidate()` implements the [`PostValidator`](/docs/reference/javascript/pocketbase/core#corepostvalidator) interface and defines the Settings model validations. |
+| `merge()` | <code>(other: <a href="/docs/reference/javascript/pocketbase/core/settings#coresettings">Settings</a>): void</code> | `merge()` merges the "other" settings into the current one. |
+| `clone()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/settings#coresettings">Settings</a>)</code> | `clone()` creates a new deep copy of the current settings. |
 
 ## core.SMTPConfig
 
@@ -164,9 +160,8 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core#coreset
 | `password` | <code>string</code> |  |
 | `authMethod` | <code>string</code> | SMTP AUTH - PLAIN (default) or LOGIN |
 | `tls` | <code>boolean</code> | Whether to enforce TLS encryption for the mail server connection. |
-| `localName` | <code>string</code> | LocalName is optional domain name or IP address used for the EHLO/HELO exchange (if not explicitly set, defaults to "localhost"). |
-| `validate()` | <code>(): void</code> | Validate makes SMTPConfig validatable by implementing `validation.validatable` interface. |
-| `marshalJSON()` | <code>(): string&#124;Array&lt;number&gt;</code> | MarshalJSON implements the `json.marshaler` interface. |
+| `localName` | <code>string</code> | `localName` is optional domain name or IP address used for the EHLO/HELO exchange (if not explicitly set, defaults to "localhost"). |
+| `validate()` | <code>(): void</code> | `validate()` makes SMTPConfig validatable by implementing `validation.validatable` interface. |
 
 ## core.S3Config
 
@@ -179,26 +174,26 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core#coreset
 | `accessKey` | <code>string</code> |  |
 | `secret` | <code>string</code> |  |
 | `forcePathStyle` | <code>boolean</code> |  |
-| `validate()` | <code>(): void</code> | Validate makes S3Config validatable by implementing `validation.validatable` interface. |
+| `validate()` | <code>(): void</code> | `validate()` makes S3Config validatable by implementing `validation.validatable` interface. |
 
 ## core.BatchConfig
 
 | Member | Type | |
 |---|---|---|
 | `enabled` | <code>boolean</code> |  |
-| `maxRequests` | <code>number</code> | MaxRequests is the maximum allowed batch request to execute. |
-| `timeout` | <code>number</code> | Timeout is the max duration in seconds to wait before cancelling the batch transaction. |
-| `maxBodySize` | <code>number</code> | MaxBodySize is the maximum allowed batch request body size in bytes. |
-| `validate()` | <code>(): void</code> | Validate makes BatchConfig validatable by implementing `validation.validatable` interface. |
+| `maxRequests` | <code>number</code> | `maxRequests` is the maximum allowed batch request to execute. |
+| `timeout` | <code>number</code> | `timeout` is the max duration in seconds to wait before cancelling the batch transaction. |
+| `maxBodySize` | <code>number</code> | `maxBodySize` is the maximum allowed batch request body size in bytes. |
+| `validate()` | <code>(): void</code> | `validate()` makes BatchConfig validatable by implementing `validation.validatable` interface. |
 
 ## core.BackupsConfig
 
 | Member | Type | |
 |---|---|---|
-| `cron` | <code>string</code> | Cron is a cron expression to schedule auto backups, eg. "* * * * *". |
-| `cronMaxKeep` | <code>number</code> | CronMaxKeep is the max number of cron generated backups to keep before removing older entries. |
-| `s3` | <code><a href="/docs/reference/javascript/pocketbase/core/settings#cores3config">S3Config</a></code> | S3 is an optional S3 storage config specifying where to store the app backups. |
-| `validate()` | <code>(): void</code> | Validate makes BackupsConfig validatable by implementing `validation.validatable` interface. |
+| `cron` | <code>string</code> | `cron` is a cron expression to schedule auto backups, eg. "* * * * *". |
+| `cronMaxKeep` | <code>number</code> | `cronMaxKeep` is the max number of cron generated backups to keep before removing older entries. |
+| `s3` | <code><a href="/docs/reference/javascript/pocketbase/core/settings#cores3config">S3Config</a></code> | `s3` is an optional S3 storage config specifying where to store the app backups. |
+| `validate()` | <code>(): void</code> | `validate()` makes BackupsConfig validatable by implementing `validation.validatable` interface. |
 
 ## core.MetaConfig
 
@@ -210,26 +205,26 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core#coreset
 | `senderName` | <code>string</code> |  |
 | `senderAddress` | <code>string</code> |  |
 | `hideControls` | <code>boolean</code> |  |
-| `validate()` | <code>(): void</code> | Validate makes MetaConfig validatable by implementing `validation.validatable` interface. |
+| `validate()` | <code>(): void</code> | `validate()` makes MetaConfig validatable by implementing `validation.validatable` interface. |
 
 ## core.LogsConfig
 
 | Member | Type | |
 |---|---|---|
-| `maxDataSize` | <code>number</code> | MaxDataSize specifies the maximum allowed serialized log data size before it gets truncated (see [`Log.dBExport`](/docs/reference/javascript/pocketbase/core/records#corelog)). |
+| `maxDataSize` | <code>number</code> | `maxDataSize` specifies the maximum allowed serialized log data size before it gets truncated (see [`Log.dBExport`](/docs/reference/javascript/pocketbase/core/records#corelog)). |
 | `maxDays` | <code>number</code> |  |
 | `minLevel` | <code>number</code> |  |
 | `logIP` | <code>boolean</code> |  |
 | `logAuthId` | <code>boolean</code> |  |
-| `validate()` | <code>(): void</code> | Validate makes LogsConfig validatable by implementing `validation.validatable` interface. |
+| `validate()` | <code>(): void</code> | `validate()` makes LogsConfig validatable by implementing `validation.validatable` interface. |
 
 ## core.TrustedProxyConfig
 
 | Member | Type | |
 |---|---|---|
-| `headers` | <code>Array&lt;string&gt;</code> | Headers is a list of explicit trusted header(s) to check. |
-| `useLeftmostIP` | <code>boolean</code> | UseLeftmostIP specifies to use the left-mostish IP from the trusted headers. |
-| `validate()` | <code>(): void</code> | Validate makes RateLimitRule validatable by implementing `validation.validatable` interface. |
+| `headers` | <code>Array&lt;string&gt;</code> | `headers` is a list of explicit trusted header(s) to check. |
+| `useLeftmostIP` | <code>boolean</code> | `useLeftmostIP` specifies to use the left-mostish IP from the trusted headers. |
+| `validate()` | <code>(): void</code> | `validate()` makes RateLimitRule validatable by implementing `validation.validatable` interface. |
 
 ## core.RateLimitsConfig
 
@@ -238,6 +233,6 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core#coreset
 | `rules` | <code>Array&lt;<a href="/docs/reference/javascript/pocketbase/core#coreratelimitrule">RateLimitRule</a>&gt;</code> |  |
 | `excludedIPs` | <code>Array&lt;string&gt;</code> |  |
 | `enabled` | <code>boolean</code> |  |
-| `findRateLimitRule()` | <code>(searchLabels: Array&lt;string&gt;, ...optOnlyAudience: string[]): [<a href="/docs/reference/javascript/pocketbase/core#coreratelimitrule">RateLimitRule</a>, boolean]</code> | FindRateLimitRule returns the first matching rule based on the provided labels. |
-| `validate()` | <code>(): void</code> | Validate makes RateLimitsConfig validatable by implementing `validation.validatable` interface. |
+| `findRateLimitRule()` | <code>(searchLabels: Array&lt;string&gt;, ...optOnlyAudience: string[]): [<a href="/docs/reference/javascript/pocketbase/core#coreratelimitrule">RateLimitRule</a>, boolean]</code> | `findRateLimitRule()` returns the first matching rule based on the provided labels. |
+| `validate()` | <code>(): void</code> | `validate()` makes RateLimitsConfig validatable by implementing `validation.validatable` interface. |
 

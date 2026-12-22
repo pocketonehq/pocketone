@@ -83,7 +83,9 @@ the file, PocketOne behaves like stock PocketBase. `pocketone config` lists ever
 
 PocketOne's extensions meet through contracts: named, versioned promises like `restore/v1` that any extension can
 keep. The dashboard, the `pocketone` command, agents and your `pb_hooks` call the contract, so you can swap the
-extension behind it without changing anything else. [How PocketOne fits together](https://pocketone.dev/docs/how-pocketone-fits-together) explains it.
+extension behind it without changing anything else. [Contracts](https://pocketone.dev/docs/contracts) explains it.
+Data that several contracts pass around, such as an instance record or what an API token grants, lives in versioned
+[types packages](https://pocketone.dev/docs/types) beside them.
 
 ### Everything else
 
@@ -111,7 +113,7 @@ For those, the [PocketBase docs](https://pocketone.dev/docs/pocketbase) are the 
 PocketOne is open to everyone. Ask questions and share ideas in
 [GitHub Discussions](https://github.com/pocketonehq/pocketone/discussions), report bugs in
 [Issues](https://github.com/pocketonehq/pocketone/issues), and send extensions as pull requests. Start with
-[Writing an extension](https://pocketone.dev/docs/writing-an-extension).
+[Adding an extension](https://pocketone.dev/docs/writing-an-extension).
 
 ## Where to next
 

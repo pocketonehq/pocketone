@@ -3,7 +3,7 @@
 
 A model makes music from a prompt (and lyrics). It takes a while, so it's a job. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
-[`pocketone.dev/ext/contracts/llm`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/llm.go).
+[`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
 A wire contract at `/api/_c/llm.music/v1` ([music.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/music/v1/music.go)), one provider. The
 [llm](https://pocketone.dev/docs/extensions/llm) extension provides it, over Vultr, Cloudflare Workers AI, OpenRouter and any
@@ -122,6 +122,177 @@ Lists the music models of every provider in Settings → LLM.
 | [llm](https://pocketone.dev/docs/extensions/llm) | provides |
 
 <!-- /contracts:index -->
+
+## Go API
+
+```go
+import musicv1 "pocketone.dev/ext/contracts/llm/music/v1"
+```
+
+Every exported name in [`ext/contracts/llm/music/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/llm/music/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Music]("llm.music/v1", extkit.One).JS(extkit.JSHooks, nil).JSTypes(jsTypes)
+```
+
+Contract is llm.music/v1.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is llm.music/v1's operations: routes at /api/\_c/llm.music/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-oncontent"></a>
+
+#### OnContent
+
+```go
+func OnContent(owner any, fn func(e *extkit.CallEvent, in *llmcalltypesv1.ContentInput) error)
+```
+
+OnContent binds fn to content calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-oncreate"></a>
+
+#### OnCreate
+
+```go
+func OnCreate(owner any, fn func(e *extkit.CallEvent, in *CreateInput) error)
+```
+
+OnCreate binds fn to create calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onget"></a>
+
+#### OnGet
+
+```go
+func OnGet(owner any, fn func(e *extkit.CallEvent, in *llmcalltypesv1.JobRef) error)
+```
+
+OnGet binds fn to get calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onmodels"></a>
+
+#### OnModels
+
+```go
+func OnModels(owner any, fn func(e *extkit.CallEvent, in *llmcalltypesv1.ModelsInput) error)
+```
+
+OnModels binds fn to models calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### Types
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is llm.music/v1's operations over HTTP, for the CLI and other apps. It implements Music; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls llm.music/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientcontent"></a>
+
+#### Client.Content
+
+```go
+func (c *Client) Content(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ContentInput) (llmcalltypesv1.File, error)
+```
+
+<a id="go-clientcreate"></a>
+
+#### Client.Create
+
+```go
+func (c *Client) Create(ctx context.Context, _ extkit.Auth, in CreateInput) (llmcalltypesv1.Job, error)
+```
+
+<a id="go-clientget"></a>
+
+#### Client.Get
+
+```go
+func (c *Client) Get(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.JobRef) (llmcalltypesv1.Job, error)
+```
+
+<a id="go-clientmodels"></a>
+
+#### Client.Models
+
+```go
+func (c *Client) Models(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
+```
+
+<a id="go-createinput"></a>
+
+#### CreateInput
+
+```go
+type CreateInput struct {
+	Model  string `json:"model"`  // "provider/model", required
+	Prompt string `json:"prompt"` // the style: "gentle lullaby, music box and soft strings"
+	Lyrics string `json:"lyrics,omitempty"`
+	// Seconds is how long (the provider's default when 0).
+	Seconds float64 `json:"seconds,omitempty"`
+	// Wait is how long to wait for the job, as a duration ("5m"); "" returns at once.
+	Wait    string                 `json:"wait,omitempty"`
+	Options llmcalltypesv1.Options `json:"options,omitempty"`
+}
+```
+
+CreateInput is the music to make.
+
+<a id="go-music"></a>
+
+#### Music
+
+```go
+type Music interface {
+	// Create starts making music. With Wait it returns once the job is done (or failed), its files included;
+	// otherwise at once, to follow with Get.
+	//
+	//op: POST create
+	Create(ctx context.Context, a extkit.Auth, in CreateInput) (llmcalltypesv1.Job, error)
+	// Get says how a job is going.
+	//
+	//op: POST get read
+	Get(ctx context.Context, a extkit.Auth, in llmcalltypesv1.JobRef) (llmcalltypesv1.Job, error)
+	// Content fetches one of a done job's files.
+	//
+	//op: POST content read
+	Content(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ContentInput) (llmcalltypesv1.File, error)
+	// Models lists the music models of every provider in Settings → LLM.
+	//
+	//op: GET models
+	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
+}
+```
+
+Music makes music.
 
 ## License
 

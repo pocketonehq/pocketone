@@ -80,17 +80,19 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 
 ## Reference
 
-- [JavaScript API](https://pocketone.dev/docs/reference/javascript): The whole JavaScript API of pb_hooks and page code: what core gives every app ($app, the hooks, the classes and every type) and what each extension adds, generated from the TypeScript declarations.
+- [JavaScript API](https://pocketone.dev/docs/reference/javascript): The JavaScript API of pb_hooks and page code: the globals and hooks, records, queries, routing, mail and files, and what each extension adds, with examples.
 - [Go API](https://pocketone.dev/docs/reference/go): The Go packages extensions and custom PocketOne builds program against: every contract's interface and types, and the helpers they share.
 - [REST API](https://pocketone.dev/docs/rest): Every PocketOne app serves a REST API for its records, sign-in, files and realtime, plus admin endpoints for superusers. The base URL, auth header, errors, and the query parameters every list takes.
 - [CLI](https://pocketone.dev/docs/reference/cli): Every command of the pocketone binary: PocketBase's own, the standard extensions', and one per contract operation.
 - [MCP tools](https://pocketone.dev/docs/reference/mcp): Every MCP tool a PocketOne app's contracts add at /mcp, with its token scope and arguments.
 - [pocketone.yaml](https://pocketone.dev/docs/config-reference): Every section of the pocketone.yaml config file, generated from the pocketone binary.
 
-## Extensions
+## Internals
 
-- [Extensions](https://pocketone.dev/docs/extensions): What a PocketOne extension is and how extensions work: kinds, settings, contracts, extension APIs and JavaScript.
-- [Contracts](https://pocketone.dev/docs/contracts): Every contract in PocketOne: what it promises and which extensions provide, require and work with it.
+- [Overview](https://pocketone.dev/docs/internals): How PocketOne is built: extensions do the work, contracts are how they meet, types are the data they share, and the principles that keep them apart.
+- [Extensions](https://pocketone.dev/docs/extensions): What a PocketOne extension is and how extensions work, and every extension, grouped by what it's for.
+- [Contracts](https://pocketone.dev/docs/contracts): How PocketOne extensions work together through contracts, and every contract: what it promises and which extensions provide, require and work with it.
+- [Types](https://pocketone.dev/docs/types): How PocketOne keeps the data contracts share in types packages, and every types package with the contracts that use it.
 
 ## Billing: Get started
 
@@ -176,13 +178,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 
 ## Extensions
 
-- [All extensions](https://pocketone.dev/docs/extensions/all): Every extension in PocketOne, grouped by what it's for.
-- [Extension APIs](https://pocketone.dev/docs/extensions/apis): Every contract API of a PocketOne app with its standard extensions: method, path, token scope and input.
-
-## Extensions: Build an extension
-
-- [How contracts work](https://pocketone.dev/docs/how-pocketone-fits-together): How PocketOne extensions work together: every extension API is a named, versioned contract that any extension can provide.
-- [Writing an extension](https://pocketone.dev/docs/writing-an-extension): How to write a PocketOne extension.
+- [Adding an extension](https://pocketone.dev/docs/writing-an-extension): How to write a PocketOne extension.
 
 ## Extensions: Standard extensions
 
@@ -198,6 +194,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Deploy](https://pocketone.dev/docs/extensions/deploy): pocketone deploy, dev, pull and logs, and the deploy API.
 - [Desktop](https://pocketone.dev/docs/extensions/desktop): Build your PocketOne app into a native desktop app for macOS, Windows and Linux, one executable each, from any machine.
 - [JSVM](https://pocketone.dev/docs/extensions/jsvm): PocketOne's JS engine: one QuickJS VM per app, real globals, async handlers, hard limits.
+- [JSVM: JavaScript API examples](https://pocketone.dev/docs/extensions/jsvm/reference-examples): JSVM: JavaScript API examples
 - [Key-Value Store](https://pocketone.dev/docs/extensions/kv): Named JSON values for an app's settings and state, with no collection or migration. On by default.
 - [LLM](https://pocketone.dev/docs/extensions/llm): Cloud models for your app: text, pictures, speech, transcription, alignment, music, video and embeddings from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API.
 - [LLM Chat](https://pocketone.dev/docs/extensions/llm-chat): Stored conversations with a language model: $llm.chat.open(id).sendAsync(text), with history and summaries.
@@ -251,7 +248,6 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 ## Extensions: For extension authors
 
 - [Bundle](https://pocketone.dev/docs/extensions/bundle): An app's hooks, migrations and public files embedded in the binary.
-- [Contracts](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/README.md)
 - [Dev Users](https://github.com/pocketonehq/pocketone/blob/main/ext/devusers/devusers.go)
 - [Extension Kit](https://github.com/pocketonehq/pocketone/blob/main/ext/extkit/extkit.go)
 - [Mail Trap](https://pocketone.dev/docs/extensions/mailtrap): Dev mode: mail from an app without SMTP lands in a built-in inbox.
@@ -296,87 +292,59 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [tools/tokenizer](https://pocketone.dev/docs/reference/go/pocketbase/tools/tokenizer): Package tokenizer implements a rudimentary tokens parser of buffered io.Reader while respecting quotes and parenthesis boundaries.
 - [tools/types](https://pocketone.dev/docs/reference/go/pocketbase/tools/types): Package types implements some commonly used db serializable types like datetime, json, etc.
 
-## Go API: Contracts
+## Go API: Helpers
 
-- [access/v1](https://pocketone.dev/docs/reference/go/access/v1): Package accessv1 is the access/v1 contract: the app's policy, which says who holds which grants.
-- [api-tokens/issue/v1](https://pocketone.dev/docs/reference/go/api-tokens/issue/v1): Package issuev1 is the api-tokens.issue/v1 contract: another extension issues API tokens for an account and revokes them, in Go.
-- [api-tokens/v1](https://pocketone.dev/docs/reference/go/api-tokens/v1): Package apitokensv1 is the api-tokens/v1 contract: an app's API tokens.
-- [api-tokens/verify/v1](https://pocketone.dev/docs/reference/go/api-tokens/verify/v1): Package verifyv1 is the api-tokens.verify/v1 contract: another server checks an app's API token.
-- [billing/v1](https://pocketone.dev/docs/reference/go/billing/v1): Package billingv1 is the billing/v1 contract: selling subscriptions and one-time purchases from an app, whatever processor takes the money.
-- [bulkmail/v1](https://pocketone.dev/docs/reference/go/bulkmail/v1): Package bulkmailv1 is the bulkmail/v1 contract: campaigns to many recipients, sent at a safe pace.
-- [cache/clear/v1](https://pocketone.dev/docs/reference/go/cache/clear/v1): Package clearv1 is the cache.clear/v1 contract: empty an app's cache buckets from outside the app's code, so its admins (the dashboard, `pocketone remote cache clear`, an agent) can drop what cache/v1 keeps for it after a change that left stale entries behind.
-- [cache/v1](https://pocketone.dev/docs/reference/go/cache/v1): Package cachev1 is the cache/v1 contract: named buckets of bytes an app keeps for a while, so extensions and apps can remember what was expensive to compute.
-- [cli/commands/v1](https://pocketone.dev/docs/reference/go/cli/commands/v1): Package clicmdv1 is the cli.commands/v1 contract: the `pocketone` command tree.
-- [deploy/v1](https://pocketone.dev/docs/reference/go/deploy/v1): Package deployv1 is the deploy/v1 contract: a project's code files on an app (check, upload, commit, list, read, write, delete, tree).
-- [gate/v1](https://pocketone.dev/docs/reference/go/gate/v1): Package gatev1 is the gate/v1 contract: what admits requests on a multisite host, before an instance is served or forwarded (a firewall: peer allow lists, client IPs, rate limits).
-- [http/wrap/v1](https://pocketone.dev/docs/reference/go/http/wrap/v1): Package wrapv1 is the http.wrap/v1 contract: middleware around everything a multisite host serves (a Server-Timing header, request logging).
-- [instance/fs/v1](https://pocketone.dev/docs/reference/go/instance/fs/v1): Package fsv1 is the instance.fs/v1 contract: one instance's code files on local disk, for extensions that read and write them (ext/deploy today).
-- [instance/lookup/v1](https://pocketone.dev/docs/reference/go/instance/lookup/v1): Package lookupv1 is the instance.lookup/v1 contract: a multisite host asks for a hostname it doesn't know.
-- [instance/resolve/v1](https://pocketone.dev/docs/reference/go/instance/resolve/v1): Package resolvev1 is the instance.resolve/v1 contract: on a control plane (a mothership), what a hostname serves for a given edge, built from the control plane's own records, and which records each answer was built from.
-- [instance/source/v1](https://pocketone.dev/docs/reference/go/instance/source/v1): Package sourcev1 is the instance.source/v1 contract: the instance record a multisite host serves (its id, hostnames, version, folder, secrets, limits, ...) and where the records come from.
 - [instance/source/v1/sourcetest](https://pocketone.dev/docs/reference/go/instance/source/v1/sourcetest): Package sourcetest is an instance.source/v1 provider for tests: a fixed list of instances that a test can change while it runs, the way an edit to a host's instances file or a control plane's update would.
-- [instance/status/v1](https://pocketone.dev/docs/reference/go/instance/status/v1): Package statusv1 is the instance.status/v1 contract: what a multisite host knows about each instance it runs (starting, running, idle, failed), as it changes.
-- [instance/tokens/v1](https://pocketone.dev/docs/reference/go/instance/tokens/v1): Package tokensv1 is the instance.tokens/v1 contract: a multisite host checks an API token one of its instances issued, so it can accept the instance's own tokens on the routes it answers for that instance (deploy/v1, remote/v1).
-- [instance/watch/v1](https://pocketone.dev/docs/reference/go/instance/watch/v1): Package watchv1 is the instance.watch/v1 contract: an edge follows a control plane (a mothership) lazily.
-- [kv/v1](https://pocketone.dev/docs/reference/go/kv/v1): Package kvv1 is the kv/v1 contract: an app's key-value store.
-- [llm](https://pocketone.dev/docs/reference/go/llm): Package llm holds what the llm.* contracts share: a model reference, generated files, usage, model info, jobs and errors.
-- [llm/align/v1](https://pocketone.dev/docs/reference/go/llm/align/v1): Package alignv1 is the llm.align/v1 contract: forced alignment.
-- [llm/chat/v1](https://pocketone.dev/docs/reference/go/llm/chat/v1): Package chatv1 is the llm.chat/v1 contract: stored conversations with the app's language model.
-- [llm/embed/v1](https://pocketone.dev/docs/reference/go/llm/embed/v1): Package embedv1 is the llm.embed/v1 contract: a model turns texts into vectors, for search by meaning.
-- [llm/image/v1](https://pocketone.dev/docs/reference/go/llm/image/v1): Package imagev1 is the llm.image/v1 contract: a model makes pictures from a prompt, and from reference pictures.
-- [llm/ledger/v1](https://pocketone.dev/docs/reference/go/llm/ledger/v1): Package ledgerv1 is the llm.ledger/v1 contract: what an app's model calls have used and cost, read from the ledger every llm.* call leaves (the provider's own record of each call), and how much of each limit is left.
-- [llm/music/v1](https://pocketone.dev/docs/reference/go/llm/music/v1): Package musicv1 is the llm.music/v1 contract: a model makes music from a prompt (and lyrics).
-- [llm/search/v1](https://pocketone.dev/docs/reference/go/llm/search/v1): Package searchv1 is the llm.search/v1 contract: named buckets of content an app searches.
-- [llm/speech/v1](https://pocketone.dev/docs/reference/go/llm/speech/v1): Package speechv1 is the llm.speech/v1 contract: a model reads text aloud.
-- [llm/text/v1](https://pocketone.dev/docs/reference/go/llm/text/v1): Package textv1 is the llm.text/v1 contract: a language model answers a prompt or a conversation.
-- [llm/transcribe/v1](https://pocketone.dev/docs/reference/go/llm/transcribe/v1): Package transcribev1 is the llm.transcribe/v1 contract: a model writes down what's said in audio.
-- [llm/video/v1](https://pocketone.dev/docs/reference/go/llm/video/v1): Package videov1 is the llm.video/v1 contract: a model makes a video from a prompt (and a first frame).
-- [llmstxt/v1](https://pocketone.dev/docs/reference/go/llmstxt/v1): Package llmstxtv1 is the llmstxt/v1 contract: the app's /llms.txt (llmstxt.org), the Markdown file agents read to learn what a site is and where to go.
-- [mail/fallback/v1](https://pocketone.dev/docs/reference/go/mail/fallback/v1): Package fallbackv1 is the mail.fallback/v1 contract: where an app's mail goes when its SMTP is off.
-- [mail/feedback/ses/v1](https://pocketone.dev/docs/reference/go/mail/feedback/ses/v1): Package sesv1 is the mail.feedback.ses/v1 contract: where Amazon SNS delivers SES bounce and complaint notifications for an app.
-- [mail/feedback/v1](https://pocketone.dev/docs/reference/go/mail/feedback/v1): Package feedbackv1 is the mail.feedback/v1 contract: what mail providers report back about mail an app sent (bounces, complaints, unsubscribes), raised as [Event]s that any extension can act on.
-- [mail/suppression/v1](https://pocketone.dev/docs/reference/go/mail/suppression/v1): Package suppressionv1 is the mail.suppression/v1 contract: addresses an app must not send bulk mail to (unsubscribed, bounced, complained), the topics each address unsubscribed from, and the unsubscribe and preferences links every bulk message carries.
-- [mcp/v1](https://pocketone.dev/docs/reference/go/mcp/v1): Package mcpv1 is the mcp/v1 contract: the app's Model Context Protocol endpoint, so agents (any MCP client that speaks Streamable HTTP) can work with it.
-- [oauth/v1](https://pocketone.dev/docs/reference/go/oauth/v1): Package oauthv1 is the oauth/v1 contract: an OAuth 2.1 authorization server for the app (authorization code with PKCE, device code, refresh, revocation, dynamic and metadata-document client registration), so the CLI and MCP clients can sign in.
-- [payments/v1](https://pocketone.dev/docs/reference/go/payments/v1): Package paymentsv1 is the payments/v1 contract: what a payment processor (Stripe, Paddle, Creem, ...) does for an app, behind one interface.
-- [remote/v1](https://pocketone.dev/docs/reference/go/remote/v1): Package remotev1 is the remote/v1 contract: remote control of an app.
+- [llm](https://pocketone.dev/docs/reference/go/llm): Package llm holds the call hooks every llm.* contract's provider triggers (OnCall, OnCallDone: limits, billing) and the subject helpers.
 - [remote/v1/remoteclient](https://pocketone.dev/docs/reference/go/remote/v1/remoteclient): Package remoteclient is remote/v1's CLI client: the remotes a project links (.pocketone/remotes.yaml), saved logins, sign-in (an API token, a password, or OAuth in the browser or with a device code), and an authenticated HTTP client for a remote.
-- [restore/v1](https://pocketone.dev/docs/reference/go/restore/v1): Package restorev1 is the restore/v1 contract: put an app's data back as it was at a moment.
-- [robotstxt/v1](https://pocketone.dev/docs/reference/go/robotstxt/v1): Package robotstxtv1 is the robotstxt/v1 contract: the app's /robots.txt, the file crawlers read before anything else (RFC 9309).
-- [runtime/v1](https://pocketone.dev/docs/reference/go/runtime/v1): Package runtimev1 is the runtime/v1 contract: what runs a multisite host's instances (ext/pocker as isolates, ext/docker in containers).
-- [settings/v1](https://pocketone.dev/docs/reference/go/settings/v1): Package settingsv1 is the settings/v1 contract: the settings an app's admins change for its extensions (pitr's S3 bucket, bulkmail's sending limits), one API for all of them.
-- [sitemapxml/v1](https://pocketone.dev/docs/reference/go/sitemapxml/v1): Package sitemapxmlv1 is the sitemapxml/v1 contract: the app's /sitemap.xml (sitemaps.org), the list of pages the app wants search engines to find.
-- [templates/v1](https://pocketone.dev/docs/reference/go/templates/v1): Package templatesv1 is the templates/v1 contract: an extension's own pages as a set of Go html/template files that a project can override.
-- [tls/v1](https://pocketone.dev/docs/reference/go/tls/v1): Package tlsv1 is the tls/v1 contract: the TLS of a multisite host's main listener (automatic certificates).
-- [vacuum/v1](https://pocketone.dev/docs/reference/go/vacuum/v1): Package vacuumv1 is the vacuum/v1 contract: an app's databases are compacted (SQLite VACUUM) so space freed by deleted records goes back to the disk, and its admins can see when that last happened.
 
-## JavaScript API: PocketBase
+## JavaScript API
 
-- [Globals, hooks and classes](https://pocketone.dev/docs/reference/javascript/pocketbase): Every global, hook and class PocketOne's core gives pb_hooks and page code: $app, $apis, $security, routerAdd, cronAdd, onRecordCreate and the rest, with signatures and linked types.
+- [Globals and hooks](https://pocketone.dev/docs/reference/javascript/pocketbase): Every global, hook and class PocketOne's core gives pb_hooks and page code: $app, $apis, $security, routerAdd, cronAdd, onRecordCreate and the rest, with signatures and linked types.
+
+## JavaScript API: What you work with
+
+- [Records and collections](https://pocketone.dev/docs/reference/javascript/pocketbase/core/records): The core: Records and collections types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
+- [Hook events](https://pocketone.dev/docs/reference/javascript/pocketbase/core/events): The core: Events types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
+- [Queries](https://pocketone.dev/docs/reference/javascript/pocketbase/dbx): The dbx types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
+- [Routing](https://pocketone.dev/docs/reference/javascript/pocketbase/router): The router types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
+- [The app](https://pocketone.dev/docs/reference/javascript/pocketbase/core): The core types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
+- [Fields](https://pocketone.dev/docs/reference/javascript/pocketbase/core/fields): The core: Fields types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
+- [Settings](https://pocketone.dev/docs/reference/javascript/pocketbase/core/settings): The core: Settings types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
+- [Mail](https://pocketone.dev/docs/reference/javascript/pocketbase/mailer): The mailer types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
+- [Files](https://pocketone.dev/docs/reference/javascript/pocketbase/filesystem): The filesystem types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
+
+## JavaScript API: Extensions
+
+- [API Tokens](https://pocketone.dev/docs/reference/javascript/api-tokens): Every function and type API Tokens adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
+- [Bulk Mail](https://pocketone.dev/docs/reference/javascript/bulkmail): Every function and type Bulk Mail adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
+- [Key-Value Store](https://pocketone.dev/docs/reference/javascript/kv): Every function and type Key-Value Store adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
+- [LLM](https://pocketone.dev/docs/reference/javascript/llm): Every function and type LLM adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
+- [MCP](https://pocketone.dev/docs/reference/javascript/mcp): Every function and type MCP adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
+- [Pages](https://pocketone.dev/docs/reference/javascript/pages): Every function and type Pages adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
+- [WASM](https://pocketone.dev/docs/reference/javascript/wasm): Every function and type WASM adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
+- [llms.txt](https://pocketone.dev/docs/reference/javascript/llms-txt): Every function and type llms.txt adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
+- [robots.txt](https://pocketone.dev/docs/reference/javascript/robots-txt): Every function and type robots.txt adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
+- [sitemap.xml](https://pocketone.dev/docs/reference/javascript/sitemap-xml): Every function and type sitemap.xml adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
+- [Contract hooks](https://pocketone.dev/docs/reference/javascript/contracts): Every function and type Contract hooks adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
+
+## JavaScript API: More types
+
 - [apis](https://pocketone.dev/docs/reference/javascript/pocketbase/apis): The apis types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [auth](https://pocketone.dev/docs/reference/javascript/pocketbase/auth): The auth types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [blob](https://pocketone.dev/docs/reference/javascript/pocketbase/blob): The blob types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
-- [core](https://pocketone.dev/docs/reference/javascript/pocketbase/core): The core types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
-- [core: Records and collections](https://pocketone.dev/docs/reference/javascript/pocketbase/core/records): The core: Records and collections types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
-- [core: Fields](https://pocketone.dev/docs/reference/javascript/pocketbase/core/fields): The core: Fields types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
-- [core: Events](https://pocketone.dev/docs/reference/javascript/pocketbase/core/events): The core: Events types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
-- [core: Settings](https://pocketone.dev/docs/reference/javascript/pocketbase/core/settings): The core: Settings types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [cron](https://pocketone.dev/docs/reference/javascript/pocketbase/cron): The cron types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
-- [dbx](https://pocketone.dev/docs/reference/javascript/pocketbase/dbx): The dbx types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
-- [filesystem](https://pocketone.dev/docs/reference/javascript/pocketbase/filesystem): The filesystem types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [forms](https://pocketone.dev/docs/reference/javascript/pocketbase/forms): The forms types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [hook](https://pocketone.dev/docs/reference/javascript/pocketbase/hook): The hook types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [logger](https://pocketone.dev/docs/reference/javascript/pocketbase/logger): The logger types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
-- [mailer](https://pocketone.dev/docs/reference/javascript/pocketbase/mailer): The mailer types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [pocketbase](https://pocketone.dev/docs/reference/javascript/pocketbase/pocketbase): The pocketbase types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
-- [router](https://pocketone.dev/docs/reference/javascript/pocketbase/router): The router types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [search](https://pocketone.dev/docs/reference/javascript/pocketbase/search): The search types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [store](https://pocketone.dev/docs/reference/javascript/pocketbase/store): The store types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [subscriptions](https://pocketone.dev/docs/reference/javascript/pocketbase/subscriptions): The subscriptions types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [template](https://pocketone.dev/docs/reference/javascript/pocketbase/template): The template types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [types](https://pocketone.dev/docs/reference/javascript/pocketbase/types): The types types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 
-## JavaScript API: Go libraries
+## JavaScript API: Types from Go libraries
 
 - [bufio](https://pocketone.dev/docs/reference/javascript/pocketbase/bufio): The bufio types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [bytes](https://pocketone.dev/docs/reference/javascript/pocketbase/bytes): The bytes types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
@@ -402,20 +370,6 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [time](https://pocketone.dev/docs/reference/javascript/pocketbase/time): The time types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [url](https://pocketone.dev/docs/reference/javascript/pocketbase/url): The url types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 
-## JavaScript API: Extensions
-
-- [API Tokens](https://pocketone.dev/docs/reference/javascript/api-tokens): Every function and type API Tokens adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
-- [Bulk Mail](https://pocketone.dev/docs/reference/javascript/bulkmail): Every function and type Bulk Mail adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
-- [Key-Value Store](https://pocketone.dev/docs/reference/javascript/kv): Every function and type Key-Value Store adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
-- [LLM](https://pocketone.dev/docs/reference/javascript/llm): Every function and type LLM adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
-- [MCP](https://pocketone.dev/docs/reference/javascript/mcp): Every function and type MCP adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
-- [Pages](https://pocketone.dev/docs/reference/javascript/pages): Every function and type Pages adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
-- [WASM](https://pocketone.dev/docs/reference/javascript/wasm): Every function and type WASM adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
-- [llms.txt](https://pocketone.dev/docs/reference/javascript/llms-txt): Every function and type llms.txt adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
-- [robots.txt](https://pocketone.dev/docs/reference/javascript/robots-txt): Every function and type robots.txt adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
-- [sitemap.xml](https://pocketone.dev/docs/reference/javascript/sitemap-xml): Every function and type sitemap.xml adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
-- [Contract hooks](https://pocketone.dev/docs/reference/javascript/contracts): Every function and type Contract hooks adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
-
 ## AI in your app: How it works
 
 - [Search and RAG](https://pocketone.dev/docs/ai/guides/search): Retrieval-augmented generation (RAG) and hybrid search over your own content: knowledge bases (buckets) filled from files, web pages, Git repositories and collections, and enrich to ground any $llm call in them.
@@ -437,7 +391,6 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 
 ## Pages: Introduction
 
-- [Overview of Pages](https://pocketone.dev/docs/pages/overview): Pages is server-rendered multi-page apps for PocketOne, from a pb_pages folder of ETS templates, TypeScript and Markdown files.
 - [Sites in TSX, TypeScript or EJS](https://pocketone.dev/docs/pages/sites): Server-rendered pages in TSX, JSX, TypeScript, EJS or Markdown, straight from a pb_pages folder next to your data. esbuild is built in, so there's no Node, no npm install and no build step.
 - [Moving from PocketPages 0.x](https://pocketone.dev/docs/pages/moving-from-0x): Move an app from any version of the PocketPages npm package (0.0 to 0.22) to Pages in PocketOne, step by step.
 - [Coding agents](https://pocketone.dev/docs/pages/agents): Teach Claude Code, Cursor, Codex and other coding agents Pages with the pocketone Agent Skill and llms.txt.
@@ -529,6 +482,18 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [MVP.css](https://pocketone.dev/docs/starters/mvp): One page styled with [MVP.css](https://andybrewer.github.io/mvp/): classless CSS that makes plain semantic HTML look good, for a minimal, responsive, mobile-friendly site with no build step.
 - [TSX](https://pocketone.dev/docs/starters/tsx): Server-rendered components: a `+layout.tsx`, an `index.tsx` page built from a `_private/Feature.tsx` component, and `index.ts` beside it, which loads the page's data.
 
+## Types
+
+- [Adding a type](https://pocketone.dev/docs/types/adding): How to add a types package to PocketOne: when a type is shared, the steps to move it, and its README.
+
+## Types: By name
+
+- [edge/v1](https://pocketone.dev/docs/types/edge/v1): One edge server of a fleet, as a control plane lists it: its id, name, internal address, region and status.
+- [grant/v1](https://pocketone.dev/docs/types/grant/v1): What an API token grants (owner, scopes, audience), the rules for reading scope lists, and the verdict of a token check.
+- [instance/v1](https://pocketone.dev/docs/types/instance/v1): An instance record: one app a multisite host serves (id, hosts, version, secrets, limits, extension settings), and a change to one.
+- [llm/call/v1](https://pocketone.dev/docs/types/llm/call/v1): What every llm.* contract takes and returns: model references, files, usage and prices, model info, jobs, results and errors.
+- [search/v1](https://pocketone.dev/docs/types/search/v1): What every search shares, whatever does the searching: who a search is for, and what it found (a hit: the item, where to read it, the matched text).
+
 ## WASM modules: Languages
 
 - [Choosing a language](https://pocketone.dev/docs/wasm/languages): Which languages build WASM modules for your app, what each one costs per call, and how to pick.
@@ -559,6 +524,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 ## Optional
 
 - [PocketBase compatibility](https://pocketone.dev/docs/compatibility): Live results of PocketBase's own test suite, unmodified, run against PocketOne's core on every core change and daily.
+- [Extension APIs](https://pocketone.dev/docs/extensions/apis): Every contract API of a PocketOne app with its standard extensions: method, path, token scope and input.
 - [New in PocketOne](https://pocketone.dev/docs/features): Everything PocketOne adds to PocketBase, side by side with what PocketBase gives you. All built into the pocketone binary.
 - [Advanced installation](https://pocketone.dev/docs/guides/advanced-installation): Install PocketOne off the usual path - the install script's settings, Windows without Scoop, a release zip, or building it from source.
 - [Authentication API](https://pocketone.dev/docs/rest/authentication): Sign in to an auth collection over HTTP with a password, a one-time code or OAuth2, refresh tokens, verify emails, reset passwords, change emails and impersonate users.

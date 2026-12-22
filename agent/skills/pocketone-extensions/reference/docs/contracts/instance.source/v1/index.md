@@ -11,7 +11,7 @@ A host-scope service contract ([instance.go](https://github.com/pocketonehq/pock
 
 A host takes its records from whichever extension provides this contract: by default its `instances` file
 (`instances: { file: instances.yaml }`), or a control plane's mirror (ext/mothership). In Go the record is
-`sourcev1.Instance` (`multisite.Instance` is the same type).
+`instancetypesv1.Instance` from `pocketone.dev/ext/contracts/types/instance/v1` (`multisite.Instance` is the same type).
 
 ## Provide
 
@@ -36,6 +36,42 @@ file would.
 | [pocker](https://pocketone.dev/docs/extensions/pocker) | requires |
 
 <!-- /contracts:index -->
+
+## Go API
+
+```go
+import sourcev1 "pocketone.dev/ext/contracts/instance/source/v1"
+```
+
+Every exported name in [`ext/contracts/instance/source/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/instance/source/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Source]("instance.source/v1", extkit.One)
+```
+
+Contract is instance.source/v1.
+
+### Types
+
+<a id="go-source"></a>
+
+#### Source
+
+```go
+type Source interface {
+	// Snapshot returns the full current list of instances.
+	Snapshot(ctx context.Context) ([]instancetypesv1.Instance, error)
+
+	// Watch streams changes after the snapshot until ctx is done. Sources that never change may return a nil channel.
+	Watch(ctx context.Context) (<-chan instancetypesv1.Change, error)
+}
+```
+
+Source provides the instances a host serves.
 
 ## License
 

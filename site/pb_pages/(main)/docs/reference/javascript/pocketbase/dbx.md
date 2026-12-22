@@ -16,34 +16,34 @@ and those manipulating DB data or schema (e.g. INSERT statements, CREATE TABLE s
 
 | Member | Type | |
 |---|---|---|
-| `unwrap()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxbuilder">Builder</a></code> | Unwrap returns the underlying DB instance this builder is associated with (usually *dbx.DB or *dbx.Tx). |
-| `newQuery()` | <code>(_arg0: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | NewQuery creates a new Query object with the given SQL statement. The SQL statement may contain parameter placeholders which can be bound with actual parameter values before the statement is executed. |
-| `select()` | <code>(..._arg0: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | Select returns a new SelectQuery object that can be used to build a SELECT statement. The parameters to this method should be the list column names to be selected. A column name may have an optional alias name. For example, Select("id", "my_name AS name"). |
+| `unwrap()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxbuilder">Builder</a></code> | `unwrap()` returns the underlying DB instance this builder is associated with (usually *dbx.DB or *dbx.Tx). |
+| `newQuery()` | <code>(_arg0: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `newQuery()` creates a new Query object with the given SQL statement. The SQL statement may contain parameter placeholders which can be bound with actual parameter values before the statement is executed. |
+| `select()` | <code>(..._arg0: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `select()` returns a new SelectQuery object that can be used to build a SELECT statement. The parameters to this method should be the list column names to be selected. A column name may have an optional alias name. For example, Select("id", "my_name AS name"). |
 | `model()` | <code>(_arg0: { }): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">ModelQuery</a>)</code> | ModelQuery returns a new ModelQuery object that can be used to perform model insertion, update, and deletion. The parameter to this method should be a pointer to the model struct that needs to be inserted, updated, or deleted. |
-| `generatePlaceholder()` | <code>(_arg0: number): string</code> | GeneratePlaceholder generates an anonymous parameter placeholder with the given parameter ID. |
-| `quote()` | <code>(_arg0: string): string</code> | Quote quotes a string so that it can be embedded in a SQL statement as a string value. |
-| `quoteSimpleTableName()` | <code>(_arg0: string): string</code> | QuoteSimpleTableName quotes a simple table name. A simple table name does not contain any schema prefix. |
-| `quoteSimpleColumnName()` | <code>(_arg0: string): string</code> | QuoteSimpleColumnName quotes a simple column name. A simple column name does not contain any table prefix. |
-| `queryBuilder()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxquerybuilder">QueryBuilder</a></code> | QueryBuilder returns the query builder supporting the current DB. |
-| `insert()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | Insert creates a Query that represents an INSERT SQL statement. The keys of cols are the column names, while the values of cols are the corresponding column values to be inserted. |
-| `upsert()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>, ...constraints: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | Upsert creates a Query that represents an UPSERT SQL statement. Upsert inserts a row into the table if the primary key or unique index is not found. Otherwise it will update the row with the new values. The keys of cols are the column names, while the values of cols are the corresponding column values to be inserted. |
-| `update()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>, where: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | Update creates a Query that represents an UPDATE SQL statement. The keys of cols are the column names, while the values of cols are the corresponding new column values. If the "where" expression is nil, the UPDATE SQL statement will have no WHERE clause (be careful in this case as the SQL statement will update ALL rows in the table). |
-| `delete()` | <code>(table: string, where: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | Delete creates a Query that represents a DELETE SQL statement. If the "where" expression is nil, the DELETE SQL statement will have no WHERE clause (be careful in this case as the SQL statement will delete ALL rows in the table). |
-| `createTable()` | <code>(table: string, cols: { [key: string]: any }, ...options: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | CreateTable creates a Query that represents a CREATE TABLE SQL statement. The keys of cols are the column names, while the values of cols are the corresponding column types. The optional "options" parameters will be appended to the generated SQL statement. |
-| `renameTable()` | <code>(oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | RenameTable creates a Query that can be used to rename a table. |
-| `dropTable()` | <code>(table: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | DropTable creates a Query that can be used to drop a table. |
-| `truncateTable()` | <code>(table: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | TruncateTable creates a Query that can be used to truncate a table. |
-| `addColumn()` | <code>(table: string, col: string, typ: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | AddColumn creates a Query that can be used to add a column to a table. |
-| `dropColumn()` | <code>(table: string, col: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | DropColumn creates a Query that can be used to drop a column from a table. |
-| `renameColumn()` | <code>(table: string, oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | RenameColumn creates a Query that can be used to rename a column in a table. |
-| `alterColumn()` | <code>(table: string, col: string, typ: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | AlterColumn creates a Query that can be used to change the definition of a table column. |
-| `addPrimaryKey()` | <code>(table: string, name: string, ...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | AddPrimaryKey creates a Query that can be used to specify primary key(s) for a table. The "name" parameter specifies the name of the primary key constraint. |
-| `dropPrimaryKey()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | DropPrimaryKey creates a Query that can be used to remove the named primary key constraint from a table. |
-| `addForeignKey()` | <code>(table: string, name: string, cols: Array&lt;string&gt;, refCols: Array&lt;string&gt;, refTable: string, ...options: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | AddForeignKey creates a Query that can be used to add a foreign key constraint to a table. The length of cols and refCols must be the same as they refer to the primary and referential columns. The optional "options" parameters will be appended to the SQL statement. They can be used to specify options such as "ON DELETE CASCADE". |
-| `dropForeignKey()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | DropForeignKey creates a Query that can be used to remove the named foreign key constraint from a table. |
-| `createIndex()` | <code>(table: string, name: string, ...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | CreateIndex creates a Query that can be used to create an index for a table. |
-| `createUniqueIndex()` | <code>(table: string, name: string, ...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | CreateUniqueIndex creates a Query that can be used to create a unique index for a table. |
-| `dropIndex()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | DropIndex creates a Query that can be used to remove the named index from a table. |
+| `generatePlaceholder()` | <code>(_arg0: number): string</code> | `generatePlaceholder()` generates an anonymous parameter placeholder with the given parameter ID. |
+| `quote()` | <code>(_arg0: string): string</code> | `quote()` quotes a string so that it can be embedded in a SQL statement as a string value. |
+| `quoteSimpleTableName()` | <code>(_arg0: string): string</code> | `quoteSimpleTableName()` quotes a simple table name. A simple table name does not contain any schema prefix. |
+| `quoteSimpleColumnName()` | <code>(_arg0: string): string</code> | `quoteSimpleColumnName()` quotes a simple column name. A simple column name does not contain any table prefix. |
+| `queryBuilder()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxquerybuilder">QueryBuilder</a></code> | `queryBuilder()` returns the query builder supporting the current DB. |
+| `insert()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `insert()` creates a Query that represents an INSERT SQL statement. The keys of cols are the column names, while the values of cols are the corresponding column values to be inserted. |
+| `upsert()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>, ...constraints: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `upsert()` creates a Query that represents an UPSERT SQL statement. Upsert inserts a row into the table if the primary key or unique index is not found. Otherwise it will update the row with the new values. The keys of cols are the column names, while the values of cols are the corresponding column values to be inserted. |
+| `update()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>, where: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `update()` creates a Query that represents an UPDATE SQL statement. The keys of cols are the column names, while the values of cols are the corresponding new column values. If the "where" expression is nil, the UPDATE SQL statement will have no WHERE clause (be careful in this case as the SQL statement will update ALL rows in the table). |
+| `delete()` | <code>(table: string, where: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `delete()` creates a Query that represents a DELETE SQL statement. If the "where" expression is nil, the DELETE SQL statement will have no WHERE clause (be careful in this case as the SQL statement will delete ALL rows in the table). |
+| `createTable()` | <code>(table: string, cols: { [key: string]: any }, ...options: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `createTable()` creates a Query that represents a CREATE TABLE SQL statement. The keys of cols are the column names, while the values of cols are the corresponding column types. The optional "options" parameters will be appended to the generated SQL statement. |
+| `renameTable()` | <code>(oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `renameTable()` creates a Query that can be used to rename a table. |
+| `dropTable()` | <code>(table: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `dropTable()` creates a Query that can be used to drop a table. |
+| `truncateTable()` | <code>(table: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `truncateTable()` creates a Query that can be used to truncate a table. |
+| `addColumn()` | <code>(table: string, col: string, typ: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `addColumn()` creates a Query that can be used to add a column to a table. |
+| `dropColumn()` | <code>(table: string, col: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `dropColumn()` creates a Query that can be used to drop a column from a table. |
+| `renameColumn()` | <code>(table: string, oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `renameColumn()` creates a Query that can be used to rename a column in a table. |
+| `alterColumn()` | <code>(table: string, col: string, typ: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `alterColumn()` creates a Query that can be used to change the definition of a table column. |
+| `addPrimaryKey()` | <code>(table: string, name: string, ...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `addPrimaryKey()` creates a Query that can be used to specify primary key(s) for a table. The "name" parameter specifies the name of the primary key constraint. |
+| `dropPrimaryKey()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `dropPrimaryKey()` creates a Query that can be used to remove the named primary key constraint from a table. |
+| `addForeignKey()` | <code>(table: string, name: string, cols: Array&lt;string&gt;, refCols: Array&lt;string&gt;, refTable: string, ...options: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `addForeignKey()` creates a Query that can be used to add a foreign key constraint to a table. The length of cols and refCols must be the same as they refer to the primary and referential columns. The optional "options" parameters will be appended to the SQL statement. They can be used to specify options such as "ON DELETE CASCADE". |
+| `dropForeignKey()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `dropForeignKey()` creates a Query that can be used to remove the named foreign key constraint from a table. |
+| `createIndex()` | <code>(table: string, name: string, ...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `createIndex()` creates a Query that can be used to create an index for a table. |
+| `createUniqueIndex()` | <code>(table: string, name: string, ...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `createUniqueIndex()` creates a Query that can be used to create a unique index for a table. |
+| `dropIndex()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `dropIndex()` creates a Query that can be used to remove the named index from a table. |
 
 ## dbx.BaseBuilder
 
@@ -51,33 +51,33 @@ BaseBuilder provides a basic implementation of the Builder interface.
 
 | Member | Type | |
 |---|---|---|
-| `unwrap()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxbuilder">Builder</a></code> | Unwrap returns the wrapped DB instance that this builder is associated with. |
-| `db()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>)</code> | DB returns the DB instance that this builder is associated with. |
-| `executor()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxexecutor">Executor</a></code> | Executor returns the executor object (a DB instance or a transaction) for executing SQL statements. |
-| `newQuery()` | <code>(sql: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | NewQuery creates a new Query object with the given SQL statement. The SQL statement may contain parameter placeholders which can be bound with actual parameter values before the statement is executed. |
-| `generatePlaceholder()` | <code>(_arg0: number): string</code> | GeneratePlaceholder generates an anonymous parameter placeholder with the given parameter ID. |
-| `quote()` | <code>(s: string): string</code> | Quote quotes a string so that it can be embedded in a SQL statement as a string value. |
-| `quoteSimpleTableName()` | <code>(s: string): string</code> | QuoteSimpleTableName quotes a simple table name. A simple table name does not contain any schema prefix. |
-| `quoteSimpleColumnName()` | <code>(s: string): string</code> | QuoteSimpleColumnName quotes a simple column name. A simple column name does not contain any table prefix. |
-| `insert()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | Insert creates a Query that represents an INSERT SQL statement. The keys of cols are the column names, while the values of cols are the corresponding column values to be inserted. |
-| `upsert()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>, ...constraints: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | Upsert creates a Query that represents an UPSERT SQL statement. Upsert inserts a row into the table if the primary key or unique index is not found. Otherwise it will update the row with the new values. The keys of cols are the column names, while the values of cols are the corresponding column values to be inserted. |
-| `update()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>, where: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | Update creates a Query that represents an UPDATE SQL statement. The keys of cols are the column names, while the values of cols are the corresponding new column values. If the "where" expression is nil, the UPDATE SQL statement will have no WHERE clause (be careful in this case as the SQL statement will update ALL rows in the table). |
-| `delete()` | <code>(table: string, where: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | Delete creates a Query that represents a DELETE SQL statement. If the "where" expression is nil, the DELETE SQL statement will have no WHERE clause (be careful in this case as the SQL statement will delete ALL rows in the table). |
-| `createTable()` | <code>(table: string, cols: { [key: string]: any }, ...options: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | CreateTable creates a Query that represents a CREATE TABLE SQL statement. The keys of cols are the column names, while the values of cols are the corresponding column types. The optional "options" parameters will be appended to the generated SQL statement. |
-| `renameTable()` | <code>(oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | RenameTable creates a Query that can be used to rename a table. |
-| `dropTable()` | <code>(table: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | DropTable creates a Query that can be used to drop a table. |
-| `truncateTable()` | <code>(table: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | TruncateTable creates a Query that can be used to truncate a table. |
-| `addColumn()` | <code>(table: string, col: string, typ: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | AddColumn creates a Query that can be used to add a column to a table. |
-| `dropColumn()` | <code>(table: string, col: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | DropColumn creates a Query that can be used to drop a column from a table. |
-| `renameColumn()` | <code>(table: string, oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | RenameColumn creates a Query that can be used to rename a column in a table. |
-| `alterColumn()` | <code>(table: string, col: string, typ: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | AlterColumn creates a Query that can be used to change the definition of a table column. |
-| `addPrimaryKey()` | <code>(table: string, name: string, ...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | AddPrimaryKey creates a Query that can be used to specify primary key(s) for a table. The "name" parameter specifies the name of the primary key constraint. |
-| `dropPrimaryKey()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | DropPrimaryKey creates a Query that can be used to remove the named primary key constraint from a table. |
-| `addForeignKey()` | <code>(table: string, name: string, cols: Array&lt;string&gt;, refCols: Array&lt;string&gt;, refTable: string, ...options: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | AddForeignKey creates a Query that can be used to add a foreign key constraint to a table. The length of cols and refCols must be the same as they refer to the primary and referential columns. The optional "options" parameters will be appended to the SQL statement. They can be used to specify options such as "ON DELETE CASCADE". |
-| `dropForeignKey()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | DropForeignKey creates a Query that can be used to remove the named foreign key constraint from a table. |
-| `createIndex()` | <code>(table: string, name: string, ...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | CreateIndex creates a Query that can be used to create an index for a table. |
-| `createUniqueIndex()` | <code>(table: string, name: string, ...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | CreateUniqueIndex creates a Query that can be used to create a unique index for a table. |
-| `dropIndex()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | DropIndex creates a Query that can be used to remove the named index from a table. |
+| `unwrap()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxbuilder">Builder</a></code> | `unwrap()` returns the wrapped DB instance that this builder is associated with. |
+| `db()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>)</code> | `db()` returns the DB instance that this builder is associated with. |
+| `executor()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxexecutor">Executor</a></code> | `executor()` returns the executor object (a DB instance or a transaction) for executing SQL statements. |
+| `newQuery()` | <code>(sql: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `newQuery()` creates a new Query object with the given SQL statement. The SQL statement may contain parameter placeholders which can be bound with actual parameter values before the statement is executed. |
+| `generatePlaceholder()` | <code>(_arg0: number): string</code> | `generatePlaceholder()` generates an anonymous parameter placeholder with the given parameter ID. |
+| `quote()` | <code>(s: string): string</code> | `quote()` quotes a string so that it can be embedded in a SQL statement as a string value. |
+| `quoteSimpleTableName()` | <code>(s: string): string</code> | `quoteSimpleTableName()` quotes a simple table name. A simple table name does not contain any schema prefix. |
+| `quoteSimpleColumnName()` | <code>(s: string): string</code> | `quoteSimpleColumnName()` quotes a simple column name. A simple column name does not contain any table prefix. |
+| `insert()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `insert()` creates a Query that represents an INSERT SQL statement. The keys of cols are the column names, while the values of cols are the corresponding column values to be inserted. |
+| `upsert()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>, ...constraints: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `upsert()` creates a Query that represents an UPSERT SQL statement. Upsert inserts a row into the table if the primary key or unique index is not found. Otherwise it will update the row with the new values. The keys of cols are the column names, while the values of cols are the corresponding column values to be inserted. |
+| `update()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>, where: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `update()` creates a Query that represents an UPDATE SQL statement. The keys of cols are the column names, while the values of cols are the corresponding new column values. If the "where" expression is nil, the UPDATE SQL statement will have no WHERE clause (be careful in this case as the SQL statement will update ALL rows in the table). |
+| `delete()` | <code>(table: string, where: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `delete()` creates a Query that represents a DELETE SQL statement. If the "where" expression is nil, the DELETE SQL statement will have no WHERE clause (be careful in this case as the SQL statement will delete ALL rows in the table). |
+| `createTable()` | <code>(table: string, cols: { [key: string]: any }, ...options: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `createTable()` creates a Query that represents a CREATE TABLE SQL statement. The keys of cols are the column names, while the values of cols are the corresponding column types. The optional "options" parameters will be appended to the generated SQL statement. |
+| `renameTable()` | <code>(oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `renameTable()` creates a Query that can be used to rename a table. |
+| `dropTable()` | <code>(table: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `dropTable()` creates a Query that can be used to drop a table. |
+| `truncateTable()` | <code>(table: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `truncateTable()` creates a Query that can be used to truncate a table. |
+| `addColumn()` | <code>(table: string, col: string, typ: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `addColumn()` creates a Query that can be used to add a column to a table. |
+| `dropColumn()` | <code>(table: string, col: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `dropColumn()` creates a Query that can be used to drop a column from a table. |
+| `renameColumn()` | <code>(table: string, oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `renameColumn()` creates a Query that can be used to rename a column in a table. |
+| `alterColumn()` | <code>(table: string, col: string, typ: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `alterColumn()` creates a Query that can be used to change the definition of a table column. |
+| `addPrimaryKey()` | <code>(table: string, name: string, ...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `addPrimaryKey()` creates a Query that can be used to specify primary key(s) for a table. The "name" parameter specifies the name of the primary key constraint. |
+| `dropPrimaryKey()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `dropPrimaryKey()` creates a Query that can be used to remove the named primary key constraint from a table. |
+| `addForeignKey()` | <code>(table: string, name: string, cols: Array&lt;string&gt;, refCols: Array&lt;string&gt;, refTable: string, ...options: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `addForeignKey()` creates a Query that can be used to add a foreign key constraint to a table. The length of cols and refCols must be the same as they refer to the primary and referential columns. The optional "options" parameters will be appended to the SQL statement. They can be used to specify options such as "ON DELETE CASCADE". |
+| `dropForeignKey()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `dropForeignKey()` creates a Query that can be used to remove the named foreign key constraint from a table. |
+| `createIndex()` | <code>(table: string, name: string, ...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `createIndex()` creates a Query that can be used to create an index for a table. |
+| `createUniqueIndex()` | <code>(table: string, name: string, ...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `createUniqueIndex()` creates a Query that can be used to create a unique index for a table. |
+| `dropIndex()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `dropIndex()` creates a Query that can be used to remove the named index from a table. |
 
 ## dbx.MssqlBuilder
 
@@ -85,14 +85,14 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxbaseb
 
 | Member | Type | |
 |---|---|---|
-| `queryBuilder()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxquerybuilder">QueryBuilder</a></code> | QueryBuilder returns the query builder supporting the current DB. |
-| `select()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | Select returns a new SelectQuery object that can be used to build a SELECT statement. The parameters to this method should be the list column names to be selected. A column name may have an optional alias name. For example, Select("id", "my_name AS name"). |
-| `model()` | <code>(model: { }): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">ModelQuery</a>)</code> | Model returns a new ModelQuery object that can be used to perform model-based DB operations. The model passed to this method should be a pointer to a model struct. |
-| `quoteSimpleTableName()` | <code>(s: string): string</code> | QuoteSimpleTableName quotes a simple table name. A simple table name does not contain any schema prefix. |
-| `quoteSimpleColumnName()` | <code>(s: string): string</code> | QuoteSimpleColumnName quotes a simple column name. A simple column name does not contain any table prefix. |
-| `renameTable()` | <code>(oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | RenameTable creates a Query that can be used to rename a table. |
-| `renameColumn()` | <code>(table: string, oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | RenameColumn creates a Query that can be used to rename a column in a table. |
-| `alterColumn()` | <code>(table: string, col: string, typ: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | AlterColumn creates a Query that can be used to change the definition of a table column. |
+| `queryBuilder()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxquerybuilder">QueryBuilder</a></code> | `queryBuilder()` returns the query builder supporting the current DB. |
+| `select()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `select()` returns a new SelectQuery object that can be used to build a SELECT statement. The parameters to this method should be the list column names to be selected. A column name may have an optional alias name. For example, Select("id", "my_name AS name"). |
+| `model()` | <code>(model: { }): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">ModelQuery</a>)</code> | `model()` returns a new ModelQuery object that can be used to perform model-based DB operations. The model passed to this method should be a pointer to a model struct. |
+| `quoteSimpleTableName()` | <code>(s: string): string</code> | `quoteSimpleTableName()` quotes a simple table name. A simple table name does not contain any schema prefix. |
+| `quoteSimpleColumnName()` | <code>(s: string): string</code> | `quoteSimpleColumnName()` quotes a simple column name. A simple column name does not contain any table prefix. |
+| `renameTable()` | <code>(oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `renameTable()` creates a Query that can be used to rename a table. |
+| `renameColumn()` | <code>(table: string, oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `renameColumn()` creates a Query that can be used to rename a column in a table. |
+| `alterColumn()` | <code>(table: string, col: string, typ: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `alterColumn()` creates a Query that can be used to change the definition of a table column. |
 
 ## dbx.MssqlQueryBuilder
 
@@ -100,7 +100,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxbaseq
 
 | Member | Type | |
 |---|---|---|
-| `buildOrderByAndLimit()` | <code>(sql: string, cols: Array&lt;string&gt;, limit: number, offset: number): string</code> | BuildOrderByAndLimit generates the ORDER BY and LIMIT clauses. |
+| `buildOrderByAndLimit()` | <code>(sql: string, cols: Array&lt;string&gt;, limit: number, offset: number): string</code> | `buildOrderByAndLimit()` generates the ORDER BY and LIMIT clauses. |
 
 ## dbx.MysqlBuilder
 
@@ -108,15 +108,15 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxbaseb
 
 | Member | Type | |
 |---|---|---|
-| `queryBuilder()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxquerybuilder">QueryBuilder</a></code> | QueryBuilder returns the query builder supporting the current DB. |
-| `select()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | Select returns a new SelectQuery object that can be used to build a SELECT statement. The parameters to this method should be the list column names to be selected. A column name may have an optional alias name. For example, Select("id", "my_name AS name"). |
-| `model()` | <code>(model: { }): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">ModelQuery</a>)</code> | Model returns a new ModelQuery object that can be used to perform model-based DB operations. The model passed to this method should be a pointer to a model struct. |
-| `quoteSimpleTableName()` | <code>(s: string): string</code> | QuoteSimpleTableName quotes a simple table name. A simple table name does not contain any schema prefix. |
-| `quoteSimpleColumnName()` | <code>(s: string): string</code> | QuoteSimpleColumnName quotes a simple column name. A simple column name does not contain any table prefix. |
-| `upsert()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>, ...constraints: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | Upsert creates a Query that represents an UPSERT SQL statement. Upsert inserts a row into the table if the primary key or unique index is not found. Otherwise it will update the row with the new values. The keys of cols are the column names, while the values of cols are the corresponding column values to be inserted. |
-| `renameColumn()` | <code>(table: string, oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | RenameColumn creates a Query that can be used to rename a column in a table. |
-| `dropPrimaryKey()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | DropPrimaryKey creates a Query that can be used to remove the named primary key constraint from a table. |
-| `dropForeignKey()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | DropForeignKey creates a Query that can be used to remove the named foreign key constraint from a table. |
+| `queryBuilder()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxquerybuilder">QueryBuilder</a></code> | `queryBuilder()` returns the query builder supporting the current DB. |
+| `select()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `select()` returns a new SelectQuery object that can be used to build a SELECT statement. The parameters to this method should be the list column names to be selected. A column name may have an optional alias name. For example, Select("id", "my_name AS name"). |
+| `model()` | <code>(model: { }): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">ModelQuery</a>)</code> | `model()` returns a new ModelQuery object that can be used to perform model-based DB operations. The model passed to this method should be a pointer to a model struct. |
+| `quoteSimpleTableName()` | <code>(s: string): string</code> | `quoteSimpleTableName()` quotes a simple table name. A simple table name does not contain any schema prefix. |
+| `quoteSimpleColumnName()` | <code>(s: string): string</code> | `quoteSimpleColumnName()` quotes a simple column name. A simple column name does not contain any table prefix. |
+| `upsert()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>, ...constraints: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `upsert()` creates a Query that represents an UPSERT SQL statement. Upsert inserts a row into the table if the primary key or unique index is not found. Otherwise it will update the row with the new values. The keys of cols are the column names, while the values of cols are the corresponding column values to be inserted. |
+| `renameColumn()` | <code>(table: string, oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `renameColumn()` creates a Query that can be used to rename a column in a table. |
+| `dropPrimaryKey()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `dropPrimaryKey()` creates a Query that can be used to remove the named primary key constraint from a table. |
+| `dropForeignKey()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `dropForeignKey()` creates a Query that can be used to remove the named foreign key constraint from a table. |
 
 ## dbx.OciBuilder
 
@@ -124,13 +124,13 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxbaseb
 
 | Member | Type | |
 |---|---|---|
-| `select()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | Select returns a new SelectQuery object that can be used to build a SELECT statement. The parameters to this method should be the list column names to be selected. A column name may have an optional alias name. For example, Select("id", "my_name AS name"). |
-| `model()` | <code>(model: { }): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">ModelQuery</a>)</code> | Model returns a new ModelQuery object that can be used to perform model-based DB operations. The model passed to this method should be a pointer to a model struct. |
-| `generatePlaceholder()` | <code>(i: number): string</code> | GeneratePlaceholder generates an anonymous parameter placeholder with the given parameter ID. |
-| `queryBuilder()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxquerybuilder">QueryBuilder</a></code> | QueryBuilder returns the query builder supporting the current DB. |
-| `dropIndex()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | DropIndex creates a Query that can be used to remove the named index from a table. |
-| `renameTable()` | <code>(oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | RenameTable creates a Query that can be used to rename a table. |
-| `alterColumn()` | <code>(table: string, col: string, typ: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | AlterColumn creates a Query that can be used to change the definition of a table column. |
+| `select()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `select()` returns a new SelectQuery object that can be used to build a SELECT statement. The parameters to this method should be the list column names to be selected. A column name may have an optional alias name. For example, Select("id", "my_name AS name"). |
+| `model()` | <code>(model: { }): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">ModelQuery</a>)</code> | `model()` returns a new ModelQuery object that can be used to perform model-based DB operations. The model passed to this method should be a pointer to a model struct. |
+| `generatePlaceholder()` | <code>(i: number): string</code> | `generatePlaceholder()` generates an anonymous parameter placeholder with the given parameter ID. |
+| `queryBuilder()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxquerybuilder">QueryBuilder</a></code> | `queryBuilder()` returns the query builder supporting the current DB. |
+| `dropIndex()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `dropIndex()` creates a Query that can be used to remove the named index from a table. |
+| `renameTable()` | <code>(oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `renameTable()` creates a Query that can be used to rename a table. |
+| `alterColumn()` | <code>(table: string, col: string, typ: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `alterColumn()` creates a Query that can be used to change the definition of a table column. |
 
 ## dbx.OciQueryBuilder
 
@@ -138,7 +138,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxbaseq
 
 | Member | Type | |
 |---|---|---|
-| `buildOrderByAndLimit()` | <code>(sql: string, cols: Array&lt;string&gt;, limit: number, offset: number): string</code> | BuildOrderByAndLimit generates the ORDER BY and LIMIT clauses. |
+| `buildOrderByAndLimit()` | <code>(sql: string, cols: Array&lt;string&gt;, limit: number, offset: number): string</code> | `buildOrderByAndLimit()` generates the ORDER BY and LIMIT clauses. |
 
 ## dbx.PgsqlBuilder
 
@@ -146,14 +146,14 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxbaseb
 
 | Member | Type | |
 |---|---|---|
-| `select()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | Select returns a new SelectQuery object that can be used to build a SELECT statement. The parameters to this method should be the list column names to be selected. A column name may have an optional alias name. For example, Select("id", "my_name AS name"). |
-| `model()` | <code>(model: { }): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">ModelQuery</a>)</code> | Model returns a new ModelQuery object that can be used to perform model-based DB operations. The model passed to this method should be a pointer to a model struct. |
-| `generatePlaceholder()` | <code>(i: number): string</code> | GeneratePlaceholder generates an anonymous parameter placeholder with the given parameter ID. |
-| `queryBuilder()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxquerybuilder">QueryBuilder</a></code> | QueryBuilder returns the query builder supporting the current DB. |
-| `upsert()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>, ...constraints: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | Upsert creates a Query that represents an UPSERT SQL statement. Upsert inserts a row into the table if the primary key or unique index is not found. Otherwise it will update the row with the new values. The keys of cols are the column names, while the values of cols are the corresponding column values to be inserted. |
-| `dropIndex()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | DropIndex creates a Query that can be used to remove the named index from a table. |
-| `renameTable()` | <code>(oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | RenameTable creates a Query that can be used to rename a table. |
-| `alterColumn()` | <code>(table: string, col: string, typ: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | AlterColumn creates a Query that can be used to change the definition of a table column. |
+| `select()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `select()` returns a new SelectQuery object that can be used to build a SELECT statement. The parameters to this method should be the list column names to be selected. A column name may have an optional alias name. For example, Select("id", "my_name AS name"). |
+| `model()` | <code>(model: { }): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">ModelQuery</a>)</code> | `model()` returns a new ModelQuery object that can be used to perform model-based DB operations. The model passed to this method should be a pointer to a model struct. |
+| `generatePlaceholder()` | <code>(i: number): string</code> | `generatePlaceholder()` generates an anonymous parameter placeholder with the given parameter ID. |
+| `queryBuilder()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxquerybuilder">QueryBuilder</a></code> | `queryBuilder()` returns the query builder supporting the current DB. |
+| `upsert()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>, ...constraints: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `upsert()` creates a Query that represents an UPSERT SQL statement. Upsert inserts a row into the table if the primary key or unique index is not found. Otherwise it will update the row with the new values. The keys of cols are the column names, while the values of cols are the corresponding column values to be inserted. |
+| `dropIndex()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `dropIndex()` creates a Query that can be used to remove the named index from a table. |
+| `renameTable()` | <code>(oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `renameTable()` creates a Query that can be used to rename a table. |
+| `alterColumn()` | <code>(table: string, col: string, typ: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `alterColumn()` creates a Query that can be used to change the definition of a table column. |
 
 ## dbx.SqliteQueryBuilder
 
@@ -161,8 +161,8 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxbaseq
 
 | Member | Type | |
 |---|---|---|
-| `buildUnion()` | <code>(unions: Array&lt;<a href="/docs/reference/javascript/pocketbase/dbx#dbxunioninfo">UnionInfo</a>&gt;, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | BuildUnion generates a UNION clause from the given union information. |
-| `combineUnion()` | <code>(sql: string, unionClause: string): string</code> | CombineUnion combines the nonempty unionClause with the provided sql string. |
+| `buildUnion()` | <code>(unions: Array&lt;<a href="/docs/reference/javascript/pocketbase/dbx#dbxunioninfo">UnionInfo</a>&gt;, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `buildUnion()` generates a UNION clause from the given union information. |
+| `combineUnion()` | <code>(sql: string, unionClause: string): string</code> | `combineUnion()` combines the nonempty unionClause with the provided sql string. |
 
 ## dbx.SqliteBuilder
 
@@ -170,19 +170,19 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxbaseb
 
 | Member | Type | |
 |---|---|---|
-| `queryBuilder()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxquerybuilder">QueryBuilder</a></code> | QueryBuilder returns the query builder supporting the current DB. |
-| `select()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | Select returns a new SelectQuery object that can be used to build a SELECT statement. The parameters to this method should be the list column names to be selected. A column name may have an optional alias name. For example, Select("id", "my_name AS name"). |
-| `model()` | <code>(model: { }): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">ModelQuery</a>)</code> | Model returns a new ModelQuery object that can be used to perform model-based DB operations. The model passed to this method should be a pointer to a model struct. |
-| `quoteSimpleTableName()` | <code>(s: string): string</code> | QuoteSimpleTableName quotes a simple table name. A simple table name does not contain any schema prefix. |
-| `quoteSimpleColumnName()` | <code>(s: string): string</code> | QuoteSimpleColumnName quotes a simple column name. A simple column name does not contain any table prefix. |
-| `dropIndex()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | DropIndex creates a Query that can be used to remove the named index from a table. |
-| `truncateTable()` | <code>(table: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | TruncateTable creates a Query that can be used to truncate a table. |
-| `renameTable()` | <code>(oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | RenameTable creates a Query that can be used to rename a table. |
-| `alterColumn()` | <code>(table: string, col: string, typ: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | AlterColumn creates a Query that can be used to change the definition of a table column. |
-| `addPrimaryKey()` | <code>(table: string, name: string, ...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | AddPrimaryKey creates a Query that can be used to specify primary key(s) for a table. The "name" parameter specifies the name of the primary key constraint. |
-| `dropPrimaryKey()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | DropPrimaryKey creates a Query that can be used to remove the named primary key constraint from a table. |
-| `addForeignKey()` | <code>(table: string, name: string, cols: Array&lt;string&gt;, refCols: Array&lt;string&gt;, refTable: string, ...options: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | AddForeignKey creates a Query that can be used to add a foreign key constraint to a table. The length of cols and refCols must be the same as they refer to the primary and referential columns. The optional "options" parameters will be appended to the SQL statement. They can be used to specify options such as "ON DELETE CASCADE". |
-| `dropForeignKey()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | DropForeignKey creates a Query that can be used to remove the named foreign key constraint from a table. |
+| `queryBuilder()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxquerybuilder">QueryBuilder</a></code> | `queryBuilder()` returns the query builder supporting the current DB. |
+| `select()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `select()` returns a new SelectQuery object that can be used to build a SELECT statement. The parameters to this method should be the list column names to be selected. A column name may have an optional alias name. For example, Select("id", "my_name AS name"). |
+| `model()` | <code>(model: { }): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">ModelQuery</a>)</code> | `model()` returns a new ModelQuery object that can be used to perform model-based DB operations. The model passed to this method should be a pointer to a model struct. |
+| `quoteSimpleTableName()` | <code>(s: string): string</code> | `quoteSimpleTableName()` quotes a simple table name. A simple table name does not contain any schema prefix. |
+| `quoteSimpleColumnName()` | <code>(s: string): string</code> | `quoteSimpleColumnName()` quotes a simple column name. A simple column name does not contain any table prefix. |
+| `dropIndex()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `dropIndex()` creates a Query that can be used to remove the named index from a table. |
+| `truncateTable()` | <code>(table: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `truncateTable()` creates a Query that can be used to truncate a table. |
+| `renameTable()` | <code>(oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `renameTable()` creates a Query that can be used to rename a table. |
+| `alterColumn()` | <code>(table: string, col: string, typ: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `alterColumn()` creates a Query that can be used to change the definition of a table column. |
+| `addPrimaryKey()` | <code>(table: string, name: string, ...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `addPrimaryKey()` creates a Query that can be used to specify primary key(s) for a table. The "name" parameter specifies the name of the primary key constraint. |
+| `dropPrimaryKey()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `dropPrimaryKey()` creates a Query that can be used to remove the named primary key constraint from a table. |
+| `addForeignKey()` | <code>(table: string, name: string, cols: Array&lt;string&gt;, refCols: Array&lt;string&gt;, refTable: string, ...options: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `addForeignKey()` creates a Query that can be used to add a foreign key constraint to a table. The length of cols and refCols must be the same as they refer to the primary and referential columns. The optional "options" parameters will be appended to the SQL statement. They can be used to specify options such as "ON DELETE CASCADE". |
+| `dropForeignKey()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `dropForeignKey()` creates a Query that can be used to remove the named foreign key constraint from a table. |
 
 ## dbx.StandardBuilder
 
@@ -190,9 +190,9 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxbaseb
 
 | Member | Type | |
 |---|---|---|
-| `queryBuilder()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxquerybuilder">QueryBuilder</a></code> | QueryBuilder returns the query builder supporting the current DB. |
-| `select()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | Select returns a new SelectQuery object that can be used to build a SELECT statement. The parameters to this method should be the list column names to be selected. A column name may have an optional alias name. For example, Select("id", "my_name AS name"). |
-| `model()` | <code>(model: { }): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">ModelQuery</a>)</code> | Model returns a new ModelQuery object that can be used to perform model-based DB operations. The model passed to this method should be a pointer to a model struct. |
+| `queryBuilder()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxquerybuilder">QueryBuilder</a></code> | `queryBuilder()` returns the query builder supporting the current DB. |
+| `select()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `select()` returns a new SelectQuery object that can be used to build a SELECT statement. The parameters to this method should be the list column names to be selected. A column name may have an optional alias name. For example, Select("id", "my_name AS name"). |
+| `model()` | <code>(model: { }): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">ModelQuery</a>)</code> | `model()` returns a new ModelQuery object that can be used to perform model-based DB operations. The model passed to this method should be a pointer to a model struct. |
 
 ## dbx.LogFunc
 
@@ -231,26 +231,26 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxbuild
 
 | Member | Type | |
 |---|---|---|
-| `fieldMapper` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxfieldmapfunc">FieldMapFunc</a></code> | FieldMapper maps struct fields to DB columns. Defaults to DefaultFieldMapFunc. |
-| `tableMapper` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxtablemapfunc">TableMapFunc</a></code> | TableMapper maps structs to table names. Defaults to GetTableName. |
-| `logFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxlogfunc">LogFunc</a></code> | LogFunc logs the SQL statements being executed. Defaults to nil, meaning no logging. |
-| `perfFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxperffunc">PerfFunc</a></code> | PerfFunc logs the SQL execution time. Defaults to nil, meaning no performance profiling. Deprecated: Please use QueryLogFunc and ExecLogFunc instead. |
-| `queryLogFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxquerylogfunc">QueryLogFunc</a></code> | QueryLogFunc is called each time when performing a SQL query that returns data. |
-| `execLogFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxexeclogfunc">ExecLogFunc</a></code> | ExecLogFunc is called each time when a SQL statement is executed. |
+| `fieldMapper` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxfieldmapfunc">FieldMapFunc</a></code> | `fieldMapper` maps struct fields to DB columns. Defaults to DefaultFieldMapFunc. |
+| `tableMapper` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxtablemapfunc">TableMapFunc</a></code> | `tableMapper` maps structs to table names. Defaults to GetTableName. |
+| `logFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxlogfunc">LogFunc</a></code> | `logFunc` logs the SQL statements being executed. Defaults to nil, meaning no logging. |
+| `perfFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxperffunc">PerfFunc</a></code> | `perfFunc` logs the SQL execution time. Defaults to nil, meaning no performance profiling. Deprecated: Please use QueryLogFunc and ExecLogFunc instead. |
+| `queryLogFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxquerylogfunc">QueryLogFunc</a></code> | `queryLogFunc` is called each time when performing a SQL query that returns data. |
+| `execLogFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxexeclogfunc">ExecLogFunc</a></code> | `execLogFunc` is called each time when a SQL statement is executed. |
 | `unwrap()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxbuilder">Builder</a></code> | Implements [`Builder.unwrap`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
-| `clone()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>)</code> | Clone makes a shallow copy of DB. |
-| `withContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>)</code> | WithContext returns a new instance of DB associated with the given context. |
-| `context()` | <code>(): <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> | Context returns the context associated with the DB instance. It returns nil if no context is associated. |
-| `db()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/sql#sqldb">sql.DB</a>)</code> | DB returns the sql.DB instance encapsulated by dbx.DB. |
-| `close()` | <code>(): void</code> | Close closes the database, releasing any open resources. It is rare to Close a DB, as the DB handle is meant to be long-lived and shared between many goroutines. |
-| `begin()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxtx">Tx</a>)</code> | Begin starts a transaction. |
-| `beginTx()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, opts: <a href="/docs/reference/javascript/pocketbase/sql#sqltxoptions">sql.TxOptions</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxtx">Tx</a>)</code> | BeginTx starts a transaction with the given context and transaction options. |
-| `wrap()` | <code>(sqlTx: <a href="/docs/reference/javascript/pocketbase/sql#sqltx">sql.Tx</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxtx">Tx</a>)</code> | Wrap encapsulates an existing transaction. |
-| `transactional()` | <code>(f: (_arg0: <a href="/docs/reference/javascript/pocketbase/dbx#dbxtx">Tx</a>) =&gt; void): void</code> | Transactional starts a transaction and executes the given function. If the function returns an error, the transaction will be rolled back. Otherwise, the transaction will be committed. |
-| `transactionalContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, opts: <a href="/docs/reference/javascript/pocketbase/sql#sqltxoptions">sql.TxOptions</a>, f: (_arg0: <a href="/docs/reference/javascript/pocketbase/dbx#dbxtx">Tx</a>) =&gt; void): void</code> | TransactionalContext starts a transaction and executes the given function with the given context and transaction options. If the function returns an error, the transaction will be rolled back. Otherwise, the transaction will be committed. |
-| `driverName()` | <code>(): string</code> | DriverName returns the name of the DB driver. |
-| `quoteTableName()` | <code>(s: string): string</code> | QuoteTableName quotes the given table name appropriately. If the table name contains DB schema prefix, it will be handled accordingly. This method will do nothing if the table name is already quoted or if it contains parenthesis. |
-| `quoteColumnName()` | <code>(s: string): string</code> | QuoteColumnName quotes the given column name appropriately. If the table name contains table name prefix, it will be handled accordingly. This method will do nothing if the column name is already quoted or if it contains parenthesis. |
+| `clone()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>)</code> | `clone()` makes a shallow copy of DB. |
+| `withContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>)</code> | `withContext()` returns a new instance of DB associated with the given context. |
+| `context()` | <code>(): <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> | `context()` returns the context associated with the DB instance. It returns nil if no context is associated. |
+| `db()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/sql#sqldb">sql.DB</a>)</code> | `db()` returns the sql.DB instance encapsulated by dbx.DB. |
+| `close()` | <code>(): void</code> | `close()` closes the database, releasing any open resources. It is rare to Close a DB, as the DB handle is meant to be long-lived and shared between many goroutines. |
+| `begin()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxtx">Tx</a>)</code> | `begin()` starts a transaction. |
+| `beginTx()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, opts: <a href="/docs/reference/javascript/pocketbase/sql#sqltxoptions">sql.TxOptions</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxtx">Tx</a>)</code> | `beginTx()` starts a transaction with the given context and transaction options. |
+| `wrap()` | <code>(sqlTx: <a href="/docs/reference/javascript/pocketbase/sql#sqltx">sql.Tx</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxtx">Tx</a>)</code> | `wrap()` encapsulates an existing transaction. |
+| `transactional()` | <code>(f: (_arg0: <a href="/docs/reference/javascript/pocketbase/dbx#dbxtx">Tx</a>) =&gt; void): void</code> | `transactional()` starts a transaction and executes the given function. If the function returns an error, the transaction will be rolled back. Otherwise, the transaction will be committed. |
+| `transactionalContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, opts: <a href="/docs/reference/javascript/pocketbase/sql#sqltxoptions">sql.TxOptions</a>, f: (_arg0: <a href="/docs/reference/javascript/pocketbase/dbx#dbxtx">Tx</a>) =&gt; void): void</code> | `transactionalContext()` starts a transaction and executes the given function with the given context and transaction options. If the function returns an error, the transaction will be rolled back. Otherwise, the transaction will be committed. |
+| `driverName()` | <code>(): string</code> | `driverName()` returns the name of the DB driver. |
+| `quoteTableName()` | <code>(s: string): string</code> | `quoteTableName()` quotes the given table name appropriately. If the table name contains DB schema prefix, it will be handled accordingly. This method will do nothing if the table name is already quoted or if it contains parenthesis. |
+| `quoteColumnName()` | <code>(s: string): string</code> | `quoteColumnName()` quotes the given column name appropriately. If the table name contains table name prefix, it will be handled accordingly. This method will do nothing if the column name is already quoted or if it contains parenthesis. |
 
 ## dbx.Errors
 
@@ -260,7 +260,7 @@ Has everything <code>Array&lt;Error&gt;</code> has.
 
 | Member | Type | |
 |---|---|---|
-| `error()` | <code>(): string</code> | Error returns the error string of Errors. |
+| `error()` | <code>(): string</code> | `error()` returns the error string of Errors. |
 
 ## dbx.Expression
 
@@ -268,7 +268,7 @@ Expression represents a DB expression that can be embedded in a SQL statement.
 
 | Member | Type | |
 |---|---|---|
-| `build()` | <code>(_arg0: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, _arg1: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | Build converts an expression into a SQL fragment. If the expression contains binding parameters, they will be added to the given Params. |
+| `build()` | <code>(_arg0: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, _arg1: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `build()` converts an expression into a SQL fragment. If the expression contains binding parameters, they will be added to the given Params. |
 
 ## dbx.HashExp
 
@@ -285,7 +285,7 @@ Has everything <code>{ [key: string]: any }</code> has.
 
 | Member | Type | |
 |---|---|---|
-| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | Build converts an expression into a SQL fragment. |
+| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `build()` converts an expression into a SQL fragment. |
 
 ## dbx.Exp
 
@@ -293,7 +293,7 @@ Exp represents an expression with a SQL fragment and a list of optional binding 
 
 | Member | Type | |
 |---|---|---|
-| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | Build converts an expression into a SQL fragment. |
+| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `build()` converts an expression into a SQL fragment. |
 
 ## dbx.NotExp
 
@@ -301,7 +301,7 @@ NotExp represents an expression that should prefix "NOT" to a specified expressi
 
 | Member | Type | |
 |---|---|---|
-| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | Build converts an expression into a SQL fragment. |
+| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `build()` converts an expression into a SQL fragment. |
 
 ## dbx.AndOrExp
 
@@ -309,7 +309,7 @@ AndOrExp represents an expression that concatenates multiple expressions using e
 
 | Member | Type | |
 |---|---|---|
-| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | Build converts an expression into a SQL fragment. |
+| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `build()` converts an expression into a SQL fragment. |
 
 ## dbx.InExp
 
@@ -317,7 +317,7 @@ InExp represents an "IN" or "NOT IN" expression.
 
 | Member | Type | |
 |---|---|---|
-| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | Build converts an expression into a SQL fragment. |
+| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `build()` converts an expression into a SQL fragment. |
 
 ## dbx.LikeExp
 
@@ -325,10 +325,10 @@ LikeExp represents a variant of LIKE expressions.
 
 | Member | Type | |
 |---|---|---|
-| `like` | <code>string</code> | Like stores the LIKE operator. It can be "LIKE", "NOT LIKE". It may also be customized as something like "ILIKE". |
-| `escape()` | <code>(...chars: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxlikeexp">LikeExp</a>)</code> | Escape specifies how a LIKE expression should be escaped. Each string at position 2i represents a special character and the string at position 2i+1 is the corresponding escaped version. |
-| `match()` | <code>(left: boolean, right: boolean): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxlikeexp">LikeExp</a>)</code> | Match specifies whether to do wildcard matching on the left and/or right of given strings. |
-| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | Build converts an expression into a SQL fragment. |
+| `like` | <code>string</code> | `like` stores the LIKE operator. It can be "LIKE", "NOT LIKE". It may also be customized as something like "ILIKE". |
+| `escape()` | <code>(...chars: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxlikeexp">LikeExp</a>)</code> | `escape()` specifies how a LIKE expression should be escaped. Each string at position 2i represents a special character and the string at position 2i+1 is the corresponding escaped version. |
+| `match()` | <code>(left: boolean, right: boolean): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxlikeexp">LikeExp</a>)</code> | `match()` specifies whether to do wildcard matching on the left and/or right of given strings. |
+| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `build()` converts an expression into a SQL fragment. |
 
 ## dbx.ExistsExp
 
@@ -336,7 +336,7 @@ ExistsExp represents an EXISTS or NOT EXISTS expression.
 
 | Member | Type | |
 |---|---|---|
-| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | Build converts an expression into a SQL fragment. |
+| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `build()` converts an expression into a SQL fragment. |
 
 ## dbx.BetweenExp
 
@@ -344,7 +344,7 @@ BetweenExp represents a BETWEEN or a NOT BETWEEN expression.
 
 | Member | Type | |
 |---|---|---|
-| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | Build converts an expression into a SQL fragment. |
+| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `build()` converts an expression into a SQL fragment. |
 
 ## dbx.EncloseExp
 
@@ -352,15 +352,11 @@ EncloseExp represents a parenthesis enclosed expression.
 
 | Member | Type | |
 |---|---|---|
-| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | Build converts an expression into a SQL fragment. |
+| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `build()` converts an expression into a SQL fragment. |
 
 ## dbx.TableModel
 
 TableModel is the interface that should be implemented by models which have unconventional table names.
-
-| Member | Type | |
-|---|---|---|
-| `tableName()` | <code>(): string</code> |  |
 
 ## dbx.ModelQuery
 
@@ -368,12 +364,12 @@ ModelQuery represents a query associated with a struct model.
 
 | Member | Type | |
 |---|---|---|
-| `context()` | <code>(): <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> | Context returns the context associated with the query. |
-| `withContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">ModelQuery</a>)</code> | WithContext associates a context with the query. |
-| `exclude()` | <code>(...attrs: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">ModelQuery</a>)</code> | Exclude excludes the specified struct fields from being inserted/updated into the DB table. |
-| `insert()` | <code>(...attrs: string[]): void</code> | Insert inserts a row in the table using the struct model associated with this query. |
-| `update()` | <code>(...attrs: string[]): void</code> | Update updates a row in the table using the struct model associated with this query. The row being updated has the same primary key as specified by the model. |
-| `delete()` | <code>(): void</code> | Delete deletes a row in the table using the primary key specified by the struct model associated with this query. |
+| `context()` | <code>(): <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> | `context()` returns the context associated with the query. |
+| `withContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">ModelQuery</a>)</code> | `withContext()` associates a context with the query. |
+| `exclude()` | <code>(...attrs: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">ModelQuery</a>)</code> | `exclude()` excludes the specified struct fields from being inserted/updated into the DB table. |
+| `insert()` | <code>(...attrs: string[]): void</code> | `insert()` inserts a row in the table using the struct model associated with this query. |
+| `update()` | <code>(...attrs: string[]): void</code> | `update()` updates a row in the table using the struct model associated with this query. The row being updated has the same primary key as specified by the model. |
+| `delete()` | <code>(): void</code> | `delete()` deletes a row in the table using the primary key specified by the struct model associated with this query. |
 
 ## dbx.ExecHookFunc
 
@@ -400,11 +396,11 @@ Executor prepares, executes, or queries a SQL statement.
 
 | Member | Type | |
 |---|---|---|
-| `exec()` | <code>(query: string, ...args: { }[]): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">sql.Result</a></code> | Exec executes a SQL statement |
-| `execContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: { }[]): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">sql.Result</a></code> | ExecContext executes a SQL statement with the given context |
-| `query()` | <code>(query: string, ...args: { }[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrows">sql.Rows</a>)</code> | Query queries a SQL statement |
-| `queryContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: { }[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrows">sql.Rows</a>)</code> | QueryContext queries a SQL statement with the given context |
-| `prepare()` | <code>(query: string): (<a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">sql.Stmt</a>)</code> | Prepare creates a prepared statement |
+| `exec()` | <code>(query: string, ...args: { }[]): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">sql.Result</a></code> | `exec()` executes a SQL statement |
+| `execContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: { }[]): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">sql.Result</a></code> | `execContext()` executes a SQL statement with the given context |
+| `query()` | <code>(query: string, ...args: { }[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrows">sql.Rows</a>)</code> | `query()` queries a SQL statement |
+| `queryContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, query: string, ...args: { }[]): (<a href="/docs/reference/javascript/pocketbase/sql#sqlrows">sql.Rows</a>)</code> | `queryContext()` queries a SQL statement with the given context |
+| `prepare()` | <code>(query: string): (<a href="/docs/reference/javascript/pocketbase/sql#sqlstmt">sql.Stmt</a>)</code> | `prepare()` creates a prepared statement |
 
 ## dbx.Query
 
@@ -412,28 +408,28 @@ Query represents a SQL statement to be executed.
 
 | Member | Type | |
 |---|---|---|
-| `fieldMapper` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxfieldmapfunc">FieldMapFunc</a></code> | FieldMapper maps struct field names to DB column names. |
-| `lastError` | <code>Error</code> | LastError contains the last error (if any) of the query. LastError is cleared by Execute(), Row(), Rows(), One(), and All(). |
-| `logFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxlogfunc">LogFunc</a></code> | LogFunc is used to log the SQL statement being executed. |
-| `perfFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxperffunc">PerfFunc</a></code> | PerfFunc is used to log the SQL execution time. It is ignored if nil. Deprecated: Please use QueryLogFunc and ExecLogFunc instead. |
-| `queryLogFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxquerylogfunc">QueryLogFunc</a></code> | QueryLogFunc is called each time when performing a SQL query that returns data. |
-| `execLogFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxexeclogfunc">ExecLogFunc</a></code> | ExecLogFunc is called each time when a SQL statement is executed. |
-| `sql()` | <code>(): string</code> | SQL returns the original SQL used to create the query. The actual SQL (RawSQL) being executed is obtained by replacing the named parameter placeholders with anonymous ones. |
-| `context()` | <code>(): <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> | Context returns the context associated with the query. |
-| `withContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | WithContext associates a context with the query. |
-| `withExecHook()` | <code>(fn: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexechookfunc">ExecHookFunc</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | WithExecHook associates the provided exec hook function with the query. |
-| `withOneHook()` | <code>(fn: <a href="/docs/reference/javascript/pocketbase/dbx#dbxonehookfunc">OneHookFunc</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | WithOneHook associates the provided hook function with the query, called on q.One(), allowing you to implement custom struct scan based on the One() argument and/or result. |
+| `fieldMapper` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxfieldmapfunc">FieldMapFunc</a></code> | `fieldMapper` maps struct field names to DB column names. |
+| `lastError` | <code>Error</code> | `lastError` contains the last error (if any) of the query. LastError is cleared by Execute(), Row(), Rows(), One(), and All(). |
+| `logFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxlogfunc">LogFunc</a></code> | `logFunc` is used to log the SQL statement being executed. |
+| `perfFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxperffunc">PerfFunc</a></code> | `perfFunc` is used to log the SQL execution time. It is ignored if nil. Deprecated: Please use QueryLogFunc and ExecLogFunc instead. |
+| `queryLogFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxquerylogfunc">QueryLogFunc</a></code> | `queryLogFunc` is called each time when performing a SQL query that returns data. |
+| `execLogFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxexeclogfunc">ExecLogFunc</a></code> | `execLogFunc` is called each time when a SQL statement is executed. |
+| `sql()` | <code>(): string</code> | `sql()` returns the original SQL used to create the query. The actual SQL (RawSQL) being executed is obtained by replacing the named parameter placeholders with anonymous ones. |
+| `context()` | <code>(): <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> | `context()` returns the context associated with the query. |
+| `withContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `withContext()` associates a context with the query. |
+| `withExecHook()` | <code>(fn: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexechookfunc">ExecHookFunc</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `withExecHook()` associates the provided exec hook function with the query. |
+| `withOneHook()` | <code>(fn: <a href="/docs/reference/javascript/pocketbase/dbx#dbxonehookfunc">OneHookFunc</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `withOneHook()` associates the provided hook function with the query, called on q.One(), allowing you to implement custom struct scan based on the One() argument and/or result. |
 | `withAllHook()` | <code>(fn: <a href="/docs/reference/javascript/pocketbase/dbx#dbxallhookfunc">AllHookFunc</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | WithOneHook associates the provided hook function with the query, called on q.All(), allowing you to implement custom slice scan based on the All() argument and/or result. |
-| `params()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a></code> | Params returns the parameters to be bound to the SQL statement represented by this query. |
-| `prepare()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | Prepare creates a prepared statement for later queries or executions. Close() should be called after finishing all queries. |
-| `close()` | <code>(): void</code> | Close closes the underlying prepared statement. Close does nothing if the query has not been prepared before. |
-| `bind()` | <code>(params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | Bind sets the parameters that should be bound to the SQL statement. The parameter placeholders in the SQL statement are in the format of "{:ParamName}". |
-| `execute()` | <code>(): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">sql.Result</a></code> | Execute executes the SQL statement without retrieving data. |
-| `one()` | <code>(a: { }): void</code> | One executes the SQL statement and populates the first row of the result into a struct or NullStringMap. Refer to Rows.ScanStruct() and Rows.ScanMap() for more details on how to specify the variable to be populated. Note that when the query has no rows in the result set, an sql.ErrNoRows will be returned. |
-| `all()` | <code>(slice: { }): void</code> | All executes the SQL statement and populates all the resulting rows into a slice of struct or NullStringMap. The slice must be given as a pointer. Each slice element must be either a struct or a NullStringMap. Refer to Rows.ScanStruct() and Rows.ScanMap() for more details on how each slice element can be. If the query returns no row, the slice will be an empty slice (not nil). |
-| `row()` | <code>(...a: { }[]): void</code> | Row executes the SQL statement and populates the first row of the result into a list of variables. Note that the number of the variables should match to that of the columns in the query result. Note that when the query has no rows in the result set, an sql.ErrNoRows will be returned. |
-| `column()` | <code>(a: { }): void</code> | Column executes the SQL statement and populates the first column of the result into a slice. Note that the parameter must be a pointer to a slice. |
-| `rows()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxrows">Rows</a>)</code> | Rows executes the SQL statement and returns a Rows object to allow retrieving data row by row. |
+| `params()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a></code> | `params()` returns the parameters to be bound to the SQL statement represented by this query. |
+| `prepare()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `prepare()` creates a prepared statement for later queries or executions. Close() should be called after finishing all queries. |
+| `close()` | <code>(): void</code> | `close()` closes the underlying prepared statement. Close does nothing if the query has not been prepared before. |
+| `bind()` | <code>(params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `bind()` sets the parameters that should be bound to the SQL statement. The parameter placeholders in the SQL statement are in the format of "{:ParamName}". |
+| `execute()` | <code>(): <a href="/docs/reference/javascript/pocketbase/sql#sqlresult">sql.Result</a></code> | `execute()` executes the SQL statement without retrieving data. |
+| `one()` | <code>(a: { }): void</code> | `one()` executes the SQL statement and populates the first row of the result into a struct or NullStringMap. Refer to Rows.ScanStruct() and Rows.ScanMap() for more details on how to specify the variable to be populated. Note that when the query has no rows in the result set, an sql.ErrNoRows will be returned. |
+| `all()` | <code>(slice: { }): void</code> | `all()` executes the SQL statement and populates all the resulting rows into a slice of struct or NullStringMap. The slice must be given as a pointer. Each slice element must be either a struct or a NullStringMap. Refer to Rows.ScanStruct() and Rows.ScanMap() for more details on how each slice element can be. If the query returns no row, the slice will be an empty slice (not nil). |
+| `row()` | <code>(...a: { }[]): void</code> | `row()` executes the SQL statement and populates the first row of the result into a list of variables. Note that the number of the variables should match to that of the columns in the query result. Note that when the query has no rows in the result set, an sql.ErrNoRows will be returned. |
+| `column()` | <code>(a: { }): void</code> | `column()` executes the SQL statement and populates the first column of the result into a slice. Note that the parameter must be a pointer to a slice. |
+| `rows()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxrows">Rows</a>)</code> | `rows()` executes the SQL statement and returns a Rows object to allow retrieving data row by row. |
 
 ## dbx.QueryBuilder
 
@@ -441,15 +437,15 @@ QueryBuilder builds different clauses for a SELECT SQL statement.
 
 | Member | Type | |
 |---|---|---|
-| `buildSelect()` | <code>(cols: Array&lt;string&gt;, distinct: boolean, option: string): string</code> | BuildSelect generates a SELECT clause from the given selected column names. |
-| `buildFrom()` | <code>(tables: Array&lt;string&gt;): string</code> | BuildFrom generates a FROM clause from the given tables. |
-| `buildGroupBy()` | <code>(cols: Array&lt;string&gt;): string</code> | BuildGroupBy generates a GROUP BY clause from the given group-by columns. |
-| `buildJoin()` | <code>(_arg0: Array&lt;<a href="/docs/reference/javascript/pocketbase/dbx#dbxjoininfo">JoinInfo</a>&gt;, _arg1: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | BuildJoin generates a JOIN clause from the given join information. |
-| `buildWhere()` | <code>(_arg0: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>, _arg1: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | BuildWhere generates a WHERE clause from the given expression. |
-| `buildHaving()` | <code>(_arg0: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>, _arg1: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | BuildHaving generates a HAVING clause from the given expression. |
-| `buildOrderByAndLimit()` | <code>(_arg0: string, _arg1: Array&lt;string&gt;, _arg2: number, _arg3: number): string</code> | BuildOrderByAndLimit generates the ORDER BY and LIMIT clauses. |
-| `buildUnion()` | <code>(_arg0: Array&lt;<a href="/docs/reference/javascript/pocketbase/dbx#dbxunioninfo">UnionInfo</a>&gt;, _arg1: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | BuildUnion generates a UNION clause from the given union information. |
-| `combineUnion()` | <code>(sql: string, unionClause: string): string</code> | CombineUnion combines the nonempty unionClause with the provided sql string. |
+| `buildSelect()` | <code>(cols: Array&lt;string&gt;, distinct: boolean, option: string): string</code> | `buildSelect()` generates a SELECT clause from the given selected column names. |
+| `buildFrom()` | <code>(tables: Array&lt;string&gt;): string</code> | `buildFrom()` generates a FROM clause from the given tables. |
+| `buildGroupBy()` | <code>(cols: Array&lt;string&gt;): string</code> | `buildGroupBy()` generates a GROUP BY clause from the given group-by columns. |
+| `buildJoin()` | <code>(_arg0: Array&lt;<a href="/docs/reference/javascript/pocketbase/dbx#dbxjoininfo">JoinInfo</a>&gt;, _arg1: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `buildJoin()` generates a JOIN clause from the given join information. |
+| `buildWhere()` | <code>(_arg0: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>, _arg1: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `buildWhere()` generates a WHERE clause from the given expression. |
+| `buildHaving()` | <code>(_arg0: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>, _arg1: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `buildHaving()` generates a HAVING clause from the given expression. |
+| `buildOrderByAndLimit()` | <code>(_arg0: string, _arg1: Array&lt;string&gt;, _arg2: number, _arg3: number): string</code> | `buildOrderByAndLimit()` generates the ORDER BY and LIMIT clauses. |
+| `buildUnion()` | <code>(_arg0: Array&lt;<a href="/docs/reference/javascript/pocketbase/dbx#dbxunioninfo">UnionInfo</a>&gt;, _arg1: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `buildUnion()` generates a UNION clause from the given union information. |
+| `combineUnion()` | <code>(sql: string, unionClause: string): string</code> | `combineUnion()` combines the nonempty unionClause with the provided sql string. |
 
 ## dbx.BaseQueryBuilder
 
@@ -457,18 +453,18 @@ BaseQueryBuilder provides a basic implementation of QueryBuilder.
 
 | Member | Type | |
 |---|---|---|
-| `db()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>)</code> | DB returns the DB instance associated with the query builder. |
-| `buildSelect()` | <code>(cols: Array&lt;string&gt;, distinct: boolean, option: string): string</code> | BuildSelect generates a SELECT clause from the given selected column names. |
-| `buildFrom()` | <code>(tables: Array&lt;string&gt;): string</code> | BuildFrom generates a FROM clause from the given tables. |
-| `buildJoin()` | <code>(joins: Array&lt;<a href="/docs/reference/javascript/pocketbase/dbx#dbxjoininfo">JoinInfo</a>&gt;, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | BuildJoin generates a JOIN clause from the given join information. |
-| `buildWhere()` | <code>(e: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | BuildWhere generates a WHERE clause from the given expression. |
-| `buildHaving()` | <code>(e: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | BuildHaving generates a HAVING clause from the given expression. |
-| `buildGroupBy()` | <code>(cols: Array&lt;string&gt;): string</code> | BuildGroupBy generates a GROUP BY clause from the given group-by columns. |
-| `buildOrderByAndLimit()` | <code>(sql: string, cols: Array&lt;string&gt;, limit: number, offset: number): string</code> | BuildOrderByAndLimit generates the ORDER BY and LIMIT clauses. |
-| `buildUnion()` | <code>(unions: Array&lt;<a href="/docs/reference/javascript/pocketbase/dbx#dbxunioninfo">UnionInfo</a>&gt;, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | BuildUnion generates a UNION clause from the given union information. |
-| `combineUnion()` | <code>(sql: string, unionClause: string): string</code> | CombineUnion combines the nonempty unionClause with the provided sql string. |
-| `buildOrderBy()` | <code>(cols: Array&lt;string&gt;): string</code> | BuildOrderBy generates the ORDER BY clause. |
-| `buildLimit()` | <code>(limit: number, offset: number): string</code> | BuildLimit generates the LIMIT clause. |
+| `db()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>)</code> | `db()` returns the DB instance associated with the query builder. |
+| `buildSelect()` | <code>(cols: Array&lt;string&gt;, distinct: boolean, option: string): string</code> | `buildSelect()` generates a SELECT clause from the given selected column names. |
+| `buildFrom()` | <code>(tables: Array&lt;string&gt;): string</code> | `buildFrom()` generates a FROM clause from the given tables. |
+| `buildJoin()` | <code>(joins: Array&lt;<a href="/docs/reference/javascript/pocketbase/dbx#dbxjoininfo">JoinInfo</a>&gt;, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `buildJoin()` generates a JOIN clause from the given join information. |
+| `buildWhere()` | <code>(e: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `buildWhere()` generates a WHERE clause from the given expression. |
+| `buildHaving()` | <code>(e: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `buildHaving()` generates a HAVING clause from the given expression. |
+| `buildGroupBy()` | <code>(cols: Array&lt;string&gt;): string</code> | `buildGroupBy()` generates a GROUP BY clause from the given group-by columns. |
+| `buildOrderByAndLimit()` | <code>(sql: string, cols: Array&lt;string&gt;, limit: number, offset: number): string</code> | `buildOrderByAndLimit()` generates the ORDER BY and LIMIT clauses. |
+| `buildUnion()` | <code>(unions: Array&lt;<a href="/docs/reference/javascript/pocketbase/dbx#dbxunioninfo">UnionInfo</a>&gt;, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): string</code> | `buildUnion()` generates a UNION clause from the given union information. |
+| `combineUnion()` | <code>(sql: string, unionClause: string): string</code> | `combineUnion()` combines the nonempty unionClause with the provided sql string. |
+| `buildOrderBy()` | <code>(cols: Array&lt;string&gt;): string</code> | `buildOrderBy()` generates the ORDER BY clause. |
+| `buildLimit()` | <code>(limit: number, offset: number): string</code> | `buildLimit()` generates the LIMIT clause. |
 
 ## dbx.VarTypeError
 
@@ -478,7 +474,7 @@ Has everything <code>String</code> has.
 
 | Member | Type | |
 |---|---|---|
-| `error()` | <code>(): string</code> | Error returns the error message. |
+| `error()` | <code>(): string</code> | `error()` returns the error message. |
 
 ## dbx.NullStringMap
 
@@ -493,8 +489,8 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/sql#sqlrows"
 
 | Member | Type | |
 |---|---|---|
-| `scanMap()` | <code>(a: <a href="/docs/reference/javascript/pocketbase/dbx#dbxnullstringmap">NullStringMap</a>): void</code> | ScanMap populates the current row of data into a NullStringMap. Note that the NullStringMap must not be nil, or it will panic. The NullStringMap will be populated using column names as keys and their values as the corresponding element values. |
-| `scanStruct()` | <code>(a: { }): void</code> | ScanStruct populates the current row of data into a struct. The struct must be given as a pointer. |
+| `scanMap()` | <code>(a: <a href="/docs/reference/javascript/pocketbase/dbx#dbxnullstringmap">NullStringMap</a>): void</code> | `scanMap()` populates the current row of data into a NullStringMap. Note that the NullStringMap must not be nil, or it will panic. The NullStringMap will be populated using column names as keys and their values as the corresponding element values. |
+| `scanStruct()` | <code>(a: { }): void</code> | `scanStruct()` populates the current row of data into a struct. The struct must be given as a pointer. |
 
 ## dbx.BuildHookFunc
 
@@ -505,48 +501,65 @@ BuildHookFunc defines a callback function that is executed on Query creation.
 SelectQuery represents a DB-agnostic SELECT query.
 It can be built into a DB-specific query by calling the Build() method.
 
+```js
+const rows = arrayOf(new DynamicModel({ title: "", views: 0 }))
+
+$app
+  .db()
+  .select("title", "views")
+  .from("posts")
+  .where($dbx.exp("views > {:min}", { min: 10 }))
+  .orderBy("views DESC")
+  .limit(5)
+  .all(rows)
+
+for (const row of rows) {
+  console.log(row.title, row.views)
+}
+```
+
 | Member | Type | |
 |---|---|---|
-| `fieldMapper` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxfieldmapfunc">FieldMapFunc</a></code> | FieldMapper maps struct field names to DB column names. |
-| `tableMapper` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxtablemapfunc">TableMapFunc</a></code> | TableMapper maps structs to DB table names. |
-| `withBuildHook()` | <code>(fn: <a href="/docs/reference/javascript/pocketbase/dbx#dbxbuildhookfunc">BuildHookFunc</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | WithBuildHook runs the provided hook function with the query created on Build(). |
-| `context()` | <code>(): <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> | Context returns the context associated with the query. |
-| `withContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | WithContext associates a context with the query. |
-| `preFragment()` | <code>(fragment: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | PreFragment sets SQL fragment that should be prepended before the select query (e.g. WITH clause). |
-| `postFragment()` | <code>(fragment: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | PostFragment sets SQL fragment that should be appended at the end of the main select query. |
-| `select()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | Select specifies the columns to be selected. Column names will be automatically quoted. |
-| `andSelect()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | AndSelect adds additional columns to be selected. Column names will be automatically quoted. |
-| `distinct()` | <code>(v: boolean): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | Distinct specifies whether to select columns distinctively. By default, distinct is false. |
-| `selectOption()` | <code>(option: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | SelectOption specifies additional option that should be append to "SELECT". |
-| `from()` | <code>(...tables: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | From specifies which tables to select from. Table names will be automatically quoted. |
-| `where()` | <code>(e: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | Where specifies the WHERE condition. |
-| `andWhere()` | <code>(e: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | AndWhere concatenates a new WHERE condition with the existing one (if any) using "AND". |
-| `orWhere()` | <code>(e: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | OrWhere concatenates a new WHERE condition with the existing one (if any) using "OR". |
-| `join()` | <code>(typ: string, table: string, on: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | Join specifies a JOIN clause. The "typ" parameter specifies the JOIN type (e.g. "INNER JOIN", "LEFT JOIN"). |
-| `innerJoin()` | <code>(table: string, on: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | InnerJoin specifies an INNER JOIN clause. This is a shortcut method for Join. |
-| `leftJoin()` | <code>(table: string, on: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | LeftJoin specifies a LEFT JOIN clause. This is a shortcut method for Join. |
-| `rightJoin()` | <code>(table: string, on: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | RightJoin specifies a RIGHT JOIN clause. This is a shortcut method for Join. |
-| `orderBy()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | OrderBy specifies the ORDER BY clause. Column names will be properly quoted. A column name can contain "ASC" or "DESC" to indicate its ordering direction. |
-| `andOrderBy()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | AndOrderBy appends additional columns to the existing ORDER BY clause. Column names will be properly quoted. A column name can contain "ASC" or "DESC" to indicate its ordering direction. |
-| `groupBy()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | GroupBy specifies the GROUP BY clause. Column names will be properly quoted. |
-| `andGroupBy()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | AndGroupBy appends additional columns to the existing GROUP BY clause. Column names will be properly quoted. |
-| `having()` | <code>(e: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | Having specifies the HAVING clause. |
-| `andHaving()` | <code>(e: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | AndHaving concatenates a new HAVING condition with the existing one (if any) using "AND". |
-| `orHaving()` | <code>(e: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | OrHaving concatenates a new HAVING condition with the existing one (if any) using "OR". |
-| `union()` | <code>(q: <a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | Union specifies a UNION clause. |
-| `unionAll()` | <code>(q: <a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | UnionAll specifies a UNION ALL clause. |
-| `limit()` | <code>(limit: number): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | Limit specifies the LIMIT clause. A negative limit means no limit. |
-| `offset()` | <code>(offset: number): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | Offset specifies the OFFSET clause. A negative offset means no offset. |
-| `bind()` | <code>(params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | Bind specifies the parameter values to be bound to the query. |
-| `andBind()` | <code>(params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | AndBind appends additional parameters to be bound to the query. |
-| `build()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | Build builds the SELECT query and returns an executable Query object. |
-| `one()` | <code>(a: { }): void</code> | One executes the SELECT query and populates the first row of the result into the specified variable. |
-| `model()` | <code>(pk: { }, model: { }): void</code> | Model selects the row with the specified primary key and populates the model with the row data. |
-| `all()` | <code>(slice: { }): void</code> | All executes the SELECT query and populates all rows of the result into a slice. |
-| `rows()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxrows">Rows</a>)</code> | Rows builds and executes the SELECT query and returns a Rows object for data retrieval purpose. This is a shortcut to SelectQuery.Build().Rows() |
-| `row()` | <code>(...a: { }[]): void</code> | Row builds and executes the SELECT query and populates the first row of the result into the specified variables. This is a shortcut to SelectQuery.Build().Row() |
-| `column()` | <code>(a: { }): void</code> | Column builds and executes the SELECT statement and populates the first column of the result into a slice. Note that the parameter must be a pointer to a slice. This is a shortcut to SelectQuery.Build().Column() |
-| `info()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxqueryinfo">QueryInfo</a>)</code> | Info exports common SelectQuery fields allowing to inspect the current select query options. |
+| `fieldMapper` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxfieldmapfunc">FieldMapFunc</a></code> | `fieldMapper` maps struct field names to DB column names. |
+| `tableMapper` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxtablemapfunc">TableMapFunc</a></code> | `tableMapper` maps structs to DB table names. |
+| `withBuildHook()` | <code>(fn: <a href="/docs/reference/javascript/pocketbase/dbx#dbxbuildhookfunc">BuildHookFunc</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `withBuildHook()` runs the provided hook function with the query created on Build(). |
+| `context()` | <code>(): <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> | `context()` returns the context associated with the query. |
+| `withContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `withContext()` associates a context with the query. |
+| `preFragment()` | <code>(fragment: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `preFragment()` sets SQL fragment that should be prepended before the select query (e.g. WITH clause). |
+| `postFragment()` | <code>(fragment: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `postFragment()` sets SQL fragment that should be appended at the end of the main select query. |
+| `select()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `select()` specifies the columns to be selected. Column names will be automatically quoted. |
+| `andSelect()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `andSelect()` adds additional columns to be selected. Column names will be automatically quoted. |
+| `distinct()` | <code>(v: boolean): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `distinct()` specifies whether to select columns distinctively. By default, distinct is false. |
+| `selectOption()` | <code>(option: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `selectOption()` specifies additional option that should be append to "SELECT". |
+| `from()` | <code>(...tables: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `from()` specifies which tables to select from. Table names will be automatically quoted. |
+| `where()` | <code>(e: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `where()` specifies the WHERE condition. |
+| `andWhere()` | <code>(e: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `andWhere()` concatenates a new WHERE condition with the existing one (if any) using "AND". |
+| `orWhere()` | <code>(e: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `orWhere()` concatenates a new WHERE condition with the existing one (if any) using "OR". |
+| `join()` | <code>(typ: string, table: string, on: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `join()` specifies a JOIN clause. The "typ" parameter specifies the JOIN type (e.g. "INNER JOIN", "LEFT JOIN"). |
+| `innerJoin()` | <code>(table: string, on: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `innerJoin()` specifies an INNER JOIN clause. This is a shortcut method for Join. |
+| `leftJoin()` | <code>(table: string, on: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `leftJoin()` specifies a LEFT JOIN clause. This is a shortcut method for Join. |
+| `rightJoin()` | <code>(table: string, on: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `rightJoin()` specifies a RIGHT JOIN clause. This is a shortcut method for Join. |
+| `orderBy()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `orderBy()` specifies the ORDER BY clause. Column names will be properly quoted. A column name can contain "ASC" or "DESC" to indicate its ordering direction. |
+| `andOrderBy()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `andOrderBy()` appends additional columns to the existing ORDER BY clause. Column names will be properly quoted. A column name can contain "ASC" or "DESC" to indicate its ordering direction. |
+| `groupBy()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `groupBy()` specifies the GROUP BY clause. Column names will be properly quoted. |
+| `andGroupBy()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `andGroupBy()` appends additional columns to the existing GROUP BY clause. Column names will be properly quoted. |
+| `having()` | <code>(e: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `having()` specifies the HAVING clause. |
+| `andHaving()` | <code>(e: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `andHaving()` concatenates a new HAVING condition with the existing one (if any) using "AND". |
+| `orHaving()` | <code>(e: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `orHaving()` concatenates a new HAVING condition with the existing one (if any) using "OR". |
+| `union()` | <code>(q: <a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `union()` specifies a UNION clause. |
+| `unionAll()` | <code>(q: <a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `unionAll()` specifies a UNION ALL clause. |
+| `limit()` | <code>(limit: number): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `limit()` specifies the LIMIT clause. A negative limit means no limit. |
+| `offset()` | <code>(offset: number): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `offset()` specifies the OFFSET clause. A negative offset means no offset. |
+| `bind()` | <code>(params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `bind()` specifies the parameter values to be bound to the query. |
+| `andBind()` | <code>(params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">Params</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | `andBind()` appends additional parameters to be bound to the query. |
+| `build()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | `build()` builds the SELECT query and returns an executable Query object. |
+| `one()` | <code>(a: { }): void</code> | `one()` executes the SELECT query and populates the first row of the result into the specified variable. |
+| `model()` | <code>(pk: { }, model: { }): void</code> | `model()` selects the row with the specified primary key and populates the model with the row data. |
+| `all()` | <code>(slice: { }): void</code> | `all()` executes the SELECT query and populates all rows of the result into a slice. |
+| `rows()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxrows">Rows</a>)</code> | `rows()` builds and executes the SELECT query and returns a Rows object for data retrieval purpose. This is a shortcut to SelectQuery.Build().Rows() |
+| `row()` | <code>(...a: { }[]): void</code> | `row()` builds and executes the SELECT query and populates the first row of the result into the specified variables. This is a shortcut to SelectQuery.Build().Row() |
+| `column()` | <code>(a: { }): void</code> | `column()` builds and executes the SELECT statement and populates the first column of the result into a slice. Note that the parameter must be a pointer to a slice. This is a shortcut to SelectQuery.Build().Column() |
+| `info()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxqueryinfo">QueryInfo</a>)</code> | `info()` exports common SelectQuery fields allowing to inspect the current select query options. |
 
 ## dbx.JoinInfo
 
@@ -614,10 +627,6 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxstruc
 
 PostScanner is an optional interface used by ScanStruct.
 
-| Member | Type | |
-|---|---|---|
-| `postScan()` | <code>(): void</code> | PostScan executes right after the struct has been populated with the DB values, allowing you to further normalize or validate the loaded data. |
-
 ## dbx.Tx
 
 Has everything <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxbuilder">Builder</a></code> has.
@@ -625,6 +634,6 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxbuild
 | Member | Type | |
 |---|---|---|
 | `unwrap()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxbuilder">Builder</a></code> | Implements [`Builder.unwrap`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
-| `commit()` | <code>(): void</code> | Commit commits the transaction. |
-| `rollback()` | <code>(): void</code> | Rollback aborts the transaction. |
+| `commit()` | <code>(): void</code> | `commit()` commits the transaction. |
+| `rollback()` | <code>(): void</code> | `rollback()` aborts the transaction. |
 

@@ -60,6 +60,91 @@ route, always wins. A section whose `Render` fails is left out and logged; the r
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import llmstxtv1 "pocketone.dev/ext/contracts/llmstxt/v1"
+```
+
+Every exported name in [`ext/contracts/llmstxt/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/llmstxt/v1), with its doc comment.
+
+### Constants
+
+<a id="go-path"></a>
+
+```go
+const Path = "/llms.txt"
+```
+
+Path is where the file is served.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Builder]("llmstxt/v1", extkit.One)
+```
+
+Contract is llmstxt/v1.
+
+### Functions
+
+<a id="go-add"></a>
+
+#### Add
+
+```go
+func Add(app core.App, s Section)
+```
+
+Add adds a section to app's llms.txt. Call it any time (in Register, from pb\_hooks), whoever provides the contract.
+
+### Types
+
+<a id="go-builder"></a>
+
+#### Builder
+
+```go
+type Builder interface {
+	// Build returns the whole file for the request (absolute links use its origin).
+	Build(e *core.RequestEvent) (string, error)
+}
+```
+
+Builder builds the app's llms.txt.
+
+<a id="go-section"></a>
+
+#### Section
+
+```go
+type Section struct {
+	// Heading is the section's `##` heading, without the hashes.
+	Heading string
+	// Content is Markdown under the heading. Render, when set, replaces it.
+	Content string
+	// Render builds the content per request (dynamic sections). Return "" to leave this contribution out. An error
+	// leaves it out too; the provider logs it and serves the rest.
+	Render func(e *core.RequestEvent) (string, error)
+	// Source names who added it (an extension, "pb_hooks"), for the error log.
+	Source string
+}
+```
+
+Section is one contribution. Contributions with the same Heading merge under one \`## Heading\`, in the order they were added; headings appear in the order first added. "Optional" keeps its llms.txt meaning: agents may skip it.
+
+<a id="go-sections"></a>
+
+#### Sections
+
+```go
+func Sections(app core.App) []Section
+```
+
+Sections are the contributions, in the order added (for providers).
+
 ## License
 
 MIT

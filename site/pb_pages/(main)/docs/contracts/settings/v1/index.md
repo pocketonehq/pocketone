@@ -131,6 +131,390 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import settingsv1 "pocketone.dev/ext/contracts/settings/v1"
+```
+
+Every exported name in [`ext/contracts/settings/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/settings/v1), with its doc comment.
+
+### Constants
+
+<a id="go-fieldtext"></a><a id="go-fieldtextarea"></a><a id="go-fieldsecret"></a><a id="go-fieldbool"></a><a id="go-fieldnumber"></a><a id="go-fieldselect"></a><a id="go-fieldurl"></a><a id="go-fieldreadonly"></a>
+
+```go
+const (
+	FieldText     = "text"
+	FieldTextarea = "textarea" // several lines of text (Markdown, say); dashboards without it show a one-line input
+	FieldSecret   = "secret"   // Get returns it empty, with "<key>Set": true when one is saved; saving it empty keeps it
+	FieldBool     = "bool"
+	FieldNumber   = "number"
+	FieldSelect   = "select"
+	FieldURL      = "url"
+	FieldReadOnly = "readonly" // shown, never saved (a webhook URL to copy)
+)
+```
+
+Field types.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Settings]("settings/v1", extkit.One).HostProvidable().JS(extkit.JSHooks, nil).JSTypes(jsTypes)
+```
+
+Contract is settings/v1.
+
+<a id="go-errnottestable"></a>
+
+```go
+var ErrNotTestable = &extkit.Error{Code: "not_testable", Message: "these settings have no test", Status: 400}
+```
+
+ErrNotTestable: the extension's settings have no test.
+
+<a id="go-errreadonly"></a>
+
+```go
+var ErrReadOnly = &extkit.Error{Code: "read_only", Message: "these settings are set by the host", Status: 400}
+```
+
+ErrReadOnly: the extension's settings are shown here but set elsewhere (by the host).
+
+<a id="go-errunknown"></a>
+
+```go
+var ErrUnknown = &extkit.Error{Code: "unknown_extension", Message: "no settings for that extension on this app", Status: 404}
+```
+
+ErrUnknown: no extension with that name has settings on this app.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is settings/v1's operations: routes at /api/\_c/settings/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-add"></a>
+
+#### Add
+
+```go
+func Add(app core.App, s Section)
+```
+
+Add registers an extension's settings on app (call it in Register). The provider of settings/v1 serves them.
+
+<a id="go-onget"></a>
+
+#### OnGet
+
+```go
+func OnGet(owner any, fn func(e *extkit.CallEvent, in *Ref) error)
+```
+
+OnGet binds fn to get calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onlist"></a>
+
+#### OnList
+
+```go
+func OnList(owner any, fn func(e *extkit.CallEvent) error)
+```
+
+OnList binds fn to list calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse.
+
+<a id="go-onsave"></a>
+
+#### OnSave
+
+```go
+func OnSave(owner any, fn func(e *extkit.CallEvent, in *Change) error)
+```
+
+OnSave binds fn to save calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-ontest"></a>
+
+#### OnTest
+
+```go
+func OnTest(owner any, fn func(e *extkit.CallEvent, in *Change) error)
+```
+
+OnTest binds fn to test calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### Types
+
+<a id="go-change"></a>
+
+#### Change
+
+```go
+type Change struct {
+	Extension string          `json:"extension"`
+	Values    json.RawMessage `json:"values"`
+}
+```
+
+Change is settings to save or test.
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is settings/v1's operations over HTTP, for the CLI and other apps. It implements Settings; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls settings/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientget"></a>
+
+#### Client.Get
+
+```go
+func (c *Client) Get(ctx context.Context, _ extkit.Auth, in Ref) (Values, error)
+```
+
+<a id="go-clientlist"></a>
+
+#### Client.List
+
+```go
+func (c *Client) List(ctx context.Context, _ extkit.Auth) (List, error)
+```
+
+<a id="go-clientsave"></a>
+
+#### Client.Save
+
+```go
+func (c *Client) Save(ctx context.Context, _ extkit.Auth, in Change) (Values, error)
+```
+
+<a id="go-clienttest"></a>
+
+#### Client.Test
+
+```go
+func (c *Client) Test(ctx context.Context, _ extkit.Auth, in Change) (TestResult, error)
+```
+
+<a id="go-field"></a>
+
+#### Field
+
+```go
+type Field struct {
+	Key         string   `json:"key"`
+	Label       string   `json:"label"`
+	Type        string   `json:"type"` // FieldText ...
+	Help        string   `json:"help,omitempty"`
+	Placeholder string   `json:"placeholder,omitempty"`
+	Options     []Option `json:"options,omitempty"` // FieldSelect
+	Required    bool     `json:"required,omitempty"`
+}
+```
+
+Field is one value in a section's form.
+
+<a id="go-info"></a>
+
+#### Info
+
+```go
+type Info struct {
+	Extension   string `json:"extension"`
+	Title       string `json:"title"`
+	Description string `json:"description,omitempty"`
+	Testable    bool   `json:"testable"`
+	ReadOnly    bool   `json:"readOnly"` // shown, not changed here (a host sets them)
+
+	// Group is where the dashboard shows the section: another extension's page that renders its group ("billing"
+	// shows payment processors' sections on the Billing page), "mail" for under the form on Settings → Mail settings, or ""
+	// for Settings → Extensions.
+	Group string `json:"group,omitempty"`
+
+	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
+	// Each field's Key is a top-level key of Values. A section without fields needs its own UI.
+	Fields []Field `json:"fields,omitempty"`
+}
+```
+
+Info describes one extension's settings.
+
+<a id="go-list"></a>
+
+#### List
+
+```go
+type List struct {
+	Sections []Info `json:"sections"`
+}
+```
+
+List is the extensions with settings.
+
+<a id="go-option"></a>
+
+#### Option
+
+```go
+type Option struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+}
+```
+
+Option is one choice of a select field.
+
+<a id="go-ref"></a>
+
+#### Ref
+
+```go
+type Ref struct {
+	Extension string `json:"extension"`
+}
+```
+
+Ref names an extension.
+
+<a id="go-saver"></a>
+
+#### Saver
+
+```go
+type Saver interface {
+	Save(ctx context.Context, values json.RawMessage) (json.RawMessage, error)
+}
+```
+
+Saver is a Section whose settings the admins change. Return an \*extkit.Error for a value they should fix.
+
+<a id="go-section"></a>
+
+#### Section
+
+```go
+type Section interface {
+	Info() Info
+	Get(ctx context.Context) (json.RawMessage, error)
+}
+```
+
+Section is one extension's settings, as its extension keeps them. A section the admins can change is also a [Saver](#go-saver); one they can only see (set by the host) isn't.
+
+<a id="go-sectionof"></a>
+
+#### SectionOf
+
+```go
+func SectionOf(app core.App, extension string) (Section, bool)
+```
+
+SectionOf returns one extension's section on app.
+
+<a id="go-sections"></a>
+
+#### Sections
+
+```go
+func Sections(app core.App) []Section
+```
+
+Sections returns app's registered sections, sorted by extension name (for providers).
+
+<a id="go-settings"></a>
+
+#### Settings
+
+```go
+type Settings interface {
+	// List names the extensions whose settings this app's admins can change.
+	//
+	//op: GET /
+	List(ctx context.Context, a extkit.Auth) (List, error)
+
+	// Get returns one extension's settings. Secrets come back empty, with a flag saying they're set.
+	//
+	//op: GET get
+	Get(ctx context.Context, a extkit.Auth, in Ref) (Values, error)
+
+	// Save replaces one extension's settings and applies them. A secret left empty keeps its saved value. Settings a
+	// host sets are read-only here.
+	//
+	//op: POST save
+	Save(ctx context.Context, a extkit.Auth, in Change) (Values, error)
+
+	// Test checks one extension's settings without saving them (a test write to a bucket, a test message).
+	//
+	//op: POST test
+	Test(ctx context.Context, a extkit.Auth, in Change) (TestResult, error)
+}
+```
+
+Settings reads and changes the app's extension settings.
+
+<a id="go-testresult"></a>
+
+#### TestResult
+
+```go
+type TestResult struct {
+	OK      bool   `json:"ok"`
+	Message string `json:"message"`
+}
+```
+
+TestResult says how a test went.
+
+<a id="go-tester"></a>
+
+#### Tester
+
+```go
+type Tester interface {
+	Test(ctx context.Context, values json.RawMessage) error
+}
+```
+
+Tester is a Section that can check settings without saving them.
+
+<a id="go-values"></a>
+
+#### Values
+
+```go
+type Values struct {
+	Extension string          `json:"extension"`
+	Values    json.RawMessage `json:"values"`
+}
+```
+
+Values are one extension's settings, in its own shape.
+
 ## License
 
 MIT

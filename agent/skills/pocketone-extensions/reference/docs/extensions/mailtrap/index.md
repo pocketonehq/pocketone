@@ -57,7 +57,7 @@ catches mail and prints each message in the terminal.
 
 | Extension | How they fit |
 |---|---|
-| [Contracts](https://pocketone.dev/docs/contracts) | Provides `mail.fallback/v1`: with SMTP off, an app's mail goes to the contract's providers in order (`providers: { mail.fallback/v1: [mailtrap, mailrelay] }`); in dev mode Mail Trap takes it, otherwise it passes it on. |
+| [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | Provides `mail.fallback/v1`: with SMTP off, an app's mail goes to the contract's providers in order (`providers: { mail.fallback/v1: [mailtrap, mailrelay] }`); in dev mode Mail Trap takes it, otherwise it passes it on. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | With an isolate runtime ([Pocker](https://pocketone.dev/docs/extensions/pocker)), one inbox for every dev instance. Each message is labeled with the instance that sent it (its `X-Pocker-Instance` header), and the inbox filters by instance. |
 | [Mail Relay](https://pocketone.dev/docs/extensions/mailrelay) | Mail Relay's example uses the trap's SMTP port as its relay, so relayed mail goes through the real SMTP path and lands here. |
 | [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | In dev mode with SMTP off, campaign mail lands in the inbox instead of being sent. |

@@ -17,9 +17,9 @@ ApiError defines the struct for a basic api error response.
 | `data` | <code>{ [key: string]: any }</code> |  |
 | `message` | <code>string</code> |  |
 | `status` | <code>number</code> |  |
-| `error()` | <code>(): string</code> | Error makes it compatible with the `error` interface. |
-| `rawData()` | <code>(): any</code> | RawData returns the unformatted error data (could be an internal error, text, etc.) |
-| `is()` | <code>(target: Error): boolean</code> | Is reports whether the current ApiError wraps the target. |
+| `error()` | <code>(): string</code> | `error()` makes it compatible with the `error` interface. |
+| `rawData()` | <code>(): any</code> | `rawData()` returns the unformatted error data (could be an internal error, text, etc.) |
+| `is()` | <code>(target: Error): boolean</code> | `is()` reports whether the current ApiError wraps the target. |
 
 ## router.Event
 
@@ -29,26 +29,26 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 |---|---|---|
 | `response` | <code><a href="/docs/reference/javascript/pocketbase/http#httpresponsewriter">http.ResponseWriter</a></code> |  |
 | `request?` | <code><a href="/docs/reference/javascript/pocketbase/http#httprequest">http.Request</a></code> |  |
-| `written()` | <code>(): boolean</code> | Written reports whether the current response has already been written. |
-| `status()` | <code>(): number</code> | Status reports the status code of the current response. |
-| `flush()` | <code>(): void</code> | Flush flushes buffered data to the current response. |
-| `isTLS()` | <code>(): boolean</code> | IsTLS reports whether the connection on which the request was received is TLS. |
-| `setCookie()` | <code>(cookie: <a href="/docs/reference/javascript/pocketbase/http#httpcookie">http.Cookie</a>): void</code> | SetCookie is an alias for `http.setCookie`. |
-| `remoteIP()` | <code>(): string</code> | RemoteIP returns the IP address of the client that sent the request. |
-| `findUploadedFiles()` | <code>(key: string): Array&lt;(<a href="/docs/reference/javascript/pocketbase/filesystem#filesystemfile">filesystem.File</a> &#124; undefined)&gt;</code> | FindUploadedFiles extracts all form files of "key" from a http request and returns a slice with filesystem.File instances (if any). |
-| `get()` | <code>(key: string): any</code> | Get retrieves single value from the current event data store. |
-| `getAll()` | <code>(): { [key: string]: any }</code> | GetAll returns a copy of the current event data store. |
-| `set()` | <code>(key: string, value: any): void</code> | Set saves single value into the current event data store. |
-| `setAll()` | <code>(m: { [key: string]: any }): void</code> | SetAll saves all items from m into the current event data store. |
-| `string()` | <code>(status: number, data: string): void</code> | String writes a plain string response. |
-| `html()` | <code>(status: number, data: string): void</code> | HTML writes an HTML response. |
-| `json()` | <code>(status: number, data: any): void</code> | JSON writes a JSON response. |
-| `xml()` | <code>(status: number, data: any): void</code> | XML writes an XML response. It automatically prepends the generic `xml.header` string to the response. |
-| `stream()` | <code>(status: number, contentType: string, reader: <a href="/docs/reference/javascript/pocketbase/io#ioreader">io.Reader</a>): void</code> | Stream streams the specified reader into the response. |
-| `blob()` | <code>(status: number, contentType: string, b: string&#124;Array&lt;number&gt;): void</code> | Blob writes a blob (bytes slice) response. |
-| `fileFS()` | <code>(fsys: <a href="/docs/reference/javascript/pocketbase/fs#fsfs">fs.FS</a>, filename: string): void</code> | FileFS serves the specified filename from fsys. |
-| `noContent()` | <code>(status: number): void</code> | NoContent writes a response with no body (ex. 204). |
-| `redirect()` | <code>(status: number, url: string): void</code> | Redirect writes a redirect response to the specified url. The status code must be in between 300 – 399 range. |
+| `written()` | <code>(): boolean</code> | `written()` reports whether the current response has already been written. |
+| `status()` | <code>(): number</code> | `status()` reports the status code of the current response. |
+| `flush()` | <code>(): void</code> | `flush()` flushes buffered data to the current response. |
+| `isTLS()` | <code>(): boolean</code> | `isTLS()` reports whether the connection on which the request was received is TLS. |
+| `setCookie()` | <code>(cookie: <a href="/docs/reference/javascript/pocketbase/http#httpcookie">http.Cookie</a>): void</code> | `setCookie()` is an alias for `http.setCookie`. |
+| `remoteIP()` | <code>(): string</code> | `remoteIP()` returns the IP address of the client that sent the request. |
+| `findUploadedFiles()` | <code>(key: string): Array&lt;(<a href="/docs/reference/javascript/pocketbase/filesystem#filesystemfile">filesystem.File</a> &#124; undefined)&gt;</code> | `findUploadedFiles()` extracts all form files of "key" from a http request and returns a slice with filesystem.File instances (if any). |
+| `get()` | <code>(key: string): any</code> | `get()` retrieves single value from the current event data store. |
+| `getAll()` | <code>(): { [key: string]: any }</code> | `getAll()` returns a copy of the current event data store. |
+| `set()` | <code>(key: string, value: any): void</code> | `set()` saves single value into the current event data store. |
+| `setAll()` | <code>(m: { [key: string]: any }): void</code> | `setAll()` saves all items from m into the current event data store. |
+| `string()` | <code>(status: number, data: string): void</code> | `string()` writes a plain string response. |
+| `html()` | <code>(status: number, data: string): void</code> | `html()` writes an HTML response. |
+| `json()` | <code>(status: number, data: any): void</code> | `json()` writes a JSON response. |
+| `xml()` | <code>(status: number, data: any): void</code> | `xml()` writes an XML response. It automatically prepends the generic `xml.header` string to the response. |
+| `stream()` | <code>(status: number, contentType: string, reader: <a href="/docs/reference/javascript/pocketbase/io#ioreader">io.Reader</a>): void</code> | `stream()` streams the specified reader into the response. |
+| `blob()` | <code>(status: number, contentType: string, b: string&#124;Array&lt;number&gt;): void</code> | `blob()` writes a blob (bytes slice) response. |
+| `fileFS()` | <code>(fsys: <a href="/docs/reference/javascript/pocketbase/fs#fsfs">fs.FS</a>, filename: string): void</code> | `fileFS()` serves the specified filename from fsys. |
+| `noContent()` | <code>(status: number): void</code> | `noContent()` writes a response with no body (ex. 204). |
+| `redirect()` | <code>(status: number, url: string): void</code> | `redirect()` writes a redirect response to the specified url. The status code must be in between 300 – 399 range. |
 | `error()` | <code>(status: number, message: string, errData: any): (<a href="/docs/reference/javascript/pocketbase/router#routerapierror">ApiError</a>)</code> |  |
 | `badRequestError()` | <code>(message: string, errData: any): (<a href="/docs/reference/javascript/pocketbase/router#routerapierror">ApiError</a>)</code> |  |
 | `notFoundError()` | <code>(message: string, errData: any): (<a href="/docs/reference/javascript/pocketbase/router#routerapierror">ApiError</a>)</code> |  |
@@ -56,7 +56,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 | `unauthorizedError()` | <code>(message: string, errData: any): (<a href="/docs/reference/javascript/pocketbase/router#routerapierror">ApiError</a>)</code> |  |
 | `tooManyRequestsError()` | <code>(message: string, errData: any): (<a href="/docs/reference/javascript/pocketbase/router#routerapierror">ApiError</a>)</code> |  |
 | `internalServerError()` | <code>(message: string, errData: any): (<a href="/docs/reference/javascript/pocketbase/router#routerapierror">ApiError</a>)</code> |  |
-| `bindBody()` | <code>(dst: any): void</code> | BindBody unmarshal the request body into the provided dst. |
+| `bindBody()` | <code>(dst: any): void</code> | `bindBody()` unmarshal the request body into the provided dst. |
 
 ## router.Router
 
@@ -64,7 +64,7 @@ Has everything <code>_t086&lt;T&gt;</code> has.
 
 | Member | Type | |
 |---|---|---|
-| `buildMux()` | <code>(): <a href="/docs/reference/javascript/pocketbase/http#httphandler">http.Handler</a></code> | BuildMux constructs a new mux [`http.handler`](/docs/reference/javascript/pocketbase/http#httphandler) instance from the current router configurations. |
+| `buildMux()` | <code>(): <a href="/docs/reference/javascript/pocketbase/http#httphandler">http.Handler</a></code> | `buildMux()` constructs a new mux [`http.handler`](/docs/reference/javascript/pocketbase/http#httphandler) instance from the current router configurations. |
 
 ## router.RouterGroup
 
@@ -75,21 +75,21 @@ that share common pattern prefix and middlewares.
 |---|---|---|
 | `prefix` | <code>string</code> |  |
 | `middlewares` | <code>Array&lt;(<a href="/docs/reference/javascript/pocketbase/hook#hookhandler">hook.Handler</a>&lt;T&gt; &#124; undefined)&gt;</code> |  |
-| `group()` | <code>(prefix: string): (<a href="/docs/reference/javascript/pocketbase/router#routerroutergroup">RouterGroup</a>&lt;T&gt;)</code> | Group creates and register a new child Group into the current one with the specified prefix. |
-| `bindFunc()` | <code>(...middlewareFuncs: ((e: T) =&gt; void)[]): (<a href="/docs/reference/javascript/pocketbase/router#routerroutergroup">RouterGroup</a>&lt;T&gt;)</code> | BindFunc registers one or multiple middleware functions to the current group. |
-| `bind()` | <code>(...middlewares: (<a href="/docs/reference/javascript/pocketbase/hook#hookhandler">hook.Handler</a>&lt;T&gt; &#124; undefined)[]): (<a href="/docs/reference/javascript/pocketbase/router#routerroutergroup">RouterGroup</a>&lt;T&gt;)</code> | Bind registers one or multiple middleware handlers to the current group. |
-| `unbind()` | <code>(...middlewareIds: string[]): (<a href="/docs/reference/javascript/pocketbase/router#routerroutergroup">RouterGroup</a>&lt;T&gt;)</code> | Unbind removes one or more middlewares with the specified id(s) from the current group and its children (if any). |
-| `route()` | <code>(method: string, path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | Route registers a single route into the current group. |
-| `any()` | <code>(path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | Any is a shorthand for [`RouterGroup.addRoute`](/docs/reference/javascript/pocketbase/router#routerroutergroup) with "" as route method (aka. matches any method). |
-| `get()` | <code>(path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | GET is a shorthand for [`RouterGroup.addRoute`](/docs/reference/javascript/pocketbase/router#routerroutergroup) with GET as route method. |
-| `search()` | <code>(path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | SEARCH is a shorthand for [`RouterGroup.addRoute`](/docs/reference/javascript/pocketbase/router#routerroutergroup) with SEARCH as route method. |
-| `post()` | <code>(path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | POST is a shorthand for [`RouterGroup.addRoute`](/docs/reference/javascript/pocketbase/router#routerroutergroup) with POST as route method. |
-| `delete()` | <code>(path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | DELETE is a shorthand for [`RouterGroup.addRoute`](/docs/reference/javascript/pocketbase/router#routerroutergroup) with DELETE as route method. |
-| `patch()` | <code>(path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | PATCH is a shorthand for [`RouterGroup.addRoute`](/docs/reference/javascript/pocketbase/router#routerroutergroup) with PATCH as route method. |
-| `put()` | <code>(path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | PUT is a shorthand for [`RouterGroup.addRoute`](/docs/reference/javascript/pocketbase/router#routerroutergroup) with PUT as route method. |
-| `head()` | <code>(path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | HEAD is a shorthand for [`RouterGroup.addRoute`](/docs/reference/javascript/pocketbase/router#routerroutergroup) with HEAD as route method. |
-| `options()` | <code>(path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | OPTIONS is a shorthand for [`RouterGroup.addRoute`](/docs/reference/javascript/pocketbase/router#routerroutergroup) with OPTIONS as route method. |
-| `hasRoute()` | <code>(method: string, path: string): boolean</code> | HasRoute checks whether the specified route pattern (method + path) is registered in the current group or its children. |
+| `group()` | <code>(prefix: string): (<a href="/docs/reference/javascript/pocketbase/router#routerroutergroup">RouterGroup</a>&lt;T&gt;)</code> | `group()` creates and register a new child Group into the current one with the specified prefix. |
+| `bindFunc()` | <code>(...middlewareFuncs: ((e: T) =&gt; void)[]): (<a href="/docs/reference/javascript/pocketbase/router#routerroutergroup">RouterGroup</a>&lt;T&gt;)</code> | `bindFunc()` registers one or multiple middleware functions to the current group. |
+| `bind()` | <code>(...middlewares: (<a href="/docs/reference/javascript/pocketbase/hook#hookhandler">hook.Handler</a>&lt;T&gt; &#124; undefined)[]): (<a href="/docs/reference/javascript/pocketbase/router#routerroutergroup">RouterGroup</a>&lt;T&gt;)</code> | `bind()` registers one or multiple middleware handlers to the current group. |
+| `unbind()` | <code>(...middlewareIds: string[]): (<a href="/docs/reference/javascript/pocketbase/router#routerroutergroup">RouterGroup</a>&lt;T&gt;)</code> | `unbind()` removes one or more middlewares with the specified id(s) from the current group and its children (if any). |
+| `route()` | <code>(method: string, path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | `route()` registers a single route into the current group. |
+| `any()` | <code>(path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | `any()` is a shorthand for [`RouterGroup.addRoute`](/docs/reference/javascript/pocketbase/router#routerroutergroup) with "" as route method (aka. matches any method). |
+| `get()` | <code>(path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | `get()` is a shorthand for [`RouterGroup.addRoute`](/docs/reference/javascript/pocketbase/router#routerroutergroup) with GET as route method. |
+| `search()` | <code>(path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | `search()` is a shorthand for [`RouterGroup.addRoute`](/docs/reference/javascript/pocketbase/router#routerroutergroup) with SEARCH as route method. |
+| `post()` | <code>(path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | `post()` is a shorthand for [`RouterGroup.addRoute`](/docs/reference/javascript/pocketbase/router#routerroutergroup) with POST as route method. |
+| `delete()` | <code>(path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | `delete()` is a shorthand for [`RouterGroup.addRoute`](/docs/reference/javascript/pocketbase/router#routerroutergroup) with DELETE as route method. |
+| `patch()` | <code>(path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | `patch()` is a shorthand for [`RouterGroup.addRoute`](/docs/reference/javascript/pocketbase/router#routerroutergroup) with PATCH as route method. |
+| `put()` | <code>(path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | `put()` is a shorthand for [`RouterGroup.addRoute`](/docs/reference/javascript/pocketbase/router#routerroutergroup) with PUT as route method. |
+| `head()` | <code>(path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | `head()` is a shorthand for [`RouterGroup.addRoute`](/docs/reference/javascript/pocketbase/router#routerroutergroup) with HEAD as route method. |
+| `options()` | <code>(path: string, action: (e: T) =&gt; void): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | `options()` is a shorthand for [`RouterGroup.addRoute`](/docs/reference/javascript/pocketbase/router#routerroutergroup) with OPTIONS as route method. |
+| `hasRoute()` | <code>(method: string, path: string): boolean</code> | `hasRoute()` checks whether the specified route pattern (method + path) is registered in the current group or its children. |
 
 ## router.Route
 
@@ -99,7 +99,7 @@ that share common pattern prefix and middlewares.
 | `method` | <code>string</code> |  |
 | `path` | <code>string</code> |  |
 | `middlewares` | <code>Array&lt;(<a href="/docs/reference/javascript/pocketbase/hook#hookhandler">hook.Handler</a>&lt;T&gt; &#124; undefined)&gt;</code> |  |
-| `bindFunc()` | <code>(...middlewareFuncs: ((e: T) =&gt; void)[]): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | BindFunc registers one or multiple middleware functions to the current route. |
-| `bind()` | <code>(...middlewares: (<a href="/docs/reference/javascript/pocketbase/hook#hookhandler">hook.Handler</a>&lt;T&gt; &#124; undefined)[]): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | Bind registers one or multiple middleware handlers to the current route. |
-| `unbind()` | <code>(...middlewareIds: string[]): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | Unbind removes one or more middlewares with the specified id(s) from the current route. |
+| `bindFunc()` | <code>(...middlewareFuncs: ((e: T) =&gt; void)[]): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | `bindFunc()` registers one or multiple middleware functions to the current route. |
+| `bind()` | <code>(...middlewares: (<a href="/docs/reference/javascript/pocketbase/hook#hookhandler">hook.Handler</a>&lt;T&gt; &#124; undefined)[]): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | `bind()` registers one or multiple middleware handlers to the current route. |
+| `unbind()` | <code>(...middlewareIds: string[]): (<a href="/docs/reference/javascript/pocketbase/router#routerroute">Route</a>&lt;T&gt;)</code> | `unbind()` removes one or more middlewares with the specified id(s) from the current route. |
 

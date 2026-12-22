@@ -4,34 +4,51 @@
 
 - [← PocketOne docs](/docs)
 - [Overview](/docs/reference/javascript)
+- [Globals and hooks](/docs/reference/javascript/pocketbase)
 
-# PocketBase
+# What you work with
 
-- [Globals, hooks and classes](/docs/reference/javascript/pocketbase)
+- [Records and collections](/docs/reference/javascript/pocketbase/core/records)
+- [Hook events](/docs/reference/javascript/pocketbase/core/events)
+- [Queries](/docs/reference/javascript/pocketbase/dbx)
+- [Routing](/docs/reference/javascript/pocketbase/router)
+- [The app](/docs/reference/javascript/pocketbase/core)
+- [Fields](/docs/reference/javascript/pocketbase/core/fields)
+- [Settings](/docs/reference/javascript/pocketbase/core/settings)
+- [Mail](/docs/reference/javascript/pocketbase/mailer)
+- [Files](/docs/reference/javascript/pocketbase/filesystem)
+
+# Extensions
+
+- [API Tokens](/docs/reference/javascript/api-tokens)
+- [Bulk Mail](/docs/reference/javascript/bulkmail)
+- [Key-Value Store](/docs/reference/javascript/kv)
+- [LLM](/docs/reference/javascript/llm)
+- [MCP](/docs/reference/javascript/mcp)
+- [Pages](/docs/reference/javascript/pages)
+- [WASM](/docs/reference/javascript/wasm)
+- [llms.txt](/docs/reference/javascript/llms-txt)
+- [robots.txt](/docs/reference/javascript/robots-txt)
+- [sitemap.xml](/docs/reference/javascript/sitemap-xml)
+- [Contract hooks](/docs/reference/javascript/contracts)
+
+# More types
+
 - [apis](/docs/reference/javascript/pocketbase/apis)
 - [auth](/docs/reference/javascript/pocketbase/auth)
 - [blob](/docs/reference/javascript/pocketbase/blob)
-- [core](/docs/reference/javascript/pocketbase/core)
-- [core: Records and collections](/docs/reference/javascript/pocketbase/core/records)
-- [core: Fields](/docs/reference/javascript/pocketbase/core/fields)
-- [core: Events](/docs/reference/javascript/pocketbase/core/events)
-- [core: Settings](/docs/reference/javascript/pocketbase/core/settings)
 - [cron](/docs/reference/javascript/pocketbase/cron)
-- [dbx](/docs/reference/javascript/pocketbase/dbx)
-- [filesystem](/docs/reference/javascript/pocketbase/filesystem)
 - [forms](/docs/reference/javascript/pocketbase/forms)
 - [hook](/docs/reference/javascript/pocketbase/hook)
 - [logger](/docs/reference/javascript/pocketbase/logger)
-- [mailer](/docs/reference/javascript/pocketbase/mailer)
 - [pocketbase](/docs/reference/javascript/pocketbase/pocketbase)
-- [router](/docs/reference/javascript/pocketbase/router)
 - [search](/docs/reference/javascript/pocketbase/search)
 - [store](/docs/reference/javascript/pocketbase/store)
 - [subscriptions](/docs/reference/javascript/pocketbase/subscriptions)
 - [template](/docs/reference/javascript/pocketbase/template)
 - [types](/docs/reference/javascript/pocketbase/types)
 
-# Go libraries
+# Types from Go libraries
 
 - [bufio](/docs/reference/javascript/pocketbase/bufio)
 - [bytes](/docs/reference/javascript/pocketbase/bytes)
@@ -56,17 +73,3 @@
 - [textproto](/docs/reference/javascript/pocketbase/textproto)
 - [time](/docs/reference/javascript/pocketbase/time)
 - [url](/docs/reference/javascript/pocketbase/url)
-
-# Extensions
-
-- [API Tokens](/docs/reference/javascript/api-tokens)
-- [Bulk Mail](/docs/reference/javascript/bulkmail)
-- [Key-Value Store](/docs/reference/javascript/kv)
-- [LLM](/docs/reference/javascript/llm)
-- [MCP](/docs/reference/javascript/mcp)
-- [Pages](/docs/reference/javascript/pages)
-- [WASM](/docs/reference/javascript/wasm)
-- [llms.txt](/docs/reference/javascript/llms-txt)
-- [robots.txt](/docs/reference/javascript/robots-txt)
-- [sitemap.xml](/docs/reference/javascript/sitemap-xml)
-- [Contract hooks](/docs/reference/javascript/contracts)

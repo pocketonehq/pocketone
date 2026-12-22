@@ -78,6 +78,198 @@ Says whether the app's mail goes through this provider and whether its reports a
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
+```
+
+Every exported name in [`ext/contracts/mail/feedback/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/mail/feedback/v1), with its doc comment.
+
+### Constants
+
+<a id="go-bounce"></a><a id="go-complaint"></a><a id="go-unsubscribe"></a>
+
+```go
+const (
+	Bounce      = "bounce"      // the message couldn't be delivered; see [Event.Permanent]
+	Complaint   = "complaint"   // the recipient marked it as spam
+	Unsubscribe = "unsubscribe" // the recipient asked to stop
+)
+```
+
+Kinds of feedback.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Source]("mail.feedback/v1", extkit.Many)
+```
+
+Contract is mail.feedback/v1.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is mail.feedback/v1's operations: routes at /api/\_c/mail.feedback/v1/\<op>, action hooks, MCP tools and the client. Each call asks every provider and answers one entry per provider.
+
+### Functions
+
+<a id="go-onevent"></a>
+
+#### OnEvent
+
+```go
+func OnEvent(app core.App) *hook.Hook[*Event]
+```
+
+OnEvent is the hook every feedback event goes through, for any number of handlers.
+
+<a id="go-onstatus"></a>
+
+#### OnStatus
+
+```go
+func OnStatus(owner any, fn func(e *extkit.CallEvent) error)
+```
+
+OnStatus binds fn to status calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse.
+
+<a id="go-raise"></a>
+
+#### Raise
+
+```go
+func Raise(app core.App, ev *Event) error
+```
+
+Raise sends ev through [OnEvent](#go-onevent) (providers call it for each report).
+
+### Types
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is mail.feedback/v1's operations over HTTP, for the CLI and other apps. The token it was made with is the credential, so the extkit.Auth argument is ignored. Each operation answers one entry per provider.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls mail.feedback/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientstatus"></a>
+
+#### Client.Status
+
+```go
+func (c *Client) Status(ctx context.Context, _ extkit.Auth) ([]extkit.Each[Status], error)
+```
+
+<a id="go-event"></a>
+
+#### Event
+
+```go
+type Event struct {
+	hook.Event
+	App core.App
+
+	Kind  string // Bounce, Complaint or Unsubscribe
+	Email string
+	// Permanent is true for a bounce the provider says will never succeed (the address doesn't exist). Soft and
+	// undetermined bounces are raised too, with Permanent false: each handler decides what they mean.
+	Permanent bool
+	Source    string    // the provider's label (ses, ...)
+	Time      time.Time // when the provider saw it (zero: unknown)
+
+	// MessageID is the original message's Message-ID header (angle brackets included), when the provider returns it.
+	MessageID string
+	// Headers are the original message's headers, as far as the provider returns them (first value of each name, keys
+	// in canonical form). Read them with [Event.Header].
+	Headers map[string]string
+}
+```
+
+Event is one report about one address.
+
+<a id="go-eventheader"></a>
+
+#### Event.Header
+
+```go
+func (e *Event) Header(name string) string
+```
+
+Header is the original message's header name ("" when the provider didn't return it), any case.
+
+<a id="go-eventsetheader"></a>
+
+#### Event.SetHeader
+
+```go
+func (e *Event) SetHeader(name, value string)
+```
+
+SetHeader records one original header (the first value of a name wins), for providers building an Event.
+
+<a id="go-source"></a>
+
+#### Source
+
+```go
+type Source interface {
+	// Name is the provider's label, the [Event.Source] of the events it raises ("ses").
+	Name(ctx context.Context) (string, error)
+
+	// Status says whether the app's mail goes through this provider and whether its reports are known to arrive, so
+	// a sender (Bulk Mail) can refuse bulk mail it would get no bounces for. Each provider answers for itself.
+	//
+	//op: GET status read
+	Status(ctx context.Context, a extkit.Auth) (Status, error)
+}
+```
+
+Source is a mail provider whose reports reach the app.
+
+<a id="go-status"></a>
+
+#### Status
+
+```go
+type Status struct {
+	// Carries is true when the app's mail goes through this provider (Amazon SES: the SMTP host is SES's).
+	Carries bool `json:"carries"`
+	// Verified is the last proof that its reports reach the app, for the mail the app sends now: a test bounce that
+	// came back, or a real report. Zero: never, or not since the app changed how it sends.
+	Verified time.Time `json:"verified,omitzero"`
+	// LastReport is when its last report arrived (zero: never).
+	LastReport time.Time `json:"lastReport,omitzero"`
+	// Summary is one line for a dashboard ("Amazon SES · subscription confirmed · verified Dec 5").
+	Summary string `json:"summary"`
+	// SetupURL is the dashboard page where it's set up and tested ("#/settings/mail").
+	SetupURL string `json:"setupUrl"`
+}
+```
+
+Status is how a provider's reporting stands on this app.
+
 ## License
 
 MIT

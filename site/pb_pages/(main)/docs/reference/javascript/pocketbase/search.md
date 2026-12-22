@@ -30,7 +30,7 @@ MultiMatchSubquery defines a multi-match record subquery expression.
 | `valueIdentifier` | <code>string</code> |  |
 | `joins` | <code>Array&lt;(<a href="/docs/reference/javascript/pocketbase/search#searchjoin">Join</a> &#124; undefined)&gt;</code> |  |
 | `params` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">dbx.Params</a></code> |  |
-| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">dbx.DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">dbx.Params</a>): string</code> | Build converts the expression into a SQL fragment. |
+| `build()` | <code>(db: <a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">dbx.DB</a>, params: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">dbx.Params</a>): string</code> | `build()` converts the expression into a SQL fragment. |
 
 ## search.NullFallbackPreference
 
@@ -54,9 +54,9 @@ ResolverResult defines a single FieldResolver.Resolve() successfully parsed resu
 
 | Member | Type | |
 |---|---|---|
-| `identifier` | <code>string</code> | Identifier is the plain SQL identifier/column that will be used in the final db expression as left or right operand. |
-| `nullFallback` | <code><a href="/docs/reference/javascript/pocketbase/search#searchnullfallbackpreference">NullFallbackPreference</a></code> | NullFallback specify the preference for how NULL or empty values should be resolved (default to "auto"). |
-| `params` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">dbx.Params</a></code> | Params is a map with db placeholder->value pairs that will be added to the query when building both resolved operands/sides in a single expression. |
-| `multiMatchSubQuery?` | <code><a href="/docs/reference/javascript/pocketbase/search#searchmultimatchsubquery">MultiMatchSubquery</a></code> | MultiMatchSubQuery is an optional sub query expression that will be added in addition to the combined ResolverResult expression during build. |
-| `afterBuild` | <code>(expr: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">dbx.Expression</a>) =&gt; <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">dbx.Expression</a></code> | AfterBuild is an optional function that will be called after building and combining the result of both resolved operands/sides in a single expression. |
+| `identifier` | <code>string</code> | `identifier` is the plain SQL identifier/column that will be used in the final db expression as left or right operand. |
+| `nullFallback` | <code><a href="/docs/reference/javascript/pocketbase/search#searchnullfallbackpreference">NullFallbackPreference</a></code> | `nullFallback` specify the preference for how NULL or empty values should be resolved (default to "auto"). |
+| `params` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">dbx.Params</a></code> | `params` is a map with db placeholder->value pairs that will be added to the query when building both resolved operands/sides in a single expression. |
+| `multiMatchSubQuery?` | <code><a href="/docs/reference/javascript/pocketbase/search#searchmultimatchsubquery">MultiMatchSubquery</a></code> | `multiMatchSubQuery` is an optional sub query expression that will be added in addition to the combined ResolverResult expression during build. |
+| `afterBuild` | <code>(expr: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">dbx.Expression</a>) =&gt; <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">dbx.Expression</a></code> | `afterBuild` is an optional function that will be called after building and combining the result of both resolved operands/sides in a single expression. |
 

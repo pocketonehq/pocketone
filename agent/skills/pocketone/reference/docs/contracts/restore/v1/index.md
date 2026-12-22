@@ -78,6 +78,232 @@ Puts the app's data back as it was at the given moment, from the latest point at
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import restorev1 "pocketone.dev/ext/contracts/restore/v1"
+```
+
+Every exported name in [`ext/contracts/restore/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/restore/v1), with its doc comment.
+
+### Constants
+
+<a id="go-continuous"></a><a id="go-snapshots"></a>
+
+```go
+const (
+	Continuous = "continuous" // any moment inside Window
+	Snapshots  = "snapshots"  // only the moments in Snapshots
+)
+```
+
+Kinds of points.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Restorer]("restore/v1", extkit.One).HostProvidable().JS(extkit.JSHooks, nil).JSTypes(jsTypes)
+```
+
+Contract is restore/v1.
+
+<a id="go-errbusy"></a>
+
+```go
+var ErrBusy = &extkit.Error{Code: "busy", Message: "a restore is already running", Status: 409}
+```
+
+ErrBusy: a restore is already running.
+
+<a id="go-errnopoint"></a>
+
+```go
+var ErrNoPoint = &extkit.Error{Code: "no_point", Message: "nothing to restore from at or before that moment", Status: 422}
+```
+
+ErrNoPoint: nothing to restore from at or before the moment asked for.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is restore/v1's operations: routes at /api/\_c/restore/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-onpoints"></a>
+
+#### OnPoints
+
+```go
+func OnPoints(owner any, fn func(e *extkit.CallEvent) error)
+```
+
+OnPoints binds fn to points calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse.
+
+<a id="go-onrestoreto"></a>
+
+#### OnRestoreTo
+
+```go
+func OnRestoreTo(owner any, fn func(e *extkit.CallEvent, in *RestoreInput) error)
+```
+
+OnRestoreTo binds fn to restore\_to calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### Types
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is restore/v1's operations over HTTP, for the CLI and other apps. It implements Restorer; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls restore/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientpoints"></a>
+
+#### Client.Points
+
+```go
+func (c *Client) Points(ctx context.Context, _ extkit.Auth) (Points, error)
+```
+
+<a id="go-clientrestoreto"></a>
+
+#### Client.RestoreTo
+
+```go
+func (c *Client) RestoreTo(ctx context.Context, _ extkit.Auth, in RestoreInput) (RestoreResult, error)
+```
+
+<a id="go-points"></a>
+
+#### Points
+
+```go
+type Points struct {
+	Provider  string     `json:"provider"` // who answers: "pitr", "backups", a host
+	Kind      string     `json:"kind"`     // Continuous or Snapshots
+	Window    *Window    `json:"window,omitempty"`
+	Snapshots []Snapshot `json:"snapshots,omitempty"` // newest first
+	Restoring bool       `json:"restoring"`
+	Last      *Restored  `json:"last,omitempty"` // the last restore, if any
+	// Details are the provider's own facts (pitr: where the history is kept and how big it is), for display only.
+	Details map[string]any `json:"details,omitempty"`
+}
+```
+
+Points is what the app can be restored to.
+
+<a id="go-restoreinput"></a>
+
+#### RestoreInput
+
+```go
+type RestoreInput struct {
+	At time.Time `json:"at"`
+}
+```
+
+RestoreInput is the moment to restore to.
+
+<a id="go-restoreresult"></a>
+
+#### RestoreResult
+
+```go
+type RestoreResult struct {
+	Restoring bool      `json:"restoring"`
+	Point     time.Time `json:"point"` // the point it restores from: At itself (continuous) or the latest snapshot before it
+	Name      string    `json:"name,omitempty"`
+	Message   string    `json:"message"`
+}
+```
+
+RestoreResult says what a restore will use.
+
+<a id="go-restored"></a>
+
+#### Restored
+
+```go
+type Restored struct {
+	Asked time.Time `json:"asked"` // the moment asked for
+	Point time.Time `json:"point"` // the point the data came from
+	Done  time.Time `json:"done"`
+}
+```
+
+Restored is a finished restore.
+
+<a id="go-restorer"></a>
+
+#### Restorer
+
+```go
+type Restorer interface {
+	// Points says what the app's data can be restored to: a window of time (continuous history) or a list of
+	// moments (backups), and whether a restore is running.
+	//
+	//op: GET /
+	Points(ctx context.Context, a extkit.Auth) (Points, error)
+
+	// RestoreTo puts the app's data back as it was at the given moment, from the latest point at or before it. The
+	// app restarts to apply it; its current data is kept aside until the next restore.
+	//
+	//op: POST restore
+	RestoreTo(ctx context.Context, a extkit.Auth, in RestoreInput) (RestoreResult, error)
+}
+```
+
+Restorer puts an app's data back as it was at a moment.
+
+<a id="go-snapshot"></a>
+
+#### Snapshot
+
+```go
+type Snapshot struct {
+	At   time.Time `json:"at"`
+	Name string    `json:"name"` // the provider's name for it (a backup file)
+	Size int64     `json:"size,omitempty"`
+}
+```
+
+Snapshot is one moment that can be restored.
+
+<a id="go-window"></a>
+
+#### Window
+
+```go
+type Window struct {
+	Earliest time.Time `json:"earliest"`
+	Latest   time.Time `json:"latest"`
+}
+```
+
+Window is a span of time any moment of which can be restored.
+
 ## License
 
 MIT

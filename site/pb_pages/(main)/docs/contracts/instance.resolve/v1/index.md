@@ -45,6 +45,158 @@ heartbeat, mustn't re-resolve every answer that merely looked it up.
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import resolvev1 "pocketone.dev/ext/contracts/instance/resolve/v1"
+```
+
+Every exported name in [`ext/contracts/instance/resolve/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/instance/resolve/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Resolver]("instance.resolve/v1", extkit.One)
+```
+
+Contract is instance.resolve/v1.
+
+### Functions
+
+<a id="go-collection"></a>
+
+#### Collection
+
+```go
+func Collection(collection string) string
+```
+
+Collection is the dep on a whole collection: a write to any of its records re-resolves (for lists and queries).
+
+<a id="go-host"></a>
+
+#### Host
+
+```go
+func Host(name string) string
+```
+
+Host is the dep on a hostname's claims: a write to a record that claims or claimed it re-resolves.
+
+<a id="go-key"></a>
+
+#### Key
+
+```go
+func Key(name string) string
+```
+
+Key is a dep of the resolver's own naming (such as "edge:lax-1" for "which record is edge lax-1"), touched when its Touches says so.
+
+<a id="go-record"></a>
+
+#### Record
+
+```go
+func Record(collection, id string) string
+```
+
+Record is the dep on one record: a write to it re-resolves.
+
+<a id="go-recorddeps"></a>
+
+#### RecordDeps
+
+```go
+func RecordDeps(rec *core.Record, touched ...string) []string
+```
+
+RecordDeps are the deps a write to rec touches: its own record, its collection, and touched (from Touches).
+
+### Types
+
+<a id="go-edgelist"></a>
+
+#### EdgeList
+
+```go
+type EdgeList struct {
+	Edges []edgetypesv1.Edge `json:"edges"`
+	Deps  []string           `json:"deps"`
+}
+```
+
+EdgeList is every edge and what the list was built from.
+
+<a id="go-query"></a>
+
+#### Query
+
+```go
+type Query struct {
+	Edge string `json:"edge"`
+	Host string `json:"host"`
+}
+```
+
+Query asks what Host serves for Edge.
+
+<a id="go-resolution"></a>
+
+#### Resolution
+
+```go
+type Resolution struct {
+	Instance *instancetypesv1.Instance `json:"instance,omitempty"` // nil: no such host
+	Deps     []string                  `json:"deps"`
+}
+```
+
+Resolution is an answer and what it was built from.
+
+<a id="go-resolver"></a>
+
+#### Resolver
+
+```go
+type Resolver interface {
+	// Resolve answers what Host serves for Edge (an edge id). Not found is an answer (Instance nil), with deps too
+	// (at least Host(host)), so the record that later claims the name re-resolves it.
+	Resolve(ctx context.Context, in Query) (Resolution, error)
+
+	// Standing lists the instances an edge must hold whatever its traffic (work addressed to it: a copy to make,
+	// scheduled calls to send), with their deps. Nil is fine: most edges hold only what they serve.
+	Standing(ctx context.Context, edge string) (Standing, error)
+
+	// Edges lists every edge, with their deps.
+	Edges(ctx context.Context) (EdgeList, error)
+
+	// Touches lists the deps a write of rec touches besides its own record and collection: Host(name) for each
+	// hostname it claims or claimed (compare rec.Original(): a new record's is blank, a deleted one's is rec), so
+	// the watches on a name it adds, changes or drops resolve again; and Key(...) deps of the resolver's own. Report
+	// only what the write changed: a record written often (an edge's heartbeat) mustn't re-resolve every answer
+	// that merely looked it up.
+	Touches(ctx context.Context, rec *core.Record) ([]string, error)
+}
+```
+
+Resolver builds answers from a control plane's records. Every answer lists its Deps: the records it read (see [Record](#go-record), [Collection](#go-collection)), the hostnames whose claims decided it ([Host](#go-host)) and any keys of its own ([Key](#go-key)). After a write, the server re-asks every answer whose deps the written record touches: its own record and collection, and whatever [Resolver.Touches](#go-resolver) reports.
+
+<a id="go-standing"></a>
+
+#### Standing
+
+```go
+type Standing struct {
+	Instances []instancetypesv1.Instance `json:"instances,omitempty"`
+	Deps      []string                   `json:"deps"`
+}
+```
+
+Standing is an edge's standing set and what it was built from.
+
 ## License
 
 MIT

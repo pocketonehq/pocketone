@@ -7,7 +7,6 @@
 
 # Introduction
 
-- [Overview of Pages](/docs/pages/overview)
 - [Sites in TSX, TypeScript or EJS](/docs/pages/sites)
 - [Moving from PocketPages 0.x](/docs/pages/moving-from-0x)
 - [Coding agents](/docs/pages/agents)
@@ -80,7 +79,6 @@
 
 - [JavaScript Runtime](/docs/pages/jsvm)
 - [TypeScript](/docs/pages/typescript)
-- [Plugin Authoring](/docs/pages/plugins/authoring)
 
 # Guides
 

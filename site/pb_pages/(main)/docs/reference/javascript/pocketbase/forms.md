@@ -16,27 +16,27 @@ Reference: https://developer.apple.com/documentation/sign_in_with_apple/generate
 
 | Member | Type | |
 |---|---|---|
-| `clientId` | <code>string</code> | ClientId is the identifier of your app (aka. Service ID). |
-| `teamId` | <code>string</code> | TeamId is a 10-character string associated with your developer account (usually could be found next to your name in the Apple Developer site). |
-| `keyId` | <code>string</code> | KeyId is a 10-character key identifier generated for the "Sign in with Apple" private key associated with your developer account. |
-| `privateKey` | <code>string</code> | PrivateKey is the private key associated to your app. Usually wrapped within -----BEGIN PRIVATE KEY----- X -----END PRIVATE KEY-----. |
-| `duration` | <code>number</code> | Duration specifies how long the generated JWT should be considered valid. The specified value must be in seconds and max 15777000 (~6months). |
-| `validate()` | <code>(): void</code> | Validate makes the form validatable by implementing `validation.validatable` interface. |
-| `submit()` | <code>(): string</code> | Submit validates the form and returns a new Apple Client Secret JWT. |
+| `clientId` | <code>string</code> | `clientId` is the identifier of your app (aka. Service ID). |
+| `teamId` | <code>string</code> | `teamId` is a 10-character string associated with your developer account (usually could be found next to your name in the Apple Developer site). |
+| `keyId` | <code>string</code> | `keyId` is a 10-character key identifier generated for the "Sign in with Apple" private key associated with your developer account. |
+| `privateKey` | <code>string</code> | `privateKey` is the private key associated to your app. Usually wrapped within -----BEGIN PRIVATE KEY----- X -----END PRIVATE KEY-----. |
+| `duration` | <code>number</code> | `duration` specifies how long the generated JWT should be considered valid. The specified value must be in seconds and max 15777000 (~6months). |
+| `validate()` | <code>(): void</code> | `validate()` makes the form validatable by implementing `validation.validatable` interface. |
+| `submit()` | <code>(): string</code> | `submit()` validates the form and returns a new Apple Client Secret JWT. |
 
 ## forms.RecordUpsert
 
 | Member | Type | |
 |---|---|---|
-| `setApp()` | <code>(app: <a href="/docs/reference/javascript/pocketbase#coreapp">CoreApp</a>): void</code> | SetApp replaces the current form app instance. |
-| `setRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">core.Record</a>): void</code> | SetRecord replaces the current form record instance. |
-| `resetAccess()` | <code>(): void</code> | ResetAccess resets the form access level to the accessLevelDefault. |
-| `grantManagerAccess()` | <code>(): void</code> | GrantManagerAccess updates the form access level to "manager" allowing directly changing some system record fields (often used with auth collection records). |
-| `grantSuperuserAccess()` | <code>(): void</code> | GrantSuperuserAccess updates the form access level to "superuser" allowing directly changing all system record fields, including those marked as "Hidden". |
-| `hasManageAccess()` | <code>(): boolean</code> | HasManageAccess reports whether the form has "manager" or "superuser" level access. |
-| `load()` | <code>(data: { [key: string]: any }): void</code> | Load loads the provided data into the form and the related record. |
+| `setApp()` | <code>(app: <a href="/docs/reference/javascript/pocketbase#coreapp">CoreApp</a>): void</code> | `setApp()` replaces the current form app instance. |
+| `setRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">core.Record</a>): void</code> | `setRecord()` replaces the current form record instance. |
+| `resetAccess()` | <code>(): void</code> | `resetAccess()` resets the form access level to the accessLevelDefault. |
+| `grantManagerAccess()` | <code>(): void</code> | `grantManagerAccess()` updates the form access level to "manager" allowing directly changing some system record fields (often used with auth collection records). |
+| `grantSuperuserAccess()` | <code>(): void</code> | `grantSuperuserAccess()` updates the form access level to "superuser" allowing directly changing all system record fields, including those marked as "Hidden". |
+| `hasManageAccess()` | <code>(): boolean</code> | `hasManageAccess()` reports whether the form has "manager" or "superuser" level access. |
+| `load()` | <code>(data: { [key: string]: any }): void</code> | `load()` loads the provided data into the form and the related record. |
 | `drySubmit()` | <code>(callback: (txApp: <a href="/docs/reference/javascript/pocketbase#coreapp">CoreApp</a>, drySavedRecord: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">core.Record</a>) =&gt; void): void</code> | Deprecated: It was previously used as part of the record create action but it is not needed anymore and will be removed in the future. |
-| `submit()` | <code>(): void</code> | Submit validates the form specific validations and attempts to save the form record. |
+| `submit()` | <code>(): void</code> | `submit()` validates the form specific validations and attempts to save the form record. |
 
 ## forms.TestEmailSend
 
@@ -47,8 +47,8 @@ TestEmailSend is a email template test request form.
 | `email` | <code>string</code> |  |
 | `template` | <code>string</code> |  |
 | `collection` | <code>string // optional, fallbacks to _superusers</code> |  |
-| `validate()` | <code>(): void</code> | Validate makes the form validatable by implementing `validation.validatable` interface. |
-| `submit()` | <code>(): void</code> | Submit validates and sends a test email to the form.Email address. |
+| `validate()` | <code>(): void</code> | `validate()` makes the form validatable by implementing `validation.validatable` interface. |
+| `submit()` | <code>(): void</code> | `submit()` validates and sends a test email to the form.Email address. |
 
 ## forms.TestS3Filesystem
 
@@ -57,6 +57,6 @@ TestS3Filesystem defines a S3 filesystem connection test.
 | Member | Type | |
 |---|---|---|
 | `filesystem` | <code>string</code> | The name of the filesystem - storage or backups |
-| `validate()` | <code>(): void</code> | Validate makes the form validatable by implementing `validation.validatable` interface. |
-| `submit()` | <code>(): void</code> | Submit validates and performs a S3 filesystem connection test. |
+| `validate()` | <code>(): void</code> | `validate()` makes the form validatable by implementing `validation.validatable` interface. |
+| `submit()` | <code>(): void</code> | `submit()` validates and performs a S3 filesystem connection test. |
 

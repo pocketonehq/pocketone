@@ -41,6 +41,153 @@ and `Rows(ctx)`. Providing the contract makes the provider the gate's grant sour
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import accessv1 "pocketone.dev/ext/contracts/access/v1"
+```
+
+Every exported name in [`ext/contracts/access/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/access/v1), with its doc comment.
+
+### Constants
+
+<a id="go-sourcefixed"></a><a id="go-sourcedefault"></a><a id="go-sourceyaml"></a><a id="go-sourcesettings"></a>
+
+```go
+const (
+	SourceFixed    = "fixed"    // the superusers row
+	SourceDefault  = "default"  // an extension's default (Extension names it)
+	SourceYAML     = "yaml"     // pocketone.yaml's app `access:`
+	SourceSettings = "settings" // Settings → Access
+)
+```
+
+Sources of a row.
+
+<a id="go-everycollection"></a>
+
+```go
+const (
+	EveryCollection = "*" // every auth collection
+)
+```
+
+Who values.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Policy]("access/v1", extkit.One)
+```
+
+Contract is access/v1.
+
+<a id="go-superuserrow"></a>
+
+```go
+var SuperuserRow = Row{ID: "superusers", Who: core.CollectionNameSuperusers, Grant: []string{"*" + extkit.AllSuffix},
+	Description: "Superusers can do everything. Fixed.", Source: SourceFixed, Enabled: true}
+```
+
+SuperuserRow is fixed: superusers hold every scope, reaching every owner. Nothing can change it.
+
+### Functions
+
+<a id="go-adddefault"></a>
+
+#### AddDefault
+
+```go
+func AddDefault(app core.App, extension string, d Default)
+```
+
+AddDefault registers extension's default row on app. A superuser may switch it off in Settings → Access.
+
+### Types
+
+<a id="go-default"></a>
+
+#### Default
+
+```go
+type Default struct {
+	Name        string        // unique within the extension; the row's ID is "<extension>.<name>"
+	Who         string        // an auth collection's name, or "*"
+	WhoOf       func() string // read at each call instead of Who, for a collection that's a setting (billing's owners)
+	Where       string
+	Grant       []string
+	Description string
+}
+```
+
+Default is a row an extension ships. Register it with [AddDefault](#go-adddefault) in Register.
+
+<a id="go-policy"></a>
+
+#### Policy
+
+```go
+type Policy interface {
+	extkit.GrantSource
+
+	// Rows is every row, in layer order: the superusers row, extension defaults, pocketone.yaml's, Settings'. Rows a
+	// superuser switched off are listed with Enabled false.
+	Rows(ctx context.Context) ([]Row, error)
+}
+```
+
+Policy is the app's policy. Its provider is the gate's [extkit.GrantSource](/pocketone.dev/ext/extkit#GrantSource).
+
+<a id="go-row"></a>
+
+#### Row
+
+```go
+type Row struct {
+	// ID names the row, stably: "<extension>.<name>" for defaults, "yaml.<n>" and "settings.<n>" for the others. A
+	// superuser switches a default or yaml row off by its ID.
+	ID string `json:"id"`
+	// Who is an auth collection's name, or "*" for every auth collection.
+	Who string `json:"who"`
+	// Where, when set, is a PocketBase filter run against the caller's own record (the syntax of API rules):
+	// "role = 'admin'", "roles.name ?= 'billing_admin'", "verified = true".
+	Where string `json:"where,omitempty"`
+	// Grant is what the row gives: scopes, each optionally reaching every owner ("billing", "billing:read@all").
+	Grant []string `json:"grant"`
+	// Description says why the row is there, for Settings.
+	Description string `json:"description,omitempty"`
+	// Source and Extension say where it came from.
+	Source    string `json:"source"`
+	Extension string `json:"extension,omitempty"`
+	// Enabled is false for a default or yaml row a superuser switched off.
+	Enabled bool `json:"enabled"`
+}
+```
+
+Row is one line of the policy.
+
+<a id="go-defaults"></a>
+
+#### Defaults
+
+```go
+func Defaults(app core.App) []Row
+```
+
+Defaults are app's extension defaults as rows (enabled; the provider applies what a superuser switched off).
+
+<a id="go-rowcheck"></a>
+
+#### Row.Check
+
+```go
+func (r Row) Check() error
+```
+
+Check reports what's wrong with r, if anything (the provider also checks Where against the collection).
+
 ## License
 
 MIT

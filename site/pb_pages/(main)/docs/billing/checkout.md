@@ -13,7 +13,7 @@ back, and the buyer's item and entitlements are there by the time they land on y
 
 ## From page code
 
-`$billing` acts as the auth record you give it, with that user's rights. In [Pages](/docs/pages/overview),
+`$billing` acts as the auth record you give it, with that user's rights. In [Pages](/docs/pages),
 that's `ctx.auth`:
 
 ```ts

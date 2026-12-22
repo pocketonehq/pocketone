@@ -3,7 +3,7 @@
 
 A model makes pictures from a prompt, and from reference pictures it's given. They come back as files. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
-[`pocketone.dev/ext/contracts/llm`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/llm.go).
+[`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
 A wire contract at `/api/_c/llm.image/v1` ([image.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/image/v1/image.go)), one provider. The
 [llm](https://pocketone.dev/docs/extensions/llm) extension provides it, over Vultr, Cloudflare Workers AI, OpenRouter and any
@@ -112,6 +112,149 @@ Lists the image models of every provider in Settings → LLM.
 | [llm](https://pocketone.dev/docs/extensions/llm) | provides |
 
 <!-- /contracts:index -->
+
+## Go API
+
+```go
+import imagev1 "pocketone.dev/ext/contracts/llm/image/v1"
+```
+
+Every exported name in [`ext/contracts/llm/image/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/llm/image/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Image]("llm.image/v1", extkit.One).JS(extkit.JSHooks, nil).JSTypes(jsTypes)
+```
+
+Contract is llm.image/v1.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is llm.image/v1's operations: routes at /api/\_c/llm.image/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-ongenerate"></a>
+
+#### OnGenerate
+
+```go
+func OnGenerate(owner any, fn func(e *extkit.CallEvent, in *GenerateInput) error)
+```
+
+OnGenerate binds fn to generate calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onmodels"></a>
+
+#### OnModels
+
+```go
+func OnModels(owner any, fn func(e *extkit.CallEvent, in *llmcalltypesv1.ModelsInput) error)
+```
+
+OnModels binds fn to models calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### Types
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is llm.image/v1's operations over HTTP, for the CLI and other apps. It implements Image; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls llm.image/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientgenerate"></a>
+
+#### Client.Generate
+
+```go
+func (c *Client) Generate(ctx context.Context, _ extkit.Auth, in GenerateInput) (Result, error)
+```
+
+<a id="go-clientmodels"></a>
+
+#### Client.Models
+
+```go
+func (c *Client) Models(ctx context.Context, _ extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
+```
+
+<a id="go-generateinput"></a>
+
+#### GenerateInput
+
+```go
+type GenerateInput struct {
+	Model  string `json:"model"` // "provider/model", required
+	Prompt string `json:"prompt"`
+	N      int    `json:"n,omitempty"`    // how many (default 1)
+	Size   string `json:"size,omitempty"` // "1024x1024"
+	// AspectRatio is "16:9", "1:1"... for models that take one instead of a size.
+	AspectRatio string `json:"aspectRatio,omitempty"`
+	// References are pictures the model draws from: one to change as the prompt says, or one whose style and
+	// characters a new scene keeps ("same style and characters; show them ..."). Only a model whose ModelInfo lists
+	// llmcalltypesv1.FeatureReferenceImages takes them; any other answers not_supported or the provider's own error.
+	References []llmcalltypesv1.File  `json:"references,omitempty"`
+	Options    llmcalltypesv1.Options `json:"options,omitempty"`
+}
+```
+
+GenerateInput is what to draw.
+
+<a id="go-image"></a>
+
+#### Image
+
+```go
+type Image interface {
+	// Generate makes pictures from a prompt, and from the reference pictures it's given.
+	//
+	//op: POST generate
+	Generate(ctx context.Context, a extkit.Auth, in GenerateInput) (Result, error)
+	// Models lists the image models of every provider in Settings → LLM.
+	//
+	//op: GET models
+	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
+}
+```
+
+Image makes pictures.
+
+<a id="go-result"></a>
+
+#### Result
+
+```go
+type Result struct {
+	Files []llmcalltypesv1.File `json:"files"`
+	Model string                `json:"model"`
+	Usage llmcalltypesv1.Usage  `json:"usage"`
+}
+```
+
+Result is the pictures made.
 
 ## License
 

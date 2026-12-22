@@ -28,11 +28,11 @@ by a child process started by `StartProcess`.
 | `credential?` | <code><a href="/docs/reference/javascript/pocketbase/syscall#syscallcredential">Credential</a> // <a href="/docs/reference/javascript/pocketbase/syscall#syscallcredential">Credential</a>.</code> |  |
 | `ptrace` | <code>boolean // Enable tracing.</code> |  |
 | `setsid` | <code>boolean // Create session.</code> |  |
-| `setpgid` | <code>boolean</code> | Setpgid sets the process group ID of the child to Pgid, or, if Pgid == 0, to the new child's process ID. |
-| `setctty` | <code>boolean</code> | Setctty sets the controlling terminal of the child to file descriptor Ctty. Ctty must be a descriptor number in the child process: an index into ProcAttr.Files. This is only meaningful if Setsid is true. |
+| `setpgid` | <code>boolean</code> | `setpgid` sets the process group ID of the child to Pgid, or, if Pgid == 0, to the new child's process ID. |
+| `setctty` | <code>boolean</code> | `setctty` sets the controlling terminal of the child to file descriptor Ctty. Ctty must be a descriptor number in the child process: an index into ProcAttr.Files. This is only meaningful if Setsid is true. |
 | `noctty` | <code>boolean // Detach fd 0 from controlling terminal</code> |  |
 | `ctty` | <code>number // Controlling TTY fd</code> |  |
-| `foreground` | <code>boolean</code> | Foreground places the child process group in the foreground. This implies Setpgid. The Ctty field must be set to the descriptor of the controlling TTY. Unlike Setctty, in this case Ctty must be a descriptor number in the parent process. |
+| `foreground` | <code>boolean</code> | `foreground` places the child process group in the foreground. This implies Setpgid. The Ctty field must be set to the descriptor of the controlling TTY. Unlike Setctty, in this case Ctty must be a descriptor number in the parent process. |
 | `pgid` | <code>number // Child&#39;s process group ID if Setpgid.</code> |  |
 
 ## syscall.RawConn
@@ -41,9 +41,9 @@ A RawConn is a raw network connection.
 
 | Member | Type | |
 |---|---|---|
-| `control()` | <code>(f: (fd: number) =&gt; void): void</code> | Control invokes f on the underlying connection's file descriptor or handle. The file descriptor fd is guaranteed to remain valid while f executes but not after f returns. |
-| `read()` | <code>(f: (fd: number) =&gt; boolean): void</code> | Read invokes f on the underlying connection's file descriptor or handle; f is expected to try to read from the file descriptor. If f returns true, Read returns. Otherwise Read blocks waiting for the connection to be ready for reading and tries again repeatedly. The file descriptor is guaranteed to remain valid while f executes but not after f returns. |
-| `write()` | <code>(f: (fd: number) =&gt; boolean): void</code> | Write is like Read but for writing. |
+| `control()` | <code>(f: (fd: number) =&gt; void): void</code> | `control()` invokes f on the underlying connection's file descriptor or handle. The file descriptor fd is guaranteed to remain valid while f executes but not after f returns. |
+| `read()` | <code>(f: (fd: number) =&gt; boolean): void</code> | `read()` invokes f on the underlying connection's file descriptor or handle; f is expected to try to read from the file descriptor. If f returns true, Read returns. Otherwise Read blocks waiting for the connection to be ready for reading and tries again repeatedly. The file descriptor is guaranteed to remain valid while f executes but not after f returns. |
+| `write()` | <code>(f: (fd: number) =&gt; boolean): void</code> | `write()` is like Read but for writing. |
 
 ## syscall.Errno
 

@@ -25,7 +25,7 @@ pocketone pages create myapp</code></pre>
 </div>
 <p class="hero-tagline rise" style="--delay: 0.2s; --rise: 30px">No-Build Multi-Page Apps for <span>PocketOne</span></p>
 <div class="cta-row rise" style="--delay: 0.4s; --rise: 30px">
-<a href="/docs/pages/overview" class="btn btn-accent"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253z"></path></svg> Read the Docs</a>
+<a href="#what-pages-is" class="btn btn-accent"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253z"></path></svg> Read the Docs</a>
 <a href="/docs/pages/installation" class="btn btn-outline"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg> Quick Start</a>
 </div>
 <pre><code class="language-ets">&lt;!-- pb_pages/index.ets --&gt;
@@ -147,3 +147,44 @@ const user = $app.findRecordById('users', params.id)
 </div>
 </section>
 </div>
+
+## What Pages is
+
+Pages turns a folder of files into a server-rendered website, inside PocketOne. It is built in as the `pages` extension (`ext/pages`): no npm package, no boot file, no build step.
+
+Use Pages to create slim and modern web apps:
+
+- Start small and iterate
+- SEO-first principles
+- No build step
+- Fast server-side rendering
+
+## Hello world in just one file
+
+```ets
+<!-- pb_pages/index.ets -->
+<%%= `Hello, world!` %>
+```
+
+<%- include('browser', { content: `Hello, world!` }) %>
+
+Inside `<%%` and `%>` you write TypeScript; types are stripped, never checked, so plain JavaScript works too. Every page gets a `ctx` object with the request, the response, your data, and the app itself (`ctx.app`), so you can read and write records directly.
+
+## Retro file-based routing
+
+Files become URLs, and `+layout.ets` files wrap the pages below them:
+
+```ets
+<!-- pb_pages/+layout.ets -->
+<html>
+  <body style="background-color: #b5dcb5">
+    <%%- slot() %>
+  </body>
+</html>
+```
+
+<%- include('browser', { bodyTags: `style="background-color: #b5dcb5"`, content: `Hello, world!` }) %>
+
+## Coming from the npm package?
+
+Pages is a clean API. Apps written for PocketPages 0.x (the npm package) don't run unchanged. See [Moving from PocketPages 0.x](/docs/pages/moving-from-0x).

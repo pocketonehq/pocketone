@@ -2,13 +2,13 @@
 # Adding a contract
 
 A contract is a promise every provider keeps and every caller relies on, so add one only when none fits. New to the
-idea? Read [How contracts work](https://pocketone.dev/docs/how-pocketone-fits-together) first.
+idea? Read [How contracts work](https://pocketone.dev/docs/contracts) first.
 
 ## Before you add one
 
 In this order of preference:
 
-1. **Use an existing contract.** Search the [catalogue](https://pocketone.dev/docs/contracts). If a contract already promises what your extension
+1. **Use an existing contract.** Search the [catalogue](https://pocketone.dev/docs/contracts#all-contracts). If a contract already promises what your extension
    needs, require it or work with it. If one already promises what your extension offers, provide that one: your
    extension then stands in for the current provider (a default steps aside; otherwise `providers:` in
    `pocketone.yaml` picks).
@@ -45,6 +45,11 @@ A contract is a folder `ext/contracts/<id path>/vN/` (`mail.fallback/v1` → `ma
   ## Extensions (generated: who provides, requires and works with it)
   ## License    MIT
   ```
+
+A contract's package imports no other contract's package. A contract's own types stay in its
+package; once a second contract needs one, it moves to a types package in `ext/contracts/types/<name>/vN/`, named for
+what it is, so dependencies between features are only the ones extensions declare (`Requires`, `WorksWith`).
+[How types work](https://pocketone.dev/docs/types) has the rules, and [Adding a type](https://pocketone.dev/docs/types/adding) the steps.
 
 The catalogue table and each README's Extensions section are generated from the READMEs and every extension's
 `Contracts()`: run `go run ./.github/extensions contracts` (CI fails when they're stale, or when an extension names a
@@ -152,5 +157,5 @@ way.
 
 ## Next
 
-- [Writing an extension](https://pocketone.dev/docs/writing-an-extension#working-together-contracts): declare, provide and use your contract.
+- [Adding an extension](https://pocketone.dev/docs/writing-an-extension#working-together-contracts): declare, provide and use your contract.
 - [`internal/example/v1`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/internal/example/v1/example.go): a test-only contract with operations that exercises the generated code.

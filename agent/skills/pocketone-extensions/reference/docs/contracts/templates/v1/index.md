@@ -57,6 +57,116 @@ templatesv1.Contract.Provide(app, myTemplates)
 
 <!-- /contracts:index -->
 
+## Go API
+
+```go
+import templatesv1 "pocketone.dev/ext/contracts/templates/v1"
+```
+
+Every exported name in [`ext/contracts/templates/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/templates/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Templates]("templates/v1", extkit.One)
+```
+
+Contract is templates/v1.
+
+### Functions
+
+<a id="go-add"></a>
+
+#### Add
+
+```go
+func Add(app core.App, name string, files fs.FS)
+```
+
+Add registers an extension's template set on app under name (call it in Register). name is a plain folder name ("oauth"): the project's copy lives in a folder of that name.
+
+<a id="go-names"></a>
+
+#### Names
+
+```go
+func Names(app core.App) []string
+```
+
+Names lists the sets added on app, sorted (for providers).
+
+<a id="go-parse"></a>
+
+#### Parse
+
+```go
+func Parse(base, overlay fs.FS) (*template.Template, error)
+```
+
+Parse builds a set's templates: every \*.tpl in base, then every \*.tpl in overlay (nil for none), which replaces the template of the same name. Providers and an extension rendering its own set without a provider both use it.
+
+<a id="go-set"></a>
+
+#### Set
+
+```go
+func Set(app core.App, name string) (fs.FS, bool)
+```
+
+Set returns the files added under name (for providers).
+
+<a id="go-write"></a>
+
+#### Write
+
+```go
+func Write(e *core.RequestEvent, t *template.Template, page string, status int, data any) error
+```
+
+Write executes page of t with data and writes it as the whole HTML response to e (status 0 = 200). Nothing is written if the template fails.
+
+### Types
+
+<a id="go-existserror"></a>
+
+#### ExistsError
+
+```go
+type ExistsError struct{ Files []string }
+```
+
+ExistsError is Eject's refusal: the project's copies of these files differ from the built-in ones.
+
+<a id="go-existserrorerror"></a>
+
+#### ExistsError.Error
+
+```go
+func (e *ExistsError) Error() string
+```
+
+<a id="go-templates"></a>
+
+#### Templates
+
+```go
+type Templates interface {
+	// Render writes page of set name as the whole response to e (status 0 = 200), with data as the template's dot.
+	// Each template comes from the project's copy when it has one, else from the set.
+	Render(e *core.RequestEvent, name, page string, status int, data any) error
+
+	// Eject copies set name's files into the project's copy, for the project to edit. Files the copy lacks are written
+	// and files identical to the built-in ones are left alone; files that differ (the project's edits) are only
+	// overwritten with force: otherwise it refuses with an *ExistsError naming them, writing nothing. It returns the
+	// files written.
+	Eject(name string, force bool) (written []string, err error)
+}
+```
+
+Templates renders and ejects the sets added with [Add](#go-add).
+
 ## License
 
 MIT
