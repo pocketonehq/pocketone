@@ -56,6 +56,7 @@ provider binds its own routes, `extkit.RouteBinder`).
 | Extension | |
 |---|---|
 | [api-tokens](../../../../ext/api-tokens/README.md) | provides |
+| [oauth-server](../../../../ext/oauth-server/README.md) | requires |
 | [deploy](../../../../ext/deploy/README.md) | works with |
 | [mcp](../../../../ext/mcp/README.md) | works with |
 | [remotes](../../../../ext/remotes/README.md) | works with |

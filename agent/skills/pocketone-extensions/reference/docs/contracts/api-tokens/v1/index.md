@@ -56,6 +56,7 @@ Its own HTTP API under `/api/_c/api-tokens/v1/`, described above. It has no gene
 | Extension | |
 |---|---|
 | [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | provides |
+| [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | requires |
 | [deploy](https://pocketone.dev/docs/extensions/deploy) | works with |
 | [mcp](https://pocketone.dev/docs/extensions/mcp) | works with |
 | [remotes](https://pocketone.dev/docs/extensions/remotes) | works with |

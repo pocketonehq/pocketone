@@ -18,7 +18,8 @@
 # Users and sign-in
 
 - [Authentication](/docs/authentication)
-- [API tokens and OAuth](/docs/tokens)
+- [API tokens](/docs/tokens)
+- [Sign in with OAuth](/docs/oauth)
 
 # Server code
 

@@ -8,6 +8,7 @@ The Go packages under [`ext/contracts`](https://github.com/pocketonehq/pocketone
 | Package | |
 |---|---|
 | [`access/v1`](https://pocketone.dev/docs/reference/go/access/v1) | Package accessv1 is the access/v1 contract: the app's policy, which says who holds which grants. |
+| [`api-tokens/issue/v1`](https://pocketone.dev/docs/reference/go/api-tokens/issue/v1) | Package issuev1 is the api-tokens.issue/v1 contract: another extension issues API tokens for an account and revokes them, in Go. |
 | [`api-tokens/v1`](https://pocketone.dev/docs/reference/go/api-tokens/v1) | Package apitokensv1 is the api-tokens/v1 contract: an app's API tokens. |
 | [`api-tokens/verify/v1`](https://pocketone.dev/docs/reference/go/api-tokens/verify/v1) | Package verifyv1 is the api-tokens.verify/v1 contract: another server checks an app's API token. |
 | [`billing/v1`](https://pocketone.dev/docs/reference/go/billing/v1) | Package billingv1 is the billing/v1 contract: selling subscriptions and one-time purchases from an app, whatever processor takes the money. |

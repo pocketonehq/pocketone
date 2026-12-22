@@ -295,6 +295,16 @@ Serve many instances (a multisite host) instead of a single app. The runtimes ar
 
 Owned by [Multisite](/docs/extensions/multisite).
 
+#### `oauth-server:`
+
+Turns the oauth-server extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.oauth-server`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+Owned by [Standard Set](/docs/extensions/standard).
+
 #### `pages:`
 
 Turns the pages extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.pages`.

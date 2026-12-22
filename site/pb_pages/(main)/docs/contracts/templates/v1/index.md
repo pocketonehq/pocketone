@@ -59,7 +59,7 @@ templatesv1.Contract.Provide(app, myTemplates)
 | Extension | |
 |---|---|
 | [templates](/docs/extensions/templates) | provides |
-| [api-tokens](/docs/extensions/api-tokens) | works with |
+| [oauth-server](/docs/extensions/oauth-server) | works with |
 
 <!-- /contracts:index -->
 

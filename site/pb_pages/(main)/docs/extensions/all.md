@@ -32,6 +32,7 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [LLM Search](/docs/extensions/llm-search) | RAG and hybrid search: knowledge bases (buckets) of files, folders, zips, web pages, Git repositories and collections; $llm.search, and enrich to ground $llm calls in them. |
 | [llms.txt](/docs/extensions/llms-txt) | A generated /llms.txt that tells AI agents what your app is and how to reach it: your preamble plus sections extensions and pb_hooks add. |
 | [MCP](/docs/extensions/mcp) | An MCP endpoint at /mcp so agents can manage your app and call its tools. |
+| [OAuth Server](/docs/extensions/oauth-server) | An OAuth 2.1 authorization server, so the CLI and MCP clients can sign in and get API tokens. |
 | [Pages](/docs/extensions/pages) | Server-rendered pages from a pb_pages folder. |
 | [PITR](/docs/extensions/pitr) | Point-in-time restore of your database with Litestream. On by default. |
 | [Remotes](/docs/extensions/remotes) | Named remotes and saved logins for the pocketone command. |

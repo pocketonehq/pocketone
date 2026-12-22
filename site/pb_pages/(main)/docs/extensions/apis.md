@@ -239,7 +239,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 
 ## oauth/v1
 
-Its own API under `/api/_c/oauth/v1/`: see [oauth/v1](/docs/contracts/oauth/v1). Answered by [API Tokens](/docs/extensions/api-tokens) in the standard set.
+Its own API under `/api/_c/oauth/v1/`: see [oauth/v1](/docs/contracts/oauth/v1). Answered by [OAuth Server](/docs/extensions/oauth-server) in the standard set.
 
 ## remote/v1
 

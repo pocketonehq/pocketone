@@ -47,6 +47,7 @@
 # Contracts
 
 - [access/v1](/docs/reference/go/access/v1)
+- [api-tokens/issue/v1](/docs/reference/go/api-tokens/issue/v1)
 - [api-tokens/v1](/docs/reference/go/api-tokens/v1)
 - [api-tokens/verify/v1](/docs/reference/go/api-tokens/verify/v1)
 - [billing/v1](/docs/reference/go/billing/v1)

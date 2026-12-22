@@ -29,7 +29,7 @@ In Go, another extension (MCP) turns on dynamic registration and sets token life
 ## Provide
 
 Implement `oauthv1.Server` and serve the routes above (`extkit.EventServer` or `extkit.RouteBinder`); issue access
-tokens through api-tokens/v1.
+tokens through [api-tokens.issue/v1](https://pocketone.dev/docs/contracts/api-tokens.issue/v1), so they're API tokens.
 
 ## Commands and APIs
 
@@ -41,7 +41,7 @@ Its own HTTP API under `/api/_c/oauth/v1/`, described above. It has no generated
 
 | Extension | |
 |---|---|
-| [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | provides |
+| [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | provides |
 | [mcp](https://pocketone.dev/docs/extensions/mcp) | works with |
 
 <!-- /contracts:index -->

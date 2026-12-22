@@ -1738,7 +1738,7 @@ an [API token](https://pocketone.dev/docs/tokens): named, scoped to what it may 
 
 Source: https://pocketone.dev/docs/tokens
 
-# API tokens and OAuth
+# API tokens
 
 A script, a CI job or another service can't type a password. Give it an API token instead: a long secret that starts
 with `pbt_`, acts as the account that owns it, and can be limited to a few scopes and given an expiry. Revoke it, and
@@ -1770,22 +1770,9 @@ The same screen lists every token: its name, its first characters, owner, scopes
 
 ## Let apps and tools sign in
 
-Some clients sign in for you instead of asking for a pasted token: `pocketone login`,
-[AI agents](https://pocketone.dev/docs/mcp) over MCP, or an app of your own. They send you to your app's own sign-in pages:
-
-1. Sign in with whatever the collection allows: a password, an emailed code, or (for app users) Google and
-   other providers, plus a second step if the account has MFA. Click **Sign in as a superuser** to sign in as one.
-2. The consent page names the client and the account it will act as. Choose **Full access**, or **Only these** and
-   tick the scopes it may use.
-3. Click **Allow**.
-
-On a machine with no browser (over SSH, say), the client shows a code instead. Open
-`https://<your app>/api/_c/oauth/v1/device/verify`, enter it under **Connect a device**, sign in and allow. Codes last
-10 minutes.
-
-Each sign-in becomes an API token named `<client> (OAuth)`, bound to exactly what you approved. It shows up under
-**Settings → API tokens** with an `oauth: <client id>` label. Click **Revoke** to disconnect the client.
-`pocketone logout` revokes a browser login from your terminal.
+Some clients sign in for you instead of asking for a pasted token: `pocketone login`, AI agents over MCP, or an app of
+your own. Each sign-in becomes an API token here, named `<client> (OAuth)`. See
+[Sign in with OAuth](https://pocketone.dev/docs/oauth).
 
 ## From your terminal
 
@@ -1803,15 +1790,6 @@ pocketone token revoke --all --superuser admin@example.com
 
 For CI that runs `pocketone` against your app, put the token in `P1_TOKEN` instead of signing in
 ([Remote CLI](https://pocketone.dev/docs/remote)).
-
-To let an app of your own sign people in, register it once:
-
-```bash
-pocketone oauth clients add --name "My app" --redirect https://myapp.example.com/callback
-```
-
-It prints the client id, and a secret once. Add `--public` for a desktop or mobile app with no secret. The
-`pocketone` CLI and MCP clients don't need this.
 
 ## From pb_hooks
 
@@ -1840,8 +1818,8 @@ empty for every value.
 - **Which scopes:** the ones features add (`deploy`, and one for each admin feature, often with a `:read`
   version, such as `restore` and `restore:read`), plus your own. Some, like `deploy`, only superusers can hold. The
   [CLI reference](https://pocketone.dev/docs/reference/cli) and [MCP reference](https://pocketone.dev/docs/reference/mcp) name the scope each operation needs.
-- **Expiry:** never, unless you set one. Tokens from a sign-in last 30 days, and the client renews them; AI agents'
-  tokens never expire. Expired tokens are deleted once a day.
+- **Expiry:** never, unless you set one. Tokens from a [sign-in](https://pocketone.dev/docs/oauth) last 30 days, and the client renews
+  them; AI agents' tokens never expire. Expired tokens are deleted once a day.
 - **Gone with the account:** deleting an account deletes its tokens.
 - **No way around a revoke:** a token can't be traded for a PocketBase auth token, so revoking it really ends its
   access.
@@ -1851,19 +1829,84 @@ Only superusers see **Settings → API tokens**. Other signed-in users manage th
 
 ## Change it or turn it off
 
-There's no `pocketone.yaml` key for API tokens: they're always on, and a token does nothing until someone creates one.
-To limit what a token can do, give it scopes and an expiry, or revoke it. Every key is in the
-[pocketone.yaml reference](https://pocketone.dev/docs/config-reference).
-
-To restyle the sign-in pages, copy them into your app with `pocketone template eject oauth`.
+API tokens are on for every app, and a token does nothing until someone creates one. To limit what a token can do,
+give it scopes and an expiry, or revoke it. `api-tokens: {enabled: false}` in `pocketone.yaml` turns them off, and the
+OAuth sign-in with them. Every key is in the [pocketone.yaml reference](https://pocketone.dev/docs/config-reference).
 
 ## How it works
 
 - [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) stores the tokens (only a hash of each secret), checks them on every request and
   adds the dashboard screen.
-- [OAuth server](https://pocketone.dev/docs/extensions/api-tokens/oauth) runs the sign-in and consent pages and issues tokens for what you
-  approved.
-- They answer the [api-tokens/v1](https://pocketone.dev/docs/contracts/api-tokens/v1) and [oauth/v1](https://pocketone.dev/docs/contracts/oauth/v1) contracts.
+- It answers the [api-tokens/v1](https://pocketone.dev/docs/contracts/api-tokens/v1) contract.
+- [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) signs clients in and issues them tokens here
+  ([Sign in with OAuth](https://pocketone.dev/docs/oauth)).
+
+
+---
+
+Source: https://pocketone.dev/docs/oauth
+
+# Sign in with OAuth
+
+Some clients sign in for you instead of asking for a pasted [API token](https://pocketone.dev/docs/tokens): `pocketone login`,
+[AI agents](https://pocketone.dev/docs/mcp) over MCP, or an app of your own. Your app runs an OAuth server for them, with its
+own sign-in and consent pages. Each sign-in ends with an API token for exactly what you approved.
+
+This is on for every PocketOne app. You don't need to set anything up.
+
+## Sign in and allow a client
+
+When a client sends you to your app's sign-in page:
+
+1. Sign in with whatever the collection allows: a password, an emailed code, or (for app users) Google and
+   other providers, plus a second step if the account has MFA. Click **Sign in as a superuser** to sign in as one.
+2. The consent page names the client and the account it will act as. Choose **Full access**, or **Only these** and
+   tick the scopes it may use.
+3. Click **Allow**.
+
+On a machine with no browser (over SSH, say), the client shows a code instead. Open
+`https://<your app>/api/_c/oauth/v1/device/verify`, enter it under **Connect a device**, sign in and allow. Codes last
+10 minutes.
+
+## See and disconnect clients
+
+Each sign-in becomes an API token named `<client> (OAuth)`, bound to exactly what you approved. It shows up under
+**Settings → API tokens** with an `oauth: <client id>` label. Click **Revoke** to disconnect the client; it can't
+renew its access after that. `pocketone logout` revokes a browser login from your terminal.
+
+Tokens from a sign-in last 30 days, and the client renews them. AI agents' tokens never expire.
+
+## Register your own app
+
+The `pocketone` CLI and MCP clients don't need registering. To let an app of your own sign people in, register it
+once:
+
+```bash
+pocketone oauth clients add --name "My app" --redirect https://myapp.example.com/callback
+```
+
+It prints the client id, and a secret once. Add `--public` for a desktop or mobile app with no secret.
+
+## Change it or turn it off
+
+To restyle the sign-in pages, copy them into your app with `pocketone template eject oauth`.
+
+To turn the OAuth server off on an app, in `pocketone.yaml`:
+
+```yaml
+oauth-server:
+  enabled: false
+```
+
+API tokens keep working: create them in the dashboard or with `pocketone token create`, and paste them where a client
+asks. AI agents then connect with a pasted token. Turn it off if your app runs its own OAuth server. Every key is in the [pocketone.yaml reference](https://pocketone.dev/docs/config-reference).
+
+## How it works
+
+- [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) runs the sign-in and consent pages and issues an API token for what
+  you approved. It answers the [oauth/v1](https://pocketone.dev/docs/contracts/oauth/v1) contract.
+- [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) stores those tokens and checks them on every request. The OAuth server
+  needs it: with API tokens off, it's off too.
 - [Templates](https://pocketone.dev/docs/extensions/templates) lets you restyle the sign-in pages.
 
 
@@ -3787,7 +3830,7 @@ The name agents see is your app's **Settings → Application → Application nam
 ## How it works
 
 - [MCP](https://pocketone.dev/docs/extensions/mcp) serves `/mcp` and turns each tool call into a request to your app's API.
-- The [OAuth server](https://pocketone.dev/docs/extensions/api-tokens/oauth) in [Tokens](https://pocketone.dev/docs/extensions/api-tokens) runs the sign-in and consent
+- The [OAuth server](https://pocketone.dev/docs/extensions/oauth-server) runs the sign-in and consent
   pages, and issues the agent's token.
 - Admin tools come from the [contracts](https://pocketone.dev/docs/contracts) your app answers. Another MCP server can stand in through
   the [mcp/v1](https://pocketone.dev/docs/contracts/mcp/v1) contract and serve the same tools.
@@ -5728,6 +5771,7 @@ The Go packages under [`ext/contracts`](https://github.com/pocketonehq/pocketone
 | Package | |
 |---|---|
 | [`access/v1`](https://pocketone.dev/docs/reference/go/access/v1) | Package accessv1 is the access/v1 contract: the app's policy, which says who holds which grants. |
+| [`api-tokens/issue/v1`](https://pocketone.dev/docs/reference/go/api-tokens/issue/v1) | Package issuev1 is the api-tokens.issue/v1 contract: another extension issues API tokens for an account and revokes them, in Go. |
 | [`api-tokens/v1`](https://pocketone.dev/docs/reference/go/api-tokens/v1) | Package apitokensv1 is the api-tokens/v1 contract: an app's API tokens. |
 | [`api-tokens/verify/v1`](https://pocketone.dev/docs/reference/go/api-tokens/verify/v1) | Package verifyv1 is the api-tokens.verify/v1 contract: another server checks an app's API token. |
 | [`billing/v1`](https://pocketone.dev/docs/reference/go/billing/v1) | Package billingv1 is the billing/v1 contract: selling subscriptions and one-time purchases from an app, whatever processor takes the money. |
@@ -6311,7 +6355,7 @@ From PocketBase.
 
 Manage the OAuth server
 
-From [API Tokens](https://pocketone.dev/docs/extensions/api-tokens).
+From [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server).
 
 Every `pocketone oauth` command takes these.
 
@@ -6330,7 +6374,7 @@ Every `pocketone oauth` command takes these.
 
 Manage registered OAuth clients
 
-From [API Tokens](https://pocketone.dev/docs/extensions/api-tokens).
+From [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server).
 
 ### pocketone oauth clients add
 
@@ -6346,7 +6390,7 @@ pocketone oauth clients add
 | `--public` | bool | – | public client (no secret; PKCE only), e.g. a desktop or mobile app |
 | `--redirect` | stringSlice | – | allowed redirect URI (repeatable; loopback URIs match any port) |
 
-From [API Tokens](https://pocketone.dev/docs/extensions/api-tokens).
+From [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server).
 
 ### pocketone oauth clients list
 
@@ -6356,7 +6400,7 @@ Lists registered clients
 pocketone oauth clients list
 ```
 
-From [API Tokens](https://pocketone.dev/docs/extensions/api-tokens).
+From [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server).
 
 ### pocketone oauth clients rm
 
@@ -6366,7 +6410,7 @@ Removes a client
 pocketone oauth clients rm <client_id>
 ```
 
-From [API Tokens](https://pocketone.dev/docs/extensions/api-tokens).
+From [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server).
 
 ## pocketone pages
 
@@ -9299,6 +9343,16 @@ Serve many instances (a multisite host) instead of a single app. The runtimes ar
 
 Owned by [Multisite](https://pocketone.dev/docs/extensions/multisite).
 
+#### `oauth-server:`
+
+Turns the oauth-server extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.oauth-server`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
+
 #### `pages:`
 
 Turns the pages extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.pages`.
@@ -9658,8 +9712,9 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | Contract | What it promises | Provided by | Required by | Works with | Owners |
 |---|---|---|---|---|---|
 | [`access/v1`](https://pocketone.dev/docs/contracts/access/v1) | The app's policy: which auth collections, and which of their records, hold which contract scopes; the gate in extkit.Run asks it on every call. | access (default) |  |  | @benallfree |
+| [`api-tokens.issue/v1`](https://pocketone.dev/docs/contracts/api-tokens.issue/v1) | Issue and revoke an app's API tokens on an account's behalf, in Go (an OAuth server's access tokens). | api-tokens | oauth-server |  | @benallfree |
 | [`api-tokens.verify/v1`](https://pocketone.dev/docs/contracts/api-tokens.verify/v1) | Another server checks an app's API token: who it acts as and what it may do. | api-tokens |  |  | @benallfree |
-| [`api-tokens/v1`](https://pocketone.dev/docs/contracts/api-tokens/v1) | An app's API tokens: check one, register scopes, read a request's token, limit in-process requests; the token API. | api-tokens |  | deploy, mcp, remotes | @benallfree |
+| [`api-tokens/v1`](https://pocketone.dev/docs/contracts/api-tokens/v1) | An app's API tokens: check one, register scopes, read a request's token, limit in-process requests; the token API. | api-tokens | oauth-server | deploy, mcp, remotes | @benallfree |
 | [`billing/v1`](https://pocketone.dev/docs/contracts/billing/v1) | Sell subscriptions and one-time purchases from an app: checkout, who bought what, entitlements and item events, whatever processor takes the money. | billing (default) |  |  | @benallfree |
 | [`bulkmail/v1`](https://pocketone.dev/docs/contracts/bulkmail/v1) | Run bulk mail campaigns: count an audience; start, pause, resume, cancel, preview and test a campaign; send a mail template. | bulkmail |  |  | @benallfree |
 | [`cache.clear/v1`](https://pocketone.dev/docs/contracts/cache.clear/v1) | Emptying an app's cache buckets, one or all, from the dashboard, the CLI or an agent. | cache (default) |  |  | @benallfree |
@@ -9675,7 +9730,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`instance.status/v1`](https://pocketone.dev/docs/contracts/instance.status/v1) | A multisite host reports each instance's state (starting, running, idle, failed) as it changes. |  |  |  | @benallfree |
 | [`instance.tokens/v1`](https://pocketone.dev/docs/contracts/instance.tokens/v1) | A multisite host checks an API token one of its instances issued, to accept it on the routes it answers. | pocker |  |  | @benallfree |
 | [`instance.watch/v1`](https://pocketone.dev/docs/contracts/instance.watch/v1) | An edge follows a control plane lazily: one stream, hostnames watched as requests name them. | mothership |  |  | @benallfree |
-| [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | access, api-tokens, billing, bulkmail, creem, llm, llm-search, llms-txt, paddle, robots-txt, ses, sitemap-xml, stripe | @benallfree |
+| [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | access, billing, bulkmail, creem, llm, llm-search, llms-txt, oauth-server, paddle, robots-txt, ses, sitemap-xml, stripe | @benallfree |
 | [`llm.align/v1`](https://pocketone.dev/docs/contracts/llm.align/v1) | Forced alignment: audio and the exact words spoken in it in, the time of every line and word out. | llm |  |  | @benallfree |
 | [`llm.chat/v1`](https://pocketone.dev/docs/contracts/llm.chat/v1) | Stored conversations with a language model: start a chat, send to it, read its history, find and forget chats by the app's own meta. | llm-chat |  |  | @benallfree |
 | [`llm.embed/v1`](https://pocketone.dev/docs/contracts/llm.embed/v1) | Turn texts into vectors for search by meaning: texts in, one vector each out. | llm |  | llm-search | @benallfree |
@@ -9693,7 +9748,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`mail.feedback/v1`](https://pocketone.dev/docs/contracts/mail.feedback/v1) | Mail providers' reports (bounces, complaints, unsubscribes) raised as events any extension can act on, whichever provider sent them. | ses |  | bulkmail | @benallfree |
 | [`mail.suppression/v1`](https://pocketone.dev/docs/contracts/mail.suppression/v1) | Addresses an app must not send bulk mail to, the topics each unsubscribed from, and the unsubscribe and preferences links in every bulk message. | bulkmail (default) |  |  | @benallfree |
 | [`mcp/v1`](https://pocketone.dev/docs/contracts/mcp/v1) | The app's MCP endpoint at /mcp, with every provided contract's operations as tools. | mcp (default) |  | wasm | @benallfree |
-| [`oauth/v1`](https://pocketone.dev/docs/contracts/oauth/v1) | The app's OAuth 2.1 authorization server, so the CLI and MCP clients can sign in. | api-tokens |  | mcp | @benallfree |
+| [`oauth/v1`](https://pocketone.dev/docs/contracts/oauth/v1) | The app's OAuth 2.1 authorization server, so the CLI and MCP clients can sign in. | oauth-server |  | mcp | @benallfree |
 | [`payments/v1`](https://pocketone.dev/docs/contracts/payments/v1) | What a payment processor does for an app (checkout, portal, subscriptions, refunds, webhooks), one interface for Stripe, Paddle, Creem and the rest. | creem, paddle, stripe |  | billing | @benallfree |
 | [`remote/v1`](https://pocketone.dev/docs/contracts/remote/v1) | Remote control of an app: whoami, status, restart, logs. The base every client starts from. | docker, remotes (default) | deploy |  | @benallfree |
 | [`restore/v1`](https://pocketone.dev/docs/contracts/restore/v1) | Put an app's data back as it was at a moment: from continuous history, or the latest backup before it. | backups (default), pitr |  |  | @benallfree |
@@ -9701,7 +9756,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`runtime/v1`](https://pocketone.dev/docs/contracts/runtime/v1) | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
 | [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | access, billing, bulkmail, creem, llm, llms-txt, mailrelay, paddle, pitr, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
 | [`sitemapxml/v1`](https://pocketone.dev/docs/contracts/sitemapxml/v1) | The app's /sitemap.xml, built from URL sources any extension or pb_hooks file adds. | sitemap-xml (default) |  | pages | @benallfree |
-| [`templates/v1`](https://pocketone.dev/docs/contracts/templates/v1) | An extension's own pages as Go templates a project can eject and edit. | templates |  | api-tokens | @benallfree |
+| [`templates/v1`](https://pocketone.dev/docs/contracts/templates/v1) | An extension's own pages as Go templates a project can eject and edit. | templates |  | oauth-server | @benallfree |
 | [`tls/v1`](https://pocketone.dev/docs/contracts/tls/v1) | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |
 | [`vacuum/v1`](https://pocketone.dev/docs/contracts/vacuum/v1) | Compacting an app's databases so freed space goes back to the disk, and when it last happened. | vacuum |  |  | @benallfree |
 
@@ -10692,6 +10747,59 @@ MIT
 
 ---
 
+Source: https://pocketone.dev/docs/contracts/api-tokens.issue/v1
+
+# api-tokens.issue/v1
+
+Another extension issues API tokens for an account and revokes them, in Go. The OAuth server
+([oauth/v1](https://pocketone.dev/docs/contracts/oauth/v1)) issues its access tokens this way: each one is an ordinary API token, bound to
+the client that asked for it and the resource it's for, and listed and revocable beside the account's other tokens.
+
+A service contract ([issue.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/api-tokens/issue/v1/issue.go)): Go only, no HTTP operations. Clients create their own tokens through
+[api-tokens/v1](https://pocketone.dev/docs/contracts/api-tokens/v1)'s token API.
+
+## Use
+
+```go
+is := issuev1.Contract.Must(app)
+if !is.CanOwn(user.Collection()) { /* this account can't hold tokens */ }
+tok, err := is.Issue(user, issuev1.Options{
+	Name: "My client (OAuth)", Scopes: []string{"notes:read"},
+	Expires: time.Now().Add(30 * 24 * time.Hour), ClientID: clientID, Audience: "https://myapp.example.com/mcp",
+})
+// tok.Secret is shown once; tok.Grant.TokenID identifies it
+err = is.Revoke(tok.Grant.TokenID) // sql.ErrNoRows if it's gone already
+
+// drop your own state for a token whenever it's deleted (not when it expires)
+is.OnRevoke(func(tx core.App, tokenID string) error { /* delete refresh tokens for tokenID */ return nil })
+```
+
+To check a token, use api-tokens/v1's `Verify`: its `Grant.ClientID` and `Grant.Audience` are what `Issue` set.
+
+## Provide
+
+Implement `issuev1.Issuer` over the same tokens api-tokens/v1 verifies, and provide both
+(`issuev1.Contract.Provide(app, ...)`). `Issue` applies the checks a token created any other way gets. `OnRevoke`
+callbacks run in the transaction that deletes the token, for every deletion except the cleanup of expired tokens.
+
+## Extensions
+
+<!-- contracts:index (generated by `go run ./.github/extensions contracts` from each extension's Contracts(); don't edit) -->
+
+| Extension | |
+|---|---|
+| [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | provides |
+| [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | requires |
+
+<!-- /contracts:index -->
+
+## License
+
+MIT
+
+
+---
+
 Source: https://pocketone.dev/docs/contracts/api-tokens.verify/v1
 
 # api-tokens.verify/v1
@@ -10835,6 +10943,7 @@ Its own HTTP API under `/api/_c/api-tokens/v1/`, described above. It has no gene
 | Extension | |
 |---|---|
 | [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | provides |
+| [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | requires |
 | [deploy](https://pocketone.dev/docs/extensions/deploy) | works with |
 | [mcp](https://pocketone.dev/docs/extensions/mcp) | works with |
 | [remotes](https://pocketone.dev/docs/extensions/remotes) | works with |
@@ -12101,13 +12210,13 @@ Removes a value. Deleting a name with no value is not an error.
 |---|---|
 | [kv](https://pocketone.dev/docs/extensions/kv) | provides (default) |
 | [access](https://pocketone.dev/docs/extensions/access) | works with |
-| [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | works with |
 | [billing](https://pocketone.dev/docs/extensions/billing) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
 | [creem](https://pocketone.dev/docs/extensions/creem) | works with |
 | [llm](https://pocketone.dev/docs/extensions/llm) | works with |
 | [llm-search](https://pocketone.dev/docs/extensions/llm-search) | works with |
 | [llms-txt](https://pocketone.dev/docs/extensions/llms-txt) | works with |
+| [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | works with |
 | [paddle](https://pocketone.dev/docs/extensions/paddle) | works with |
 | [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | works with |
 | [ses](https://pocketone.dev/docs/extensions/ses) | works with |
@@ -14476,7 +14585,7 @@ In Go, another extension (MCP) turns on dynamic registration and sets token life
 ## Provide
 
 Implement `oauthv1.Server` and serve the routes above (`extkit.EventServer` or `extkit.RouteBinder`); issue access
-tokens through api-tokens/v1.
+tokens through [api-tokens.issue/v1](https://pocketone.dev/docs/contracts/api-tokens.issue/v1), so they're API tokens.
 
 ## Commands and APIs
 
@@ -14488,7 +14597,7 @@ Its own HTTP API under `/api/_c/oauth/v1/`, described above. It has no generated
 
 | Extension | |
 |---|---|
-| [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | provides |
+| [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | provides |
 | [mcp](https://pocketone.dev/docs/extensions/mcp) | works with |
 
 <!-- /contracts:index -->
@@ -15161,7 +15270,7 @@ templatesv1.Contract.Provide(app, myTemplates)
 | Extension | |
 |---|---|
 | [templates](https://pocketone.dev/docs/extensions/templates) | provides |
-| [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | works with |
+| [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | works with |
 
 <!-- /contracts:index -->
 
@@ -15648,6 +15757,7 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [LLM Search](https://pocketone.dev/docs/extensions/llm-search) | RAG and hybrid search: knowledge bases (buckets) of files, folders, zips, web pages, Git repositories and collections; $llm.search, and enrich to ground $llm calls in them. |
 | [llms.txt](https://pocketone.dev/docs/extensions/llms-txt) | A generated /llms.txt that tells AI agents what your app is and how to reach it: your preamble plus sections extensions and pb_hooks add. |
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | An MCP endpoint at /mcp so agents can manage your app and call its tools. |
+| [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) | An OAuth 2.1 authorization server, so the CLI and MCP clients can sign in and get API tokens. |
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Server-rendered pages from a pb_pages folder. |
 | [PITR](https://pocketone.dev/docs/extensions/pitr) | Point-in-time restore of your database with Litestream. On by default. |
 | [Remotes](https://pocketone.dev/docs/extensions/remotes) | Named remotes and saved logins for the pocketone command. |
@@ -15954,7 +16064,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 
 ## oauth/v1
 
-Its own API under `/api/_c/oauth/v1/`: see [oauth/v1](https://pocketone.dev/docs/contracts/oauth/v1). Answered by [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) in the standard set.
+Its own API under `/api/_c/oauth/v1/`: see [oauth/v1](https://pocketone.dev/docs/contracts/oauth/v1). Answered by [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) in the standard set.
 
 ## remote/v1
 
@@ -16262,7 +16372,7 @@ func createChats(txApp core.App) error {
   script, a JSON schema) embeds it with `//go:embed` and reads it in `Up`.
 
 **Table names:** every collection your extension creates is named **`_<name>_<table>`**: your extension's name with
-hyphens as underscores, then the table: `_bulkmail_campaigns`, `_api_tokens_oauth_clients`, `_llm_chat_messages` (for
+hyphens as underscores, then the table: `_bulkmail_campaigns`, `_oauth_server_clients`, `_llm_chat_messages` (for
 llm-chat). The leading underscore keeps them apart from the app's own collections, and the name says which extension
 owns a table. The conformance test fails any other name unless `conformance.Options.AllowCollections` lists it with a
 reason (a collection the app's users are meant to see and edit, say). When one extension's prefix starts with
@@ -17092,7 +17202,9 @@ Send one as `Authorization: Bearer pbt_…`. Ordinary PocketBase auth tokens kee
 
 ## Install
 
-Tokens is built into `pocketone` and always on. There's nothing to install or turn on.
+Tokens is built into `pocketone` and on by default. There's nothing to install or turn on. Turning it off
+(`api-tokens: {enabled: false}`) also turns off [the OAuth server](https://pocketone.dev/docs/extensions/oauth-server), which issues its access
+tokens here.
 
 In your own Go build, register it before the app starts:
 
@@ -17138,7 +17250,7 @@ contract scope from the dashboard or the [REST API](#rest-api-api-tokensv1).
 ### Your own scopes
 
 Declare a scope at the top level of a `pb_hooks` file. It then shows up in **Settings → API tokens** and on
-[the OAuth server](https://pocketone.dev/docs/extensions/api-tokens/oauth)'s consent page:
+[the OAuth server](https://pocketone.dev/docs/extensions/oauth-server)'s consent page:
 
 ```js
 // pb_hooks/scopes.pb.js
@@ -17225,7 +17337,7 @@ routerAdd('GET', '/api/notes/{id}', (e) => {
 4. Click **Create token**. Copy the token now: it's shown only once and never stored.
 
 The list shows each token's name, its first characters, owner, scopes, expiry and when it was last used (time and IP).
-Tokens issued by [the OAuth server](https://pocketone.dev/docs/extensions/api-tokens/oauth) carry an `oauth: <client id>` label. Click **Revoke** and
+Tokens issued by [the OAuth server](https://pocketone.dev/docs/extensions/oauth-server) carry an `oauth: <client id>` label. Click **Revoke** and
 confirm to delete one; anything using it stops working at once.
 
 App users who aren't superusers manage their own tokens through the [REST API](#rest-api-api-tokensv1).
@@ -17274,9 +17386,6 @@ What it adds to the `pocketone` binary ([CLI reference](https://pocketone.dev/do
 
 | Command | |
 |---|---|
-| [`pocketone oauth clients add`](https://pocketone.dev/docs/reference/cli#pocketone-oauth-clients-add) | Registers a client (prints its id, and its secret once for a confidential client) |
-| [`pocketone oauth clients list`](https://pocketone.dev/docs/reference/cli#pocketone-oauth-clients-list) | Lists registered clients |
-| [`pocketone oauth clients rm <client_id>`](https://pocketone.dev/docs/reference/cli#pocketone-oauth-clients-rm) | Removes a client |
 | [`pocketone token create`](https://pocketone.dev/docs/reference/cli#pocketone-token-create) | Creates an API token and prints its secret (shown once) |
 | [`pocketone token list`](https://pocketone.dev/docs/reference/cli#pocketone-token-list) | Lists API tokens (all, or one owner's) |
 | [`pocketone token revoke [id...]`](https://pocketone.dev/docs/reference/cli#pocketone-token-revoke) | Revokes API tokens by id, or all of one owner's (--all) |
@@ -17292,10 +17401,6 @@ What it adds to the `pocketone` binary ([CLI reference](https://pocketone.dev/do
 
 Its HTTP API under `/api/_c/api-tokens/v1/`, as the contract describes.
 
-### [oauth/v1](https://pocketone.dev/docs/contracts/oauth/v1)
-
-Its HTTP API under `/api/_c/oauth/v1/`, as the contract describes.
-
 ### JavaScript API
 
 What it adds to `pb_hooks` and page code: [API Tokens JavaScript API](https://pocketone.dev/docs/reference/javascript/api-tokens).
@@ -17306,7 +17411,7 @@ What it adds to `pb_hooks` and page code: [API Tokens JavaScript API](https://po
 
 | Extension | How they fit |
 |---|---|
-| [OAuth](https://pocketone.dev/docs/extensions/api-tokens/oauth) (in Tokens) | Its access tokens are API tokens, issued with the client's id, the granted scopes and, when asked for, an audience. They show up under Settings → API tokens and can be revoked there. The OAuth server needs Tokens on the app. |
+| [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) | Its access tokens are API tokens, issued through api-tokens.issue/v1 with the client's id, the granted scopes and, when asked for, an audience. They show up under Settings → API tokens and can be revoked there; revoking one ends its refresh token too. The OAuth server requires API tokens. |
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | An agent's OAuth sign-in to `/mcp` is an API token bound to `/mcp` that never expires; revoke it to disconnect the agent. Tool calls run as the token's owner. A full-access token's calls hold every registered scope; a token limited to scopes on the consent page has its calls checked like requests with those scopes (`WithScopes`). |
 | [Deploy](https://pocketone.dev/docs/extensions/deploy) | Registers `deploy` and `deploy:read`; a `deploy` token is what CI uses. |
 | [Remotes](https://pocketone.dev/docs/extensions/remotes) | `pocketone login` takes a pasted API token when the remote has no OAuth server. In CI, put a token in `P1_TOKEN`. remote/v1's whoami (`/api/_c/remote/v1`) reports a token's id and scopes, whatever its scopes. |
@@ -17345,7 +17450,7 @@ se.Router.POST("/api/notes/archive", h).Bind(apis.RequireAuth(), tokens.RequireS
   `tokensv1.FromRequest(e)` is the request's token (its `Grant`: owner, scopes, audience, client id);
   `tokensv1.WithScopes` limits in-process requests. Deploy and MCP work this way. The `X-Token-Scope-*` headers work
   for rules and JS.
-- **Audience.** A token created with `CreateOptions.Audience` (the OAuth server sets it from the RFC 8707 `resource`
+- **Audience.** A token created with `CreateOptions.Audience` (the OAuth server sets it, through api-tokens.issue/v1, from the RFC 8707 `resource`
   parameter) only works under that URL's path, plus remote/v1's whoami (`/api/_c/remote/v1`); elsewhere it gets `403`. When the audience has
   a path (like `https://host/mcp`), the token works there whatever its scopes: the scopes limit what that endpoint
   does on the token's behalf (MCP passes them on with `WithScopes`), not the endpoint itself.
@@ -17476,287 +17581,6 @@ already registered. The old system's hash is usually of something else, so impor
   for `GET /api/hello`. Try it with `go run ./example serve` and
   `go run ./example token create --superuser admin@example.com --name ci` (logins from
   [devusers](https://github.com/pocketonehq/pocketone/blob/main/ext/devusers/devusers.go): admin@example.com / password, user@example.com / password).
-
-## License
-
-MIT
-
-
----
-
-Source: https://pocketone.dev/docs/extensions/api-tokens/oauth
-
-# OAuth
-
-[Tokens](https://pocketone.dev/docs/extensions/api-tokens) includes an OAuth 2.1 authorization server whose access tokens are API tokens: the
-[oauth/v1](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/oauth/v1/oauth.go) contract. `pocketone login` signs in to it in the browser (or with a code on
-another device), and MCP clients register themselves and connect. Superusers and
-app users sign in on your app's own pages, through PocketBase's own auth endpoints.
-
-## Install
-
-It comes with Tokens, which is in every app's [standard set](https://pocketone.dev/docs/extensions/standard). There's nothing to install or turn
-on. Its endpoints are under `/api/_c/oauth/v1/` (see [Endpoints](#endpoints)); its metadata is at
-`/.well-known/oauth-authorization-server`.
-
-In your own Go build, configure it through Tokens:
-
-```go
-set := standard.New()
-set.APITokens = apitokens.New(apitokens.Config{OAuth: tokens.OAuthConfig{
-	Branding: tokens.Branding{Accent: "#4f46e5"},
-}})
-```
-
-`apitokens.Config{OAuth: tokens.OAuthConfig{Disabled: true}}` leaves it out.
-
-## Configure
-
-There is no `pocketone.yaml` section, flag or environment variable for OAuth Server. In `pocketone`:
-- superusers and every auth collection may sign in;
-- access tokens last 30 days, refresh tokens 180 days (renewed on each refresh);
-- tokens for [MCP](https://pocketone.dev/docs/extensions/mcp) never expire, since MCP turns that on for `/mcp`;
-- client self-registration (`POST /api/_c/oauth/v1/register`) is on, since MCP turns it on;
-- Claude and Claude Code connect without registering (their client metadata documents from `claude.ai` and
-  `claude.com` are trusted).
-
-A Go build can change these (see [Go config](#go-config)).
-
-### Sign-in methods
-
-The pages offer exactly the methods each auth collection has on, so you set them where you always do: the
-collection's options in the dashboard (**Collections →** the collection **→ Options**).
-- **Password**, **One-time password** (an emailed code) and **OAuth2** providers each get their own form or button.
-- **Multi-factor authentication** adds a second step.
-- The collection's auth rule (for example `verified = true`) applies.
-
-OAuth2 providers (Google, GitHub, …) are offered to app users only; PocketBase doesn't allow them for superusers.
-**Register `<your app's URL>/api/_c/oauth/v1/provider/callback` as a redirect URI with each provider.**
-
-The pages show **Settings → Application → Application name**.
-
-### Behind a proxy
-
-The server names itself (the issuer) after the scheme and host the browser used, with `https` when the request is TLS
-or `X-Forwarded-Proto` says so. If a proxy rewrites the host, set `Config.Issuer` in a Go build so the issuer and the
-provider callback URL stay stable.
-
-### Scopes
-
-A client may ask for any scope registered with [Tokens](https://pocketone.dev/docs/extensions/api-tokens#scopes), including your own from
-`$apiTokens.registerScope`. `offline_access` is accepted (refresh tokens are always issued).
-
-The consent page lets the user decide: **Full access** (no scopes: the account's full rights) or **Only these**, with a
-box for each scope. The scopes the client asked for start ticked; the others the account may hold are there to tick,
-except ones that only reach contract APIs under `/api/_c/` (like `deploy`), which appear only when asked for. With no scopes
-asked, **Full access** starts selected. The token gets exactly what was ticked, and the token response's `scope` says
-which.
-
-### Your own sign-in pages
-
-The built-in pages (sign-in, second step, one-time code, consent, device code, done, error) follow the system's light
-or dark mode and work on phones. They're the `oauth` set of [Templates](https://pocketone.dev/docs/extensions/templates); to change them, eject
-it:
-
-```bash
-pocketone template eject oauth      # asks before overwriting files you changed; --force doesn't ask
-```
-
-It copies the built-in Go templates to `pb_templates/oauth/`: `signin.tpl`, `mfa.tpl`, `otp.tpl`, `consent.tpl`,
-`device.tpl`, `done.tpl`, `error.tpl`, and the shared `head.tpl` (with the CSS), `foot.tpl` and `hidden.tpl`. From then
-on the server renders your copy of each file, read on every request; delete a file to go back to the built-in one. To
-restyle every page, edit only `head.tpl`. See [Custom page templates](#custom-page-templates) for the data they get.
-
-## Use
-
-### Signing in
-
-Whenever a client sends someone to your app (`pocketone login`, an MCP client, an app of yours), they see:
-
-1. **Sign in to <app name>**: the form for app users (`users` first; with several user collections, a tab for
-   each). At the bottom, **Sign in as a superuser** switches to the superuser form, which looks clearly different:
-   a **Superuser** badge, **Superuser sign-in**, its own colors and a warning. **Sign in as a user instead** goes back.
-2. **One more step** when the account has MFA, offering its other methods. After a password, when an emailed code is
-   the only method left, it's sent right away.
-3. **Check your email** for an emailed code.
-4. The consent page: the client's name, the account, whether the client will act as a user (and which collection) or
-   as a superuser, and the access: **Full access** or **Only these** scopes (see [Scopes](#scopes)). Click **Allow** or
-   **Deny**, or **Not <email>? Use another account**.
-
-With no user collection allowed, the superuser form is the only one. A browser stays signed in to these pages for 15
-minutes. Failed attempts are limited to 10 per IP in 5 minutes.
-
-On another device (over SSH, say), the client shows a code like `WDJB-MJHT`. Open
-`https://<your app>/api/_c/oauth/v1/device/verify`, enter it under **Connect a device**, sign in and allow. Codes last 10 minutes.
-
-### Log in from the command line
-
-```bash
-pocketone login prod
-```
-
-With OAuth Server on the remote, [Remotes](https://pocketone.dev/docs/extensions/remotes) opens your browser on the pages above, or shows a
-device code when there's no browser (`--device` asks for one). The CLI's commands (deploy, remote control) need a
-superuser, so it asks for one (`account=_superusers`, below): you land on the superuser form, even if this browser
-is signed in there as an app user. The client is the built-in `pocketone-cli`, named
-**pocketone CLI** on the consent page (the name follows the command, so another build shows its own).
-
-### See and revoke what's connected
-
-Every sign-in creates an API token named "<client> (OAuth)". They're listed under **Settings → API tokens** with an
-`oauth: <client id>` label; click **Revoke** to disconnect a client. Revoking the access token also ends its refresh
-token. A client can revoke its own tokens at `POST /api/_c/oauth/v1/revoke`, which `pocketone logout` does.
-
-### Register clients
-
-The CLI and clients with a trusted client metadata document need no registration, and other MCP clients register
-themselves. For your own app:
-
-```bash
-pocketone oauth clients add --name "My app" --redirect https://myapp.example.com/callback
-pocketone oauth clients add --name "Desktop" --redirect http://127.0.0.1/callback --public
-pocketone oauth clients list
-pocketone oauth clients rm <client_id>
-```
-
-`add` prints the client id, and the secret once for a confidential client. `--public` makes a client with no secret
-(PKCE only), for desktop and mobile apps. `--redirect` can be repeated.
-
-Redirect URIs must be `https`, `http` on a loopback address, or an app's custom scheme. Loopback URIs match any port
-(RFC 8252); others must match exactly.
-
-### In the logs
-
-- `tokens: oauth: this collection may sign in but can't own API tokens; add it to apitokens.Config.Collections`, once per
-  collection, when Tokens is narrowed in a Go build. The page then says signing in with that account type "isn't set
-  up on this server yet".
-- `tokens: oauth: auth methods` (error) when a collection's sign-in methods can't be read.
-- `tokens: oauth: cleanup` (warning) when the half-hourly removal of expired codes fails.
-
-## Integrations
-
-### Works with
-
-| Extension | How they fit |
-|---|---|
-| [Tokens](https://pocketone.dev/docs/extensions/api-tokens) | It's part of Tokens. Access tokens are API tokens owned by whoever signed in, with the client's id, the granted scopes and the audience. Every registered scope can be requested. |
-| [Remotes](https://pocketone.dev/docs/extensions/remotes) | remote/v1's whoami lists `oauth/v1` (and the `oauth` feature, its metadata); `pocketone login` then signs in in the browser (loopback redirect with PKCE) or with a device code, and renews through the refresh token. |
-| [MCP](https://pocketone.dev/docs/extensions/mcp) | MCP points clients here from its protected resource metadata, turns on self-registration, and makes tokens bound to `/mcp` never expire. Tool calls run as whoever signed in. |
-| [Deploy](https://pocketone.dev/docs/extensions/deploy) | `pocketone login` gives the deploy commands a token for the account that signed in. |
-| [Templates](https://pocketone.dev/docs/extensions/templates) | The pages are its `oauth` set: `pocketone template eject oauth` copies them to `pb_templates/oauth/` to edit. Without Templates, the built-in pages. |
-
-On a [multisite](https://pocketone.dev/docs/extensions/multisite) host every instance that runs PocketOne has it, through the standard set.
-
-### Account type
-
-An `account` parameter on `/api/_c/oauth/v1/authorize` or `/api/_c/oauth/v1/device` names the auth collection the
-client needs a token from (`_superusers`, or a user collection). The sign-in page then shows only that form, with no
-links to the others. A browser signed in as another account type isn't taken to consent: it gets that form, with a
-line saying who's signed in and what the client needs. No other account type is issued a token. An account type that
-can't sign in here is an `invalid_request` error (sent back to the client, or the device request's 400). Without
-`account`, the user chooses, as before.
-
-### Audience (RFC 8707)
-
-A `resource` parameter on `/api/_c/oauth/v1/authorize`, `/api/_c/oauth/v1/device` or `/api/_c/oauth/v1/token` (a URL on this server) binds the
-access token to it: the token then only works under that URL's path. So a token issued for `/mcp` can't deploy, and a
-deploy token can't drive MCP. Refreshed tokens keep it.
-
-### Building on the OAuth server
-
-- **Go API.** `tokens.OAuth(app)` returns the server. `Issuer(e)` is its public base URL;
-  `EnableDynamicRegistration()` turns on `POST /api/_c/oauth/v1/register`; `SetAccessTTL("/mcp", 0)` sets the lifetime of
-  tokens bound to a resource (0: never expire). `FindClient`, `ListClients`, `AddClient` and `RemoveClient` manage
-  clients.
-- **Scopes.** Register a scope with Tokens (Go or `$apiTokens.registerScope`) and clients can ask for it; nothing else
-  is needed.
-- **Render the pages yourself.** `Config.Render(e, page, data)` renders any page (return `handled=false` to fall
-  back), with `PageData`. It wins over ejected templates.
-
-## Example
-
-The OAuth server is on wherever Tokens is (its [example](https://github.com/pocketonehq/pocketone/blob/main/ext/api-tokens/example/main.go) runs it). To brand it and let MCP connectors
-register themselves:
-
-```go
-set := standard.New()
-set.APITokens = apitokens.New(apitokens.Config{OAuth: tokens.OAuthConfig{
-	DynamicRegistration: true, // MCP connectors register themselves (ext/mcp turns this on anyway)
-	Branding:            tokens.Branding{Accent: "#4f46e5", Footer: "Example OAuth server"},
-}})
-app := set.NewApp(pocketbase.Config{}, jsvm.Config{})
-```
-
-## Endpoints
-
-| Path | What |
-|---|---|
-| `GET /.well-known/oauth-authorization-server` | Metadata (RFC 8414). The issuer is `Config.Issuer`, else the request's own scheme and host. |
-| `GET/POST /api/_c/oauth/v1/authorize` | Sign-in and consent pages. Authorization code with PKCE (S256 only; required). Optional `account` (see [Account type](#account-type)) and `resource`. |
-| `POST /api/_c/oauth/v1/token` | `authorization_code`, `refresh_token` and `urn:ietf:params:oauth:grant-type:device_code`. Refresh rotates without logouts: the old access token lives out its time, and the old refresh token works again for 2 minutes, so two processes refreshing at once both succeed. |
-| `POST /api/_c/oauth/v1/device`, `GET/POST /api/_c/oauth/v1/device/verify` | Device flow (RFC 8628): codes like `WDJB-MJHT`, valid 10 minutes. |
-| `POST /api/_c/oauth/v1/revoke` | Revocation (RFC 7009): an access token or a refresh token (revokes both). |
-| `GET/POST /api/_c/oauth/v1/provider/callback` | Where OAuth2 providers send the browser back after sign-in. |
-| `POST /api/_c/oauth/v1/register` | Dynamic client registration (RFC 7591), when `DynamicRegistration` is on or an extension called `EnableDynamicRegistration()` (MCP does). Public clients by default. |
-
-Protected resource metadata (RFC 9728) belongs to the resource: MCP serves `/.well-known/oauth-protected-resource`.
-
-## Clients
-
-- **`pocketone-cli`** is built in: public, any `http://127.0.0.1:<port>/…` or `[::1]` redirect, device codes. It's
-  what `pocketone login` uses.
-- **Client ID metadata documents (CIMD):** an `https://` client id is fetched as a JSON document (`client_id` must
-  equal the URL; its `client_name` and `redirect_uris` are used; public clients only; cached 10 minutes). Only
-  `Config.CIMDHosts` are trusted (default `claude.ai`, `claude.com`); the metadata says
-  `client_id_metadata_document_supported`.
-- Registered clients live in `_api_tokens_oauth_clients`; codes, device codes and refresh tokens in `_api_tokens_oauth_codes`.
-
-## How sign-in works
-
-The pages never check passwords or codes themselves. Each step calls PocketBase's own auth endpoint in-process,
-through the app's router, so the collection's auth rule, MFA, rate limits, superuser IP limits and every
-`onRecordAuth*Request` hook apply as for the REST API, and the record the endpoint returns is the one signed in:
-
-- password: `POST /api/collections/{c}/auth-with-password`;
-- emailed code: `POST …/request-otp`, then `POST …/auth-with-otp`;
-- OAuth2: the browser goes to the provider with the state and PKCE from `GET …/auth-methods`, comes back to
-  `/api/_c/oauth/v1/provider/callback`, and `POST …/auth-with-oauth2` completes it (account linking and sign-up are
-  PocketBase's);
-- MFA: when an auth call answers 401 with an `mfaId`, the second page passes it along.
-
-Only collections with a sign-in method on are offered. Access tokens are owned by the signed-in record, so every
-collection that may sign in must also be allowed by Tokens (its default is every auth collection). The session is a
-15-minute HttpOnly cookie on `/api/_c/oauth/v1`; forms carry a CSRF token; a provider round trip keeps its state in a signed
-10-minute cookie.
-
-## Go config
-
-```go
-apitokens.New(apitokens.Config{OAuth: tokens.OAuthConfig{
-    Collections:         nil,                  // who may sign in; default: _superusers + every auth collection
-    AccessTTL:           30 * 24 * time.Hour,  // default; per resource with srv.SetAccessTTL("/mcp", 0)
-    RefreshTTL:          180 * 24 * time.Hour, // default, renewed on each refresh
-    DynamicRegistration: false,                // POST /api/_c/oauth/v1/register (MCP turns it on)
-    CIMDHosts:           nil,                  // default claude.ai, claude.com; an empty non-nil slice turns CIMD off
-    Issuer:              "",                   // public base URL; default: the request's scheme and host
-    Branding:            tokens.Branding{LogoURL: "/logo.svg", Accent: "#4f46e5", Footer: "Acme Inc."},
-}})
-```
-
-`Branding` also takes a `Name` (default: Settings → Application name). `Accent` is the button color (default
-`#16161a`).
-
-## Custom page templates
-
-The templates are Go `html/template` files, and their dot is `PageData` (`{{.AppName}}`, `{{.Action}}`, `{{.Hidden}}`,
-`{{.CSRF}}`, `{{.ClientName}}`, `{{.Scopes}}`, `{{.ScopeChoices}}`, `{{.Superuser}}`, `{{.Providers}}`, `{{.Error}}`, …;
-see `PageData` in [oauth_pages.go](https://github.com/pocketonehq/pocketone/blob/main/ext/api-tokens/oauth_pages.go)). Each page includes the others by name (`{{template "head" .}}`).
-- Every POST form must include `{{template "hidden" .}}` and a `step` button.
-- Steps: `password`, `request_otp`, `otp`, `oauth2:<provider>`, `use:<collection>` (switch forms; `use:` is the
-  default user form), `allow`, `deny`, `switch`.
-- Sign-in forms post `collection`; the MFA and code pages also post `mfa_id` / `otp_id`.
-- Consent posts `access` = `full`, or `limited` with a `grant` field per ticked scope (from `data.scopeChoices`:
-  `name`, `description`, `checked`). A consent form without `access` grants what the client asked for.
 
 ## License
 
@@ -19439,7 +19263,7 @@ Its HTTP API under `/api/_c/deploy/v1/`, as the contract describes.
 | Extension | How they fit |
 |---|---|
 | [Remotes](https://pocketone.dev/docs/extensions/remotes) | Gives the commands their remotes, saved logins and CI tokens. The commands find deploy/v1 in the remote's whoami, and `restart` and `logs` use its remote/v1 (deploy requires it). |
-| [OAuth](https://pocketone.dev/docs/extensions/api-tokens/oauth) (in Tokens) | `pocketone login` signs in through the browser when the remote runs it. |
+| [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) | `pocketone login` signs in through the browser when the remote runs it. |
 | [Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Deploy registers the `deploy` and `deploy:read` scopes, so you can make API tokens for CI that can only deploy or only read. Add `remote` for `--restart` and `remote:read` for `dev`'s logs. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | A multisite host can serve the same API for all its instances with its own backend: build it with `deploy.New` (below). PocketHost does this. |
 
@@ -19487,6 +19311,7 @@ import (
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/jsvm"
+	oauthserver "pocketone.dev/ext/oauth-server"
 	"pocketone.dev/ext/remotes"
 )
 
@@ -19495,7 +19320,8 @@ func main() {
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
 	// registered through their contracts (the standard set does this for you); deploys land next to pb_data
-	exts := []extkit.Extension{apitokens.New(apitokens.Config{}), remotes.New(remotes.Config{}), deploy.NewExtension(deploy.Config{})}
+	exts := []extkit.Extension{apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{}), remotes.New(remotes.Config{}),
+		deploy.NewExtension(deploy.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
@@ -21137,7 +20963,7 @@ speaks Streamable HTTP) can work with your app. No sidecar process.
   `bulkmail_start`, `remote_status`, ...), with input schemas from the contract's types, called through the contract
   so its superuser check, scopes and hooks apply. MCP provides the [mcp/v1](https://pocketone.dev/docs/contracts/mcp/v1) contract:
   another MCP server can replace this one, and serves the same contract tools.
-- **Sign-in with OAuth** through [the OAuth server](https://pocketone.dev/docs/extensions/api-tokens/oauth): add `https://<host>/mcp` to an MCP client and
+- **Sign-in with OAuth** through [the OAuth server](https://pocketone.dev/docs/extensions/oauth-server): add `https://<host>/mcp` to an MCP client and
   sign in in a browser, as a superuser or an app user. The connection stays signed in until you revoke it.
 
 [Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
@@ -21145,7 +20971,7 @@ speaks Streamable HTTP) can work with your app. No sidecar process.
 ## Install
 
 MCP is built into `pocketone` and always on, with [Tokens](https://pocketone.dev/docs/extensions/api-tokens) and
-[the OAuth server](https://pocketone.dev/docs/extensions/api-tokens/oauth) for sign-in and `$mcp` in `pb_hooks`. There's nothing to install or turn on.
+[the OAuth server](https://pocketone.dev/docs/extensions/oauth-server) for sign-in and `$mcp` in `pb_hooks`. There's nothing to install or turn on.
 
 MCP is a member of the [standard set](https://pocketone.dev/docs/extensions/standard), so every PocketOne app has it: a standalone app or an
 instance on a [multisite host](https://pocketone.dev/docs/extensions/multisite), from the stock binary or your own Go build made with
@@ -21162,7 +20988,7 @@ Tools that `pb_hooks` declare before MCP registers wait for it. The module is `p
 ## Configure
 
 In `pocketone` MCP serves `/mcp` with every built-in tool, and:
-- anyone who can sign in through [the OAuth server](https://pocketone.dev/docs/extensions/api-tokens/oauth) can connect: superusers and app users of
+- anyone who can sign in through [the OAuth server](https://pocketone.dev/docs/extensions/oauth-server) can connect: superusers and app users of
   any auth collection, each with their own rights;
 - an agent's connection doesn't expire; it lasts until you revoke it;
 - the server's name for clients comes from **Settings → Application → Application name**.
@@ -21330,7 +21156,7 @@ What it adds to `pb_hooks` and page code: [MCP JavaScript API](https://pocketone
 
 | Extension | How they fit |
 |---|---|
-| [OAuth](https://pocketone.dev/docs/extensions/api-tokens/oauth) (in Tokens) | Signs MCP clients in. MCP points clients at it from the protected resource metadata, turns on its client self-registration, and makes tokens bound to `/mcp` never expire. Who may sign in comes from its `Collections` (default: superusers and every auth collection). |
+| [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) | Signs MCP clients in. MCP points clients at it from the protected resource metadata, turns on its client self-registration, and makes tokens bound to `/mcp` never expire. Who may sign in comes from its `Collections` (default: superusers and every auth collection). |
 | [Tokens](https://pocketone.dev/docs/extensions/api-tokens) | The access tokens are API tokens bound to `https://<host>/mcp` (RFC 8707): they work nowhere else, and are listed and revoked under Settings → API tokens. |
 | Your token scopes | On a full-access connection a tool call holds every scope you registered (except ones its collection can't hold): `$apiTokens.requireScope` guards pass, and `@request.headers.x_token_scope_<name>` is `"1"` in collection rules. On a connection limited to scopes it holds only those, and requests they don't cover are refused (see [Scopes](#scopes)). |
 | [llms.txt](https://pocketone.dev/docs/extensions/llms-txt) | MCP adds `## MCP` to the app's `/llms.txt` (llmstxt/v1), so agents browsing the site find `/mcp`. |
@@ -21493,6 +21319,7 @@ import (
 	"pocketone.dev/ext/extkit/js"
 	"pocketone.dev/ext/jsvm"
 	"pocketone.dev/ext/mcp"
+	oauthserver "pocketone.dev/ext/oauth-server"
 )
 
 func main() {
@@ -21501,7 +21328,8 @@ func main() {
 
 	// OAuth sign-in: API tokens + the authorization server. ext/mcp picks it up on serve and turns on dynamic client
 	// registration.
-	apitokens.MustRegister(app, apitokens.Config{}) // its OAuth server comes with it
+	apitokens.MustRegister(app, apitokens.Config{})
+	oauthserver.MustRegister(app, oauthserver.Config{})
 
 	server := mcp.MustRegister(app, mcp.Config{
 		Name:        "pb-example",
@@ -21551,6 +21379,357 @@ func main() {
 
 The endpoint speaks MCP Streamable HTTP, stateless: each POST carries one JSON-RPC message and gets JSON back.
 Protocol versions `2025-11-25`, `2025-06-18` and `2025-03-26`. Tools only for now.
+
+## License
+
+MIT
+
+
+---
+
+Source: https://pocketone.dev/docs/extensions/oauth-server
+
+# OAuth Server
+
+Version 0.1.0 · Owners: [@benallfree](https://github.com/benallfree)
+
+> Walkthrough for app owners: [Sign in with OAuth](https://pocketone.dev/docs/oauth). This page is the technical reference.
+
+An OAuth 2.1 authorization server for your app: the [oauth/v1](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/oauth/v1/oauth.go) contract.
+`pocketone login` signs in to it in the browser (or with a code on another device), and MCP clients register
+themselves and connect. Superusers and app users sign in on your app's own pages, through PocketBase's own auth
+endpoints. The access tokens it issues are [API tokens](https://pocketone.dev/docs/extensions/api-tokens), issued through
+[api-tokens.issue/v1](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/api-tokens/issue/v1/issue.go), so it needs API tokens on.
+
+[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
+
+## Install
+
+It's in every app's [standard set](https://pocketone.dev/docs/extensions/standard) and on by default. Its endpoints are under
+`/api/_c/oauth/v1/` (see [Endpoints](#endpoints)); its metadata is at `/.well-known/oauth-authorization-server`.
+
+It requires api-tokens/v1 and api-tokens.issue/v1: with [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) off, it's off too.
+
+To turn it off on a single app, in `pocketone.yaml`:
+
+```yaml
+oauth-server:
+  enabled: false
+```
+
+For a Pocker instance, set `extensions: {oauth-server: {enabled: false}}`. API tokens keep working (created in the
+dashboard, the CLI or the token API), and [MCP](https://pocketone.dev/docs/extensions/mcp) then accepts pasted tokens only.
+
+In your own Go build, configure it on the set:
+
+```go
+set := standard.New()
+set.OAuthServer = oauthserver.New(oauthserver.Config{
+	Branding: oauthserver.Branding{Accent: "#4f46e5"},
+})
+```
+
+Without the standard set, register it after API tokens:
+
+```go
+apitokens.MustRegister(app, apitokens.Config{})
+oauthserver.MustRegister(app, oauthserver.Config{})
+```
+
+The module is `pocketone.dev/ext/oauth-server`.
+
+## Configure
+
+Besides `enabled`, its `pocketone.yaml` section (or a Pocker instance's `extensions.oauth-server`) takes
+`collections: [...]`, the auth collections whose records may sign in. In `pocketone`:
+- superusers and every auth collection may sign in;
+- access tokens last 30 days, refresh tokens 180 days (renewed on each refresh);
+- tokens for [MCP](https://pocketone.dev/docs/extensions/mcp) never expire, since MCP turns that on for `/mcp`;
+- client self-registration (`POST /api/_c/oauth/v1/register`) is on, since MCP turns it on;
+- Claude and Claude Code connect without registering (their client metadata documents from `claude.ai` and
+  `claude.com` are trusted).
+
+A Go build can change these (see [Go config](#go-config)).
+
+### Sign-in methods
+
+The pages offer exactly the methods each auth collection has on, so you set them where you always do: the
+collection's options in the dashboard (**Collections →** the collection **→ Options**).
+- **Password**, **One-time password** (an emailed code) and **OAuth2** providers each get their own form or button.
+- **Multi-factor authentication** adds a second step.
+- The collection's auth rule (for example `verified = true`) applies.
+
+OAuth2 providers (Google, GitHub, …) are offered to app users only; PocketBase doesn't allow them for superusers.
+**Register `<your app's URL>/api/_c/oauth/v1/provider/callback` as a redirect URI with each provider.**
+
+The pages show **Settings → Application → Application name**.
+
+### Behind a proxy
+
+The server names itself (the issuer) after the scheme and host the browser used, with `https` when the request is TLS
+or `X-Forwarded-Proto` says so. If a proxy rewrites the host, set `Config.Issuer` in a Go build so the issuer and the
+provider callback URL stay stable.
+
+### Scopes
+
+A client may ask for any scope registered with [API tokens](https://pocketone.dev/docs/extensions/api-tokens#scopes), including your own from
+`$apiTokens.registerScope`. `offline_access` is accepted (refresh tokens are always issued).
+
+The consent page lets the user decide: **Full access** (no scopes: the account's full rights) or **Only these**, with a
+box for each scope. The scopes the client asked for start ticked; the others the account may hold are there to tick,
+except ones that only reach contract APIs under `/api/_c/` (like `deploy`), which appear only when asked for. With no scopes
+asked, **Full access** starts selected. The token gets exactly what was ticked, and the token response's `scope` says
+which.
+
+### Your own sign-in pages
+
+The built-in pages (sign-in, second step, one-time code, consent, device code, done, error) follow the system's light
+or dark mode and work on phones. They're the `oauth` set of [Templates](https://pocketone.dev/docs/extensions/templates); to change them, eject
+it:
+
+```bash
+pocketone template eject oauth      # asks before overwriting files you changed; --force doesn't ask
+```
+
+It copies the built-in Go templates to `pb_templates/oauth/`: `signin.tpl`, `mfa.tpl`, `otp.tpl`, `consent.tpl`,
+`device.tpl`, `done.tpl`, `error.tpl`, and the shared `head.tpl` (with the CSS), `foot.tpl` and `hidden.tpl`. From then
+on the server renders your copy of each file, read on every request; delete a file to go back to the built-in one. To
+restyle every page, edit only `head.tpl`. See [Custom page templates](#custom-page-templates) for the data they get.
+
+## Use
+
+### Signing in
+
+Whenever a client sends someone to your app (`pocketone login`, an MCP client, an app of yours), they see:
+
+1. **Sign in to <app name>**: the form for app users (`users` first; with several user collections, a tab for
+   each). At the bottom, **Sign in as a superuser** switches to the superuser form, which looks clearly different:
+   a **Superuser** badge, **Superuser sign-in**, its own colors and a warning. **Sign in as a user instead** goes back.
+2. **One more step** when the account has MFA, offering its other methods. After a password, when an emailed code is
+   the only method left, it's sent right away.
+3. **Check your email** for an emailed code.
+4. The consent page: the client's name, the account, whether the client will act as a user (and which collection) or
+   as a superuser, and the access: **Full access** or **Only these** scopes (see [Scopes](#scopes)). Click **Allow** or
+   **Deny**, or **Not <email>? Use another account**.
+
+With no user collection allowed, the superuser form is the only one. A browser stays signed in to these pages for 15
+minutes. Failed attempts are limited to 10 per IP in 5 minutes.
+
+On another device (over SSH, say), the client shows a code like `WDJB-MJHT`. Open
+`https://<your app>/api/_c/oauth/v1/device/verify`, enter it under **Connect a device**, sign in and allow. Codes last 10 minutes.
+
+### Log in from the command line
+
+```bash
+pocketone login prod
+```
+
+With OAuth Server on the remote, [Remotes](https://pocketone.dev/docs/extensions/remotes) opens your browser on the pages above, or shows a
+device code when there's no browser (`--device` asks for one). The CLI's commands (deploy, remote control) need a
+superuser, so it asks for one (`account=_superusers`, below): you land on the superuser form, even if this browser
+is signed in there as an app user. The client is the built-in `pocketone-cli`, named
+**pocketone CLI** on the consent page (the name follows the command, so another build shows its own).
+
+### See and revoke what's connected
+
+Every sign-in creates an API token named "<client> (OAuth)". They're listed under **Settings → API tokens** with an
+`oauth: <client id>` label; click **Revoke** to disconnect a client. Revoking the access token also ends its refresh
+token. A client can revoke its own tokens at `POST /api/_c/oauth/v1/revoke`, which `pocketone logout` does.
+
+### Register clients
+
+The CLI and clients with a trusted client metadata document need no registration, and other MCP clients register
+themselves. For your own app:
+
+```bash
+pocketone oauth clients add --name "My app" --redirect https://myapp.example.com/callback
+pocketone oauth clients add --name "Desktop" --redirect http://127.0.0.1/callback --public
+pocketone oauth clients list
+pocketone oauth clients rm <client_id>
+```
+
+`add` prints the client id, and the secret once for a confidential client. `--public` makes a client with no secret
+(PKCE only), for desktop and mobile apps. `--redirect` can be repeated.
+
+Redirect URIs must be `https`, `http` on a loopback address, or an app's custom scheme. Loopback URIs match any port
+(RFC 8252); others must match exactly.
+
+### In the logs
+
+- `oauth-server: this collection may sign in but can't own API tokens; add it to apitokens.Config.Collections`, once per
+  collection, when API tokens is narrowed in a Go build. The page then says signing in with that account type "isn't set
+  up on this server yet".
+- `oauth-server: auth methods` (error) when a collection's sign-in methods can't be read.
+- `oauth-server: cleanup` (warning) when the half-hourly removal of expired codes fails.
+
+## Commands and APIs
+
+Generated from the `pocketone` binary and the contracts this extension provides.
+
+### Commands
+
+What it adds to the `pocketone` binary ([CLI reference](https://pocketone.dev/docs/reference/cli)):
+
+| Command | |
+|---|---|
+| [`pocketone oauth clients add`](https://pocketone.dev/docs/reference/cli#pocketone-oauth-clients-add) | Registers a client (prints its id, and its secret once for a confidential client) |
+| [`pocketone oauth clients list`](https://pocketone.dev/docs/reference/cli#pocketone-oauth-clients-list) | Lists registered clients |
+| [`pocketone oauth clients rm <client_id>`](https://pocketone.dev/docs/reference/cli#pocketone-oauth-clients-rm) | Removes a client |
+
+### [oauth/v1](https://pocketone.dev/docs/contracts/oauth/v1)
+
+Its HTTP API under `/api/_c/oauth/v1/`, as the contract describes.
+
+## Integrations
+
+### Works with
+
+| Extension | How they fit |
+|---|---|
+| [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Required. Access tokens are API tokens owned by whoever signed in, with the client's id, the granted scopes and the audience, issued through api-tokens.issue/v1. Revoking one there takes its refresh token with it. Every registered scope can be requested. |
+| [Remotes](https://pocketone.dev/docs/extensions/remotes) | remote/v1's whoami lists `oauth/v1` (and the `oauth` feature, its metadata); `pocketone login` then signs in in the browser (loopback redirect with PKCE) or with a device code, and renews through the refresh token. |
+| [MCP](https://pocketone.dev/docs/extensions/mcp) | MCP points clients here from its protected resource metadata, turns on self-registration, and makes tokens bound to `/mcp` never expire. Tool calls run as whoever signed in. |
+| [Deploy](https://pocketone.dev/docs/extensions/deploy) | `pocketone login` gives the deploy commands a token for the account that signed in. |
+| [Templates](https://pocketone.dev/docs/extensions/templates) | The pages are its `oauth` set: `pocketone template eject oauth` copies them to `pb_templates/oauth/` to edit. Without Templates, the built-in pages. |
+
+On a [multisite](https://pocketone.dev/docs/extensions/multisite) host every instance that runs PocketOne has it, through the standard set.
+
+### Account type
+
+An `account` parameter on `/api/_c/oauth/v1/authorize` or `/api/_c/oauth/v1/device` names the auth collection the
+client needs a token from (`_superusers`, or a user collection). The sign-in page then shows only that form, with no
+links to the others. A browser signed in as another account type isn't taken to consent: it gets that form, with a
+line saying who's signed in and what the client needs. No other account type is issued a token. An account type that
+can't sign in here is an `invalid_request` error (sent back to the client, or the device request's 400). Without
+`account`, the user chooses, as before.
+
+### Audience (RFC 8707)
+
+A `resource` parameter on `/api/_c/oauth/v1/authorize`, `/api/_c/oauth/v1/device` or `/api/_c/oauth/v1/token` (a URL on this server) binds the
+access token to it: the token then only works under that URL's path. So a token issued for `/mcp` can't deploy, and a
+deploy token can't drive MCP. Refreshed tokens keep it.
+
+### Building on the OAuth server
+
+- **Go API.** `oauthserver.For(app)` returns the server (other extensions use oauth/v1). `Issuer(e)` is its public base URL;
+  `EnableDynamicRegistration()` turns on `POST /api/_c/oauth/v1/register`; `SetAccessTTL("/mcp", 0)` sets the lifetime of
+  tokens bound to a resource (0: never expire). `FindClient`, `ListClients`, `AddClient` and `RemoveClient` manage
+  clients.
+- **Scopes.** Register a scope with API tokens (Go or `$apiTokens.registerScope`) and clients can ask for it; nothing else
+  is needed.
+- **Render the pages yourself.** `Config.Render(e, page, data)` renders any page (return `handled=false` to fall
+  back), with `PageData`. It wins over ejected templates.
+
+## Example
+
+One app with API tokens and a branded OAuth server, without the standard set ([example/main.go](https://github.com/pocketonehq/pocketone/blob/main/ext/oauth-server/example/main.go)):
+
+```go
+// Command example runs one PocketOne app with API tokens and the OAuth server: its sign-in and consent pages, its
+// metadata at /.well-known/oauth-authorization-server, and the `oauth clients` command. Sign in to it from another
+// terminal with `pocketone login http://127.0.0.1:8090`.
+//
+//	go run ./example serve
+//	go run ./example oauth clients add --name "My app" --redirect http://127.0.0.1:3000/callback
+//
+// Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
+package main
+
+import (
+	"log"
+
+	"ganigeorgiev.com/pocketbase/pocketbase"
+	"pocketone.dev/ext/api-tokens"
+	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/oauth-server"
+)
+
+func main() {
+	app := pocketbase.New()
+	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
+
+	// the access tokens the server issues are API tokens: register API tokens first
+	apitokens.MustRegister(app, apitokens.Config{})
+	oauthserver.MustRegister(app, oauthserver.Config{
+		Branding: oauthserver.Branding{Accent: "#4f46e5", Footer: "Example OAuth server"},
+	})
+
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## Endpoints
+
+| Path | What |
+|---|---|
+| `GET /.well-known/oauth-authorization-server` | Metadata (RFC 8414). The issuer is `Config.Issuer`, else the request's own scheme and host. |
+| `GET/POST /api/_c/oauth/v1/authorize` | Sign-in and consent pages. Authorization code with PKCE (S256 only; required). Optional `account` (see [Account type](#account-type)) and `resource`. |
+| `POST /api/_c/oauth/v1/token` | `authorization_code`, `refresh_token` and `urn:ietf:params:oauth:grant-type:device_code`. Refresh rotates without logouts: the old access token lives out its time, and the old refresh token works again for 2 minutes, so two processes refreshing at once both succeed. |
+| `POST /api/_c/oauth/v1/device`, `GET/POST /api/_c/oauth/v1/device/verify` | Device flow (RFC 8628): codes like `WDJB-MJHT`, valid 10 minutes. |
+| `POST /api/_c/oauth/v1/revoke` | Revocation (RFC 7009): an access token or a refresh token (revokes both). |
+| `GET/POST /api/_c/oauth/v1/provider/callback` | Where OAuth2 providers send the browser back after sign-in. |
+| `POST /api/_c/oauth/v1/register` | Dynamic client registration (RFC 7591), when `DynamicRegistration` is on or an extension called `EnableDynamicRegistration()` (MCP does). Public clients by default. |
+
+Protected resource metadata (RFC 9728) belongs to the resource: MCP serves `/.well-known/oauth-protected-resource`.
+
+## Clients
+
+- **`pocketone-cli`** is built in: public, any `http://127.0.0.1:<port>/…` or `[::1]` redirect, device codes. It's
+  what `pocketone login` uses.
+- **Client ID metadata documents (CIMD):** an `https://` client id is fetched as a JSON document (`client_id` must
+  equal the URL; its `client_name` and `redirect_uris` are used; public clients only; cached 10 minutes). Only
+  `Config.CIMDHosts` are trusted (default `claude.ai`, `claude.com`); the metadata says
+  `client_id_metadata_document_supported`.
+- Registered clients live in `_oauth_server_clients`; codes, device codes and refresh tokens in `_oauth_server_codes`.
+
+## How sign-in works
+
+The pages never check passwords or codes themselves. Each step calls PocketBase's own auth endpoint in-process,
+through the app's router, so the collection's auth rule, MFA, rate limits, superuser IP limits and every
+`onRecordAuth*Request` hook apply as for the REST API, and the record the endpoint returns is the one signed in:
+
+- password: `POST /api/collections/{c}/auth-with-password`;
+- emailed code: `POST …/request-otp`, then `POST …/auth-with-otp`;
+- OAuth2: the browser goes to the provider with the state and PKCE from `GET …/auth-methods`, comes back to
+  `/api/_c/oauth/v1/provider/callback`, and `POST …/auth-with-oauth2` completes it (account linking and sign-up are
+  PocketBase's);
+- MFA: when an auth call answers 401 with an `mfaId`, the second page passes it along.
+
+Only collections with a sign-in method on are offered. Access tokens are owned by the signed-in record, so every
+collection that may sign in must also be allowed by API tokens (its default is every auth collection). The session is a
+15-minute HttpOnly cookie on `/api/_c/oauth/v1`; forms carry a CSRF token; a provider round trip keeps its state in a signed
+10-minute cookie.
+
+## Go config
+
+```go
+oauthserver.New(oauthserver.Config{
+    Collections:         nil,                  // who may sign in; default: _superusers + every auth collection
+    AccessTTL:           30 * 24 * time.Hour,  // default; per resource with srv.SetAccessTTL("/mcp", 0)
+    RefreshTTL:          180 * 24 * time.Hour, // default, renewed on each refresh
+    DynamicRegistration: false,                // POST /api/_c/oauth/v1/register (MCP turns it on)
+    CIMDHosts:           nil,                  // default claude.ai, claude.com; an empty non-nil slice turns CIMD off
+    Issuer:              "",                   // public base URL; default: the request's scheme and host
+    Branding:            oauthserver.Branding{LogoURL: "/logo.svg", Accent: "#4f46e5", Footer: "Acme Inc."},
+})
+```
+
+`Branding` also takes a `Name` (default: Settings → Application name). `Accent` is the button color (default
+`#16161a`).
+
+## Custom page templates
+
+The templates are Go `html/template` files, and their dot is `PageData` (`{{.AppName}}`, `{{.Action}}`, `{{.Hidden}}`,
+`{{.CSRF}}`, `{{.ClientName}}`, `{{.Scopes}}`, `{{.ScopeChoices}}`, `{{.Superuser}}`, `{{.Providers}}`, `{{.Error}}`, …;
+see `PageData` in [pages.go](https://github.com/pocketonehq/pocketone/blob/main/ext/oauth-server/pages.go)). Each page includes the others by name (`{{template "head" .}}`).
+- Every POST form must include `{{template "hidden" .}}` and a `step` button.
+- Steps: `password`, `request_otp`, `otp`, `oauth2:<provider>`, `use:<collection>` (switch forms; `use:` is the
+  default user form), `allow`, `deny`, `switch`.
+- Sign-in forms post `collection`; the MFA and code pages also post `mfa_id` / `otp_id`.
+- Consent posts `access` = `full`, or `limited` with a `grant` field per ticked scope (from `data.scopeChoices`:
+  `name`, `description`, `checked`). A consent form without `access` grants what the client asked for.
 
 ## License
 
@@ -22802,7 +22981,7 @@ app.Start()
 ```
 
 The module is `pocketone.dev/ext/remotes`. Add [Tokens](https://pocketone.dev/docs/extensions/api-tokens) for API tokens and
-[the OAuth server](https://pocketone.dev/docs/extensions/api-tokens/oauth) for browser login.
+[the OAuth server](https://pocketone.dev/docs/extensions/oauth-server) for browser login.
 
 ## Configure
 
@@ -22860,7 +23039,7 @@ pocketone login prod
 `link` signs in the same way when it adds a remote. Either way you sign in as one of the app's superusers (or its
 users, on the browser pages). `login` tries, in order:
 
-1. **The browser**, when the remote runs [the OAuth server](https://pocketone.dev/docs/extensions/api-tokens/oauth). Your browser opens, you sign in
+1. **The browser**, when the remote runs [the OAuth server](https://pocketone.dev/docs/extensions/oauth-server). Your browser opens, you sign in
    and approve, and the command finishes. Over SSH or without a display it shows a code to enter on another device
    instead; `--device` asks for that, and `--no-browser` prints the URL without opening it.
 2. **A superuser's email and password**, when the remote has no OAuth server (stock PocketBase, such as an app a
@@ -22927,7 +23106,7 @@ What it adds to the `pocketone` binary ([CLI reference](https://pocketone.dev/do
 | Extension | How they fit |
 |---|---|
 | [Deploy](https://pocketone.dev/docs/extensions/deploy) | `deploy`, `dev` and `pull` resolve their remote and login through Remotes and find deploy/v1 in whoami's contracts; `restart` and `logs` use remote/v1. |
-| [OAuth](https://pocketone.dev/docs/extensions/api-tokens/oauth) (in Tokens) | Provides oauth/v1, so whoami lists it; `login` then signs in through the browser (loopback redirect on 127.0.0.1 with PKCE) or a device code. |
+| [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) | Provides oauth/v1, so whoami lists it; `login` then signs in through the browser (loopback redirect on 127.0.0.1 with PKCE) or a device code. |
 | [Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Provides the API tokens `login` takes when pasted. Whoami reports a token's id and scopes. |
 
 ### remote/v1
@@ -22995,6 +23174,7 @@ import (
 	"pocketone.dev/ext/api-tokens"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	oauthserver "pocketone.dev/ext/oauth-server"
 	"pocketone.dev/ext/remotes"
 )
 
@@ -23003,9 +23183,10 @@ func main() {
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
 	// registered through their contracts (the standard set does this for you): remotes provides remote/v1 (whoami at
-	// /api/_c/remote/v1, status, restart, logs) and the remote/login/logout/link commands; tokens adds API tokens
-	// and the OAuth server login signs in through
-	if _, err := extkit.Setup(app, []extkit.Extension{apitokens.New(apitokens.Config{}), remotes.New(remotes.Config{})}, nil, nil); err != nil {
+	// /api/_c/remote/v1, status, restart, logs) and the remote/login/logout/link commands; api-tokens adds API tokens
+	// and oauth-server the OAuth server login signs in through
+	exts := []extkit.Extension{apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{}), remotes.New(remotes.Config{})}
+	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 
@@ -28221,7 +28402,7 @@ Source: https://pocketone.dev/docs/extensions/standard
 
 Version 0.1.4 · Owners: [@benallfree](https://github.com/benallfree)
 
-The extensions every PocketOne app has: access (who holds which contract scopes), settings, page templates, a cache, API tokens (with the OAuth server), remotes (remote/v1), MCP,
+The extensions every PocketOne app has: access (who holds which contract scopes), settings, page templates, a cache, API tokens, the OAuth server, remotes (remote/v1), MCP,
 a generated /llms.txt, /robots.txt and /sitemap.xml, Pages, an S3 fallback bucket and S3 redirects, point-in-time restore, backups, bulk mail, deploy, WASM modules called from pb_hooks, dashboard cache headers (UI Cache), and a key-value store ($kv). Every
 app uses it, standalone or an instance on a multisite host, so an app never misses one because its host forgot to
 list it. Members can be reconfigured or turned off per app, never removed.
@@ -28339,6 +28520,14 @@ Turns the llms-txt extension off on a single app (`enabled: false`). On a multis
 #### `mcp:`
 
 Turns the mcp extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.mcp`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+#### `oauth-server:`
+
+Turns the oauth-server extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.oauth-server`.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -28631,6 +28820,93 @@ Check reports what's wrong with r, if anything (the provider also checks Where a
 
 ---
 
+Source: https://pocketone.dev/docs/reference/go/api-tokens/issue/v1
+
+# issuev1
+
+```go
+import issuev1 "pocketone.dev/ext/contracts/api-tokens/issue/v1"
+```
+
+Package issuev1 is the api-tokens.issue/v1 contract: another extension issues API tokens for an account and revokes them, in Go. An authorization server (ext/oauth-server, oauth/v1) issues its access tokens this way: each one is an ordinary API token, bound to the client that asked for it and the resource it's for, listed and revocable beside the account's other tokens. Whatever provides api-tokens/v1 provides it too.
+
+A service contract: Go only, no operations. Clients create their own tokens through api-tokens/v1's token API.
+
+Source: [`ext/contracts/api-tokens/issue/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/api-tokens/issue/v1).
+
+## Variables
+
+<a id="contract"></a>
+
+```go
+var Contract = extkit.NewContract[Issuer]("api-tokens.issue/v1", extkit.One)
+```
+
+Contract is api-tokens.issue/v1.
+
+## Types
+
+### Issued
+
+```go
+type Issued struct {
+	Secret  string            // "pbt_...": the only time it's seen
+	Grant   apitokensv1.Grant // what it grants (TokenID identifies it for Revoke)
+	Expires time.Time         // zero: never
+}
+```
+
+Issued is a new token.
+
+### Issuer
+
+```go
+type Issuer interface {
+	// Issue creates a token owned by owner and returns its secret (shown once, never stored) with what it grants. The
+	// provider checks the request as for any new token: owner's collection may own tokens (CanOwn), the scopes are
+	// registered ones owner may hold, and the expiry is within the app's cap (the returned Expires may be earlier
+	// than asked).
+	Issue(owner *core.Record, opts Options) (Issued, error)
+
+	// Revoke deletes the token with id (Grant.TokenID). A token that's already gone is sql.ErrNoRows.
+	Revoke(id string) error
+
+	// CanOwn reports whether records of c may own tokens on this app.
+	CanOwn(c *core.Collection) bool
+
+	// OnRevoke runs fn whenever a token is deleted, inside the deleting transaction (tx): revoked by its owner, by a
+	// superuser, through the records API, with its owner's account, or by Revoke. Not when the app clears out a token
+	// that expired. An error from fn undoes the deletion. An issuer that keeps state of its own per token (an OAuth
+	// refresh token) drops it here.
+	OnRevoke(fn func(tx core.App, tokenID string) error)
+}
+```
+
+Issuer issues and revokes an app's API tokens on an account's behalf.
+
+### Options
+
+```go
+type Options struct {
+	// Name labels the token in the dashboard ("Claude (OAuth)").
+	Name string
+	// Scopes limit the token: registered names, or "name=value" for a scope with values. Empty: the owner's full rights.
+	Scopes []string
+	// Expires is when the token stops working (zero: never, unless the app caps lifetimes).
+	Expires time.Time
+	// ClientID is the OAuth client the token is issued to, if any (apitokensv1.Grant.ClientID).
+	ClientID string
+	// Audience binds the token to a resource URL (RFC 8707): it authenticates only under that URL's path. Empty:
+	// anywhere its scopes allow.
+	Audience string
+}
+```
+
+Options describe a new token.
+
+
+---
+
 Source: https://pocketone.dev/docs/reference/go/api-tokens/v1
 
 # apitokensv1
@@ -28755,6 +29031,14 @@ func SplitScope(scope string) (name, value string)
 ```
 
 SplitScope splits a token scope into its name and value ("" when it has none).
+
+### ValidScopeValue
+
+```go
+func ValidScopeValue(value string) bool
+```
+
+ValidScopeValue reports whether value may follow a scope name ("name=value"): 1–200 letters, digits and . \_ : @ / + -.
 
 ### ValuesOf
 
@@ -38600,7 +38884,7 @@ Source: https://pocketone.dev/docs/reference/go/oauth/v1
 import oauthv1 "pocketone.dev/ext/contracts/oauth/v1"
 ```
 
-Package oauthv1 is the oauth/v1 contract: an OAuth 2.1 authorization server for the app (authorization code with PKCE, device code, refresh, revocation, dynamic and metadata-document client registration), so the CLI and MCP clients can sign in. ext/api-tokens provides it.
+Package oauthv1 is the oauth/v1 contract: an OAuth 2.1 authorization server for the app (authorization code with PKCE, device code, refresh, revocation, dynamic and metadata-document client registration), so the CLI and MCP clients can sign in. ext/oauth-server provides it.
 
 A routed contract: the OAuth specs fix its shape, so its provider serves its own routes under /api/\_c/oauth/v1/:
 

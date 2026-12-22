@@ -386,7 +386,7 @@ From PocketBase.
 
 Manage the OAuth server
 
-From [API Tokens](https://pocketone.dev/docs/extensions/api-tokens).
+From [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server).
 
 Every `pocketone oauth` command takes these.
 
@@ -405,7 +405,7 @@ Every `pocketone oauth` command takes these.
 
 Manage registered OAuth clients
 
-From [API Tokens](https://pocketone.dev/docs/extensions/api-tokens).
+From [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server).
 
 ### pocketone oauth clients add
 
@@ -421,7 +421,7 @@ pocketone oauth clients add
 | `--public` | bool | – | public client (no secret; PKCE only), e.g. a desktop or mobile app |
 | `--redirect` | stringSlice | – | allowed redirect URI (repeatable; loopback URIs match any port) |
 
-From [API Tokens](https://pocketone.dev/docs/extensions/api-tokens).
+From [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server).
 
 ### pocketone oauth clients list
 
@@ -431,7 +431,7 @@ Lists registered clients
 pocketone oauth clients list
 ```
 
-From [API Tokens](https://pocketone.dev/docs/extensions/api-tokens).
+From [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server).
 
 ### pocketone oauth clients rm
 
@@ -441,7 +441,7 @@ Removes a client
 pocketone oauth clients rm <client_id>
 ```
 
-From [API Tokens](https://pocketone.dev/docs/extensions/api-tokens).
+From [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server).
 
 ## pocketone pages
 

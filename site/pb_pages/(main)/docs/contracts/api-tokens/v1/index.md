@@ -62,6 +62,7 @@ Its own HTTP API under `/api/_c/api-tokens/v1/`, described above. It has no gene
 | Extension | |
 |---|---|
 | [api-tokens](/docs/extensions/api-tokens) | provides |
+| [oauth-server](/docs/extensions/oauth-server) | requires |
 | [deploy](/docs/extensions/deploy) | works with |
 | [mcp](/docs/extensions/mcp) | works with |
 | [remotes](/docs/extensions/remotes) | works with |

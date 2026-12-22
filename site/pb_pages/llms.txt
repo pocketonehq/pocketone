@@ -26,7 +26,8 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 ## Users and sign-in
 
 - [Authentication](https://pocketone.dev/docs/authentication): Sign users in with a password, a one-time code or an OAuth2 provider, add multi-factor auth, verify emails and reset passwords, and use the signed-in user in your rules and code.
-- [API tokens and OAuth](https://pocketone.dev/docs/tokens): Give a script, a CI job or a service its own long-lived token, limited to what it needs, and revoke it whenever you like. Apps and tools can also sign in to get one.
+- [API tokens](https://pocketone.dev/docs/tokens): Give a script, a CI job or a service its own long-lived token, limited to what it needs, and revoke it whenever you like.
+- [Sign in with OAuth](https://pocketone.dev/docs/oauth): Let pocketone login, AI agents and your own apps sign in to your app in the browser and get an API token for what you approve.
 
 ## Server code
 
@@ -116,6 +117,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 ## Contracts: By name
 
 - [access/v1](https://pocketone.dev/docs/contracts/access/v1): The app's policy: which auth collections, and which of their records, hold which contract scopes; the gate in extkit.Run asks it on every call.
+- [api-tokens.issue/v1](https://pocketone.dev/docs/contracts/api-tokens.issue/v1): Issue and revoke an app's API tokens on an account's behalf, in Go (an OAuth server's access tokens).
 - [api-tokens.verify/v1](https://pocketone.dev/docs/contracts/api-tokens.verify/v1): Another server checks an app's API token: who it acts as and what it may do.
 - [api-tokens/v1](https://pocketone.dev/docs/contracts/api-tokens/v1): An app's API tokens: check one, register scopes, read a request's token, limit in-process requests; the token API.
 - [billing/v1](https://pocketone.dev/docs/contracts/billing/v1): Sell subscriptions and one-time purchases from an app: checkout, who bought what, entitlements and item events, whatever processor takes the money.
@@ -187,7 +189,6 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Access](https://pocketone.dev/docs/extensions/access): The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds rows in Settings.
 - [Amazon SES](https://pocketone.dev/docs/extensions/ses): Amazon SES bounces and complaints, received through SNS and raised as mail feedback events.
 - [API Tokens](https://pocketone.dev/docs/extensions/api-tokens): Long-lived API tokens with scopes.
-- [API Tokens: OAuth](https://pocketone.dev/docs/extensions/api-tokens/oauth): API Tokens: OAuth
 - [Auto TLS](https://pocketone.dev/docs/extensions/autotls): Certificates on demand and wildcards through ACME.
 - [Backups](https://pocketone.dev/docs/extensions/backups): Restore an app to a moment from its own backups: the latest one before it. On by default.
 - [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail): Campaigns to your app's own users, with audiences from a collection, a view or SQL.
@@ -203,6 +204,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [LLM Search](https://pocketone.dev/docs/extensions/llm-search): RAG and hybrid search: knowledge bases (buckets) of files, folders, zips, web pages, Git repositories and collections; $llm.search, and enrich to ground $llm calls in them.
 - [llms.txt](https://pocketone.dev/docs/extensions/llms-txt): A generated /llms.txt that tells AI agents what your app is and how to reach it: your preamble plus sections extensions and pb_hooks add.
 - [MCP](https://pocketone.dev/docs/extensions/mcp): An MCP endpoint at /mcp so agents can manage your app and call its tools.
+- [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server): An OAuth 2.1 authorization server, so the CLI and MCP clients can sign in and get API tokens.
 - [Pages](https://pocketone.dev/docs/extensions/pages): Server-rendered pages from a pb_pages folder.
 - [Pages: Pages specification](https://pocketone.dev/docs/extensions/pages/spec): Pages: Pages specification
 - [PITR](https://pocketone.dev/docs/extensions/pitr): Point-in-time restore of your database with Litestream. On by default.
@@ -297,6 +299,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 ## Go API: Contracts
 
 - [access/v1](https://pocketone.dev/docs/reference/go/access/v1): Package accessv1 is the access/v1 contract: the app's policy, which says who holds which grants.
+- [api-tokens/issue/v1](https://pocketone.dev/docs/reference/go/api-tokens/issue/v1): Package issuev1 is the api-tokens.issue/v1 contract: another extension issues API tokens for an account and revokes them, in Go.
 - [api-tokens/v1](https://pocketone.dev/docs/reference/go/api-tokens/v1): Package apitokensv1 is the api-tokens/v1 contract: an app's API tokens.
 - [api-tokens/verify/v1](https://pocketone.dev/docs/reference/go/api-tokens/verify/v1): Package verifyv1 is the api-tokens.verify/v1 contract: another server checks an app's API token.
 - [billing/v1](https://pocketone.dev/docs/reference/go/billing/v1): Package billingv1 is the billing/v1 contract: selling subscriptions and one-time purchases from an app, whatever processor takes the money.

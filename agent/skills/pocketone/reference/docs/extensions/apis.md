@@ -234,7 +234,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 
 ## oauth/v1
 
-Its own API under `/api/_c/oauth/v1/`: see [oauth/v1](https://pocketone.dev/docs/contracts/oauth/v1). Answered by [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) in the standard set.
+Its own API under `/api/_c/oauth/v1/`: see [oauth/v1](https://pocketone.dev/docs/contracts/oauth/v1). Answered by [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) in the standard set.
 
 ## remote/v1
 

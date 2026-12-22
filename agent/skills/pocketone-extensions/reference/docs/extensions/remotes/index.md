@@ -31,7 +31,7 @@ app.Start()
 ```
 
 The module is `pocketone.dev/ext/remotes`. Add [Tokens](https://pocketone.dev/docs/extensions/api-tokens) for API tokens and
-[the OAuth server](https://pocketone.dev/docs/extensions/api-tokens/oauth) for browser login.
+[the OAuth server](https://pocketone.dev/docs/extensions/oauth-server) for browser login.
 
 ## Configure
 
@@ -89,7 +89,7 @@ pocketone login prod
 `link` signs in the same way when it adds a remote. Either way you sign in as one of the app's superusers (or its
 users, on the browser pages). `login` tries, in order:
 
-1. **The browser**, when the remote runs [the OAuth server](https://pocketone.dev/docs/extensions/api-tokens/oauth). Your browser opens, you sign in
+1. **The browser**, when the remote runs [the OAuth server](https://pocketone.dev/docs/extensions/oauth-server). Your browser opens, you sign in
    and approve, and the command finishes. Over SSH or without a display it shows a code to enter on another device
    instead; `--device` asks for that, and `--no-browser` prints the URL without opening it.
 2. **A superuser's email and password**, when the remote has no OAuth server (stock PocketBase, such as an app a
@@ -156,7 +156,7 @@ What it adds to the `pocketone` binary ([CLI reference](https://pocketone.dev/do
 | Extension | How they fit |
 |---|---|
 | [Deploy](https://pocketone.dev/docs/extensions/deploy) | `deploy`, `dev` and `pull` resolve their remote and login through Remotes and find deploy/v1 in whoami's contracts; `restart` and `logs` use remote/v1. |
-| [OAuth](https://pocketone.dev/docs/extensions/api-tokens/oauth) (in Tokens) | Provides oauth/v1, so whoami lists it; `login` then signs in through the browser (loopback redirect on 127.0.0.1 with PKCE) or a device code. |
+| [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) | Provides oauth/v1, so whoami lists it; `login` then signs in through the browser (loopback redirect on 127.0.0.1 with PKCE) or a device code. |
 | [Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Provides the API tokens `login` takes when pasted. Whoami reports a token's id and scopes. |
 
 ### remote/v1
@@ -224,6 +224,7 @@ import (
 	"pocketone.dev/ext/api-tokens"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	oauthserver "pocketone.dev/ext/oauth-server"
 	"pocketone.dev/ext/remotes"
 )
 
@@ -232,9 +233,10 @@ func main() {
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
 	// registered through their contracts (the standard set does this for you): remotes provides remote/v1 (whoami at
-	// /api/_c/remote/v1, status, restart, logs) and the remote/login/logout/link commands; tokens adds API tokens
-	// and the OAuth server login signs in through
-	if _, err := extkit.Setup(app, []extkit.Extension{apitokens.New(apitokens.Config{}), remotes.New(remotes.Config{})}, nil, nil); err != nil {
+	// /api/_c/remote/v1, status, restart, logs) and the remote/login/logout/link commands; api-tokens adds API tokens
+	// and oauth-server the OAuth server login signs in through
+	exts := []extkit.Extension{apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{}), remotes.New(remotes.Config{})}
+	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 

@@ -53,7 +53,7 @@ templatesv1.Contract.Provide(app, myTemplates)
 | Extension | |
 |---|---|
 | [templates](https://pocketone.dev/docs/extensions/templates) | provides |
-| [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | works with |
+| [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | works with |
 
 <!-- /contracts:index -->
 

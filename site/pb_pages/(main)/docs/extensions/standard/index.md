@@ -9,7 +9,7 @@ source: "ext/standard/README.md"
 
 Version 0.1.4 · Owners: [@benallfree](https://github.com/benallfree)
 
-The extensions every PocketOne app has: access (who holds which contract scopes), settings, page templates, a cache, API tokens (with the OAuth server), remotes (remote/v1), MCP,
+The extensions every PocketOne app has: access (who holds which contract scopes), settings, page templates, a cache, API tokens, the OAuth server, remotes (remote/v1), MCP,
 a generated /llms.txt, /robots.txt and /sitemap.xml, Pages, an S3 fallback bucket and S3 redirects, point-in-time restore, backups, bulk mail, deploy, WASM modules called from pb_hooks, dashboard cache headers (UI Cache), and a key-value store ($kv). Every
 app uses it, standalone or an instance on a multisite host, so an app never misses one because its host forgot to
 list it. Members can be reconfigured or turned off per app, never removed.
@@ -127,6 +127,14 @@ Turns the llms-txt extension off on a single app (`enabled: false`). On a multis
 #### `mcp:`
 
 Turns the mcp extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.mcp`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+#### `oauth-server:`
+
+Turns the oauth-server extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.oauth-server`.
 
 | Key | Type | Default | Description |
 |---|---|---|---|

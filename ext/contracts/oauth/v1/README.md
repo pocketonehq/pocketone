@@ -41,7 +41,7 @@ tokens through [api-tokens.issue/v1](../../api-tokens/issue/v1/README.md), so th
 
 | Extension | |
 |---|---|
-| [api-tokens](../../../../ext/api-tokens/README.md) | provides |
+| [oauth-server](../../../../ext/oauth-server/README.md) | provides |
 | [mcp](../../../../ext/mcp/README.md) | works with |
 
 <!-- /contracts:index -->

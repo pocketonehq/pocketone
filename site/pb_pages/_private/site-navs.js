@@ -85,6 +85,10 @@ module.exports = {
     "path": "/docs/starters/mvp",
     "nav": false
   },
+  "oauth-server": {
+    "path": "/docs/oauth",
+    "nav": false
+  },
   "paddle": {
     "path": "/docs/billing/paddle",
     "nav": true

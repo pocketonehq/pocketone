@@ -229,7 +229,7 @@ Its HTTP API under `/api/_c/deploy/v1/`, as the contract describes.
 | Extension | How they fit |
 |---|---|
 | [Remotes](/docs/extensions/remotes) | Gives the commands their remotes, saved logins and CI tokens. The commands find deploy/v1 in the remote's whoami, and `restart` and `logs` use its remote/v1 (deploy requires it). |
-| [OAuth](/docs/extensions/api-tokens/oauth) (in Tokens) | `pocketone login` signs in through the browser when the remote runs it. |
+| [OAuth Server](/docs/extensions/oauth-server) | `pocketone login` signs in through the browser when the remote runs it. |
 | [Tokens](/docs/extensions/api-tokens) | Deploy registers the `deploy` and `deploy:read` scopes, so you can make API tokens for CI that can only deploy or only read. Add `remote` for `--restart` and `remote:read` for `dev`'s logs. |
 | [Multisite](/docs/extensions/multisite) | A multisite host can serve the same API for all its instances with its own backend: build it with `deploy.New` (below). PocketHost does this. |
 
@@ -277,6 +277,7 @@ import (
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/jsvm"
+	oauthserver "pocketone.dev/ext/oauth-server"
 	"pocketone.dev/ext/remotes"
 )
 
@@ -285,7 +286,8 @@ func main() {
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
 	// registered through their contracts (the standard set does this for you); deploys land next to pb_data
-	exts := []extkit.Extension{apitokens.New(apitokens.Config{}), remotes.New(remotes.Config{}), deploy.NewExtension(deploy.Config{})}
+	exts := []extkit.Extension{apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{}), remotes.New(remotes.Config{}),
+		deploy.NewExtension(deploy.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}

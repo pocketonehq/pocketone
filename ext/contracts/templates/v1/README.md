@@ -57,7 +57,7 @@ templatesv1.Contract.Provide(app, myTemplates)
 | Extension | |
 |---|---|
 | [templates](../../../../ext/templates/README.md) | provides |
-| [api-tokens](../../../../ext/api-tokens/README.md) | works with |
+| [oauth-server](../../../../ext/oauth-server/README.md) | works with |
 
 <!-- /contracts:index -->
 
