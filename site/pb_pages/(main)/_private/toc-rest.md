@@ -20,3 +20,7 @@
 - [Crons](/docs/rest/crons)
 - [Backups](/docs/rest/backups)
 - [SQL](/docs/rest/sql)
+
+# For extensions
+
+- [Extension APIs](/docs/extensions/apis)

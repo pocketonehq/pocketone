@@ -147,6 +147,26 @@ func goRefURL(dir string) string {
 	return "/docs/reference/go/" + rel
 }
 
+// goRefDocPage is the docs page of the contract or types package a Go package is (its README's page), and what to
+// call it; "" for a package with no README of its own (a helper such as sourcetest).
+func goRefDocPage(root, dir string) (url, what string) {
+	rel, ok := strings.CutPrefix(dir, goRefRoot+"/")
+	if !ok {
+		return "", ""
+	}
+	if _, err := os.Stat(filepath.Join(root, dir, "README.md")); err != nil {
+		return "", ""
+	}
+	if strings.HasPrefix(rel, "types/") {
+		return "/docs/" + rel, "Types package page, with what it holds and which contracts use it"
+	}
+	i := strings.LastIndex(rel, "/")
+	if i < 0 {
+		return "", ""
+	}
+	return "/docs/contracts/" + strings.ReplaceAll(rel[:i], "/", ".") + rel[i:], "Contract page, with what it promises, its operations and the extensions that provide it"
+}
+
 // goRefPackages reads and renders every package.
 func goRefPackages(root string) ([]goRefPackage, error) {
 	dirs, err := goRefDirs(root)
@@ -277,6 +297,9 @@ func goRefRead(root, dir, importPath, url string) (goRefPackage, bool, error) {
 	b.WriteString(refFrontMatter(pkg.Name+" (Go)", strings.TrimSpace(gp.Synopsis)))
 	fmt.Fprintf(&b, "# %s\n\n", pkg.Name)
 	fmt.Fprintf(&b, "```go\nimport %s %q\n```\n\n", pkg.Name, importPath)
+	if u, what := goRefDocPage(root, dir); u != "" {
+		fmt.Fprintf(&b, "%s: [%s](%s).\n\n", what, strings.TrimPrefix(strings.TrimPrefix(u, "/docs/contracts/"), "/docs/"), u)
+	}
 	if d := md(pkg.Doc); d != "" {
 		b.WriteString(d + "\n\n")
 	}
@@ -448,12 +471,12 @@ func goRefNav(pkgs, pbpkgs []goRefPackage) string {
 		}
 	}
 	contracts, types := splitTypes(pkgs)
-	b.WriteString("\n# Contracts\n\n")
+	b.WriteString("\n# Contract packages\n\n")
 	for _, p := range contracts {
 		fmt.Fprintf(&b, "- [%s](%s)\n", strings.TrimPrefix(p.Import, "pocketone.dev/ext/contracts/"), p.URL)
 	}
 	if len(types) > 0 {
-		b.WriteString("\n# Types\n\n")
+		b.WriteString("\n# Types packages\n\n")
 		for _, p := range types {
 			fmt.Fprintf(&b, "- [%s](%s)\n", strings.TrimPrefix(p.Import, "pocketone.dev/ext/contracts/"), p.URL)
 		}
