@@ -12,6 +12,32 @@ I had a small fix for it, and I didn't like it. It stopped that one hang, but 20
 
 An app can now hold 10,000 realtime clients behind a JavaScript middleware. I ran that on my laptop, and the server used 1.1 GB of memory.
 
+### Why PocketOne uses one VM
+
+PocketBase runs hooks on an engine called goja, and it keeps a pool of JavaScript VMs. Each VM loads its own copy of your hook files, and each call to a handler goes to whichever VM is free. That's how it runs hooks in parallel.
+
+It also decides how you write your code. A handler runs on its own, away from the file it was written in, so it can't see the variables and functions at the top of that file. Take this one:
+
+```js
+let hits = 0
+const greet = (name) => `hi ${name}`
+
+routerAdd("GET", "/hits", (e) => {
+  hits++
+  return e.json(200, { hits, msg: greet("there") })
+})
+```
+
+On goja that route answers with a 400, because `hits` and `greet` aren't there when the handler runs. The way to write it is to put your helpers in another file and `require()` them inside every handler, and to keep anything you want to share between requests in the database or in `$app.store()`.
+
+I wanted hooks to work like a Node app, so when I moved PocketOne to QuickJS I gave each app one VM. The code above just works, and the second request gets `hits: 2`. There's one copy of your code and one set of globals. You can keep a cache in a variable. Only one piece of JavaScript runs at a time, so two requests can't change that variable at the same moment.
+
+It's also the JavaScript you'd write anywhere else today. You can `import` and `export`, use packages from `node_modules`, write hooks in TypeScript, `await` things, and set timers. Existing PocketBase hooks still run the way they are. And with one VM there's one place to put a limit, so a runaway script gets stopped at its app's memory cap.
+
+Nearly every app uses those things. Far fewer need two hooks computing at the same instant.
+
+One VM does ask for one thing in return. When a hook is waiting, it has to get out of the way so the others can run. Node does that, and PocketOne only did it some of the time. That's where the bug was.
+
 ### Why the app hung
 
 JavaScript runs one thing at a time. When a function calls another one, it stops on that line until the call returns, and everything it was in the middle of stays on the engine's call stack.
@@ -28,7 +54,7 @@ onRecordCreateRequest((e) => {
 
 There's no `await` in there, so the function is synchronous. JavaScript has no way to set it aside halfway and come back to it later. Node has the same rule. It gets around it by making nearly everything that waits asynchronous, because an `await` is a place where a function can be set aside. If you call `readFileSync` in Node, the whole process waits for the disk.
 
-PocketBase hooks are written the synchronous way, and PocketOne runs the same hooks. It runs them on QuickJS, with one VM per app. So while a hook was inside `e.next()`, that VM was busy, and none of the app's other JavaScript could run.
+PocketBase hooks are written the synchronous way, and PocketOne runs the same hooks. So while a hook was inside `e.next()`, that VM was busy, and none of the app's other JavaScript could run.
 
 In the chat app that went in a circle:
 
@@ -146,11 +172,9 @@ Six seconds is still a long time to wait for a chat message, so I wouldn't put 1
 
 ### How QuickJS and goja differ
 
-The two engines take different approaches, and that explains most of these numbers.
+The pool and the single VM explain most of these numbers.
 
-**goja keeps a pool of VMs.** Every hook call gets a VM to itself and keeps it until the call is done, waiting included. There are 15 ready by default, and when they're all busy it makes another one. Each VM has its own copy of your globals. Hooks can compute at the same time on different cores, and a hook that waits holds on to a whole VM while it does.
-
-**QuickJS has one VM per app.** Hooks take turns on it, the way requests do in Node. Only one runs JavaScript at any moment, and when it waits for something, the next one goes. All your hooks see the same globals, and a waiting hook costs a small stack.
+On goja, every hook call gets a VM to itself and keeps it until the call is done, waiting included. There are 15 ready by default, and when they're all busy it makes another one. So 10,000 waiting connections need 10,000 VMs. On QuickJS they share one, and each waiting hook costs a small stack.
 
 | | QuickJS | goja |
 | --- | --- | --- |
@@ -159,7 +183,7 @@ The two engines take different approaches, and that explains most of these numbe
 | Hooks computing at once | One | As many as you have cores |
 | Globals | Shared by all hooks | One copy per VM |
 
-So holding 10,000 open connections suits QuickJS, and heavy computing in JavaScript suits goja.
+The pool pays off when hooks compute, because they can use more than one core.
 
 ### QuickJS and goja speed
 
@@ -230,13 +254,17 @@ goja is well ahead once the waiting is gone, and most of that is cores. With a s
 
 ### Which engine to use
 
-I think QuickJS is the better fit for most apps. Hooks mostly check something, save a record, call another service and wait for the answer, and that's the kind of work Node's approach is good at. You also get `async`, `import`, TypeScript, shared globals and a memory limit per app. It's the default in PocketOne.
+goja wins the charts above, and I'd still pick QuickJS for almost any app.
 
-If your hooks do a lot of computing at the same time, goja may suit you better, and `--jsvm=goja` switches to it.
+Running hooks in parallel helps when they're all busy computing. Most hooks aren't. They check a field, save a record, call another service and wait for the answer. While they wait, one VM can serve everybody else, and that's how Node gets by with one thread. Saves don't gain much from parallel JavaScript either, because SQLite does one write at a time. And 8,000 database requests a second is already a lot for one app.
 
-But if JavaScript is where your app is spending its time, I'd look at moving that piece to Go before switching engines. In PocketOne that's an [extension](/docs/writing-an-extension). You write the slow part in Go, give it a name your hooks can call, and compile it into your build. It runs on all your cores, and your other hooks keep running while it works. I tried it with the heavy JSON route from the charts, by moving the work into a Go function and calling that from a QuickJS hook. It answered about 900 requests a second, where goja did 408 and QuickJS did 81.
+What you notice every day is the code. Helpers at the top of the file, a shared cache, `import`, TypeScript and `await` come up in every project. That matters more to me than raw concurrency.
+
+If your hooks really do spend their time computing, that's usually a sign the work belongs in Go. In PocketOne that's an [extension](/docs/writing-an-extension). You write the slow part in Go, give it a name your hooks can call, and compile it into your build. It runs on all your cores, and your other hooks keep running while it works. I tried it with the heavy JSON route from the charts, by moving the work into a Go function and calling that from a QuickJS hook. It answered about 900 requests a second, where goja did 408 and QuickJS did 81.
 
 If it's something other people could use, [send it in](/docs/writing-an-extension#contributing-an-extension) and it can become part of PocketOne.
+
+goja is still included. `--jsvm=goja` switches to it if you want PocketBase's own engine, or if you have a lot of parallel computing to do and don't want to write Go.
 
 ### Tips for writing hooks
 
