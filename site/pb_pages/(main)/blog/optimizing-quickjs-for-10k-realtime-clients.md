@@ -71,7 +71,7 @@ The save was waiting for the VM and the VM was waiting for the save. Any login t
 
 ### The old workaround
 
-The old engine had a workaround for this. Some calls were marked as slow, like `sleep`, `$http.send` and database queries. While a hook waited on one of those, the engine started the next hook on top of it.
+The old engine had a workaround for this. Some calls were marked as slow, like `sleep` and database queries. While a hook waited on one of those, the engine started the next hook on top of it.
 
 It kind of worked. JavaScript uses a call stack to remember where it is in your code, and all of those hooks were sharing one stack. So the newest hook had to finish before the one under it could carry on, even if the older one had its answer long ago. With enough requests, everybody ended up waiting for somebody else.
 
