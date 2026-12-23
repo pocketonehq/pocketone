@@ -52,9 +52,11 @@ onRecordCreateRequest((e) => {
 }, "messages")
 ```
 
-There's no `await` in there. The calls your hooks make into PocketBase are synchronous, and that goes for `$app.save()` and `$http.send()` as much as `e.next()`. Your code stops on that line until the call comes back. On goja that only holds up the one hook, because it has a VM to itself. With a single VM, it can hold up everybody.
+It looks like `next()` in Express, but it does something different. In Express, `next()` doesn't wait for the work to finish. The next handler starts a query and returns, and the response goes out later, from a callback or after an `await`. The code after `next()` has usually run by then.
 
-JavaScript's own answer to this is `await`. It marks a place where a function can be set aside halfway and picked up again later. Node can serve everyone from one thread because nearly everything that waits is asynchronous. If you call `readFileSync` there, the whole process waits for the disk.
+In PocketBase, `e.next()` comes back when the save is done. That's useful, because the code after it knows the record is there. But it means your hook sits on that line and waits. `$app.save()` and `$http.send()` work the same way. On goja that only holds up the one hook, because it has a VM to itself. With a single VM, it can hold up everybody.
+
+Node has calls like that too. `readFileSync` comes back when the file has been read, and the whole process waits for the disk. Node can serve everyone from one thread because hardly anybody uses those. Nearly everything that waits takes a callback or gives you a promise to `await`, so the function gets off the stack and other code can run.
 
 PocketOne has asynchronous versions of these calls too. If you write `await e.next.async()`, other hooks can run until it's done. But you have to know about it and change your code to use it. Hooks written for PocketBase use the plain call, and most people will reach for the plain call anyway. While a hook was inside a plain `e.next()`, the VM was busy, and none of the app's other JavaScript could run.
 
