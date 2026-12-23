@@ -87,8 +87,8 @@ func TestNoFolder(t *testing.T) {
 }
 
 // TestCallReadsTheFiles: a call reads the module's files as they are then, like `node script.js`: a module added,
-// replaced or removed while the app serves is what the next call gets, and Modules says so too; nothing stays in
-// memory between calls, so a removed module can't be called any more.
+// replaced or removed while the app serves is what the next call gets, and Modules says so too, though modules stay
+// loaded between calls.
 func TestCallReadsTheFiles(t *testing.T) {
 	// not parallel: it sleeps to let a call start
 	code := module(t, basic)

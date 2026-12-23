@@ -114,4 +114,4 @@ Each app (each instance, under a host that runs many) has its own store, and a r
 
 ## Why not keep it in the module?
 
-A module can't: each call starts from the module's file, with fresh memory, and nothing outlives the call. That's on purpose. One caller's data never reaches another's call, a module that crashes takes nothing with it, and a folder of modules costs nothing between calls. Keeping state in the app also puts it where the app's other tools reach it: the dashboard shows it, backups keep it, and the API rules decide who reads it.
+A module can't: each call runs the program from its start, with fresh memory, and nothing it did outlives the call. That's on purpose. One caller's data never reaches another's call, and a module that crashes takes nothing with it. Keeping state in the app also puts it where the app's other tools reach it: the dashboard shows it, backups keep it, and the API rules decide who reads it.

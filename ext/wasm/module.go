@@ -27,12 +27,11 @@ import (
 // its first argument (os.Args[1] in Go), and nothing else: no files, no environment, no network. wasip1 has no
 // call that opens a connection, and the host gives it no folder, no variables and no sockets.
 
-// Compiled code is kept on disk, not in memory: every call runs in a runtime of its own and closes its compiled
-// module after, so a module costs memory only while it runs, and wazero's file cache (Config.CacheDir) keeps the
-// machine code between calls. A module's first call compiles it (~1 s for a Go module, ~30 ms for Rust or Zig) and
-// writes the result; later calls, in this process or after a restart, load it from the file (~40 ms for Go, 1–5 ms for
-// Rust, Zig, C or TinyGo). The cache is keyed by the module's bytes, so a changed module compiles again and identical
-// modules in one cache folder share one entry.
+// Compiled code is kept on disk, in wazero's file cache (Config.CacheDir): a module's first call compiles it (~1 s for
+// a Go module, ~30 ms for Rust or Zig) and writes the result, and after a restart, or once the module was unloaded, it's
+// loaded from the file (~40 ms for Go, 1–5 ms for Rust, Zig, C or TinyGo). In between it stays in memory (loaded.go).
+// The cache is keyed by the module's bytes, so a changed module compiles again and identical modules in one cache
+// folder share one entry.
 
 // cacheMaxAge is how old a cache file may get before it's deleted, when the process first opens the cache: wazero
 // never deletes its entries, and every version of every module adds one. A module still in use compiles again then,
@@ -83,9 +82,9 @@ var defaultCacheDir = appCacheDir
 
 func appCacheDir(app core.App) (string, error) { return extkit.CacheDir(app, "wasm") }
 
-// newRuntime builds a runtime for one call: the memory cap, WASI, and a run that stops when its context ends. With a
-// cache, the call must close its compiled module when it's done: the cache's engine outlives the runtime, and would
-// keep the module's machine code in memory otherwise.
+// newRuntime builds a runtime for one loaded module: the memory cap of each call, WASI, and runs that stop when their
+// context ends. With a cache, the compiled module must be closed as well as the runtime: the cache's engine outlives
+// the runtime, and would keep the module's machine code in memory otherwise.
 func newRuntime(ctx context.Context, maxCallMemoryMB int, cache wazero.CompilationCache) (wazero.Runtime, error) {
 	cfg := wazero.NewRuntimeConfig().
 		WithMemoryLimitPages(uint32(maxCallMemoryMB) * 16). // 64 KiB pages

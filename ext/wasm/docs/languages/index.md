@@ -9,58 +9,58 @@ A module is a plain WASI program, so any language that builds one works. The pro
 
 ## What each language costs
 
-A module's first call compiles it, which takes time in step with its size, and keeps the machine code in a cache on disk; later calls, after a restart too, load it from there, 20 to 30 times faster. Measured on a laptop (2026-11-18) with the summary example in each language, one call at a time. Each measure has its own log scale, so the small bars stay visible; the numbers give the real gaps (Go's first call takes 140 times as long as LLVM IR's).
+A module's first call compiles it, which takes time in step with its size, and keeps the machine code in a cache on disk; the first call after a restart loads it from there, 20 to 30 times faster. Then the module stays loaded, and later calls start its program right away. Measured on a laptop (2026-11-18, later calls 2026-12-23) with the summary example in each language, one call at a time. Each measure has its own log scale, so the small bars stay visible; the numbers give the real gaps (Go's first call takes 140 times as long as LLVM IR's).
 
 <figure class="bar-chart">
 <figcaption><span class="bar-key size">Module size</span><span class="bar-key first">First call</span><span class="bar-key later">Later calls</span></figcaption>
 <div class="bar-group"><span>LLVM IR</span><div>
 <div class="bar-line"><span class="bar size" style="--w: 12%"></span><span>3.8 KB</span></div>
 <div class="bar-line"><span class="bar first" style="--w: 4%"></span><span>7.5 ms</span></div>
-<div class="bar-line"><span class="bar later" style="--w: 8%"></span><span>0.5 ms</span></div>
+<div class="bar-line"><span class="bar later" style="--w: 50%"></span><span>0.35 ms</span></div>
 </div></div>
 <div class="bar-group"><span>WAT</span><div>
 <div class="bar-line"><span class="bar size" style="--w: 4%"></span><span>1.8 KB</span></div>
 <div class="bar-line"><span class="bar first" style="--w: 7%"></span><span>9 ms</span></div>
-<div class="bar-line"><span class="bar later" style="--w: 4%"></span><span>0.4 ms</span></div>
+<div class="bar-line"><span class="bar later" style="--w: 4%"></span><span>0.03 ms</span></div>
 </div></div>
 <div class="bar-group"><span>AssemblyScript</span><div>
 <div class="bar-line"><span class="bar size" style="--w: 22%"></span><span>10 KB</span></div>
 <div class="bar-line"><span class="bar first" style="--w: 13%"></span><span>13 ms</span></div>
-<div class="bar-line"><span class="bar later" style="--w: 8%"></span><span>0.5 ms</span></div>
+<div class="bar-line"><span class="bar later" style="--w: 4%"></span><span>0.03 ms</span></div>
 </div></div>
 <div class="bar-group"><span>C</span><div>
 <div class="bar-line"><span class="bar size" style="--w: 31%"></span><span>25 KB</span></div>
 <div class="bar-line"><span class="bar first" style="--w: 17%"></span><span>17 ms</span></div>
-<div class="bar-line"><span class="bar later" style="--w: 8%"></span><span>0.5 ms</span></div>
+<div class="bar-line"><span class="bar later" style="--w: 36%"></span><span>0.17 ms</span></div>
 </div></div>
 <div class="bar-group"><span>Zig</span><div>
 <div class="bar-line"><span class="bar size" style="--w: 45%"></span><span>95 KB</span></div>
 <div class="bar-line"><span class="bar first" style="--w: 27%"></span><span>30 ms</span></div>
-<div class="bar-line"><span class="bar later" style="--w: 24%"></span><span>1.2 ms</span></div>
+<div class="bar-line"><span class="bar later" style="--w: 36%"></span><span>0.17 ms</span></div>
 </div></div>
 <div class="bar-group"><span>Rust</span><div>
 <div class="bar-line"><span class="bar size" style="--w: 46%"></span><span>98 KB</span></div>
 <div class="bar-line"><span class="bar first" style="--w: 28%"></span><span>33 ms</span></div>
-<div class="bar-line"><span class="bar later" style="--w: 25%"></span><span>1.3 ms</span></div>
+<div class="bar-line"><span class="bar later" style="--w: 9%"></span><span>0.04 ms</span></div>
 </div></div>
 <div class="bar-group"><span>TinyGo</span><div>
 <div class="bar-line"><span class="bar size" style="--w: 57%"></span><span>284 KB</span></div>
 <div class="bar-line"><span class="bar first" style="--w: 42%"></span><span>74 ms</span></div>
-<div class="bar-line"><span class="bar later" style="--w: 40%"></span><span>3 ms</span></div>
+<div class="bar-line"><span class="bar later" style="--w: 20%"></span><span>0.07 ms</span></div>
 </div></div>
 <div class="bar-group"><span>Go</span><div>
 <div class="bar-line"><span class="bar size" style="--w: 85%"></span><span>4.3 MB</span></div>
 <div class="bar-line"><span class="bar first" style="--w: 85%"></span><span>1.05 s</span></div>
-<div class="bar-line"><span class="bar later" style="--w: 85%"></span><span>38 ms</span></div>
+<div class="bar-line"><span class="bar later" style="--w: 85%"></span><span>2.3 ms</span></div>
 </div></div>
 </figure>
 
-WAT and LLVM IR are written by hand in assembly languages, for fun: they show how small a module can get when nothing comes along that the program doesn't use. Each language's page ([C](c.md), [AssemblyScript](assemblyscript.md), [Rust](rust.md), [Zig](zig.md), [TinyGo](tinygo.md), [Go](go.md), [WAT](wat.md), [LLVM IR](llvm.md)) links its summary example. Running the summary itself takes under a millisecond in every language; the rest is compiling or loading. A bigger program (a library that parses XML, a crate that resizes images) takes longer in every language, about in step with its size. A call also holds its module's machine code in memory while it runs: under 1 MB for C, Rust, Zig or TinyGo, 18 MB for Go.
+WAT and LLVM IR are written by hand in assembly languages, for fun: they show how small a module can get when nothing comes along that the program doesn't use. Each language's page ([C](c.md), [AssemblyScript](assemblyscript.md), [Rust](rust.md), [Zig](zig.md), [TinyGo](tinygo.md), [Go](go.md), [WAT](wat.md), [LLVM IR](llvm.md)) links its summary example. A bigger program (a library that parses XML, a crate that resizes images) takes longer in every language, about in step with its size. A module's machine code stays in memory while it's loaded: under 1 MB for C, Rust, Zig or TinyGo, 18 MB for Go.
 
 ## How to pick
 
 - **On a hot path** (every record save, every request): C, Rust, Zig or AssemblyScript. TinyGo if you'd rather write Go.
-- **Off the hot path** (a cron job, an import, an admin action): any of them, Go included. Go's 38 ms and 18 MB per call are fine there, and its standard library is all there.
+- **Off the hot path** (a cron job, an import, an admin action): any of them, Go included. Go's 2.3 ms per call and 18 MB while it's loaded are fine there, and its standard library is all there.
 - **For a library that only exists in one language:** that language. Rust has the most libraries that build for WASI as they are; C libraries that only compute (parsers, codecs, compression) build with `zig cc`.
 - **Many calls at once:** smaller modules run more at once. With the defaults, 8 calls of a Rust or Zig module run side by side, but only 2 of a Go one (`MaxModulesMB`, in [Configure](../../README.md#configure)).
 

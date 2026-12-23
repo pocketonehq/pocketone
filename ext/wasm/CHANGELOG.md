@@ -8,6 +8,7 @@ section to that version ([Changelogs](../../docs/extensions.md#changelogs)).
 
 ### Changed
 
+- A module stays loaded after its first call, so later calls start right away instead of loading it again: 2.3 ms instead of 38 ms for a module written in Go, and well under a millisecond for a small one. A changed file is still picked up on the next call. Modules nobody calls for 5 minutes are unloaded.
 - Modules run faster: checking the time limit used to take most of the time in short loops. In our tests a module that counts primes ran 5 times as many requests, and one that builds JSON 1.5 times as many.
 
 ### Fixed

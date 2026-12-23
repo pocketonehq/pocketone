@@ -79,9 +79,9 @@ The defaults suit most apps. To change them, pass them to `wasm.New` (`set.WASM 
 | `MaxCallMemoryMB` | 32 | Memory each call may allocate (its heap, stack and input). Every call has its own, not shared: 8 calls at once may take 8 × 32 MB. A call that needs more crashes alone. |
 | `Timeout` | 5s | Time limit for a call's run (compiling comes before it). |
 | `MaxConcurrent` | 8 | Calls running at once in the app. More wait, up to `Timeout`, then fail as `busy`. |
-| `MaxModulesMB` | 10 | MB of modules running at once: the `.wasm` sizes of the calls running, added up (file sizes, not memory). More wait, as above. It's also the largest module that runs. |
+| `MaxModulesMB` | 10 | MB of modules running at once: the `.wasm` sizes of the calls running, added up (file sizes, not memory). More wait, as above. It's also the largest module that runs, and how many MB of modules stay loaded for the next call. |
 | `MaxPayload` | 4 MB | Largest input or output of a call. |
-| `CacheDir` | the app's `pb_cache/wasm` | Where compiled modules are kept between calls and restarts (see How it works). `"off"` compiles every call. Keep it where only the server's process writes: it holds machine code the process runs. |
+| `CacheDir` | the app's `pb_cache/wasm` | Where compiled modules are kept on disk (see How it works). `"off"` compiles a module again each time it's loaded. Keep it where only the server's process writes: it holds machine code the process runs. |
 
 Its `pocketone.yaml` section has only `enabled`: `wasm: {enabled: false}` turns `$wasm` off on a single app. With Pocker, each instance can override all of these but `CacheDir`, which is the host's (see Integrations).
 
@@ -96,7 +96,7 @@ pb_hooks/summary.pb.wasm
 pb_pages/posts.ts
 ```
 
-It ships with the rest of your code: git, `pocketone deploy`, or SFTP. Like `node script.js`, every call reads the
+It ships with the rest of your code: git, `pocketone deploy`, or SFTP. Like `node script.js`, every call runs the
 module's file as it is then. A change in `pb_hooks/` also restarts the app, as for a `.pb.js` (under pocker the new
 app takes over once it has started). To turn a module off, remove or rename it. Hidden files and files that don't end
 in `.pb.wasm` are ignored, so upload a new version under a hidden name (`.summary.pb.wasm.part`) and rename it over the
@@ -194,10 +194,11 @@ try {
 | anything else | the module's own code (below) |
 
 `$wasm.inspect.async` makes the same call but never rejects for it: it returns the output (or `null`), the `error`
-as `{code, message, retryable}` (or `null`), what the module wrote to stderr (up to 64 KB), and how long compiling
-and running took. It's for pages that let a superuser try a module out; other code uses `run` and `call`.
+as `{code, message, retryable}` (or `null`), what the module wrote to stderr (up to 64 KB), and how long loading
+and running took (loading is close to 0 when the module already was). It's for pages that let a superuser try a module out; other code uses `run` and `call`.
 
-The time limit covers the run; compiling comes before it (below). To stop sooner, give `$wasm` a Go context:
+The time limit covers the run; compiling comes before it (below). A module that never ends stops within a few
+milliseconds of it, whether it loops, calls itself or copies memory. To stop sooner, give `$wasm` a Go context:
 `$wasm.withContext(ctx)` returns a copy of `$wasm` whose calls stop when `ctx` (a `TimeoutContext`, a
 `CancelContext`) ends, whether the module is waiting for room, compiling or running. The call rejects with the
 context's cause. `$wasm.withContext(c).context()` returns `c`; on plain `$wasm` it returns a background context that
@@ -269,19 +270,19 @@ Two things are refused when the module loads, with a message that says so:
 
 ### Which language
 
-| Example | Module | First call (compiles) | Later calls (from the cache) | Machine code: in memory during a call, and in the cache |
-|---|---|---|---|---|
-| C | 25 KB | 17 ms | 0.5 ms | 86 KB |
-| Rust | 98 KB | 33 ms | 1.3 ms | 389 KB |
-| Zig | 95 KB | 30 ms | 1.2 ms | 357 KB |
-| TinyGo | 284 KB | 74 ms | 3 ms | 988 KB |
-| Go | 4.3 MB | 1.05 s | 38 ms | 18 MB |
+| Example | Module | First call (compiles) | First call after a restart (from the cache) | Later calls | Machine code: in memory while it's loaded, and in the cache |
+|---|---|---|---|---|---|
+| C | 25 KB | 17 ms | 0.5 ms | 0.17 ms | 86 KB |
+| Rust | 98 KB | 33 ms | 1.3 ms | 0.04 ms | 389 KB |
+| Zig | 95 KB | 30 ms | 1.2 ms | 0.17 ms | 357 KB |
+| TinyGo | 284 KB | 74 ms | 3 ms | 0.07 ms | 988 KB |
+| Go | 4.3 MB | 1.05 s | 38 ms | 2.3 ms | 18 MB |
 
-A module's first call compiles it and writes its machine code to the cache (`CacheDir`); every later call, after a
-restart too, loads it from there. Running the summary itself takes under a millisecond in every language. A call
-holds its module's machine code in memory only while it runs, plus the program's own memory (its stack and heap, Go's
-runtime and garbage collector included), which stays under `MaxCallMemoryMB`; between calls, nothing. Measured on a
-laptop (2026-11-18), one call at a time; a Go module's size varies with what it imports (one that imports `net/http`
+A module's first call compiles it and writes its machine code to the cache (`CacheDir`); after a
+restart, or 5 minutes with no calls, the next call loads it from there. The module then stays loaded and its calls share
+that machine code. Each call also takes the program's own memory while it runs (its stack and heap, Go's runtime and
+garbage collector included), which stays under `MaxCallMemoryMB`. Measured on a
+laptop (2026-11-18, later calls 2026-12-23), one call at a time; a Go module's size varies with what it imports (one that imports `net/http`
 is ~11 MB). [Choosing a language](https://pocketone.dev/docs/wasm/languages) has the same numbers with how to pick.
 
 Go calls compiling at once also slow each other down: one took +19 MB, two +38 MB, four +245 MB (2026-11-16, before
@@ -294,11 +295,11 @@ modules' size, `MaxModulesMB`, and not only by their number. An admin picks the 
 | 10 (default) | 2 | 8 | ~45 MB |
 | 20 | 4 | 8 | ~250 MB |
 
-Pick by what the module does. With the cache, every language is quick after its first call; what still differs is
-memory and how many calls run at once. A Go call holds 18 MB of machine code and takes 38 ms to load it, and two run at
-once with the defaults: fine for a cron job, an import or an admin action. A module on a hot path (every record save,
-every request) is better in C, Rust, Zig or TinyGo (the same Go source, a module 15 times smaller), whose calls take a
-few milliseconds and under 1 MB.
+Pick by what the module does. Every language is quick after its first call. What still differs is
+memory and how many calls run at once. A Go module holds 18 MB of machine code while it's loaded, takes 38 ms to load,
+and runs two calls at once with the defaults: fine for a cron job, an import or an admin action. A module on a hot path (every record save,
+every request) is better in C, Rust, Zig or TinyGo (the same Go source, a module 15 times smaller), whose calls start in
+under a millisecond and whose machine code is under 1 MB.
 
 ## Commands and APIs
 
@@ -314,7 +315,7 @@ What it adds to `pb_hooks` and page code: [WASM JavaScript API](https://pocketon
 
 | Extension | How they fit |
 |---|---|
-| [Multisite](https://pocketone.dev/docs/extensions/multisite) | Add it to the host's standard set and Pocker gives it to every instance it runs (Docker containers run stock images): one extension value serves them all. Each instance has its own modules, in its own `pb_hooks/`, its own call slots and limits. Each call reads the instance's module file as it is then; nothing runs between calls (below). A module change reloads just that instance, like a `.pb.js` change. |
+| [Multisite](https://pocketone.dev/docs/extensions/multisite) | Add it to the host's standard set and Pocker gives it to every instance it runs (Docker containers run stock images): one extension value serves them all. Each instance has its own modules, in its own `pb_hooks/`, its own call slots and limits. Each call runs the instance's module file as it is then, and an instance that stops unloads its modules (below). A module change reloads just that instance, like a `.pb.js` change. |
 | [Sandbox](https://pocketone.dev/docs/extensions/sandbox) | `$wasm` is safe to give a hostile tenant: a module gets nothing but its input. A call can't be interrupted by the JS engine's time limits, so `Timeout` (and compiling) bound it instead. |
 | [Deploy](https://pocketone.dev/docs/extensions/deploy) | `pocketone deploy` sends the modules with the rest of `pb_hooks/`. |
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | The app's `/mcp` gets `wasm_list_modules` (superusers only): every module by name, with its manifest (functions, examples) and whether it runs. Agents connecting are told how to call a module with `$wasm`, so one working on the site knows its modules even without their sources. |
@@ -444,7 +445,8 @@ remap the crates' paths to `/cargo`, so a module holds no path of the container 
 
 ## What a module can't do
 
-Modules run in [wazero](https://wazero.io) (pure Go, no cgo), in the app's process, with only the standard WASI
+Modules run in [wazero](https://wazero.io) (pure Go, no cgo; PocketOne uses a copy with a faster time limit check,
+[pocketone.dev/wazero](https://github.com/pocketonehq/wazero)), in the app's process, with only the standard WASI
 functions and nothing behind them:
 
 - **No files:** nothing is mounted, not even `pb_hooks/`. `open` fails.
@@ -462,11 +464,14 @@ stays with `$http.send` in your JS.
 ## How it works
 
 - Modules run only while the app serves (other commands, such as `migrate`, never read them).
-- Like `node script.js`: each call reads its module's file (`<name>.pb.wasm`, once the call has room), compiles the
-  module in a wazero runtime of its own (or loads its machine code from the cache), runs it, and closes it after.
-  Nothing stays in memory between calls, so a folder of 100 modules costs nothing while they aren't called.
-  Compiling validates the module: a broken or half-written one doesn't run. A call in progress finishes with what it
-  read, whatever happens to the file meanwhile. Compiling counts toward `MaxConcurrent` and `MaxModulesMB`, so the
+- A module loads on its first call: its file (`<name>.pb.wasm`) is read and compiled, or its machine code loaded from
+  the cache. It then stays loaded, and later calls start its program right away. Each call still runs the program from
+  its start, in memory of its own that's freed after. A call looks at the file first, so a replaced module is loaded
+  again and a removed one is gone. A call in progress finishes with the module it started with.
+- The modules loaded in an app add up to at most `MaxModulesMB`: a module that needs the room unloads the ones not
+  called for the longest time. One that isn't called for 5 minutes is unloaded too, and all of them are when the app
+  stops. A module that's never called costs nothing.
+- Compiling validates the module: a broken or half-written one doesn't run. Compiling counts toward `MaxConcurrent` and `MaxModulesMB`, so the
   memory it takes stays bounded too.
 - Compiled modules are kept on disk, in wazero's compilation cache (`CacheDir`), keyed by each module's bytes: a
   changed module compiles again on its next call, and the cache lasts across restarts. Each app has its own, in its
@@ -476,8 +481,8 @@ stays with `$http.send` in your JS.
   deletes entries older than 30 days, since nothing else does: a module still in use compiles once more then. The
   process runs the cache's contents as machine code, so it belongs where only the process writes, never in `pb_data`
   or `pb_hooks`.
-- WASM watches nothing itself: no watches of its own, no timer, no work between calls, however many instances there
-  are. (The JS engine's, or pocker's, watch on `pb_hooks/` restarts the app when a module changes, as for a hook.)
+- WASM watches nothing itself, however many instances there are. Between calls its only work is unloading modules
+  nobody calls. (The JS engine's, or pocker's, watch on `pb_hooks/` restarts the app when a module changes, as for a hook.)
 - `$wasm.modules()` lists the folder each time. It checks each module with wazero's interpreter, which validates it
   and runs `--describe` without making machine code (~0.25 s for a Go module), and keeps only what it found
   (manifest, language, error) until the module's file changes size or time; when the app starts serving, it checks

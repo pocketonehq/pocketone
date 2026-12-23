@@ -17,9 +17,9 @@
 //
 // A module is one file beside the app's JS hooks: pb_hooks/<name>.pb.wasm, called as <name>. It says what it is
 // itself, when run as `<name> --describe` (see [Manifest]). It ships with the rest of the app's code (git,
-// `pocketone deploy`, SFTP). Like `node script.js`, every call reads the module's file as it is then, and nothing
-// stays in memory between calls. (A change in pb_hooks also restarts the app, as for a .pb.js; under pocker the new
-// app takes over once it has started.) To turn a module off, remove or rename it. Copy a new version in under another
+// `pocketone deploy`, SFTP). Like `node script.js`, every call runs the module's file as it is then, from the
+// start. The compiled module stays loaded for the next call, but nothing a call did. (A change in pb_hooks also restarts
+// the app, as for a .pb.js; under pocker the new app takes over once it has started.) To turn a module off, remove or rename it. Copy a new version in under another
 // name and rename it over the old one, so no call reads it half written (files starting with "." are left alone).
 //
 // A standalone app:
@@ -67,7 +67,8 @@ type Config struct {
 	// MaxModulesMB is how many MB of modules run at once in the app (default 10): the .wasm sizes of the
 	// calls running, added up. Compiling takes time and memory in step with a module's size, so with 10, two calls of
 	// a Go module (~4.4 MB) run at once, and MaxConcurrent calls of a Rust or Zig one (~0.1 MB). More wait, up to
-	// Timeout. It's also the largest module that runs.
+	// Timeout. It's also the largest module that runs, and how many MB of modules stay loaded for the next call: more
+	// unload the ones not called for the longest time.
 	MaxModulesMB int
 
 	// Timeout is the time limit of each module call (default 5s).
@@ -79,7 +80,7 @@ type Config struct {
 	// CacheDir is where compiled modules are kept between calls and restarts (default the app's pb_cache/wasm, which
 	// a multisite host such as Pocker keeps outside the instance's folder). A module's first call compiles it; later calls load
 	// the machine code from there, 20 to 30 times faster. Every app and instance naming the same folder shares it,
-	// keyed by each module's bytes. "off" compiles every call. The process runs what's in this folder as machine
+	// keyed by each module's bytes. "off" compiles a module again each time it's loaded. The process runs what's in this folder as machine
 	// code, so keep it where only the process writes: never in a folder an app's users or tenants can write to
 	// (pb_data, pb_hooks). Only the host sets it; instances can't.
 	CacheDir string
@@ -114,7 +115,7 @@ func MustRegister(app core.App, cfg Config) *Host {
 type Host struct {
 	app      core.App
 	cfg      Config
-	cache    wazero.CompilationCache // nil: every call compiles
+	cache    wazero.CompilationCache // nil: loading a module compiles it
 	cacheErr error                   // why there's no cache, logged when the app serves
 
 	mu      sync.RWMutex
@@ -125,6 +126,12 @@ type Host struct {
 	running int           // calls running, at most MaxConcurrent
 	bytes   int           // their modules' sizes added up, at most MaxModulesMB
 	freed   chan struct{} // closed (and replaced) whenever a call ends, for the calls waiting for room
+
+	loadMu    sync.Mutex
+	keep      bool               // the app serves: modules stay loaded after a call
+	loaded    map[string]*loaded // the modules kept, by name: at most MaxModulesMB together
+	idleAfter time.Duration      // how long one stays with no calls
+	idle      *time.Timer        // unloads those; nil when none waits for it
 }
 
 // Info is how one module in the folder is doing ($wasm.modules() in pb_hooks).
@@ -166,8 +173,8 @@ func For(app core.App) *Host {
 	return h
 }
 
-// Register sets ext/wasm up on app. Modules run only while the app serves; each call reads its module's file from the
-// module folder. Nothing watches the folder, and nothing runs between calls.
+// Register sets ext/wasm up on app. Modules run only while the app serves; each call runs its module's file from
+// the module folder as it is then. Nothing watches the folder.
 func Register(app core.App, cfg Config) (*Host, error) {
 	cfg = cfg.withDefaults()
 	if cfg.Dir == "" {
@@ -178,7 +185,8 @@ func Register(app core.App, cfg Config) (*Host, error) {
 		return nil, err
 	}
 	cfg.Dir = dir
-	h := &Host{app: app, cfg: cfg, checked: map[string]checked{}, freed: make(chan struct{})}
+	h := &Host{app: app, cfg: cfg, checked: map[string]checked{}, freed: make(chan struct{}),
+		loaded: map[string]*loaded{}, idleAfter: idleAfter}
 	if cfg.CacheDir == "" {
 		if d, err := defaultCacheDir(app); err != nil {
 			h.cacheErr = fmt.Errorf("no cache folder (%w): set CacheDir", err)
@@ -202,8 +210,9 @@ func Register(app core.App, cfg Config) (*Host, error) {
 			h.mu.Lock()
 			h.serving = true
 			h.mu.Unlock()
+			h.keepLoaded(true)
 			if h.cacheErr != nil {
-				h.app.Logger().Warn("wasm: no compilation cache, every call compiles its module", "dir", h.cfg.CacheDir, "error", h.cacheErr)
+				h.app.Logger().Warn("wasm: no compilation cache, modules compile again after a restart", "dir", h.cfg.CacheDir, "error", h.cacheErr)
 			}
 			h.Modules() // checks every module once, so the log says at start which ones can't run
 			return nil
@@ -215,6 +224,7 @@ func Register(app core.App, cfg Config) (*Host, error) {
 		h.serving = false
 		h.checked = map[string]checked{}
 		h.mu.Unlock()
+		h.keepLoaded(false)
 		return e.Next()
 	})
 	return h, nil
@@ -239,7 +249,7 @@ func (h *Host) Modules() []Info {
 }
 
 // checked is what checking a module's file found, kept while it stays the same (the same size and modification
-// time), so listing the folder doesn't check every module again. It holds no code: a call reads the file itself.
+// time), so listing the folder doesn't check every module again. It holds no code: a call loads the module itself.
 type checked struct {
 	stamp string
 	info  Info

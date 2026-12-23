@@ -4,8 +4,10 @@ import (
 	"context"
 	"os"
 	"testing"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"pocketone.dev/wazero"
 )
 
 // For the tests only (this file isn't part of the package outside go test): modules are otherwise called only from
@@ -58,3 +60,30 @@ var ProducersLanguage = producersLanguage
 
 // Truncate cuts a message to at most n bytes, never inside a UTF-8 character.
 var Truncate = truncate
+
+// Loaded is a module kept loaded, to compare and to see it closed.
+type Loaded struct{ l *loaded }
+
+// Loaded is the modules the Host keeps loaded, by name.
+func (h *Host) Loaded() map[string]Loaded {
+	h.loadMu.Lock()
+	defer h.loadMu.Unlock()
+	out := map[string]Loaded{}
+	for name, l := range h.loaded {
+		out[name] = Loaded{l}
+	}
+	return out
+}
+
+// Closed is whether its machine code was freed.
+func (l Loaded) Closed() bool {
+	_, err := l.l.rt.InstantiateModule(context.Background(), l.l.mod, wazero.NewModuleConfig().WithName("").WithStartFunctions())
+	return err != nil
+}
+
+// SetIdleAfter sets how long a module stays loaded with no calls; before the first call.
+func (h *Host) SetIdleAfter(d time.Duration) {
+	h.loadMu.Lock()
+	defer h.loadMu.Unlock()
+	h.idleAfter = d
+}

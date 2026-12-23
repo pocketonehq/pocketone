@@ -39,17 +39,18 @@ func (e *Error) Error() string {
 	return fmt.Sprintf("wasm module %s: %s: %s", e.Module, e.Code, e.Message)
 }
 
-// module is a <name>.pb.wasm as its file was when a call (or Modules) found it: its size. A call reads the code
-// itself once it has room, and finishes with what it read, whatever the file does meanwhile.
+// module is a <name>.pb.wasm as its file was when a call (or Modules) found it: its size. A call loads
+// it once it has room, and finishes with what it loaded, whatever the file does meanwhile.
 type module struct {
 	host *Host
 	name string
 	size int // the module's size in bytes, when it was opened
 }
 
-// run runs the module's function with input (its stdin) and returns its output (its stdout). Every call reads the
-// module's file as it is then, compiles it (or loads its machine code from the cache), and runs it in a runtime of its
-// own, so nothing from one call reaches another, and nothing stays in memory after. Up to MaxConcurrent calls run at once; more wait. Errors are *Error.
+// run runs the module's function with input (its stdin) and returns its output (its stdout). Every call runs the
+// module's file as it is then, from the start and in memory of its own, so nothing from one call reaches another. The
+// module itself stays loaded for the next call (see load). Up to MaxConcurrent calls run at once; more wait. Errors
+// are *Error.
 //
 // It's unexported on purpose: modules are called from the app's pb_hooks ($wasm, see BindJS) and from nowhere else,
 // no Go API, no endpoint.
@@ -153,6 +154,9 @@ func (h *Host) find(name string) (*module, error) {
 	}
 	m, err := h.open(name)
 	if err != nil {
+		h.loadMu.Lock()
+		h.unload(name) // its file is gone, or can't run any more
+		h.loadMu.Unlock()
 		return nil, h.cantRun(name, err)
 	}
 	return m, nil
@@ -166,41 +170,29 @@ func (h *Host) cantRun(name string, err error) *Error {
 	return &Error{Module: name, Code: CodeNotLoaded, Message: "the module didn't load: " + err.Error()}
 }
 
-// call reads the module's file, compiles it (or loads its machine code from the cache) and runs function once.
-// Compiling validates the module (a broken or half-written one doesn't run); Timeout limits the run, and compiling
-// comes before it, bounded by the module's size (at most MaxModulesMB), and can't be interrupted.
+// call runs function once, loading the module first unless it still is from an earlier call (see load). Compiling
+// validates the module (a broken or half-written one doesn't run); Timeout limits the run, and loading comes before
+// it, bounded by the module's size (at most MaxModulesMB), and can't be interrupted.
 func (m *module) call(ctx context.Context, function string, input []byte) (report, error) {
 	h := m.host
 	start := time.Now()
-	code, err := m.read()
-	if err != nil {
-		return report{}, h.cantRun(m.name, err)
-	}
-	rt, err := newRuntime(ctx, h.cfg.MaxCallMemoryMB, h.cache)
-	if err != nil {
-		return report{}, &Error{Module: m.name, Code: CodeCrashed, Message: "runtime: " + err.Error()}
-	}
-	defer rt.Close(context.Background())
-	mod, err := compile(ctx, rt, code)
-	if mod != nil {
-		defer mod.Close(context.Background()) // frees its machine code (the cache keeps it on disk), after the run
-	}
-	if mod == nil && ctx.Err() != nil { // the caller gave up while another call of this module was compiling it
+	l, done, err := m.load(ctx)
+	if errors.Is(err, errGaveUp) {
 		return report{compile: time.Since(start)}, &Error{Module: m.name, Code: CodeBusy, Retryable: true,
 			Message: "the caller gave up waiting for another call of this module to compile it: " + context.Cause(ctx).Error()}
 	}
-	if err == nil {
-		err = checkModule(mod)
-	}
 	if err != nil {
-		h.app.Logger().Warn("wasm: module can't run", "module", m.name, "error", err)
-		return report{compile: time.Since(start)}, h.cantRun(m.name, fmt.Errorf("module: %w", err))
+		if !errors.Is(err, fs.ErrNotExist) {
+			h.app.Logger().Warn("wasm: module can't run", "module", m.name, "error", err)
+		}
+		return report{compile: time.Since(start)}, h.cantRun(m.name, err)
 	}
+	defer done()
 	compiled := time.Since(start)
 
 	ctx, cancel := context.WithTimeout(ctx, h.cfg.Timeout)
 	defer cancel()
-	r := runModule(ctx, rt, mod, m.name, function, input, h.cfg.MaxPayload)
+	r := runModule(ctx, l.rt, l.mod, m.name, function, input, h.cfg.MaxPayload)
 	rep := report{stderr: r.stderr, compile: compiled, running: time.Since(start) - compiled}
 	attrs := []any{"module", m.name, "function", function, "compile", compiled.String(), "run", rep.running.String()}
 	logged := strings.TrimSpace(r.stderr) != "" // what it wrote to stderr is its log
