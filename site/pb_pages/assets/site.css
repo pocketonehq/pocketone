@@ -1842,6 +1842,62 @@
 }
 
 
+/* Line chart in a post (inline SVG in raw HTML): the line the page is about (.after) over the one it's compared with
+   (.before), each named at its end */
+.prose .line-chart {
+  margin-block: 1.5em;
+  & figcaption {
+    margin-bottom: 0.75em;
+    font-size: 0.875em;
+    font-weight: 600;
+  }
+  & svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  & text {
+    font-size: 14px;
+    fill: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  & summary {
+    cursor: pointer;
+    font-size: 0.8125em;
+    color: var(--muted);
+  }
+  & .name {
+    font-weight: 600;
+    fill: var(--color-base-content);
+  }
+  & .grid {
+    stroke: var(--line);
+  }
+  & .after { --c: var(--color-primary); }
+  & .before { --c: var(--faint); }
+  & polyline {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  & circle {
+    fill: var(--c);
+    stroke: var(--color-base-100);
+    stroke-width: 2;
+  }
+  & .hit {
+    fill: transparent;
+    stroke: none;
+  }
+  @media (max-width: 40rem) {
+    & text {
+      font-size: 19px;
+    }
+  }
+}
+
 /* Code tabs (assets/docs.js): one example in Go, JS and TS, one language shown at a time */
 .prose .code-tabs {
   margin-block: 1.25em;

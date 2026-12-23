@@ -1,0 +1,139 @@
+---
+title: "10,000 realtime clients behind a JavaScript hook"
+description: PocketOne's JS engine now runs other hooks while one waits. One app held 10,000 realtime clients behind a JS middleware in 1.1 GB of memory. How it works, and how it compares with goja.
+date: 2026-12-22
+author: Ben Allfree
+tags: JSVM, performance, realtime
+---
+
+This one started with a bug report on Discord. A chat app had a hook on `messages`, an enrich hook on `users`, and a few people connected to realtime. Someone would post a message and the whole app would hang, logins included.
+
+I had a small fix for it, and I didn't like it. The hang came from how the engine waited, and there was a limit of 16 waiting calls sitting right behind it. I come from Node, where one process can hold thousands of open connections and nobody thinks about it. So I threw the small fix out and changed how the engine waits.
+
+An app can now hold 10,000 realtime clients behind a JavaScript middleware. I ran that on my laptop, and the server used 1.1 GB of memory.
+
+### What was going on
+
+PocketOne runs your `pb_hooks` on QuickJS, with one JavaScript VM per app. When a hook called something that takes a while, like `$http.send`, a database query or `e.next()`, the engine would start the next hook on top of the waiting one, on the same stack. That works like a pile of plates. The one at the bottom can't come out until everything above it is done, and the pile stopped at 16.
+
+A realtime connection is one long request. If you have a middleware that calls `e.next()`, it waits there for as long as the client stays connected, so 16 connected clients could fill the pile.
+
+Now every running hook has a stack of its own. When it waits, it steps aside and lets other hooks run, and they can finish in any order. You don't have to change your code for this. A plain `e.next()` just works.
+
+### When hooks wait
+
+Here's a route that waits 100 ms before it answers, which is about what calling another service looks like:
+
+```js
+routerAdd("GET", "/wait", (e) => {
+  sleep(100)
+  return e.json(200, { ok: true })
+})
+```
+
+<figure class="line-chart">
+<figcaption>Requests per second when each request waits 100 ms, by number of clients</figcaption>
+<svg viewBox="0 0 640 350" role="img" aria-label="With 200 clients the new engine answers 1,922 requests a second and the old one 22. The old one peaks at 97 with 10 clients.">
+<line class="grid" x1="58" x2="528" y1="300" y2="300"/><text x="48" y="305" text-anchor="end">0</text>
+<line class="grid" x1="58" x2="528" y1="232" y2="232"/><text x="48" y="238" text-anchor="end">500</text>
+<line class="grid" x1="58" x2="528" y1="165" y2="165"/><text x="48" y="170" text-anchor="end">1,000</text>
+<line class="grid" x1="58" x2="528" y1="98" y2="98"/><text x="48" y="102" text-anchor="end">1,500</text>
+<line class="grid" x1="58" x2="528" y1="30" y2="30"/><text x="48" y="35" text-anchor="end">2,000</text>
+<text x="58" y="322" text-anchor="middle">0</text>
+<text x="176" y="322" text-anchor="middle">50</text>
+<text x="293" y="322" text-anchor="middle">100</text>
+<text x="410" y="322" text-anchor="middle">150</text>
+<text x="528" y="322" text-anchor="middle">200</text>
+<text x="293" y="345" text-anchor="middle">clients at the same time</text>
+<polyline class="before" points="60.4,298.6 69.8,293.5 81.5,286.9 105.0,293.1 175.5,296.9 293.0,297.2 528.0,297.0"/>
+<g class="before"><title>Old engine, 1 client: 10 requests a second</title><circle class="hit" cx="60.4" cy="298.6" r="12"/><circle cx="60.4" cy="298.6" r="4.5"/></g>
+<g class="before"><title>Old engine, 5 clients: 48 requests a second</title><circle class="hit" cx="69.8" cy="293.5" r="12"/><circle cx="69.8" cy="293.5" r="4.5"/></g>
+<g class="before"><title>Old engine, 10 clients: 97 requests a second</title><circle class="hit" cx="81.5" cy="286.9" r="12"/><circle cx="81.5" cy="286.9" r="4.5"/></g>
+<g class="before"><title>Old engine, 20 clients: 51 requests a second</title><circle class="hit" cx="105.0" cy="293.1" r="12"/><circle cx="105.0" cy="293.1" r="4.5"/></g>
+<g class="before"><title>Old engine, 50 clients: 23 requests a second</title><circle class="hit" cx="175.5" cy="296.9" r="12"/><circle cx="175.5" cy="296.9" r="4.5"/></g>
+<g class="before"><title>Old engine, 100 clients: 21 requests a second</title><circle class="hit" cx="293.0" cy="297.2" r="12"/><circle cx="293.0" cy="297.2" r="4.5"/></g>
+<g class="before"><title>Old engine, 200 clients: 22 requests a second</title><circle class="hit" cx="528.0" cy="297.0" r="12"/><circle cx="528.0" cy="297.0" r="4.5"/></g>
+<text class="name" x="542" y="280">Old engine</text><text x="542" y="298">22/s</text>
+<polyline class="after" points="60.4,298.6 69.8,293.4 81.5,286.8 105.0,273.8 175.5,234.8 293.0,168.0 528.0,40.5"/>
+<g class="after"><title>New engine, 1 client: 10 requests a second</title><circle class="hit" cx="60.4" cy="298.6" r="12"/><circle cx="60.4" cy="298.6" r="4.5"/></g>
+<g class="after"><title>New engine, 5 clients: 49 requests a second</title><circle class="hit" cx="69.8" cy="293.4" r="12"/><circle cx="69.8" cy="293.4" r="4.5"/></g>
+<g class="after"><title>New engine, 10 clients: 98 requests a second</title><circle class="hit" cx="81.5" cy="286.8" r="12"/><circle cx="81.5" cy="286.8" r="4.5"/></g>
+<g class="after"><title>New engine, 20 clients: 194 requests a second</title><circle class="hit" cx="105.0" cy="273.8" r="12"/><circle cx="105.0" cy="273.8" r="4.5"/></g>
+<g class="after"><title>New engine, 50 clients: 483 requests a second</title><circle class="hit" cx="175.5" cy="234.8" r="12"/><circle cx="175.5" cy="234.8" r="4.5"/></g>
+<g class="after"><title>New engine, 100 clients: 978 requests a second</title><circle class="hit" cx="293.0" cy="168.0" r="12"/><circle cx="293.0" cy="168.0" r="4.5"/></g>
+<g class="after"><title>New engine, 200 clients: 1,922 requests a second</title><circle class="hit" cx="528.0" cy="40.5" r="12"/><circle cx="528.0" cy="40.5" r="4.5"/></g>
+<text class="name" x="542" y="38">New engine</text><text x="542" y="56">1,922/s</text>
+</svg>
+<details><summary>The numbers</summary><table><thead><tr><th>Clients</th><th>Old engine</th><th>New engine</th></tr></thead><tbody><tr><td>1</td><td>10</td><td>10</td></tr><tr><td>5</td><td>48</td><td>49</td></tr><tr><td>10</td><td>97</td><td>98</td></tr><tr><td>20</td><td>51</td><td>194</td></tr><tr><td>50</td><td>23</td><td>483</td></tr><tr><td>100</td><td>21</td><td>978</td></tr><tr><td>200</td><td>22</td><td>1,922</td></tr></tbody></table></details>
+</figure>
+
+The old engine did fine up to about 10 clients. Past that the pile filled up and it dropped to around 20 requests a second. The new one keeps going up as clients are added. I stopped at 200 clients, so I don't know where that line bends.
+
+I ran the same thing on goja, the engine PocketBase uses, which PocketOne also includes. It lands on the same line as the new engine.
+
+### 10,000 clients, and goja
+
+For this one I wrote a small client that opens 10,000 realtime connections, all subscribed to `messages/*` with the author expanded. The app has a middleware around every request and the same hooks as the chat app in the bug report:
+
+```js
+routerUse(async (e) => {
+  const start = Date.now()
+  await e.next.async()
+  const took = Date.now() - start
+})
+onRecordEnrich((e) => {
+  e.record.set("name", "enriched")
+  e.next()
+}, "users")
+onRecordCreateRequest((e) => { e.next() }, "messages")
+```
+
+Then I saved ten messages at the same time. That's 100,000 events, and the enrich hook runs for every one of them. On both engines all 10,000 clients connected and every event arrived.
+
+<figure class="bar-chart">
+  <figcaption>
+    <span class="bar-key size">QuickJS, new engine</span>
+    <span class="bar-key later">goja</span>
+  </figcaption>
+  <div class="bar-group"><span>Peak server memory</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 9%"></span><span>1.1 GB</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70%"></span><span>8.8 GB</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>Slowest of ten saves</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 32%"></span><span>5.9 s</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70%"></span><span>12.9 s</span></div>
+    </div>
+  </div>
+</figure>
+
+goja runs hooks in a pool of VMs, and each connection waiting in a hook holds one of them. QuickJS has one VM, and each waiting hook costs it a small stack.
+
+`.async` is a PocketOne addition, so on goja the middleware used a plain `e.next()`. I ran that version on QuickJS too. It took the same 5.9 seconds and a bit more memory, 1.4 GB.
+
+Six seconds is still a long time to wait for a chat message, so I wouldn't put 10,000 people in one room with an enrich hook. With 1,000 clients the slowest save took 0.6 seconds.
+
+### Where goja is faster
+
+goja is quicker at running JavaScript when there's no waiting involved. These are requests per second with 50 clients:
+
+| Route | QuickJS before | QuickJS now | goja |
+| --- | ---: | ---: | ---: |
+| Waits 100 ms | 23 | 483 | 488 |
+| Database query | 5,400 | 8,000 | 27,200 |
+| Small JSON reply | 5,600 | 14,100 | 77,900 |
+| Heavy JSON work | 80 | 81 | 408 |
+
+QuickJS runs one piece of JavaScript at a time, the same way Node does, and goja spreads the work over several VMs and cores. If your hooks do a lot of computing, goja may suit you better, and `--jsvm=goja` switches to it. QuickJS is the default because it gives you `async`, `import`, TypeScript, globals shared between hooks, and a memory limit per app.
+
+### What to know
+
+- **Use `await e.next.async()` in a middleware that wraps realtime.** It takes less of the app's memory limit. With the default 64 MB limit, a plain `e.next()` got to about 2,600 clients, and the async one held all 10,000. For the plain run above I raised the limit to 512 MB.
+- **Globals can change while you wait.** Other hooks run in the meantime, so read a shared value again after a call that waits.
+- **A long computation still holds up the app's other hooks.** Only waiting steps aside.
+
+All of this was on one M1 Max laptop, with the clients and the server on the same machine, so treat the numbers as a comparison and not as what your server will do.
+
+It ships in the next PocketOne alpha. There's more about writing hooks this way in [QuickJS hooks](/docs/quickjs#middleware-and-realtime-connections).
