@@ -300,7 +300,7 @@ Running hooks in parallel helps when they're all busy computing. Most hooks aren
 
 What you notice every day is the code. Helpers at the top of the file, a shared cache, `import`, TypeScript and `await` come up in every project. That matters more to me than raw concurrency.
 
-If your hooks really do spend their time computing, that's usually a sign the work belongs in Go. In PocketOne that's an [extension](/docs/writing-an-extension). You write the slow part in Go, give it a name your hooks can call, and compile it into your build. It runs on all your cores, and your other hooks keep running while it works. I tried it with the heavy JSON route from the charts. I moved the work into a Go function and called that from a QuickJS hook. These are requests per second with 50 clients:
+If your hooks really do spend their time computing, that's usually a sign the work belongs outside JavaScript. One way to do that in PocketOne is an [extension](/docs/writing-an-extension). You write the slow part in Go, give it a name your hooks can call, and compile it into your build. It runs on all your cores, and your other hooks keep running while it works. I tried it with the heavy JSON route from the charts. I moved the work into a Go function and called that from a QuickJS hook. These are requests per second with 50 clients:
 
 <figure class="bar-chart">
   <figcaption>
@@ -319,7 +319,9 @@ If your hooks really do spend their time computing, that's usually a sign the wo
 
 If your extension is something other people could use, [send it in](/docs/writing-an-extension#contributing-an-extension) and it can become part of PocketOne.
 
-goja is still included. `--jsvm=goja` switches to it if you want PocketBase's own engine, or if you have a lot of parallel computing to do and don't want to write Go.
+You can also use a [WASM module](/docs/wasm). You write the slow part in something like C, Rust or Zig, put the compiled file in `pb_hooks`, and call it with `$wasm.run.async()`. You don't have to build your own PocketOne for that, and your other hooks keep running while it works. Each call starts the module from scratch, so it's a better fit for work that takes a while than for lots of tiny calls.
+
+goja is still included. `--jsvm=goja` switches to it if you want PocketBase's own engine, or if you have a lot of parallel computing to do and want to keep it in JavaScript.
 
 ### Tips for writing hooks
 
