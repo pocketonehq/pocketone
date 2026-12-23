@@ -132,22 +132,70 @@ So holding 10,000 open connections suits QuickJS, and heavy computing in JavaScr
 
 ### When hooks compute
 
-These are requests per second with 50 clients:
+These are requests per second with 50 clients. Each route has its own scale, so compare the bars within a route:
 
-| Route | QuickJS before | QuickJS now | goja |
-| --- | ---: | ---: | ---: |
-| Waits 100 ms | 23 | 483 | 488 |
-| Database query | 5,400 | 8,000 | 27,200 |
-| Small JSON reply | 5,600 | 14,100 | 77,900 |
-| Heavy JSON work | 80 | 81 | 408 |
+<figure class="bar-chart">
+  <figcaption>
+    <span class="bar-key before">QuickJS before</span>
+    <span class="bar-key size">QuickJS now</span>
+    <span class="bar-key later">goja</span>
+  </figcaption>
+  <div class="bar-group"><span>Waits 100 ms</span>
+    <div>
+      <div class="bar-line before"><span class="bar" style="--w: 3.3%"></span><span>23</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 69.3%"></span><span>483</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>488</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>Database query</span>
+    <div>
+      <div class="bar-line before"><span class="bar" style="--w: 13.9%"></span><span>5,400</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 20.6%"></span><span>8,000</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>27,200</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>Small JSON reply</span>
+    <div>
+      <div class="bar-line before"><span class="bar" style="--w: 5.0%"></span><span>5,600</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 12.7%"></span><span>14,100</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>77,900</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>Heavy JSON work</span>
+    <div>
+      <div class="bar-line before"><span class="bar" style="--w: 13.7%"></span><span>80</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 13.9%"></span><span>81</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>408</span></div>
+    </div>
+  </div>
+</figure>
 
 goja is well ahead once the waiting is gone, and most of that is cores. With a single client, where the extra cores hardly help, the two are closer:
 
-| Route | QuickJS now | goja |
-| --- | ---: | ---: |
-| Database query | 4,700 | 6,300 |
-| Small JSON reply | 8,000 | 13,200 |
-| Heavy JSON work | 78 | 160 |
+<figure class="bar-chart">
+  <figcaption>
+    <span class="bar-key size">QuickJS now</span>
+    <span class="bar-key later">goja</span>
+  </figcaption>
+  <div class="bar-group"><span>Database query</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 52.2%"></span><span>4,700</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>6,300</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>Small JSON reply</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 42.4%"></span><span>8,000</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>13,200</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>Heavy JSON work</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 34.1%"></span><span>78</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>160</span></div>
+    </div>
+  </div>
+</figure>
 
 ### Which one to use
 
@@ -155,7 +203,7 @@ I think QuickJS is the better fit for most apps. Hooks mostly check something, s
 
 If your hooks do a lot of computing at the same time, goja may suit you better, and `--jsvm=goja` switches to it.
 
-But if JavaScript is where your app is spending its time, I'd look at moving that piece to Go before switching engines. In PocketOne that's an [extension](/docs/writing-an-extension). You write the slow part in Go, give it a name your hooks can call, and compile it into your build. It runs on all your cores, and your other hooks keep running while it works. I tried it with the heavy JSON route from the table, by moving the work into a Go function and calling that from a QuickJS hook. It answered about 900 requests a second, where goja did 408 and QuickJS did 81.
+But if JavaScript is where your app is spending its time, I'd look at moving that piece to Go before switching engines. In PocketOne that's an [extension](/docs/writing-an-extension). You write the slow part in Go, give it a name your hooks can call, and compile it into your build. It runs on all your cores, and your other hooks keep running while it works. I tried it with the heavy JSON route from the charts, by moving the work into a Go function and calling that from a QuickJS hook. It answered about 900 requests a second, where goja did 408 and QuickJS did 81.
 
 If it's something other people could use, [send it in](/docs/writing-an-extension#contributing-an-extension) and it can become part of PocketOne.
 
