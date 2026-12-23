@@ -42,7 +42,7 @@ own `plugins/jsvm` (goja) is for pure PocketBase compatibility only: `jsvm: goja
 ## Install
 
 The engine is pure Go (QuickJS translated to Go by [modernc.org/libquickjs](https://pkg.go.dev/modernc.org/libquickjs),
-the way PocketBase uses modernc.org/sqlite), so it needs no cgo: `CGO_ENABLED=0` builds and cross-compiles work as with
+the way PocketBase uses modernc.org/sqlite; PocketOne uses a renamed copy, [pocketone.dev/quickjs](https://github.com/pocketonehq/quickjs)), so it needs no cgo: `CGO_ENABLED=0` builds and cross-compiles work as with
 stock PocketBase. In your own Go build, register it where you'd register `plugins/jsvm`:
 
 ```go
@@ -324,8 +324,9 @@ func main() {
   frees it as soon as JS drops it.
 - Memory: QuickJS caps its own heap. Go objects JS holds are charged to the same budget: a per-type estimate, and a
   reachability walk for fresh results of Go calls.
-- QuickJS is [modernc.org/libquickjs](https://pkg.go.dev/modernc.org/libquickjs), Bellard's QuickJS translated to Go,
-  so there is no cgo. It runs about as fast as goja; deep recursion stops at `VM.StackSize` (QuickJS stack slots,
+- QuickJS is [pocketone.dev/quickjs](https://github.com/pocketonehq/quickjs), Bellard's QuickJS translated to Go by
+  [modernc.org/libquickjs](https://pkg.go.dev/modernc.org/libquickjs), so there is no cgo. The copy differs only in
+  package names: it carries its own libc, so SQLite keeps the exact libc version it needs. It runs about as fast as goja; deep recursion stops at `VM.StackSize` (QuickJS stack slots,
   about one per call; default 5000) with "InternalError: stack overflow".
 - Benchmarks and the red team (27 attacks against 50 VMs in one process) are in the package's tests
   (`ASYNCVM_BENCH=1`, `ASYNCVM_REDTEAM=1`).
