@@ -79,17 +79,22 @@ jobs:
           go-version-file: go.mod
           cache: false
       # The build cache go-cache.yml warms on main: compiled -race packages and test binaries' inputs for every module,
-      # plus downloaded modules and ext/wasm's compiled test modules. Restore only; a branch's cache would be
-      # visible to nobody else.
+      # plus downloaded modules. Restore only; a branch's cache would be visible to nobody else.
       - name: Restore the Go cache from main
         uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-            ~/.cache/pocketone-wasm-test
-          key: go-race-v2-${{ runner.os }}-${{ github.sha }}
-          restore-keys: go-race-v2-${{ runner.os }}-
+          key: go-race-v3-${{ runner.os }}-${{ github.sha }}
+          restore-keys: go-race-v3-${{ runner.os }}-
+      - name: Restore ext/wasm's compiled test modules
+        if: matrix.module == 'ext/wasm'
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/pocketone-wasm-test
+          key: go-wasm-v1-${{ runner.os }}-${{ github.sha }}
+          restore-keys: go-wasm-v1-${{ runner.os }}-
       # ext/docker's tests run real PocketBase and PocketOne releases, downloaded from GitHub into ~/.cache/ce-docker-test
       # (runtime_test.go); keep them between runs so a GitHub hiccup doesn't fail the job
       - name: Cache ext/docker's test releases
