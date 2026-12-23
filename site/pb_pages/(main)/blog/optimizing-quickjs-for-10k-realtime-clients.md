@@ -52,9 +52,11 @@ onRecordCreateRequest((e) => {
 }, "messages")
 ```
 
-There's no `await` in there, so the function is synchronous. JavaScript has no way to set it aside halfway and come back to it later. Node has the same rule. It gets around it by making nearly everything that waits asynchronous, because an `await` is a place where a function can be set aside. If you call `readFileSync` in Node, the whole process waits for the disk.
+There's no `await` in there. The calls your hooks make into PocketBase are synchronous, and that goes for `$app.save()` and `$http.send()` as much as `e.next()`. Your code stops on that line until the call comes back. On goja that only holds up the one hook, because it has a VM to itself. With a single VM, it can hold up everybody.
 
-PocketBase hooks are written the synchronous way, and PocketOne runs the same hooks. So while a hook was inside `e.next()`, that VM was busy, and none of the app's other JavaScript could run.
+JavaScript's own answer to this is `await`. It marks a place where a function can be set aside halfway and picked up again later. Node can serve everyone from one thread because nearly everything that waits is asynchronous. If you call `readFileSync` there, the whole process waits for the disk.
+
+PocketOne has asynchronous versions of these calls too. If you write `await e.next.async()`, other hooks can run until it's done. But you have to know about it and change your code to use it. Hooks written for PocketBase use the plain call, and most people will reach for the plain call anyway. While a hook was inside a plain `e.next()`, the VM was busy, and none of the app's other JavaScript could run.
 
 In the chat app that went in a circle:
 
@@ -73,9 +75,11 @@ My small fix did the same thing for `e.next()`, so it had the same limit. That's
 
 ### What changed
 
-Now every running hook has a stack of its own. When a hook waits, the engine leaves that stack as it is, with the half-finished function on it, and switches to another one. When the answer comes back, it switches back and carries on from the same line. Hooks can finish in any order.
+I wanted the plain, synchronous calls to behave as if they were asynchronous, without anyone having to change their hooks. JavaScript can't do that by itself, so the engine does it underneath.
 
-Your code is still synchronous, and it's still one piece of JavaScript at a time. You don't have to change anything. A plain `e.next()` just works.
+Every running hook now has a stack of its own. When a hook makes a call that waits, the engine leaves that stack as it is, with the half-finished function on it, and switches to another one. When the answer comes back, it switches back and carries on from the same line. Hooks can finish in any order.
+
+Your code stays the way it is. The call still looks synchronous, there's still only one piece of JavaScript running at a time, and a plain `e.next()` just works.
 
 ### Speed when hooks wait
 
