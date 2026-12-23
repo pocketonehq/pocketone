@@ -76,7 +76,7 @@ type resolvedModule struct {
 // bindNode installs require, process and Buffer. load reads a module file by its path (disk by default, or an
 // extension's js.Moduler source); root is __hooks.
 func bindNode(vm *VM, root string, load func(string) ([]byte, error)) error {
-	vm.mods = &moduleState{root: root, load: load, base: map[string]string{}, loading: map[string]*loading{}, ready: map[string]bool{}}
+	vm.mods = &moduleState{root: root, load: load, base: map[string]string{}, loading: map[string]*loading{}}
 	vm.installLoading()
 	vm.setHidden("__resolveModule", vm.nativeValue(func(c *call) (any, error) {
 		dir, spec := c.str(0), c.str(1)

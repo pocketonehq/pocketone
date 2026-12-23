@@ -25,7 +25,8 @@ Sections named after a PocketOne release are from before extensions had versions
   other JS until it was done.
 - Time in a hook event's `e.next()` and `e.next.async()` counts toward no time limit, and `e.next.async()` doesn't count
   toward the 256 `.async` calls an app may have in flight.
-- An async handler that called `e.next()` or `await e.next.async()` runs to its end when the client goes away.
+- An async handler that called `e.next()` or `await e.next.async()` runs to its end when the client goes away. When the
+  client left before that, `e.next()` throws, as `e.next.async()` already did.
 - A call waiting in Go counts 24 KiB toward the app's memory limit, more when it waits deep inside nested JS functions.
   When the limit is reached, the next call that would wait throws `too many JS calls are waiting`.
 - Hooks that set each other off (a hook that saves a record of its own collection) stop with `stack overflow` after
@@ -52,6 +53,7 @@ Sections named after a PocketOne release are from before extensions had versions
   runs as part of its own request, so another request's end no longer stops its timers and `.async` calls.
 - `$app` in a hook that runs in a transaction is still the transaction's after an `await`, in `then()` callbacks and in
   timers, until the hook is done. Before, it was the app's, so a write there waited for the transaction's own lock.
+- Waiting for an async callback inside a Go call no longer adds that time to the hook's `TaskBudget`.
 - An `onRecordEnrich` hook no longer locks up an app whose create hook calls `e.next()` while realtime clients are
   subscribed (`asyncvm: timed out waiting for JS`, with logins stuck too).
 - A JS number passed where Go takes a string now reads as JS writes it (`88212083`), not as Go's `fmt` does

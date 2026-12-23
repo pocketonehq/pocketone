@@ -24,6 +24,9 @@ type jsTimer struct {
 	owner *owner
 	app   *handlerApp
 	t     *time.Timer
+	// running: its callback is under way (it may be waiting in a Go call, while other JS runs). One cleared meanwhile
+	// is freed when the callback returns; until then it counts as one of its owner's timers.
+	running bool
 }
 
 // timerBytes is what a pending timer is charged against MemoryLimit, beside what its callback holds in the JS heap.
@@ -63,7 +66,7 @@ func (vm *VM) setTimer(name string, args []JSValue, repeat bool) JSValue {
 	if err := o.cause(); err != nil {
 		return vm.throw(err) // the call this code runs for was given up: start nothing new
 	}
-	if o != nil && o.ended.Load() {
+	if o.is(callAnswered) {
 		return vm.throw(fmt.Errorf("%s: the request this code served has already been answered", name))
 	}
 	if len(vm.timers) >= vm.cfg.MaxTimers {
@@ -100,7 +103,7 @@ func (vm *VM) setTimer(name string, args []JSValue, repeat bool) JSValue {
 		o.timers.Add(1)
 	}
 	t.t = time.AfterFunc(d, func() { vm.post(func() { vm.fireTimer(id) }) })
-	if o != nil && o.ended.Load() { // since the check above: endRequest may have seen no timers yet
+	if !o.live() { // since the checks above: endRequest may have seen no timers yet
 		t.t.Stop()
 		vm.dropTimer(id)
 		return vm.throw(fmt.Errorf("%s: the request this code served has already been answered", name))
@@ -118,45 +121,43 @@ func (vm *VM) fireTimer(id int64) {
 		vm.dropTimer(id)
 		return
 	}
+	t.running = true
 	if t.every == 0 {
-		delete(vm.timers, id) // clearTimeout(id) in its own callback is a no-op; freed below
+		delete(vm.timers, id) // clearTimeout(id) in its own callback is a no-op
 	}
+	defer func() {
+		t.running = false
+		if t.every == 0 { // once only, or cleared meanwhile
+			vm.freeTimer(t)
+			return
+		}
+		t.t.Reset(t.every) // armed once this run is done, so runs never pile up
+	}()
 	vm.cur = t.owner // the callback and what it starts belong to the call that set the timer (runTask restores cur)
-	// hold the function and its arguments for the call: clearTimeout/clearInterval inside it frees the timer's own
-	fn := C.avm_dup(vm.ctx, t.fn)
-	args := make([]JSValue, len(t.args))
-	for i, a := range t.args {
-		args[i] = C.avm_dup(vm.ctx, a)
-	}
 	var argp *JSValue
-	if len(args) > 0 {
-		argp = &args[0]
+	if len(t.args) > 0 {
+		argp = &t.args[0]
 	}
 	var ret JSValue
-	vm.inApp(t.app, func() { ret = C.avm_call(vm.ctx, fn, C.avm_undefined(), int32(len(args)), argp) })
-	vm.free_(fn)
-	for _, a := range args {
-		vm.free_(a)
-	}
+	vm.inApp(t.app, func() { ret = C.avm_call(vm.ctx, t.fn, C.avm_undefined(), int32(len(t.args)), argp) })
 	if C.avm_is_exception(ret) != 0 {
 		vm.Log(fmt.Sprintf("timer callback failed: %v", vm.exception()))
 	} else {
 		vm.free_(ret)
 	}
-	if t.every == 0 {
-		vm.freeTimer(t)
-		return
-	}
-	if vm.timers[id] == t { // still set: the next run is armed once this one is done, so runs never pile up
-		t.t.Reset(t.every)
-	}
 }
 
 func (vm *VM) dropTimer(id int64) {
-	if t := vm.timers[id]; t != nil {
-		delete(vm.timers, id)
-		vm.freeTimer(t)
+	t := vm.timers[id]
+	if t == nil {
+		return
 	}
+	delete(vm.timers, id)
+	if t.running {
+		t.every = 0 // fireTimer frees it
+		return
+	}
+	vm.freeTimer(t)
 }
 
 func (vm *VM) freeTimer(t *jsTimer) {
@@ -168,8 +169,9 @@ func (vm *VM) freeTimer(t *jsTimer) {
 	}
 	t.fn, t.args = C.avm_undefined(), nil
 	vm.charge(-timerBytes)
-	if t.owner != nil {
-		t.owner.timers.Add(-1)
+	if o := t.owner; o != nil && o.timers.Add(-1) == 0 && o.idle != nil {
+		close(o.idle)
+		o.idle = nil
 	}
 }
 
@@ -183,20 +185,39 @@ func (vm *VM) clearTimers(match func(*jsTimer) bool) {
 	}
 }
 
-// endRequest marks a call that served a request as answered: its pending timers are dropped (a late callback would
-// write to a finished response). Called off the loop when the call returns; it waits for the loop, so a callback that
-// was running when the request ended has finished before the request's goroutine moves on.
+// endRequest marks a call that served a request as answered: its pending timers are dropped, since a late callback would
+// write to a finished response. Called without the turn when the call returns; it waits for a callback that is running
+// (WaitTimeout at most), so the request's goroutine moves on, and the server finishes the response, only after that.
 func (vm *VM) endRequest(o *owner) {
-	o.ended.Store(true) // setTimer refuses from now on
+	o.answered() // setTimer refuses from now on
 	if o.timers.Load() == 0 {
 		return
 	}
-	clear := func() {
-		if vm.a != nil {
-			vm.clearTimers(func(t *jsTimer) bool { return t.owner == o })
+	idle := make(chan struct{})
+	clear := func() { // may run twice
+		if vm.a == nil {
+			return
+		}
+		vm.clearTimers(func(t *jsTimer) bool { return t.owner == o })
+		select {
+		case <-idle:
+			return
+		default:
+		}
+		if o.timers.Load() == 0 {
+			close(idle)
+		} else {
+			o.idle = idle
 		}
 	}
-	if err := vm.Do(clear); errors.Is(err, ErrBusy) {
-		vm.post(clear) // a full queue: the timers still never fire (ended is set), they're just freed later
+	if err := vm.Do(clear); errors.Is(err, ErrBusy) || errors.Is(err, ErrTimeout) {
+		vm.post(clear) // the queue is full: the timers don't fire meanwhile (live), they're just freed later
+	}
+	t := time.NewTimer(vm.cfg.WaitTimeout)
+	defer t.Stop()
+	select {
+	case <-idle:
+	case <-t.C:
+	case <-vm.quit:
 	}
 }

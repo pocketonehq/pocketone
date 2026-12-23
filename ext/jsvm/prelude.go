@@ -267,6 +267,13 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 	if err != nil {
 		return vm.throw(err)
 	}
+	if isNext {
+		if err := o.startNext(); err != nil {
+			return vm.throw(err)
+		}
+	} else {
+		vm.asyncInFlight++
+	}
 	cancel := func(error) {}
 	var unlink []func() bool
 	unlinkOwner := func() bool { return true }
@@ -302,11 +309,6 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 	}
 	if withCtx {
 		linkOwner(o)
-	}
-	if isNext {
-		o.startNext()
-	} else {
-		vm.asyncInFlight++
 	}
 	// settle runs on the loop, at most once: when the Go function returns, or when JS's context ends first. The
 	// promise's functions are freed when the Go function returns (the earlier settle leaves them for it).

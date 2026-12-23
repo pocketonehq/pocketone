@@ -149,13 +149,13 @@ type VM struct {
 // waits for what it does (continuations.go). So the handler stops at its next await. A detached promise belongs to
 // the call that started it and runs on after the call returns; only cancelling stops it.
 type owner struct {
-	mu  sync.Mutex
-	err error
-	// ended is set when the request the call served got its response: the call's timers are dropped then, since
-	// the response they would write to is finished (its async Go calls still settle, as for any detached promise).
-	ended atomic.Bool
+	mu    sync.Mutex
+	state callState
+	err   error // why it was given up
 	// timers is how many timers the call has, a running callback's included.
 	timers atomic.Int64
+	// idle, when set, is closed once timers is 0 (endRequest waits for it). Used with the turn.
+	idle chan struct{}
 	// ctx is the call's context, made when a Go function first asks for one (ownerCtx); cancelled with the owner.
 	ctx  context.Context
 	stop context.CancelCauseFunc
@@ -167,17 +167,35 @@ type owner struct {
 	nextTotal   time.Duration
 }
 
-// startNext and endNext bracket an e.next().
-func (o *owner) startNext() {
+// callState is where a call is in its life. It starts out running and changes once, under owner.mu.
+type callState uint8
+
+const (
+	// callRunning: its Go caller waits for it, or it is one that nobody gives up.
+	callRunning callState = iota
+	// callGivenUp: its Go caller stopped waiting. Its code stops at the next await, and starts no timer or e.next().
+	callGivenUp
+	// callAnswered: the request it served got its response. Its timers are dropped, since the response they would
+	// write to is finished; its async Go calls still settle, as for any detached promise.
+	callAnswered
+)
+
+// startNext and endNext bracket an e.next(). A call that was given up starts none: its caller is gone, so the rest of
+// the hook's handlers would run for nobody, and the code after its next await wouldn't run at all.
+func (o *owner) startNext() error {
 	if o == nil {
-		return
+		return nil
 	}
 	o.mu.Lock()
 	defer o.mu.Unlock()
+	if o.state == callGivenUp {
+		return fmt.Errorf("next(): this call was given up: %w", o.err)
+	}
 	if o.nextCalled = true; o.nextRunning == 0 {
 		o.nextStart = time.Now()
 	}
 	o.nextRunning++
+	return nil
 }
 
 func (o *owner) endNext() {
@@ -191,38 +209,66 @@ func (o *owner) endNext() {
 	}
 }
 
-// nextTime is how long the call has spent in e.next(), and whether it ever called it.
-func (o *owner) nextTime() (d time.Duration, called bool) {
+// live reports whether the call's timers may still fire. A nil owner (module scope, bootstrap) is always live.
+func (o *owner) live() bool { return o.is(callRunning) }
+
+func (o *owner) is(s callState) bool {
 	if o == nil {
-		return 0, false
+		return s == callRunning
 	}
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	if d = o.nextTotal; o.nextRunning > 0 {
-		d += time.Since(o.nextStart)
+	return o.state == s
+}
+
+// answered marks the call's request as answered, unless the call was given up.
+func (o *owner) answered() {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.state == callRunning {
+		o.state = callAnswered
 	}
-	return d, o.nextCalled
 }
 
-// live reports whether the call's timers may still fire: it wasn't given up, and the request it served (if any)
-// hasn't ended. A nil owner (module scope, bootstrap) is always live.
-func (o *owner) live() bool {
-	return o == nil || (o.cause() == nil && !o.ended.Load())
-}
+// giveUp gives a running call up.
+func (o *owner) giveUp(err error) { o.giveUpIf(err, func() bool { return true }) }
 
-func (o *owner) cancel(err error) {
+// giveUpIf gives a running call up if ok, which runs under o.mu: no e.next() starts between the two.
+func (o *owner) giveUpIf(err error, ok func() bool) bool {
 	if o == nil {
-		return
+		return false
 	}
 	o.mu.Lock()
-	if o.err == nil {
-		o.err = err
+	if o.state != callRunning || !ok() {
+		o.mu.Unlock()
+		return false
 	}
-	stop, cause := o.stop, o.err
+	o.state, o.err = callGivenUp, err
+	stop := o.stop
 	o.mu.Unlock()
 	if stop != nil {
-		stop(cause) // Go functions running for the call stop too
+		stop(err) // Go functions running for the call stop too
 	}
+	return true
+}
+
+// giveUpLeft gives the call up because its client left, unless it called e.next().
+func (o *owner) giveUpLeft(err error) bool {
+	return o.giveUpIf(err, func() bool { return !o.nextCalled })
+}
+
+// giveUpAfter gives the call up if it has been awaiting since start for longer than limit, its time in e.next() aside.
+// Otherwise it returns how long the call has left.
+func (o *owner) giveUpAfter(limit time.Duration, start time.Time, err error) (left time.Duration, gaveUp bool) {
+	gaveUp = o.giveUpIf(err, func() bool {
+		inNext := o.nextTotal
+		if o.nextRunning > 0 {
+			inNext += time.Since(o.nextStart)
+		}
+		left = limit - (time.Since(start) - inNext)
+		return left <= 0
+	})
+	return left, gaveUp
 }
 
 // ownerCtx is the context a Go function called for o gets: cancelled when o is given up, and when the VM closes
@@ -243,7 +289,7 @@ func (vm *VM) ownerCtx(o *owner) context.Context {
 	return o.ctx
 }
 
-// cause is why the owner was cancelled, nil while it is live.
+// cause is why the call was given up, nil if it wasn't.
 func (o *owner) cause() error {
 	if o == nil {
 		return nil
@@ -257,7 +303,7 @@ func (o *owner) cause() error {
 var ErrAbandoned = errors.New("jsvm: request abandoned before the handler finished")
 
 // awaitSettled waits, without the turn, for a call's promise: at most AwaitLimit (time in e.next() aside), and no
-// longer than ctx (the request it serves; nil for none). Giving up cancels o, which stops the handler at its next
+// longer than ctx (the request it serves; nil for none). Then it gives the call up, which stops the handler at its next
 // await. A handler that called e.next() isn't given up when the client leaves: it wraps the request, and the
 // code after its next() (a log line, a cleanup) runs however the request ended.
 func (vm *VM) awaitSettled(ch chan settled, o *owner, ctx context.Context) settled {
@@ -273,24 +319,20 @@ func (vm *VM) awaitSettled(ch chan settled, o *owner, ctx context.Context) settl
 		case s := <-ch:
 			return s
 		case <-t.C:
-			inNext, _ := o.nextTime()
-			if left := vm.cfg.AwaitLimit - (time.Since(start) - inNext); left > 0 {
-				t.Reset(max(left, 10*time.Millisecond))
-				continue
-			}
 			err := fmt.Errorf("%w: the handler was still awaiting after %s (AwaitLimit)", ErrTimeout, vm.cfg.AwaitLimit)
-			o.cancel(err)
-			return settled{err: err}
-		case <-gone:
-			if _, called := o.nextTime(); called {
-				gone = nil
-				continue
+			left, gaveUp := o.giveUpAfter(vm.cfg.AwaitLimit, start, err)
+			if gaveUp {
+				return settled{err: err}
 			}
+			t.Reset(max(left, 10*time.Millisecond))
+		case <-gone:
 			err := fmt.Errorf("%w: %v", ErrAbandoned, context.Cause(ctx))
-			o.cancel(err)
-			return settled{err: err}
+			if o.giveUpLeft(err) {
+				return settled{err: err}
+			}
+			gone = nil
 		case <-vm.quit:
-			o.cancel(ErrClosed)
+			o.giveUp(ErrClosed)
 			return settled{err: ErrClosed}
 		}
 	}
@@ -498,13 +540,11 @@ func (vm *VM) waitSettled(ch chan settled) settled {
 		return s
 	default:
 	}
-	start := C.avm_now_ns()
+	ran := vm.a.runClock(false)
 	st := vm.leave()
 	defer func() {
 		vm.back(st)
-		if vm.a.cpu != 0 {
-			vm.a.cpu += C.avm_now_ns() - start
-		}
+		vm.a.runClock(ran)
 	}()
 	timer := time.NewTimer(vm.cfg.WaitTimeout)
 	defer timer.Stop()

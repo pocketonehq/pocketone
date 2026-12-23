@@ -65,9 +65,30 @@ type stack struct {
 
 // limits are the clocks that stop the running JS (monotonic ns, 0 for none).
 type limits struct {
-	cpu    int64 // TaskBudget: JS time, Go calls excluded
-	wall   int64 // TaskWall: Go calls included, but not e.next()
-	caller int64 // WaitTimeout: when the Go caller gives up; the same time as wall
+	cpu int64 // TaskBudget: JS time, Go calls excluded (runClock)
+	// stopped is when the cpu clock was stopped, 0 while it runs
+	stopped int64
+	wall    int64 // TaskWall: Go calls included, but not e.next()
+	caller  int64 // WaitTimeout: when the Go caller gives up; the same time as wall
+}
+
+// runClock makes the cpu clock run or stand still, and returns whether it ran before. Code that stops it for a while puts
+// it back to what it was, so a wait inside another one counts once.
+func (l *limits) runClock(run bool) (ran bool) {
+	ran = l.stopped == 0
+	if run == ran {
+		return ran
+	}
+	now := C.avm_now_ns()
+	if !run {
+		l.stopped = max(now, 1)
+		return ran
+	}
+	if l.cpu != 0 {
+		l.cpu += now - l.stopped
+	}
+	l.stopped = 0
+	return ran
 }
 
 // passed reports whether one of them is over.
@@ -314,7 +335,9 @@ func (vm *VM) aside(isNext bool, call func() []reflect.Value) (out []reflect.Val
 	}
 	start := C.avm_now_ns()
 	if o := vm.cur; isNext {
-		o.startNext()
+		if err := o.startNext(); err != nil {
+			return nil, err
+		}
 		defer o.endNext()
 	}
 	s := vm.leave()

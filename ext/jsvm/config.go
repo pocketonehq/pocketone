@@ -62,8 +62,8 @@ type VMConfig struct {
 	// once its synchronous part has run (default 15 min). Time the handler spends awaiting async Go calls
 	// (`.async`, sleep.async, provider calls) counts here, not toward TaskBudget or TaskWall, which bound each
 	// stretch of JS between awaits. When the limit passes, or the request the handler serves is abandoned (the client
-	// went away), the handler stops: async Go calls it started are dropped when they finish, so the code after its
-	// await never runs, and new ones throw.
+	// went away), the handler stops: async Go calls it started are cancelled, the code after its await never runs
+	// (unless another call waits for it too), and a hook event's next() throws.
 	AwaitLimit time.Duration
 	// TaskWall caps one JS call's wall time, Go calls included (a loop over Go calls never hits TaskBudget), except the
 	// time it spends in a hook event's next().

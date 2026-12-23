@@ -3,6 +3,9 @@ package jsvm
 import (
 	"fmt"
 	"time"
+	"unsafe"
+
+	lib "pocketone.dev/quickjs"
 )
 
 // Modules load once, whoever asks first. A module whose top level waits (a query, $http.send) lets other calls run
@@ -59,15 +62,13 @@ func (vm *VM) installLoading() {
 		path := vm.goString(args[0])
 		l := &loading{goid: vm.top.goid, done: make(chan struct{})}
 		vm.mods.loading[path] = l
-		start := C.avm_now_ns()
+		ran := vm.a.runClock(true) // this is JS time, though a Go call's
 		defer func() {
+			vm.a.runClock(ran)
 			if vm.mods.loading[path] == l {
 				delete(vm.mods.loading, path)
 			}
 			close(l.done)
-			if vm.a.cpu != 0 { // a Go call's time is given back after it, but this is JS time
-				vm.a.cpu -= C.avm_now_ns() - start
-			}
 		}()
 		return C.avm_call(vm.ctx, args[1], C.avm_undefined(), 0, nil)
 	})
@@ -88,11 +89,9 @@ func (vm *VM) installLoading() {
 // call is still running for part of a circle, and would hand it out half loaded.
 func (vm *VM) importing(f func()) error {
 	for vm.imports != nil {
-		start := C.avm_now_ns()
+		ran := vm.a.runClock(false)
 		waited, err := vm.waitFor(vm.imports)
-		if vm.a.cpu != 0 {
-			vm.a.cpu += C.avm_now_ns() - start
-		}
+		vm.a.runClock(ran)
 		if err != nil {
 			return err
 		}
@@ -108,19 +107,12 @@ func (vm *VM) importing(f func()) error {
 		close(l.done)
 	}()
 	f()
-	if vm.mods == nil {
-		return nil
-	}
-	for _, p := range vm.mods.compiled { // their top level ran, at least to its first await
-		vm.mods.ready[p] = true
-	}
-	vm.mods.compiled = nil
 	return nil
 }
 
 // runImport runs the import() job at e.
 func (vm *VM) runImport(e uintptr, args []JSValue) (ok bool) {
-	if l := vm.imports; l == nil || l.goid == vm.top.goid || vm.isReady(args) {
+	if l := vm.imports; l == nil || l.goid == vm.top.goid || vm.hasRun(args) {
 		if l == nil {
 			_ = vm.importing(func() { ok = vm.execJob() })
 		} else {
@@ -144,11 +136,36 @@ func (vm *VM) runImport(e uintptr, args []JSValue) (ok bool) {
 	return true
 }
 
-// isReady reports whether an import() job is for a module that has run already, so it needn't wait for others.
-func (vm *VM) isReady(args []JSValue) bool {
+// hasRun reports whether an import() job is for a module whose top level has run, at least to its first await. Such a
+// module needn't wait for others.
+func (vm *VM) hasRun(args []JSValue) bool {
 	if vm.mods == nil {
 		return false
 	}
 	path, err := vm.normalizeModule(vm.goString(args[2]), vm.goString(args[3]))
-	return err == nil && vm.mods.ready[path]
+	if err != nil {
+		return false
+	}
+	st, known := vm.moduleStatus(path)
+	return known && st >= lib.EJS_MODULE_STATUS_EVALUATING_ASYNC
+}
+
+// moduleStatus is QuickJS's own status of the ES module at path (lib.EJS_MODULE_STATUS_...). known is false when it
+// holds no such module.
+func (vm *VM) moduleStatus(path string) (status uint32, known bool) {
+	var m lib.TJSModuleDef
+	head := &(*lib.TJSContext)(ptr(vm.ctx.p)).Floaded_modules
+	for e := head.Fnext; e != uintptr(unsafe.Pointer(head)); e = (*lib.Tlist_head)(ptr(e)).Fnext {
+		p := e - unsafe.Offsetof(m.Flink)
+		if name, ok := atomName(vm.a.tls, vm.ctx.p, uint32((*lib.TJSModuleDef)(ptr(p)).Fmodule_name)); !ok || name != path {
+			continue
+		}
+		// a bit field in the word after init_func: its last eight bits
+		w := u32(p + unsafe.Offsetof(m.Finit_func) + unsafe.Sizeof(m.Finit_func))
+		if bitFieldsLowFirst {
+			w >>= 24
+		}
+		return w & 0xff, true
+	}
+	return 0, false
 }

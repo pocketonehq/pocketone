@@ -26,9 +26,7 @@ type moduleState struct {
 	load func(string) ([]byte, error) // reads a file (disk, or an extension's js.Moduler source)
 	base map[string]string            // a hook or migration file's label (pb_hooks/x.pb.mjs) -> folder its imports resolve from
 
-	loading  map[string]*loading // CommonJS modules whose top level is running
-	compiled []string            // ES modules the import in progress compiled
-	ready    map[string]bool     // ES modules whose import is over
+	loading map[string]*loading // CommonJS modules whose top level is running (QuickJS keeps the ES modules' status)
 }
 
 func (m *moduleState) read(p string) ([]byte, bool) {
@@ -217,7 +215,6 @@ func (vm *VM) loadModule(path string) (uintptr, error) {
 			}
 		}
 		if m := C.avm_compile_module(vm.ctx, code, path, importMeta(path)); m != 0 {
-			vm.mods.compiled = append(vm.mods.compiled, path)
 			return m, nil
 		}
 		return 0, errThrown
@@ -243,7 +240,6 @@ func (vm *VM) loadModule(path string) (uintptr, error) {
 		src += "export const { " + strings.Join(names, ", ") + " } = __cjs;\n"
 	}
 	if m := C.avm_compile_module(vm.ctx, src, path, nil); m != 0 {
-		vm.mods.compiled = append(vm.mods.compiled, path)
 		return m, nil
 	}
 	return 0, errThrown

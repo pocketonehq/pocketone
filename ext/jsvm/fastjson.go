@@ -405,11 +405,9 @@ func (w *jsonWriter) goValue(v JSValue) (st jsonStatus) {
 	if e.kind != kindObj || !e.v.IsValid() || !e.v.CanInterface() {
 		return jsonLeave
 	}
-	start := C.avm_now_ns()
+	ran := vm.a.runClock(false) // Go time doesn't count against the JS budget (as in avmGoCall)
 	defer func() {
-		if vm.a.cpu != 0 { // Go time doesn't count against the JS budget (as in avmGoCall)
-			vm.a.cpu += C.avm_now_ns() - start
-		}
+		vm.a.runClock(ran)
 		if recover() != nil {
 			st = jsonLeave
 		}

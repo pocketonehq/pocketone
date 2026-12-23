@@ -160,7 +160,7 @@ func (vm *VM) runHandler(h *jsRef, app core.App, args ...any) error {
 		}
 	})
 	if derr != nil {
-		o.cancel(derr)
+		o.giveUp(derr)
 		return derr
 	}
 	var s settled

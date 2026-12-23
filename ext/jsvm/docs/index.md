@@ -309,7 +309,8 @@ routerAdd("GET", "/long", async (e) => {
 When a handler passes its await time, or the client goes away (the browser closed the tab, a proxy gave up), the
 request fails and the handler stops at its next `await`: the result of the call it's waiting for is dropped, and the code
 after the `await` never runs. A handler that called `e.next.async()` is the
-exception when the client goes away: it runs to its end, so a middleware's code after the `await` always runs. Work it handed off with no `await` (a detached
+exception when the client goes away: it runs to its end, so a middleware's code after the `await` always runs. If the client left
+before that call, `e.next()` and `e.next.async()` throw, so put cleanup that must always run in a `finally`. Work it handed off with no `await` (a detached
 promise) keeps running after the handler returns. Work that another request also waits for, such as a lookup both share
 through one promise, goes on for that request.
 

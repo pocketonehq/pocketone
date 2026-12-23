@@ -70,9 +70,11 @@ The module is `pocketone.dev/ext/jsvm`.
   the request does. Past `AwaitLimit`, or when the HTTP request a
   handler serves ends (the client went away), the call fails and the handler stops at its next `await`: async calls it
   started are cancelled, except for work another request also waits for. A detached promise outlives its handler. A handler that called
-  `e.next()` or `e.next.async()` isn't stopped when the client goes away, so the code after it always runs. A timer belongs to
+  `e.next()` or `e.next.async()` isn't stopped when the client goes away, so the code after it always runs. If the client
+  left before that call, the call throws. A timer belongs to
   the call that set it: each run is a task of its own (its own `TaskBudget` and `TaskWall`), it's cleared when that
-  call is given up, and for a request also when the request is answered. Timers set at the top of a file run until
+  call is given up, and for a request also when the request is answered (a callback that is running then finishes first, for up to
+  `WaitTimeout`). Timers set at the top of a file run until
   cleared. The `pocketone`
   binary sets `memory`, `task_time`, `task_wall` and `await_time` in `pocketone.yaml`'s `app: js_limits:`
   ([QuickJS hooks](docs/index.md#6-memory-and-time-limits)).
