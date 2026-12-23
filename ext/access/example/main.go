@@ -1,5 +1,5 @@
 // Command example is a PocketBase app whose policy gives billing admins refunds. Run `go run . serve`, then open
-// Settings → Access in the dashboard.
+// Settings → Extensions → Access in the dashboard.
 package main
 
 import (

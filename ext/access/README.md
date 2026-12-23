@@ -50,8 +50,8 @@ Three layers, each on top of the one before:
 
 1. **Extension defaults**, registered in Go (`accessv1.AddDefault`).
 2. **`pocketone.yaml`**, under `access: rows:`.
-3. **Settings → Access**, in the app's dashboard (`/_/`): a switch for each default and `pocketone.yaml` row, and
-   **Rows**, one per line.
+3. **Settings → Extensions → Access**, in the app's dashboard (`/_/`): a switch for each default and `pocketone.yaml`
+   row, and **More rows**, one per line.
 
 ```yaml
 access:
@@ -101,7 +101,7 @@ accessv1.AddDefault(app, "billing", accessv1.Default{
 ## Integrations
 
 - [Settings](../contracts/settings/v1/README.md): the **Access** section.
-- [KV](../kv/README.md): Settings → Access is stored at `_access/settings`.
+- [KV](../kv/README.md): Settings → Extensions → Access is stored at `_access/settings`.
 - [API tokens](../api-tokens/README.md): an OAuth consent screen offers only the contract scopes the account holds.
 - [MCP](../mcp/README.md): `tools/list` shows each caller only the contract tools its grants allow.
 
@@ -111,7 +111,7 @@ The example app gives users with `role = 'billing_admin'` refunds, on top of the
 
 ```go
 // Command example is a PocketBase app whose policy gives billing admins refunds. Run `go run . serve`, then open
-// Settings → Access in the dashboard.
+// Settings → Extensions → Access in the dashboard.
 package main
 
 import (

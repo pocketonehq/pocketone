@@ -148,12 +148,14 @@ func (e *Extension) Register(app core.App, cfg extkit.Config) error {
 
 - **Settings in `pocketone.yaml`:** `extkit.NewSection(name, defaults, doc)`, with a `doc:"…"` struct tag on each
   key (it feeds `pocketone config --json` and the key table on your page). An empty section means all defaults.
-- **Settings admins change in the dashboard** go through `settings/v1` (`settingsv1.Add`).
+- **Settings admins change in the dashboard** go through `settings/v1`: `settingsv1.Add(app, section)` in `Register`,
+  with `Fields` in the section's `Info`, gives a page under Settings → Extensions with Save and Test and no JavaScript.
+  Copy the complete example in the guide's [Admin settings](reference/docs/writing-an-extension.md#admin-settings).
 - **Per-app state** in `app.Store()`; shared resources close through `extkit.Closer` (`Close(ctx) error`).
 - **Per-instance keys** (bucket prefixes, rate-limit keys) from `extkit.AppID(app)`; never build paths from request
   input. One extension value serves many apps on a multisite host.
 - **A JS API** for `pb_hooks`: `BindJS(app, rt)` sets globals, and a `TypeScript()` method declares their types.
-- **Admin screens:** append `core.UIExtension{Name, FS}` to `se.UIExtensions` in `OnServe`.
+- **Admin screens** that aren't a settings form: append `core.UIExtension{Name, FS}` to `se.UIExtensions` in `OnServe`.
 - **MCP tools** are named `<name>_<verb>_<noun>` (`pb_` is reserved).
 - **Host extensions** (gates, TLS, middleware, runtimes, instance sources) are `multisite.Extension`s with `Name()`
   and `RegisterHost(h)`.

@@ -376,9 +376,6 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 	if err := fieldsInPage(root, out); err != nil {
 		return nil, err
 	}
-	if err := checkScreenshots(root, out); err != nil {
-		return nil, err
-	}
 	if err := checkRESTCoverage(root); err != nil {
 		return nil, err
 	}
@@ -465,6 +462,9 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 	if body, title, err := rw.page("docs/extensions.md", ""); err == nil {
 		out[authorsOut] = frontMatter(title, "How to write a PocketOne extension.", "docs/extensions.md") + body
 	} else {
+		return nil, err
+	}
+	if err := checkScreenshots(root, out); err != nil {
 		return nil, err
 	}
 

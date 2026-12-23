@@ -86,7 +86,7 @@ of an instance never carry it.
 The dashboard at `/_/` is where you manage the app: collections and records, settings, logs, backups, and the
 screens extensions add (AI models, search, tokens, bulk mail).
 
-![Settings in the dashboard: application, mail, files storage, backups, crons, LLM, SQL console and API tokens](/docs/screenshots/dashboard-settings.webp)
+![Settings in the dashboard: application, mail, files storage, backups, crons, LLM, a page per extension, collection export and import](/docs/screenshots/dashboard-settings.webp)
 
 **Superusers** are the people who can open it. They're records of a built-in collection, `_superusers`, and they can do
 everything: see and change every record, past every [API rule](/docs/api-rules), and call the admin endpoints. Keep

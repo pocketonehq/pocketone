@@ -56,7 +56,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	b := &Billing{app: app, cfg: cfg}
 	app.Store().Set(storeKey, b)
 	billingv1.Contract.ProvideDefault(app, api{b})
-	// owners manage their own billing; a superuser may switch it off in Settings → Access
+	// owners manage their own billing; a superuser may switch it off in Settings → Extensions → Access
 	accessv1.AddDefault(app, Name, accessv1.Default{Name: "owners", Grant: []string{"billing"},
 		WhoOf: func() string {
 			if s, err := b.Settings(); err == nil && s.OwnerCollection != "" {
