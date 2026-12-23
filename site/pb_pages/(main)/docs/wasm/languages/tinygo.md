@@ -7,7 +7,7 @@ source: "ext/wasm/docs/languages/tinygo.md"
 
 # TinyGo
 
-[TinyGo](https://tinygo.org) compiles Go for small targets. The same source as the [Go](/docs/wasm/languages/go) summary builds to a 284 KB module instead of 4.3 MB. Its first call compiles in about 74 ms instead of a second, and later calls load it from the cache in 3 ms instead of 38, holding under 1 MB of machine code instead of 18 MB. It's the way to write Go for a module on a hot path.
+[TinyGo](https://tinygo.org) compiles Go for small targets. The same source as the [Go](/docs/wasm/languages/go) summary builds to a 284 KB module instead of 4.3 MB. Its first call compiles in about 80 ms instead of a second, and later calls take 0.07 ms instead of 2.4, with under 1 MB of machine code in memory instead of 18 MB. It's the way to write Go for a module on a hot path.
 
 ## Set up
 

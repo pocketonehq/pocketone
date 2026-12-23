@@ -7,7 +7,7 @@ source: "ext/wasm/docs/languages/zig.md"
 
 # Zig
 
-Zig makes small, fast modules (the summary is 95 KB: about 30 ms for its first call, which compiles it, and 1.2 ms for later ones) and needs nothing but Zig: WASI is one of its targets. Its standard library has JSON, so a module reads and writes JSON with no packages.
+Zig makes small, fast modules (the summary is 95 KB: about 35 ms for its first call, which compiles it, and 0.1 ms for later ones) and needs nothing but Zig: WASI is one of its targets. Its standard library has JSON, so a module reads and writes JSON with no packages.
 
 ## Set up
 

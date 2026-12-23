@@ -2732,7 +2732,7 @@ It's built into `pocketone`. There's nothing to install and nothing to configure
 A module is a small program compiled to WebAssembly: a `.pb.wasm` file in `pb_hooks/`. A call works like running a command-line tool:
 
 1. Your code calls `$wasm.run.async(name, input)`.
-2. The module starts fresh, reads the input, and writes its answer.
+2. The module starts with empty memory, reads the input, and writes its answer.
 3. Your code gets the answer back, parsed from JSON, and carries on.
 
 The module runs in a sealed box. It can't touch your database, your files, the network or other programs; it sees only the input your code gives it, and its answer goes only back to your code. Your code stays in charge: it decides what goes in and what to do with what comes out. A module that crashes, loops or runs out of memory fails its own call, and the app goes on.
@@ -2828,8 +2828,45 @@ That's the whole contract:
 
 - **Calls are async.** Use `await $wasm.run.async(...)` in an `async` handler. The module runs off the JS engine, so the rest of your app keeps serving requests while it works.
 - **Every call starts fresh.** Nothing carries over from one call to the next, so a module can't remember anything. When it needs to, your code keeps the state and passes it in: see [Keeping state in JS](https://pocketone.dev/docs/wasm/guides/state).
-- **The first call compiles, later calls don't.** A module's first call compiles it and keeps the result on disk; every later call, after a restart too, loads it from there. A C, Rust or Zig module takes 17 to 33 ms the first time and 1 to 2 ms after; a Go module about a second, then 38 ms. [Choosing a language](https://pocketone.dev/docs/wasm/languages) compares them.
+- **The first call compiles the module, later calls don't.** A C, Rust or Zig module takes 20 to 40 ms the first time and 0.2 ms or less after. A Go module takes about a second, then 2.4 ms. [Choosing a language](https://pocketone.dev/docs/wasm/languages) compares them, and [How a module loads](#how-a-module-loads) says how long it stays in memory.
+- **A call has 5 seconds and 32 MB of memory.** One that goes over fails alone, with an error your code can catch, and the app goes on. [Configure](https://pocketone.dev/docs/extensions/wasm#configure) lists the limits and how to change them.
 - **Modules deploy with your app.** They live in `pb_hooks/`, so git, `pocketone deploy` and anything else that ships `pb_hooks/` ships them too. Replacing a module's file takes effect on the next call.
+
+## How a module loads
+
+Before a module can run, its WebAssembly is compiled to machine code for your server's CPU. That's the slow part, so PocketOne does it once:
+
+1. **The first call** compiles the module and saves the machine code on disk, in `pb_cache/wasm`.
+2. **Later calls** find the module still loaded in memory and start its program right away.
+3. **After a restart, or 5 minutes with no calls,** the module is no longer in memory. The next call loads the saved machine code from disk: 1 to 6 ms for a small module, about 45 ms for one built with Go.
+
+Only the machine code is kept. Every call gets new, empty memory and runs the program from its start, so nothing one request sent is there for the next one.
+
+Loaded modules take memory, about 4 times their file size. The files of the loaded modules add up to at most 10 MB (`MaxModulesMB`), so that's about 40 MB of memory at most. When a call needs room for another module, the ones not called for the longest time are unloaded. A module nobody calls is never loaded.
+
+## When to use WASM, JS or Go
+
+Most page code should stay in JS. A module is worth it for two things: a library JS doesn't have, and work that keeps the processor busy, such as loops over numbers, images, compression or crypto.
+
+This is how many requests a second each one answered for three jobs, in the same app on a laptop (an M1 Max, 2026-12-23). The modules are written in Zig. Go is a route in a custom PocketOne build.
+
+| One request at a time | JS | WASM | Go |
+|---|---|---|---|
+| Count the primes below 60,000 | 15 | 245 | 792 |
+| The last six digits of the millionth Fibonacci number | 20 | 198 | 259 |
+| Write 2,000 records as JSON and parse them again | 386 | 295 | 542 |
+
+| 50 clients at once | JS | WASM | Go |
+|---|---|---|---|
+| Count the primes below 60,000 | 16 | 1,540 | 5,094 |
+| The last six digits of the millionth Fibonacci number | 20 | 1,372 | 1,660 |
+| Write 2,000 records as JSON and parse them again | 447 | 1,416 | 2,091 |
+
+- **JS** for reading and saving records, checking input, building a response, and JSON. `JSON.parse` and `JSON.stringify` are handled by PocketOne in Go, so a module that only works on JSON is slower for a single request. JS runs one piece of code at a time per app, so a long loop also holds up the app's other hooks and pages.
+- **WASM** for heavy work and libraries from other languages, when you want to keep running the standard `pocketone`. Calls run beside your JS and beside each other, up to 8 at once, which is why modules pull ahead with many clients, JSON included.
+- **Go** when you already build your own binary, or the work needs the database, files or the network. It's the fastest of the three, but nothing limits its time or memory: an endless loop or a leak there affects the whole app, where a module's only fails its own call.
+
+Passing data to a module and back takes time as well: it's written as JSON on one side and parsed on the other. Give a module one big job per request, not many small ones.
 
 ## Next
 
@@ -35878,7 +35915,8 @@ export async function post(ctx: any) {
 ```
 
 Use it for what JS does badly or slowly: parsing (EDIFACT, XML, binary formats), crypto, validation, number
-crunching, or a library that only exists in Go, Rust or C.
+crunching, or a library that only exists in Go, Rust or C. JSON and most everyday code are better left in JS:
+[When to use WASM, JS or Go](https://pocketone.dev/docs/wasm#when-to-use-wasm-js-or-go) compares the three with measurements.
 
 WASM is an extension; the `.pb.wasm` files it runs are modules. Beyond this page: a page for [each language](https://pocketone.dev/docs/wasm/languages) (C, Go, TinyGo, Rust, Zig, AssemblyScript), [keeping state in JS](https://pocketone.dev/docs/wasm/guides/state) between calls, and [recipes](https://pocketone.dev/docs/wasm/recipes) built on real libraries (Markdown, HTML sanitizing, thumbnails, QR codes, diffs, CSV).
 
@@ -35921,11 +35959,11 @@ The defaults suit most apps. To change them, pass them to `wasm.New` (`set.WASM 
 |---|---|---|
 | `Dir` | `pb_hooks` beside the data dir | The module folder. |
 | `MaxCallMemoryMB` | 32 | Memory each call may allocate (its heap, stack and input). Every call has its own, not shared: 8 calls at once may take 8 × 32 MB. A call that needs more crashes alone. |
-| `Timeout` | 5s | Time limit for a call's run (compiling comes before it). |
+| `Timeout` | 5s | Time limit for a call's run (loading the module comes before it). |
 | `MaxConcurrent` | 8 | Calls running at once in the app. More wait, up to `Timeout`, then fail as `busy`. |
-| `MaxModulesMB` | 10 | MB of modules running at once: the `.wasm` sizes of the calls running, added up (file sizes, not memory). More wait, as above. It's also the largest module that runs, and how many MB of modules stay loaded for the next call. |
+| `MaxModulesMB` | 10 | MB of modules running at once: the `.wasm` sizes of the calls running, added up (file sizes, not memory). More wait, as above. It's also the largest module that runs, and how many MB of modules stay loaded for the next call. A loaded module's machine code takes about 4 times its file size, so 10 keeps at most about 40 MB in memory. |
 | `MaxPayload` | 4 MB | Largest input or output of a call. |
-| `CacheDir` | the app's `pb_cache/wasm` | Where compiled modules are kept on disk (see How it works). `"off"` compiles a module again each time it's loaded. Keep it where only the server's process writes: it holds machine code the process runs. |
+| `CacheDir` | the app's `pb_cache/wasm` | Where compiled modules are kept on disk (see [How it works](#how-it-works)). `"off"` compiles a module again each time it's loaded. Keep it where only the server's process writes: it holds machine code the process runs. |
 
 Its `pocketone.yaml` section has only `enabled`: `wasm: {enabled: false}` turns `$wasm` off on a single app. With Pocker, each instance can override all of these but `CacheDir`, which is the host's (see Integrations).
 
@@ -36041,8 +36079,9 @@ try {
 as `{code, message, retryable}` (or `null`), what the module wrote to stderr (up to 64 KB), and how long loading
 and running took (loading is close to 0 when the module already was). It's for pages that let a superuser try a module out; other code uses `run` and `call`.
 
-The time limit covers the run; compiling comes before it (below). A module that never ends stops within a few
-milliseconds of it, whether it loops, calls itself or copies memory. To stop sooner, give `$wasm` a Go context:
+The time limit covers the run; loading the module comes before it ([How it works](#how-it-works)). A module that never
+ends stops within a few milliseconds of it, whether it loops, calls itself or copies memory: the module's code counts
+its loop passes, function calls and copied kilobytes, and checks the limit every 1,000 of them. To stop sooner, give `$wasm` a Go context:
 `$wasm.withContext(ctx)` returns a copy of `$wasm` whose calls stop when `ctx` (a `TimeoutContext`, a
 `CancelContext`) ends, whether the module is waiting for room, compiling or running. The call rejects with the
 context's cause. `$wasm.withContext(c).context()` returns `c`; on plain `$wasm` it returns a background context that
@@ -36116,22 +36155,22 @@ Two things are refused when the module loads, with a message that says so:
 
 | Example | Module | First call (compiles) | First call after a restart (from the cache) | Later calls | Machine code: in memory while it's loaded, and in the cache |
 |---|---|---|---|---|---|
-| C | 25 KB | 17 ms | 0.5 ms | 0.17 ms | 86 KB |
-| Rust | 98 KB | 33 ms | 1.3 ms | 0.04 ms | 389 KB |
-| Zig | 95 KB | 30 ms | 1.2 ms | 0.17 ms | 357 KB |
-| TinyGo | 284 KB | 74 ms | 3 ms | 0.07 ms | 988 KB |
-| Go | 4.3 MB | 1.05 s | 38 ms | 2.3 ms | 18 MB |
+| C | 25 KB | 21 ms | 1.1 ms | 0.2 ms | 86 KB |
+| Rust | 98 KB | 35 ms | 1.7 ms | 0.04 ms | 389 KB |
+| Zig | 95 KB | 36 ms | 1.7 ms | 0.11 ms | 357 KB |
+| TinyGo | 284 KB | 80 ms | 3.7 ms | 0.07 ms | 988 KB |
+| Go | 4.3 MB | 1.1 s | 45 ms | 2.4 ms | 18 MB |
 
 A module's first call compiles it and writes its machine code to the cache (`CacheDir`); after a
 restart, or 5 minutes with no calls, the next call loads it from there. The module then stays loaded and its calls share
 that machine code. Each call also takes the program's own memory while it runs (its stack and heap, Go's runtime and
 garbage collector included), which stays under `MaxCallMemoryMB`. Measured on a
-laptop (2026-11-18, later calls 2026-12-23), one call at a time; a Go module's size varies with what it imports (one that imports `net/http`
+laptop (an M1 Max, 2026-12-23), one call at a time; a Go module's size varies with what it imports (one that imports `net/http`
 is ~11 MB). [Choosing a language](https://pocketone.dev/docs/wasm/languages) has the same numbers with how to pick.
 
 Go calls compiling at once also slow each other down: one took +19 MB, two +38 MB, four +245 MB (2026-11-16, before
 the cache; calls that load from the cache take far less). That's why the calls running at once are limited by their
-modules' size, `MaxModulesMB`, and not only by their number. An admin picks the trade-off with that one number:
+modules' size, `MaxModulesMB`, and not only by their number:
 
 | `MaxModulesMB` | Go calls (4.4 MB) at once | Rust or Zig calls (~0.1 MB) | Most memory they take, measured |
 |---|---|---|---|
@@ -36140,7 +36179,7 @@ modules' size, `MaxModulesMB`, and not only by their number. An admin picks the 
 | 20 | 4 | 8 | ~250 MB |
 
 Pick by what the module does. Every language is quick after its first call. What still differs is
-memory and how many calls run at once. A Go module holds 18 MB of machine code while it's loaded, takes 38 ms to load,
+memory and how many calls run at once. A Go module holds 18 MB of machine code while it's loaded, takes 45 ms to load from the cache,
 and runs two calls at once with the defaults: fine for a cron job, an import or an admin action. A module on a hot path (every record save,
 every request) is better in C, Rust, Zig or TinyGo (the same Go source, a module 15 times smaller), whose calls start in
 under a millisecond and whose machine code is under 1 MB.
@@ -36159,7 +36198,7 @@ What it adds to `pb_hooks` and page code: [WASM JavaScript API](https://pocketon
 
 | Extension | How they fit |
 |---|---|
-| [Multisite](https://pocketone.dev/docs/extensions/multisite) | Add it to the host's standard set and Pocker gives it to every instance it runs (Docker containers run stock images): one extension value serves them all. Each instance has its own modules, in its own `pb_hooks/`, its own call slots and limits. Each call runs the instance's module file as it is then, and an instance that stops unloads its modules (below). A module change reloads just that instance, like a `.pb.js` change. |
+| [Multisite](https://pocketone.dev/docs/extensions/multisite) | Add it to the host's standard set and Pocker gives it to every instance it runs (Docker containers run stock images): one extension value serves them all. Each instance has its own modules, in its own `pb_hooks/`, its own call slots and limits. Each call runs the instance's module file as it is then, and an instance that stops unloads its modules. A module change reloads just that instance, like a `.pb.js` change. |
 | [Sandbox](https://pocketone.dev/docs/extensions/sandbox) | `$wasm` is safe to give a hostile tenant: a module gets nothing but its input. A call can't be interrupted by the JS engine's time limits, so `Timeout` (and compiling) bound it instead. |
 | [Deploy](https://pocketone.dev/docs/extensions/deploy) | `pocketone deploy` sends the modules with the rest of `pb_hooks/`. |
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | The app's `/mcp` gets `wasm_list_modules` (superusers only): every module by name, with its manifest (functions, examples) and whether it runs. Agents connecting are told how to call a module with `$wasm`, so one working on the site knows its modules even without their sources. |
@@ -36262,7 +36301,7 @@ so `/wasm`-style pages and the wazero CLI can try it), built with the command in
 
 | Module | Language | What it shows |
 |---|---|---|
-| [`summary/go`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/summary/go), [`summary/tinygo`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/summary/tinygo), [`summary/rust`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/summary/rust), [`summary/zig`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/summary/zig), [`summary/c`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/summary/c), [`summary/assemblyscript`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/summary/assemblyscript) | Go, TinyGo, Rust, Zig, C, AssemblyScript | The same module in six languages: the summary above, and how much the language matters (a Go module is ~4 MB and compiles for over a second; TinyGo ~280 KB and ~65 ms; Rust, Zig, C and AssemblyScript under 100 KB and 10–25 ms). |
+| [`summary/go`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/summary/go), [`summary/tinygo`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/summary/tinygo), [`summary/rust`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/summary/rust), [`summary/zig`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/summary/zig), [`summary/c`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/summary/c), [`summary/assemblyscript`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/summary/assemblyscript) | Go, TinyGo, Rust, Zig, C, AssemblyScript | The same module in six languages: the summary above, and how much the language matters ([Which language](#which-language) has the sizes and times). |
 | [`summary/wat`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/summary/wat), [`summary/llvm`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/summary/llvm) | WAT, LLVM IR | The C summary written by hand in two assembly languages, for fun: WebAssembly text calling WASI directly (1.8 KB), and LLVM IR built by clang with wasi-libc (3.8 KB). See [WAT](https://pocketone.dev/docs/wasm/languages/wat) and [LLVM IR](https://pocketone.dev/docs/wasm/languages/llvm). |
 | [`stats-tinygo`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/stats-tinygo) | TinyGo | State kept by the app: running statistics whose state the app stores in a record and passes in with each call ([Keeping state in JS](https://pocketone.dev/docs/wasm/guides/state)). |
 | [`markdown`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/markdown), [`sanitize-html`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/sanitize-html), [`diff`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/diff), [`thumbnail`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/thumbnail), [`qrcode`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/qrcode), [`csv`](https://github.com/pocketonehq/pocketone/tree/main/ext/wasm/example/csv) | Rust | Real libraries for real jobs (pulldown-cmark, ammonia, similar, image, qrcode, csv), each with page code in the [recipes](https://pocketone.dev/docs/wasm/recipes). |
@@ -36297,8 +36336,8 @@ functions and nothing behind them:
 - **No network:** WASI preview 1 has no way to connect. (Go's `net` on wasip1 is an in-memory stand-in: a module can
   "listen", but nothing outside the program reaches it.)
 - **No environment, no processes**, no arguments beyond the function name.
-- **No state between calls:** every call gets a fresh instance, so nothing from one call (or one caller) reaches the
-  next.
+- **No state between calls:** the module's code stays loaded, but every call gets new, empty memory and runs the program
+  from its start, so nothing from one call (or one caller) reaches the next.
 - **Bounded:** memory, time, input and output size, and how many calls run at once (see Configure).
 
 It does get a real clock and real random numbers (crypto nonces need them). Data from the app, secrets and API
@@ -36310,16 +36349,17 @@ stays with `$http.send` in your JS.
 - Modules run only while the app serves (other commands, such as `migrate`, never read them).
 - A module loads on its first call: its file (`<name>.pb.wasm`) is read and compiled, or its machine code loaded from
   the cache. It then stays loaded, and later calls start its program right away. Each call still runs the program from
-  its start, in memory of its own that's freed after. A call looks at the file first, so a replaced module is loaded
+  its start, in memory of its own that's freed after: a WASI program runs once and exits, and new memory keeps one
+  request's data from the next. A call looks at the file first, so a replaced module is loaded
   again and a removed one is gone. A call in progress finishes with the module it started with.
 - The modules loaded in an app add up to at most `MaxModulesMB`: a module that needs the room unloads the ones not
   called for the longest time. One that isn't called for 5 minutes is unloaded too, and all of them are when the app
   stops. A module that's never called costs nothing.
-- Compiling validates the module: a broken or half-written one doesn't run. Compiling counts toward `MaxConcurrent` and `MaxModulesMB`, so the
-  memory it takes stays bounded too.
+- Compiling validates the module: a broken or half-written one doesn't run. Compiling counts toward `MaxConcurrent` and
+  `MaxModulesMB`, so the memory it takes stays bounded too.
 - Compiled modules are kept on disk, in wazero's compilation cache (`CacheDir`), keyed by each module's bytes: a
   changed module compiles again on its next call, and the cache lasts across restarts. Each app has its own, in its
-  `pb_cache/wasm` (under Pocker, outside the instance's folder, where the instance can't write). Loading from it is 20 to 30 times faster than compiling. Calls of the
+  `pb_cache/wasm` (under Pocker, outside the instance's folder, where the instance can't write). Loading from it is about 20 times faster than compiling. Calls of the
   same module compile one at a time (wazero can't load one module twice at once safely); calls of other modules
   never wait for it, and a call whose caller gives up stops waiting (`busy`). When the process first opens the cache, it
   deletes entries older than 30 days, since nothing else does: a module still in use compiles once more then. The
@@ -52278,49 +52318,49 @@ A module is a plain WASI program, so any language that builds one works. The pro
 
 ## What each language costs
 
-A module's first call compiles it, which takes time in step with its size, and keeps the machine code in a cache on disk; the first call after a restart loads it from there, 20 to 30 times faster. Then the module stays loaded, and later calls start its program right away. Measured on a laptop (2026-11-18, later calls 2026-12-23) with the summary example in each language, one call at a time. Each measure has its own log scale, so the small bars stay visible; the numbers give the real gaps (Go's first call takes 140 times as long as LLVM IR's).
+A module's first call compiles it, which takes time in step with its size. Then the module stays loaded, and later calls start its program right away. After a restart, or 5 minutes with no calls, the next call loads the machine code from a cache on disk, about 20 times faster than compiling ([How a module loads](https://pocketone.dev/docs/wasm#how-a-module-loads)). Measured on a laptop (an M1 Max, 2026-12-23) with the summary example in each language, one call at a time. Each measure has its own log scale, so the small bars stay visible; the numbers give the real gaps (Go's first call takes about 160 times as long as WAT's).
 
 <figure class="bar-chart">
 <figcaption><span class="bar-key size">Module size</span><span class="bar-key first">First call</span><span class="bar-key later">Later calls</span></figcaption>
 <div class="bar-group"><span>LLVM IR</span><div>
 <div class="bar-line"><span class="bar size" style="--w: 12%"></span><span>3.8 KB</span></div>
-<div class="bar-line"><span class="bar first" style="--w: 4%"></span><span>7.5 ms</span></div>
-<div class="bar-line"><span class="bar later" style="--w: 50%"></span><span>0.35 ms</span></div>
+<div class="bar-line"><span class="bar first" style="--w: 7%"></span><span>8 ms</span></div>
+<div class="bar-line"><span class="bar later" style="--w: 27%"></span><span>0.08 ms</span></div>
 </div></div>
 <div class="bar-group"><span>WAT</span><div>
 <div class="bar-line"><span class="bar size" style="--w: 4%"></span><span>1.8 KB</span></div>
-<div class="bar-line"><span class="bar first" style="--w: 7%"></span><span>9 ms</span></div>
-<div class="bar-line"><span class="bar later" style="--w: 4%"></span><span>0.03 ms</span></div>
+<div class="bar-line"><span class="bar first" style="--w: 4%"></span><span>7 ms</span></div>
+<div class="bar-line"><span class="bar later" style="--w: 4%"></span><span>0.02 ms</span></div>
 </div></div>
 <div class="bar-group"><span>AssemblyScript</span><div>
 <div class="bar-line"><span class="bar size" style="--w: 22%"></span><span>10 KB</span></div>
-<div class="bar-line"><span class="bar first" style="--w: 13%"></span><span>13 ms</span></div>
-<div class="bar-line"><span class="bar later" style="--w: 4%"></span><span>0.03 ms</span></div>
+<div class="bar-line"><span class="bar first" style="--w: 13%"></span><span>12 ms</span></div>
+<div class="bar-line"><span class="bar later" style="--w: 11%"></span><span>0.03 ms</span></div>
 </div></div>
 <div class="bar-group"><span>C</span><div>
 <div class="bar-line"><span class="bar size" style="--w: 31%"></span><span>25 KB</span></div>
-<div class="bar-line"><span class="bar first" style="--w: 17%"></span><span>17 ms</span></div>
-<div class="bar-line"><span class="bar later" style="--w: 36%"></span><span>0.17 ms</span></div>
+<div class="bar-line"><span class="bar first" style="--w: 22%"></span><span>21 ms</span></div>
+<div class="bar-line"><span class="bar later" style="--w: 43%"></span><span>0.2 ms</span></div>
 </div></div>
 <div class="bar-group"><span>Zig</span><div>
 <div class="bar-line"><span class="bar size" style="--w: 45%"></span><span>95 KB</span></div>
-<div class="bar-line"><span class="bar first" style="--w: 27%"></span><span>30 ms</span></div>
-<div class="bar-line"><span class="bar later" style="--w: 36%"></span><span>0.17 ms</span></div>
+<div class="bar-line"><span class="bar first" style="--w: 30%"></span><span>36 ms</span></div>
+<div class="bar-line"><span class="bar later" style="--w: 33%"></span><span>0.11 ms</span></div>
 </div></div>
 <div class="bar-group"><span>Rust</span><div>
 <div class="bar-line"><span class="bar size" style="--w: 46%"></span><span>98 KB</span></div>
-<div class="bar-line"><span class="bar first" style="--w: 28%"></span><span>33 ms</span></div>
-<div class="bar-line"><span class="bar later" style="--w: 9%"></span><span>0.04 ms</span></div>
+<div class="bar-line"><span class="bar first" style="--w: 30%"></span><span>35 ms</span></div>
+<div class="bar-line"><span class="bar later" style="--w: 16%"></span><span>0.04 ms</span></div>
 </div></div>
 <div class="bar-group"><span>TinyGo</span><div>
 <div class="bar-line"><span class="bar size" style="--w: 57%"></span><span>284 KB</span></div>
-<div class="bar-line"><span class="bar first" style="--w: 42%"></span><span>74 ms</span></div>
-<div class="bar-line"><span class="bar later" style="--w: 20%"></span><span>0.07 ms</span></div>
+<div class="bar-line"><span class="bar first" style="--w: 43%"></span><span>80 ms</span></div>
+<div class="bar-line"><span class="bar later" style="--w: 25%"></span><span>0.07 ms</span></div>
 </div></div>
 <div class="bar-group"><span>Go</span><div>
 <div class="bar-line"><span class="bar size" style="--w: 85%"></span><span>4.3 MB</span></div>
-<div class="bar-line"><span class="bar first" style="--w: 85%"></span><span>1.05 s</span></div>
-<div class="bar-line"><span class="bar later" style="--w: 85%"></span><span>2.3 ms</span></div>
+<div class="bar-line"><span class="bar first" style="--w: 85%"></span><span>1.1 s</span></div>
+<div class="bar-line"><span class="bar later" style="--w: 85%"></span><span>2.4 ms</span></div>
 </div></div>
 </figure>
 
@@ -52329,7 +52369,7 @@ WAT and LLVM IR are written by hand in assembly languages, for fun: they show ho
 ## How to pick
 
 - **On a hot path** (every record save, every request): C, Rust, Zig or AssemblyScript. TinyGo if you'd rather write Go.
-- **Off the hot path** (a cron job, an import, an admin action): any of them, Go included. Go's 2.3 ms per call and 18 MB while it's loaded are fine there, and its standard library is all there.
+- **Off the hot path** (a cron job, an import, an admin action): any of them, Go included. Go's 2.4 ms per call and 18 MB while it's loaded are fine there, and its standard library is all there.
 - **For a library that only exists in one language:** that language. Rust has the most libraries that build for WASI as they are; C libraries that only compute (parsers, codecs, compression) build with `zig cc`.
 - **Many calls at once:** smaller modules run more at once. With the defaults, 8 calls of a Rust or Zig module run side by side, but only 2 of a Go one (`MaxModulesMB`, in [Configure](https://pocketone.dev/docs/extensions/wasm#configure)).
 
@@ -52363,7 +52403,7 @@ Source: https://pocketone.dev/docs/wasm/languages/c
 
 # C and C++
 
-C makes the smallest and fastest modules: the summary example is 25 KB, its first call compiles in about 17 ms, and later calls load it from the cache in half a millisecond. The easiest compiler is `zig cc`: Zig ships clang and wasi-libc together, so there's no SDK to install.
+C makes the smallest and fastest modules: the summary example is 25 KB, its first call compiles it in about 20 ms, and later calls take 0.2 ms. The easiest compiler is `zig cc`: Zig ships clang and wasi-libc together, so there's no SDK to install.
 
 ## Set up
 
@@ -52456,7 +52496,7 @@ Source: https://pocketone.dev/docs/wasm/languages/go
 
 # Go
 
-Go builds a module with nothing extra to install: `GOOS=wasip1` is a target of the Go you already have, and the whole standard library comes along. The cost is size. The summary example is 4.3 MB: its first call compiles it for about a second, and later calls load 18 MB of machine code from the cache in about 38 ms. That's fine off the hot path: a cron job, an import, an admin action. For a module that runs on every save or every request, build the same code with [TinyGo](https://pocketone.dev/docs/wasm/languages/tinygo) instead: 3 ms and under 1 MB a call.
+Go builds a module with nothing extra to install: `GOOS=wasip1` is a target of the Go you already have, and the whole standard library comes along. The cost is size. The summary example is 4.3 MB: its first call compiles it for about a second, and then each call takes about 2.4 ms while its 18 MB of machine code stay in memory. After a restart, or 5 minutes with no calls, the next call loads it from the cache in about 45 ms. That's fine off the hot path: a cron job, an import, an admin action. For a module that runs on every save or every request, build the same code with [TinyGo](https://pocketone.dev/docs/wasm/languages/tinygo) instead: 0.07 ms a call and under 1 MB in memory.
 
 ## The module
 
@@ -52533,7 +52573,7 @@ Source: https://pocketone.dev/docs/wasm/languages/tinygo
 
 # TinyGo
 
-[TinyGo](https://tinygo.org) compiles Go for small targets. The same source as the [Go](https://pocketone.dev/docs/wasm/languages/go) summary builds to a 284 KB module instead of 4.3 MB. Its first call compiles in about 74 ms instead of a second, and later calls load it from the cache in 3 ms instead of 38, holding under 1 MB of machine code instead of 18 MB. It's the way to write Go for a module on a hot path.
+[TinyGo](https://tinygo.org) compiles Go for small targets. The same source as the [Go](https://pocketone.dev/docs/wasm/languages/go) summary builds to a 284 KB module instead of 4.3 MB. Its first call compiles in about 80 ms instead of a second, and later calls take 0.07 ms instead of 2.4, with under 1 MB of machine code in memory instead of 18 MB. It's the way to write Go for a module on a hot path.
 
 ## Set up
 
@@ -52586,7 +52626,7 @@ Source: https://pocketone.dev/docs/wasm/languages/rust
 
 # Rust
 
-Rust makes small, fast modules (the summary is 98 KB: about 33 ms for its first call, which compiles it, and 1.3 ms for later ones), and most crates that only compute build for WASI as they are. It's the best choice when you need a library: a parser, a codec, a format. The [recipes](https://pocketone.dev/docs/wasm/recipes) are all Rust for that reason.
+Rust makes small, fast modules (the summary is 98 KB: about 35 ms for its first call, which compiles it, and 0.04 ms for later ones), and most crates that only compute build for WASI as they are. It's the best choice when you need a library: a parser, a codec, a format. The [recipes](https://pocketone.dev/docs/wasm/recipes) are all Rust for that reason.
 
 ## Set up
 
@@ -52659,7 +52699,7 @@ Source: https://pocketone.dev/docs/wasm/languages/zig
 
 # Zig
 
-Zig makes small, fast modules (the summary is 95 KB: about 30 ms for its first call, which compiles it, and 1.2 ms for later ones) and needs nothing but Zig: WASI is one of its targets. Its standard library has JSON, so a module reads and writes JSON with no packages.
+Zig makes small, fast modules (the summary is 95 KB: about 35 ms for its first call, which compiles it, and 0.1 ms for later ones) and needs nothing but Zig: WASI is one of its targets. Its standard library has JSON, so a module reads and writes JSON with no packages.
 
 ## Set up
 
@@ -52741,7 +52781,7 @@ Source: https://pocketone.dev/docs/wasm/languages/assemblyscript
 
 # AssemblyScript
 
-[AssemblyScript](https://www.assemblyscript.org) looks like TypeScript and compiles straight to WebAssembly, so it's the closest you can get to writing a module in the language your page code is in. Its modules are tiny: the summary example is 10 KB, its first call compiles in about 13 ms, and later calls load it from the cache in half a millisecond.
+[AssemblyScript](https://www.assemblyscript.org) looks like TypeScript and compiles straight to WebAssembly, so it's the closest you can get to writing a module in the language your page code is in. Its modules are tiny: the summary example is 10 KB, its first call compiles it in about 12 ms, and later calls take 0.03 ms.
 
 It looks like TypeScript, but it isn't: types are WebAssembly's (`i32`, `f64`, `u8`), there's no `any` and no union types, and npm packages written for JavaScript don't work in it. Only packages written for AssemblyScript do.
 
@@ -52832,7 +52872,7 @@ Source: https://pocketone.dev/docs/wasm/languages/wat
 
 # WebAssembly text (WAT)
 
-WAT is WebAssembly's assembly language: the instructions a module is made of, written as text. Writing a module in it means no compiler, no runtime and no libc, only the module and the WASI functions it imports. The summary example is 1.8 KB, the smallest module here: its first call compiles in about 9 ms, later calls load it from the cache in under half a millisecond.
+WAT is WebAssembly's assembly language: the instructions a module is made of, written as text. Writing a module in it means no compiler, no runtime and no libc, only the module and the WASI functions it imports. The summary example is 1.8 KB, the smallest module here: its first call compiles it in about 7 ms, and later calls take 0.02 ms.
 
 It's for fun and for learning what's under every other page here. For real work, any other language is less code: the summary takes about 200 lines of WAT.
 
@@ -52905,7 +52945,7 @@ Source: https://pocketone.dev/docs/wasm/languages/llvm
 
 # LLVM IR
 
-LLVM IR is the language Clang, Rust, Zig and Swift translate your code into before LLVM turns it into machine code, or here, WebAssembly. It reads like a portable assembly language: typed values, basic blocks, branches. Written by hand, it gets LLVM's optimizer and wasi-libc for free. The summary example is 3.8 KB; its first call compiles in about 7.5 ms, later calls load it from the cache in half a millisecond.
+LLVM IR is the language Clang, Rust, Zig and Swift translate your code into before LLVM turns it into machine code, or here, WebAssembly. It reads like a portable assembly language: typed values, basic blocks, branches. Written by hand, it gets LLVM's optimizer and wasi-libc for free. The summary example is 3.8 KB; its first call compiles it in about 8 ms, and later calls take 0.08 ms.
 
 Like [WAT](https://pocketone.dev/docs/wasm/languages/wat), it's here for fun and to show what compilers produce. Seeing your C or Rust as IR is the useful part: `clang -S -emit-llvm` or `rustc --emit=llvm-ir`.
 
@@ -53060,7 +53100,7 @@ Build it with [TinyGo](https://pocketone.dev/docs/wasm/languages/tinygo):
 tinygo build -target=wasip1 -opt=z -no-debug -scheduler=none -o pb_hooks/stats.pb.wasm .
 ```
 
-It's 283 KB. Its first call compiles it (about 80 ms); later calls load it from the cache in about 3 ms.
+It's 283 KB. Its first call compiles it (about 80 ms), and later calls take about 0.1 ms.
 
 ## State in a record
 
@@ -53116,7 +53156,7 @@ Each app (each instance, under a host that runs many) has its own store, and a r
 
 ## Why not keep it in the module?
 
-A module can't: each call runs the program from its start, with fresh memory, and nothing it did outlives the call. That's on purpose. One caller's data never reaches another's call, and a module that crashes takes nothing with it. Keeping state in the app also puts it where the app's other tools reach it: the dashboard shows it, backups keep it, and the API rules decide who reads it.
+A module can't. Its compiled code stays loaded between calls, but each call runs the program from its start in new, empty memory, and nothing it did outlives the call. That's on purpose. One caller's data never reaches another's call, and a module that crashes takes nothing with it. Keeping state in the app also puts it where the app's other tools reach it: the dashboard shows it, backups keep it, and the API rules decide who reads it.
 
 
 ---
@@ -53180,7 +53220,7 @@ const flipped = Buffer.from(body.initial_vector, "base64").map((b) => ~b).toStri
 const { data } = await $wasm.call.async<Data>("waflows", "gcm-seal", { key, iv: flipped, data: Buffer.from(JSON.stringify(answer)).toString("base64") })
 ```
 
-[`crypto`](https://github.com/pocketonehq/pocketone/blob/main/ext/wasm/example/crypto/main.go) (Go) is AES-256-GCM with a key your code passes in: `encrypt` takes `{key, text}`, `decrypt` takes `{key, data}`. The module can't keep the key or send it anywhere. Built with Go it's 4 MB: its first call compiles for about a second, and later calls load it in about 40 ms. The same source built with [TinyGo](https://pocketone.dev/docs/wasm/languages/tinygo) is 348 KB: about 75 ms the first time, a few ms after.
+[`crypto`](https://github.com/pocketonehq/pocketone/blob/main/ext/wasm/example/crypto/main.go) (Go) is AES-256-GCM with a key your code passes in: `encrypt` takes `{key, text}`, `decrypt` takes `{key, data}`. The module can't keep the key or send it anywhere. Built with Go it's 4 MB: its first call compiles for about a second, and later calls take about 3 ms. The same source built with [TinyGo](https://pocketone.dev/docs/wasm/languages/tinygo) is 348 KB: about 75 ms the first time, well under a millisecond after.
 
 ## Write your own
 
@@ -53257,14 +53297,14 @@ cp target/wasm32-wasip1/release/markdown.wasm pb_hooks/markdown.pb.wasm
 
 ## Cost
 
-258 KB. The first call compiles it (about 60 ms); later calls load it from the cache in about 2.5 ms and render a
-short post in under 1 ms. With sanitize-html after it, a save takes under 10 ms more than without, once both are in
-the cache.
+258 KB. The first call compiles it (about 70 ms); later calls render a short post in about 0.1 ms. With sanitize-html
+after it, a save takes under 1 ms more than without, once both are loaded.
 
 ## Limits
 
 - Input and output are each at most 4 MB (`MaxPayload`).
-- Each call still loads and starts the module (a few ms), so render on save, not on every page view.
+- Render on save, not on every page view: the text changes far less often than it's read, and the saved HTML costs
+  nothing to show.
 
 
 ---
@@ -53336,7 +53376,7 @@ cp target/wasm32-wasip1/release/sanitize-html.wasm pb_hooks/sanitize-html.pb.was
 
 ## Cost
 
-803 KB, most of it a full HTML parser. The first call compiles it (about 120 ms); later calls load it from the cache in about 5 ms and clean a comment in under 1 ms.
+803 KB, most of it a full HTML parser. The first call compiles it (about 135 ms); later calls clean a comment in about 0.1 ms.
 
 ## Limits
 
@@ -53428,7 +53468,7 @@ cp target/wasm32-wasip1/release/diff.wasm pb_hooks/diff.pb.wasm
 
 ## Cost
 
-130 KB. The first call compiles it (about 35 ms); later calls load it from the cache in about 1.6 ms and diff a page in under 1 ms.
+130 KB. The first call compiles it (about 45 ms); later calls diff a page in under 1 ms.
 
 ## Limits
 
@@ -53508,8 +53548,8 @@ cp target/wasm32-wasip1/release/thumbnail.wasm pb_hooks/thumbnail.pb.wasm
 
 ## Cost
 
-448 KB. The first call compiles it (about 110 ms); later calls load it from the cache in about 4.5 ms. Decoding is most of the run: a 1280×853 JPEG takes about 230 ms, a
-1920×1280 one about 460 ms, a 2560×1706 one about 780 ms (2026-11-18, a laptop).
+448 KB. The first call compiles it (about 130 ms). Decoding is most of a later call: a 1280×853 JPEG takes about 70 ms, a
+1920×1280 one about 140 ms, a 2560×1706 one about 250 ms (2026-12-23, a laptop).
 
 ## Limits
 
@@ -53576,7 +53616,7 @@ cp target/wasm32-wasip1/release/qrcode.wasm pb_hooks/qrcode.pb.wasm
 
 ## Cost
 
-109 KB. The first call compiles it (about 30 ms); later calls load it from the cache in about 1.3 ms and draw a code in about 2 ms.
+109 KB. The first call compiles it (about 40 ms); later calls draw a code in about 1 ms.
 
 ## Limits
 
@@ -53664,7 +53704,7 @@ cp target/wasm32-wasip1/release/csv.wasm pb_hooks/csv.pb.wasm
 
 ## Cost
 
-108 KB. The first call compiles it (about 30 ms); later calls load it from the cache in about 1.5 ms and read a small file in under 1 ms.
+108 KB. The first call compiles it (about 40 ms); later calls read a small file in about 0.1 ms.
 
 ## Limits
 

@@ -65,11 +65,11 @@ cp target/wasm32-wasip1/release/markdown.wasm pb_hooks/markdown.pb.wasm
 
 ## Cost
 
-258 KB. The first call compiles it (about 60 ms); later calls load it from the cache in about 2.5 ms and render a
-short post in under 1 ms. With sanitize-html after it, a save takes under 10 ms more than without, once both are in
-the cache.
+258 KB. The first call compiles it (about 70 ms); later calls render a short post in about 0.1 ms. With sanitize-html
+after it, a save takes under 1 ms more than without, once both are loaded.
 
 ## Limits
 
 - Input and output are each at most 4 MB (`MaxPayload`).
-- Each call still loads and starts the module (a few ms), so render on save, not on every page view.
+- Render on save, not on every page view: the text changes far less often than it's read, and the saved HTML costs
+  nothing to show.

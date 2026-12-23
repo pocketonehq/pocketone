@@ -75,7 +75,7 @@ cp target/wasm32-wasip1/release/csv.wasm pb_hooks/csv.pb.wasm
 
 ## Cost
 
-108 KB. The first call compiles it (about 30 ms); later calls load it from the cache in about 1.5 ms and read a small file in under 1 ms.
+108 KB. The first call compiles it (about 40 ms); later calls read a small file in about 0.1 ms.
 
 ## Limits
 

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"testing"
 	"time"
@@ -200,4 +201,60 @@ func TestLoadedTogether(t *testing.T) {
 	}
 	wg.Wait()
 	eventually(t, "modules left loaded", func() bool { return len(e.h.Loaded()) == 0 })
+}
+
+// TestNothingLeftOver: a loaded module keeps nothing of the calls it ran, whether they worked, crashed or ran out of
+// time. Each call has 4 MB of memory, so 200 left behind would be 800 MB.
+func TestNothingLeftOver(t *testing.T) {
+	// not parallel: it measures the process's memory
+	program := func(body ...byte) []byte {
+		b := []byte{0, 'a', 's', 'm', 1, 0, 0, 0,
+			1, 4, 1, 0x60, 0, 0, // type: ()
+			3, 2, 1, 0, // one function
+			5, 3, 1, 0, 64, // memory: 64 pages, 4 MB
+			7, 10, 1, 6, '_', 's', 't', 'a', 'r', 't', 0, 0}
+		body = append(append([]byte{0}, body...), 0x0b)
+		return append(b, append([]byte{10, byte(len(body) + 2), 1, byte(len(body))}, body...)...)
+	}
+	calls := newApp(t, wasm.Config{}, func(_ core.App, dir string) {
+		install(t, dir, "works", program())
+		install(t, dir, "crashes", program(0x00)) // unreachable
+	})
+	endless := newApp(t, wasm.Config{Timeout: 5 * time.Millisecond}, func(_ core.App, dir string) {
+		install(t, dir, "endless", program(0x03, 0x40, 0x0c, 0, 0x0b)) // loop: br 0
+	})
+	heap := func() int64 {
+		runtime.GC()
+		runtime.GC()
+		var m runtime.MemStats
+		runtime.ReadMemStats(&m)
+		return int64(m.HeapAlloc)
+	}
+	for name, code := range map[string]string{"works": "", "crashes": wasm.CodeCrashed, "endless": wasm.CodeTimeout} {
+		e := calls
+		if name == "endless" {
+			e = endless // the only one with a time limit it's meant to reach
+		}
+		run := func() {
+			_, err := e.h.Call(context.Background(), name, "run", nil)
+			if code == "" && err != nil {
+				t.Fatalf("%s: %v", name, err)
+			} else if code != "" {
+				failsWith(t, err, code)
+			}
+		}
+		run()
+		loaded, before := e.h.Loaded()[name], heap()
+		for range 200 {
+			run()
+		}
+		if e.h.Loaded()[name] != loaded {
+			t.Fatalf("%s: loaded again", name)
+		}
+		grown := (heap() - before) >> 20
+		t.Logf("%s: %d MB more after 200 calls", name, grown)
+		if grown > 40 {
+			t.Errorf("%s: %d MB left over from 200 calls", name, grown)
+		}
+	}
 }

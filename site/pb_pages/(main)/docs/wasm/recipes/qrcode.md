@@ -57,7 +57,7 @@ cp target/wasm32-wasip1/release/qrcode.wasm pb_hooks/qrcode.pb.wasm
 
 ## Cost
 
-109 KB. The first call compiles it (about 30 ms); later calls load it from the cache in about 1.3 ms and draw a code in about 2 ms.
+109 KB. The first call compiles it (about 40 ms); later calls draw a code in about 1 ms.
 
 ## Limits
 

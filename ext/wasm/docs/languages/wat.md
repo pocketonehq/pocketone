@@ -5,7 +5,7 @@ description: Write a WASM module for your app by hand in WebAssembly's own text 
 
 # WebAssembly text (WAT)
 
-WAT is WebAssembly's assembly language: the instructions a module is made of, written as text. Writing a module in it means no compiler, no runtime and no libc, only the module and the WASI functions it imports. The summary example is 1.8 KB, the smallest module here: its first call compiles in about 9 ms, later calls load it from the cache in under half a millisecond.
+WAT is WebAssembly's assembly language: the instructions a module is made of, written as text. Writing a module in it means no compiler, no runtime and no libc, only the module and the WASI functions it imports. The summary example is 1.8 KB, the smallest module here: its first call compiles it in about 7 ms, and later calls take 0.02 ms.
 
 It's for fun and for learning what's under every other page here. For real work, any other language is less code: the summary takes about 200 lines of WAT.
 

@@ -70,7 +70,7 @@ cp target/wasm32-wasip1/release/sanitize-html.wasm pb_hooks/sanitize-html.pb.was
 
 ## Cost
 
-803 KB, most of it a full HTML parser. The first call compiles it (about 120 ms); later calls load it from the cache in about 5 ms and clean a comment in under 1 ms.
+803 KB, most of it a full HTML parser. The first call compiles it (about 135 ms); later calls clean a comment in about 0.1 ms.
 
 ## Limits
 

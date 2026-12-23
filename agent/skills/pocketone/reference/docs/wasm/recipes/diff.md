@@ -79,7 +79,7 @@ cp target/wasm32-wasip1/release/diff.wasm pb_hooks/diff.pb.wasm
 
 ## Cost
 
-130 KB. The first call compiles it (about 35 ms); later calls load it from the cache in about 1.6 ms and diff a page in under 1 ms.
+130 KB. The first call compiles it (about 45 ms); later calls diff a page in under 1 ms.
 
 ## Limits
 

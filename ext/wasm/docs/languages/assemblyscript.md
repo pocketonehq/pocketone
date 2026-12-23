@@ -5,7 +5,7 @@ description: Build a WASM module for your app in AssemblyScript, a TypeScript-li
 
 # AssemblyScript
 
-[AssemblyScript](https://www.assemblyscript.org) looks like TypeScript and compiles straight to WebAssembly, so it's the closest you can get to writing a module in the language your page code is in. Its modules are tiny: the summary example is 10 KB, its first call compiles in about 13 ms, and later calls load it from the cache in half a millisecond.
+[AssemblyScript](https://www.assemblyscript.org) looks like TypeScript and compiles straight to WebAssembly, so it's the closest you can get to writing a module in the language your page code is in. Its modules are tiny: the summary example is 10 KB, its first call compiles it in about 12 ms, and later calls take 0.03 ms.
 
 It looks like TypeScript, but it isn't: types are WebAssembly's (`i32`, `f64`, `u8`), there's no `any` and no union types, and npm packages written for JavaScript don't work in it. Only packages written for AssemblyScript do.
 

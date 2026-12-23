@@ -67,8 +67,8 @@ cp target/wasm32-wasip1/release/thumbnail.wasm pb_hooks/thumbnail.pb.wasm
 
 ## Cost
 
-448 KB. The first call compiles it (about 110 ms); later calls load it from the cache in about 4.5 ms. Decoding is most of the run: a 1280×853 JPEG takes about 230 ms, a
-1920×1280 one about 460 ms, a 2560×1706 one about 780 ms (2026-11-18, a laptop).
+448 KB. The first call compiles it (about 130 ms). Decoding is most of a later call: a 1280×853 JPEG takes about 70 ms, a
+1920×1280 one about 140 ms, a 2560×1706 one about 250 ms (2026-12-23, a laptop).
 
 ## Limits
 

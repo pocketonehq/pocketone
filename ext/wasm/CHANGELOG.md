@@ -8,8 +8,8 @@ section to that version ([Changelogs](../../docs/extensions.md#changelogs)).
 
 ### Changed
 
-- A module stays loaded after its first call, so later calls start right away instead of loading it again: 2.3 ms instead of 38 ms for a module written in Go, and well under a millisecond for a small one. A changed file is still picked up on the next call. Modules nobody calls for 5 minutes are unloaded.
-- Modules run faster: checking the time limit used to take most of the time in short loops. In our tests a module that counts primes ran 5 times as many requests, and one that builds JSON 1.5 times as many.
+- A module stays loaded after its first call, so later calls start right away instead of loading it again: about 2.4 ms instead of 45 ms for a module written in Go, and 0.2 ms or less for a small one. A changed file is still picked up on the next call. Loaded modules add up to at most `MaxModulesMB`, and one nobody calls for 5 minutes is unloaded ([How a module loads](docs/index.md#how-a-module-loads)).
+- Modules run faster: checking the time limit used to take most of the time in short loops. A thumbnail of a large photo takes a third of the time it did (250 ms instead of 735). With both changes, a route that counts primes in a module answers 8 times as many requests, and one that builds JSON 4 to 5 times as many. wazero, which runs the modules, is now PocketOne's own copy with this change ([pocketone.dev/wazero](https://github.com/pocketonehq/wazero)).
 
 ### Fixed
 

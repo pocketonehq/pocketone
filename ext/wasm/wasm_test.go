@@ -557,8 +557,8 @@ func TestMaxConcurrent(t *testing.T) {
 	wg.Wait()
 }
 
-// TestCold: with no cache (CacheDir "off"), loading a module compiles it, also when its file is replaced by the same one. Compiling isn't counted in Timeout: a Go
-// module takes longer than 300 ms to compile and still runs.
+// TestCold: with no cache (CacheDir "off"), loading a module compiles it, also when its file is replaced by the same
+// one. Compiling isn't counted in Timeout: a Go module takes longer than 300 ms to compile and still runs.
 func TestCold(t *testing.T) {
 	t.Parallel()
 	e := withBasic(t, wasm.Config{Timeout: 300 * time.Millisecond, CacheDir: "off"})

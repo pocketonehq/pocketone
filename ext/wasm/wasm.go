@@ -19,8 +19,9 @@
 // itself, when run as `<name> --describe` (see [Manifest]). It ships with the rest of the app's code (git,
 // `pocketone deploy`, SFTP). Like `node script.js`, every call runs the module's file as it is then, from the
 // start. The compiled module stays loaded for the next call, but nothing a call did. (A change in pb_hooks also restarts
-// the app, as for a .pb.js; under pocker the new app takes over once it has started.) To turn a module off, remove or rename it. Copy a new version in under another
-// name and rename it over the old one, so no call reads it half written (files starting with "." are left alone).
+// the app, as for a .pb.js; under pocker the new app takes over once it has started.) To turn a module off, remove or
+// rename it. Copy a new version in under another name and rename it over the old one, so no call reads it half written
+// (files starting with "." are left alone).
 //
 // A standalone app:
 //
@@ -77,12 +78,12 @@ type Config struct {
 	// MaxPayload is the largest input or output of a call, in bytes (default 4 MB).
 	MaxPayload int
 
-	// CacheDir is where compiled modules are kept between calls and restarts (default the app's pb_cache/wasm, which
-	// a multisite host such as Pocker keeps outside the instance's folder). A module's first call compiles it; later calls load
-	// the machine code from there, 20 to 30 times faster. Every app and instance naming the same folder shares it,
-	// keyed by each module's bytes. "off" compiles a module again each time it's loaded. The process runs what's in this folder as machine
-	// code, so keep it where only the process writes: never in a folder an app's users or tenants can write to
-	// (pb_data, pb_hooks). Only the host sets it; instances can't.
+	// CacheDir is where compiled modules are kept on disk (default the app's pb_cache/wasm, which a multisite host such
+	// as Pocker keeps outside the instance's folder). A module's first call compiles it; after a restart, or once it was
+	// unloaded, its machine code is loaded from there, about 20 times faster. Every app and instance naming the same
+	// folder shares it, keyed by each module's bytes. "off" compiles a module again each time it's loaded. The process
+	// runs what's in this folder as machine code, so keep it where only the process writes: never in a folder an app's
+	// users or tenants can write to (pb_data, pb_hooks). Only the host sets it; instances can't.
 	CacheDir string
 }
 

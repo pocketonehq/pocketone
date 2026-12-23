@@ -5,7 +5,7 @@ description: Write a WASM module for your app in LLVM IR, the assembly language 
 
 # LLVM IR
 
-LLVM IR is the language Clang, Rust, Zig and Swift translate your code into before LLVM turns it into machine code, or here, WebAssembly. It reads like a portable assembly language: typed values, basic blocks, branches. Written by hand, it gets LLVM's optimizer and wasi-libc for free. The summary example is 3.8 KB; its first call compiles in about 7.5 ms, later calls load it from the cache in half a millisecond.
+LLVM IR is the language Clang, Rust, Zig and Swift translate your code into before LLVM turns it into machine code, or here, WebAssembly. It reads like a portable assembly language: typed values, basic blocks, branches. Written by hand, it gets LLVM's optimizer and wasi-libc for free. The summary example is 3.8 KB; its first call compiles it in about 8 ms, and later calls take 0.08 ms.
 
 Like [WAT](wat.md), it's here for fun and to show what compilers produce. Seeing your C or Rust as IR is the useful part: `clang -S -emit-llvm` or `rustc --emit=llvm-ir`.
 

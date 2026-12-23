@@ -5,7 +5,7 @@ description: Build a WASM module for your app from C or C++ with zig cc, which b
 
 # C and C++
 
-C makes the smallest and fastest modules: the summary example is 25 KB, its first call compiles in about 17 ms, and later calls load it from the cache in half a millisecond. The easiest compiler is `zig cc`: Zig ships clang and wasi-libc together, so there's no SDK to install.
+C makes the smallest and fastest modules: the summary example is 25 KB, its first call compiles it in about 20 ms, and later calls take 0.2 ms. The easiest compiler is `zig cc`: Zig ships clang and wasi-libc together, so there's no SDK to install.
 
 ## Set up
 

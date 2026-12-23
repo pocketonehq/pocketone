@@ -58,7 +58,7 @@ Build it with [TinyGo](https://pocketone.dev/docs/wasm/languages/tinygo):
 tinygo build -target=wasip1 -opt=z -no-debug -scheduler=none -o pb_hooks/stats.pb.wasm .
 ```
 
-It's 283 KB. Its first call compiles it (about 80 ms); later calls load it from the cache in about 3 ms.
+It's 283 KB. Its first call compiles it (about 80 ms), and later calls take about 0.1 ms.
 
 ## State in a record
 
@@ -114,4 +114,4 @@ Each app (each instance, under a host that runs many) has its own store, and a r
 
 ## Why not keep it in the module?
 
-A module can't: each call runs the program from its start, with fresh memory, and nothing it did outlives the call. That's on purpose. One caller's data never reaches another's call, and a module that crashes takes nothing with it. Keeping state in the app also puts it where the app's other tools reach it: the dashboard shows it, backups keep it, and the API rules decide who reads it.
+A module can't. Its compiled code stays loaded between calls, but each call runs the program from its start in new, empty memory, and nothing it did outlives the call. That's on purpose. One caller's data never reaches another's call, and a module that crashes takes nothing with it. Keeping state in the app also puts it where the app's other tools reach it: the dashboard shows it, backups keep it, and the API rules decide who reads it.

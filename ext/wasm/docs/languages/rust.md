@@ -5,7 +5,7 @@ description: Build WASM modules for your app from Rust, and use crates from crat
 
 # Rust
 
-Rust makes small, fast modules (the summary is 98 KB: about 33 ms for its first call, which compiles it, and 1.3 ms for later ones), and most crates that only compute build for WASI as they are. It's the best choice when you need a library: a parser, a codec, a format. The [recipes](../recipes/index.md) are all Rust for that reason.
+Rust makes small, fast modules (the summary is 98 KB: about 35 ms for its first call, which compiles it, and 0.04 ms for later ones), and most crates that only compute build for WASI as they are. It's the best choice when you need a library: a parser, a codec, a format. The [recipes](../recipes/index.md) are all Rust for that reason.
 
 ## Set up
 

@@ -60,7 +60,7 @@ const flipped = Buffer.from(body.initial_vector, "base64").map((b) => ~b).toStri
 const { data } = await $wasm.call.async<Data>("waflows", "gcm-seal", { key, iv: flipped, data: Buffer.from(JSON.stringify(answer)).toString("base64") })
 ```
 
-[`crypto`](../../example/crypto/main.go) (Go) is AES-256-GCM with a key your code passes in: `encrypt` takes `{key, text}`, `decrypt` takes `{key, data}`. The module can't keep the key or send it anywhere. Built with Go it's 4 MB: its first call compiles for about a second, and later calls load it in about 40 ms. The same source built with [TinyGo](../languages/tinygo.md) is 348 KB: about 75 ms the first time, a few ms after.
+[`crypto`](../../example/crypto/main.go) (Go) is AES-256-GCM with a key your code passes in: `encrypt` takes `{key, text}`, `decrypt` takes `{key, data}`. The module can't keep the key or send it anywhere. Built with Go it's 4 MB: its first call compiles for about a second, and later calls take about 3 ms. The same source built with [TinyGo](../languages/tinygo.md) is 348 KB: about 75 ms the first time, well under a millisecond after.
 
 ## Write your own
 

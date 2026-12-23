@@ -7,7 +7,7 @@ source: "ext/wasm/docs/languages/go.md"
 
 # Go
 
-Go builds a module with nothing extra to install: `GOOS=wasip1` is a target of the Go you already have, and the whole standard library comes along. The cost is size. The summary example is 4.3 MB: its first call compiles it for about a second, and later calls load 18 MB of machine code from the cache in about 38 ms. That's fine off the hot path: a cron job, an import, an admin action. For a module that runs on every save or every request, build the same code with [TinyGo](/docs/wasm/languages/tinygo) instead: 3 ms and under 1 MB a call.
+Go builds a module with nothing extra to install: `GOOS=wasip1` is a target of the Go you already have, and the whole standard library comes along. The cost is size. The summary example is 4.3 MB: its first call compiles it for about a second, and then each call takes about 2.4 ms while its 18 MB of machine code stay in memory. After a restart, or 5 minutes with no calls, the next call loads it from the cache in about 45 ms. That's fine off the hot path: a cron job, an import, an admin action. For a module that runs on every save or every request, build the same code with [TinyGo](/docs/wasm/languages/tinygo) instead: 0.07 ms a call and under 1 MB in memory.
 
 ## The module
 
