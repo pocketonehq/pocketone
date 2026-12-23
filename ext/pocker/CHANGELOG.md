@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Added
+
+- `Manager.SuperuserAuth()`: a host accepts an instance superuser's own token (a password login or an impersonate token) on the routes it answers for that instance, checked in-process with that instance's database, as docker's `SuperuserAuth` does for containers. It works with the instance's `api-tokens` and `oauth-server` off, and follows its superuser IPs setting.
+
 ### Removed
 
 - The `max_concurrent_js` limit. An instance runs one piece of JS at a time, and calls that wait no longer hold others

@@ -38,7 +38,7 @@ func (m *Manager) InstanceApp(id string) (app core.App, started time.Time, ok bo
 //
 //	remotev1.Contract.ProvideForInstances(host, pocker.Remote(m, host))
 //	srv.InstanceRoutes = append(srv.InstanceRoutes, func(next http.Handler) http.Handler {
-//		return remotev1.W.HostHandler(host, multisite.InstanceID, auth, next) // after the gates
+//		return remotev1.W.HostHandler(host, multisite.InstanceID, m.SuperuserAuth(), next) // after the gates
 //	})
 //
 // Restart goes through the Manager (only that instance), logs are the instance's logs/exec.log (its output, hook
