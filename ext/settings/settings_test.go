@@ -11,7 +11,10 @@ import (
 	"pocketone.dev/ext/extkit"
 )
 
-type fake struct{ saved json.RawMessage }
+type fake struct {
+	saved     json.RawMessage
+	noticeErr error
+}
 
 func (f *fake) Info() settingsv1.Info { return settingsv1.Info{Extension: "fake", Title: "Fake"} }
 func (f *fake) Get(context.Context) (json.RawMessage, error) {
@@ -23,6 +26,12 @@ func (f *fake) Get(context.Context) (json.RawMessage, error) {
 func (f *fake) Save(_ context.Context, v json.RawMessage) (json.RawMessage, error) {
 	f.saved = v
 	return v, nil
+}
+func (f *fake) Notices(context.Context) ([]settingsv1.Notice, error) {
+	if f.noticeErr != nil {
+		return nil, f.noticeErr
+	}
+	return []settingsv1.Notice{{Page: settingsv1.PageMail, Text: "It matters here."}}, nil
 }
 func (f *fake) Test(_ context.Context, v json.RawMessage) error {
 	if string(v) == `{"bad":true}` {
@@ -45,8 +54,13 @@ func TestSettingsThroughTheContract(t *testing.T) {
 	s := settingsv1.Contract.Must(app)
 	ctx, su := context.Background(), extkit.Auth{Kind: "superuser"}
 	l, err := s.List(ctx, su)
-	if err != nil || len(l.Sections) != 1 || !l.Sections[0].Testable {
+	if err != nil || len(l.Sections) != 1 || !l.Sections[0].Testable ||
+		len(l.Sections[0].Notices) != 1 || l.Sections[0].Notices[0].Text != "It matters here." {
 		t.Fatalf("list: %+v %v", l, err)
+	}
+	f.noticeErr = errors.New("can't read")
+	if l, err := s.List(ctx, su); err != nil || len(l.Sections) != 1 || len(l.Sections[0].Notices) != 0 {
+		t.Fatalf("list with a failing notice: %+v %v", l, err)
 	}
 	if _, err := s.Save(ctx, su, settingsv1.Change{Extension: "fake", Values: json.RawMessage(`{"a":1}`)}); err != nil {
 		t.Fatal(err)

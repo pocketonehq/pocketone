@@ -8,7 +8,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Changed
 
-- Amazon SES has its own page in the dashboard, **Settings → Extensions → Amazon SES**, with its settings and the bounce reporting checklist together. Before, they were two sections under PocketBase's form on Settings → Mail settings. The SMTP server is still set there.
+- Amazon SES has its own page in the dashboard, **Settings → Extensions → Amazon SES**, with its settings and the bounce reporting checklist together. Before, they were two sections under PocketBase's form on Settings → Mail settings. The SMTP server is still set there; while it's SES's, a line under the form says whether bounce reporting works and links to the new page.
 
 ## 0.0.1 (2026-12-20)
 

@@ -25,7 +25,8 @@ A standard extension: every PocketOne app has it, and it stays idle until the ap
 
 ## Configure
 
-**Settings → Extensions → Amazon SES** (settings/v1). The SMTP server itself is set on **Settings → Mail settings**.
+**Settings → Extensions → Amazon SES** (settings/v1). The SMTP server itself is set on
+**Settings → Mail settings**; while it's SES's, a line there says whether bounce reporting works and links to this page.
 
 | Setting | |
 |---|---|

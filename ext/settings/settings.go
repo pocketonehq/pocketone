@@ -38,13 +38,21 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 
 type provider struct{ app core.App }
 
-func (p provider) List(context.Context, extkit.Auth) (settingsv1.List, error) {
+func (p provider) List(ctx context.Context, _ extkit.Auth) (settingsv1.List, error) {
 	l := settingsv1.List{Sections: []settingsv1.Info{}}
 	for _, s := range settingsv1.Sections(p.app) {
 		info := s.Info()
 		_, info.Testable = s.(settingsv1.Tester)
 		_, canSave := s.(settingsv1.Saver)
 		info.ReadOnly = !canSave
+		if n, ok := s.(settingsv1.Noticer); ok {
+			// a notice that fails is left out and logged: every extension's settings depend on this list
+			notices, err := n.Notices(ctx)
+			if err != nil {
+				p.app.Logger().Error("settings: reading an extension's notices", "extension", info.Extension, "error", err)
+			}
+			info.Notices = notices
+		}
 		l.Sections = append(l.Sections, info)
 	}
 	return l, nil

@@ -4,6 +4,7 @@
 // "mail" group is under the form on Settings → Mail settings) or, with no group, on its own page in the sidebar's
 // Extensions group (#/settings/extensions/<extension>). An extension that wants more on its section than fields listens
 // for "mount:settingsSection:<extension>" and appends to the element (e.detail), which fires "saved" after each save.
+// A section's notices show as lines under the form of the PocketBase page they name.
 // Plain dashboard components (t, store, app.pb).
 (() => {
     const API = "/api/_c/settings/v1";
@@ -155,16 +156,36 @@
     window.pocketone = window.pocketone || {};
     window.pocketone.settings = { mount, form };
 
-    // Settings → Mail settings: the "mail" group (mail providers' sections, such as Amazon SES) under the app's own mail form
-    document.addEventListener("mount:mailSettingsForm", (e) => {
-        const mailForm = e.detail;
-        mailForm.parentElement?.querySelector(":scope > .pocketone-settings-mail")?.remove();
-        mailForm.after(t.div({ className: "pocketone-settings-mail" }, mount("mail")));
-    });
-
     // Settings → Extensions: a sidebar group with a page for each section that has fields and no group
     const EXTENSIONS = "Extensions";
     const hrefOf = (s) => "#/settings/extensions/" + s.extension;
+
+    // notices are a PocketBase page's lines from extensions, read again when the page saves the app's settings
+    function notices(page) {
+        const data = store({ lines: [] });
+        const load = () =>
+            send("")
+                .then((l) => (data.lines = l.sections.flatMap((s) =>
+                    (s.notices || []).filter((n) => n.page === page).map((n) => ({ title: s.title, href: hrefOf(s), text: n.text })))))
+                .catch((err) => app.checkApiError(err));
+        let watcher;
+        return t.div({
+            className: "pocketone-notices",
+            onmount: () => (watcher = watch(() => app.store.settings, load)),
+            onunmount: () => watcher?.unwatch(),
+        }, () => data.lines.map((n) =>
+            t.p({ className: "txt-hint m-t-base m-b-0" },
+                t.i({ className: "ri-puzzle-line", ariaHidden: true }), " ",
+                t.strong({}, n.title), " · ", n.text, " ",
+                t.a({ href: n.href }, `${n.title} settings`))));
+    }
+
+    // Settings → Mail settings: the notices, then the "mail" group, under the app's own mail form
+    document.addEventListener("mount:mailSettingsForm", (e) => {
+        const mailForm = e.detail;
+        mailForm.parentElement?.querySelector(":scope > .pocketone-settings-mail")?.remove();
+        mailForm.after(t.div({ className: "pocketone-settings-mail" }, notices("mail"), mount("mail")));
+    });
 
     // extensionLinks puts the group after System. The list is for superusers, so it waits for the sign-in.
     async function extensionLinks() {

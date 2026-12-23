@@ -65,6 +65,19 @@ type Info struct {
 
 	// TestIf is the Key of a FieldBool: the form offers Test while that one is on. Empty: always.
 	TestIf string `json:"testIf,omitempty"`
+
+	// Notices are what the section says on PocketBase's own pages now. The provider fills them from [Noticer].
+	Notices []Notice `json:"notices,omitempty"`
+}
+
+// PageMail is Settings → Mail settings.
+const PageMail = "mail"
+
+// Notice is one line on a PocketBase settings page. The dashboard shows it under the page's form, with the section's
+// Title and a link to the section's page.
+type Notice struct {
+	Page string `json:"page"` // PageMail
+	Text string `json:"text"` // plain text, a sentence or two
 }
 
 // Field types.
@@ -149,6 +162,13 @@ type Saver interface {
 // Tester is a Section that can check settings without saving them.
 type Tester interface {
 	Test(ctx context.Context, values json.RawMessage) error
+}
+
+// Noticer is a Section with something to say on a PocketBase page: its extension changes what that page does, or needs
+// setting up because of what's set there. Return only what holds now; nothing when neither does. The section needs a
+// page of its own (Fields and no Group), which the notice links to.
+type Noticer interface {
+	Notices(ctx context.Context) ([]Notice, error)
 }
 
 const storeKey = "settings/v1.sections"

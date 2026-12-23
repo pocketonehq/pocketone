@@ -137,3 +137,37 @@ func TestBounceReportingStatus(t *testing.T) {
 		t.Fatalf("unsubscribe kept: %+v", st)
 	}
 }
+
+// The notice on Settings → Mail settings shows only while the app sends through SES, and says where reporting stands.
+func TestMailNotice(t *testing.T) {
+	s, _ := setup(t)
+	notice := func() string {
+		t.Helper()
+		ns, err := section{s}.Notices(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(ns) == 0 {
+			return ""
+		}
+		return ns[0].Text
+	}
+	if got := notice(); got != "" {
+		t.Fatalf("SMTP off: %q", got)
+	}
+	smtp := &s.app.Settings().SMTP
+	smtp.Enabled, smtp.Host = true, "smtp.example.com"
+	if got := notice(); got != "" {
+		t.Fatalf("another mail server: %q", got)
+	}
+	smtp.Host = "email-smtp.us-east-1.amazonaws.com"
+	if got := notice(); !strings.Contains(got, "isn't set up") {
+		t.Fatalf("SES, not verified: %q", got)
+	}
+	if err := s.updateState(func(st *state) { st.VerifiedAt, st.VerifiedHost = time.Now(), s.smtpHost() }); err != nil {
+		t.Fatal(err)
+	}
+	if got := notice(); !strings.Contains(got, "works") {
+		t.Fatalf("SES, verified: %q", got)
+	}
+}

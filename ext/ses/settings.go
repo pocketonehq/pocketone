@@ -58,6 +58,19 @@ func (section) Info() settingsv1.Info {
 	}
 }
 
+// Notices implements settingsv1.Noticer: an app that sends through SES needs bounce reporting set up.
+func (x section) Notices(ctx context.Context) ([]settingsv1.Notice, error) {
+	st, err := x.s.Status(ctx)
+	if err != nil || !st.Carries {
+		return nil, err
+	}
+	text := "Bounce reporting isn't set up yet."
+	if !st.Verified.IsZero() {
+		text = "Bounce reporting works."
+	}
+	return []settingsv1.Notice{{Page: settingsv1.PageMail, Text: text}}, nil
+}
+
 func (x section) view(st Settings) (json.RawMessage, error) {
 	return json.Marshal(map[string]any{
 		"endpoint":  x.s.apiBase(st) + endpointPath,

@@ -62,9 +62,10 @@ Limits set in Go win over this section. Each instance can override it (see [Per-
 
 Once it's in, there's nothing to run. Each instance's mail is relayed whenever its SMTP is off.
 
-- **Settings → Mail settings** in an instance's dashboard shows its superusers the relay: the address it sends as, its limits
-  and how many messages it sent today. When sending is off for the instance, it says so and points to the SMTP
-  settings.
+- **Settings → Extensions → Mail Relay** in an instance's dashboard shows its superusers the relay, read-only: whether it
+  sends, the address it sends as, its limits and how many messages it sent today.
+- **Settings → Mail settings** has a line linking there while SMTP is off. When sending is off for the instance, it says
+  so and to turn on SMTP.
 - **The app's log** (Admin > Logs, which Pocker copies to the instance's own log) gets one line per message, with
   masked addresses: `mailrelay: sent from=blog@… to=a***@x.org`. Refusals and upstream failures are warnings.
 - **A refused message** returns an error to whoever triggered the mail, such as a password-reset request: sending
@@ -118,7 +119,7 @@ password reset on any instance:
 curl -X POST http://alpha.localhost:8090/api/collections/users/request-password-reset -d email=user@example.com
 ```
 
-Log in to an instance's dashboard as `admin@example.com` / `password` to see the relay on Settings → Mail settings. `--listen`
+Log in to an instance's dashboard as `admin@example.com` / `password` to see the relay on Settings → Extensions → Mail Relay. `--listen`
 changes the instances' port; `P1_MAILTRAP_HTTP` and `P1_MAILTRAP_SMTP` change the trap's.
 
 ```go

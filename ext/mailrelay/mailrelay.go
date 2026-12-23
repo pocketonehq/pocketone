@@ -30,6 +30,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 	"github.com/domodwyer/mailyak/v3"
 	"github.com/gabriel-vasile/mimetype"
+	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/extkit"
 )
 
@@ -241,7 +242,7 @@ func (p *Extension) Register(app core.App, cfg extkit.Config) error {
 	// mail.fallback/v1: with SMTP off, the app's mail goes through the relay (never the host's sendmail)
 	fallbackv1.Contract.Provide(app, r)
 	fallbackv1.Bind(app)
-	r.bindRoutes(app)
+	settingsv1.Add(app, relaySection{r})
 	return nil
 }
 

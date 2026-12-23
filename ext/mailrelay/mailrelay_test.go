@@ -12,6 +12,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/mailer"
+	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/mailtrap"
 	"pocketone.dev/ext/pocker"
 )
@@ -238,5 +239,28 @@ func TestHTMLToText(t *testing.T) {
 	got := htmlToText("<html><head><style>p{}</style></head><body><p>Hello,</p><p>Click <a href=\"x\">here</a> &amp; go.</p></body></html>")
 	if got != "Hello,\nClick here & go." {
 		t.Fatalf("htmlToText = %q", got)
+	}
+}
+
+// The notice on Settings → Mail settings shows only while SMTP is off, and says when the host refuses the app's mail.
+func TestMailNotice(t *testing.T) {
+	off := pocker.Instance{ID: "b", Extensions: map[string]any{Name: map[string]any{"send": false}}}
+	for _, c := range []struct {
+		inst pocker.Instance
+		want string
+	}{{pocker.Instance{ID: "a"}, "goes through the host"}, {off, "doesn't send mail"}} {
+		_, app, _ := setup(t, Config{}, c.inst)
+		s, _ := settingsv1.SectionOf(app, Name)
+		ns, err := s.(settingsv1.Noticer).Notices(t.Context())
+		if err != nil || len(ns) != 1 || !strings.Contains(ns[0].Text, c.want) {
+			t.Errorf("%s: %+v %v", c.inst.ID, ns, err)
+		}
+		if d := s.Info().Description; !strings.Contains(d, c.want) {
+			t.Errorf("%s: the page says %q", c.inst.ID, d)
+		}
+		app.Settings().SMTP.Enabled = true
+		if ns, err := s.(settingsv1.Noticer).Notices(t.Context()); err != nil || len(ns) != 0 {
+			t.Errorf("%s, SMTP on: %+v %v", c.inst.ID, ns, err)
+		}
 	}
 }
