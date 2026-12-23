@@ -292,42 +292,86 @@ Small replies are about even, because almost all of that time is spent on the HT
 
 I also found something slow in the new engine while I was measuring. It needs to know which goroutine it's running on, and it was asking Go to write out a whole stack trace to find that out. That took about a third of the time on a small request. Now it reads the number directly.
 
-### Which engine to use
+### Choosing between QuickJS, goja, WASM and Go
 
-With 50 clients goja is faster on three of those four routes. I'd still pick QuickJS for almost any app.
+There are four ways to run your code in PocketOne. Your hooks run on QuickJS, or on goja if you switch to it. From a QuickJS hook you can also call a WASM module, or a function written in Go.
 
-Running hooks in parallel helps when they're all busy computing. Most hooks aren't. They check a field, save a record, call another service and wait for the answer. While they wait, one VM can serve everybody else, and that's how Node gets by with one thread. Saves don't gain much from parallel JavaScript either, because SQLite does one write at a time. And more than 12,000 database requests a second is already a lot for one app.
+| | QuickJS | goja | WASM from QuickJS | Go from QuickJS |
+| --- | --- | --- | --- | --- |
+| You write | JavaScript or TypeScript | JavaScript | C, Rust, Zig, Go and others | Go |
+| It goes in | `pb_hooks` | `pb_hooks` | `pb_hooks`, compiled | Your own PocketOne build |
+| Computing at once | One hook | One per core | 8 calls, or what you set | One per core |
+| Can use your app's data | Yes | Yes | Only what the hook gives it | Yes |
 
-What you notice every day is the code. Helpers at the top of the file, a shared cache, `import`, TypeScript and `await` come up in every project. That matters more to me than raw concurrency.
-
-If your hooks really do spend their time computing, that's usually a sign the work belongs outside JavaScript. One way to do that in PocketOne is an [extension](/docs/writing-an-extension). You write the slow part in Go, give it a name your hooks can call, and compile it into your build. It runs on all your cores, and your other hooks keep running while it works. I tried it with the heavy JSON route from the charts. I moved the work into a Go function and called that from a QuickJS hook. These are requests per second with 50 clients:
+I gave all four the same two jobs. The first is the heavy JSON route from the charts above. The second counts the prime numbers below 60,000, which is nothing but loops and arithmetic. The WASM modules are written in Zig. I ran every route under load before I started timing, so the WASM modules were already compiled and nothing here includes a first call. These are requests per second with 50 clients:
 
 <figure class="bar-chart">
-  <figcaption>
-    <span class="bar-key size">JavaScript on QuickJS</span>
-    <span class="bar-key later">JavaScript on goja</span>
-    <span class="bar-key first">Go, called from QuickJS</span>
-  </figcaption>
-  <div class="bar-group"><span>Heavy JSON work</span>
+  <figcaption>Heavy JSON work</figcaption>
+  <div class="bar-group"><span>QuickJS</span>
     <div>
       <div class="bar-line size"><span class="bar" style="--w: 11.7%"></span><span>450</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 14.9%"></span><span>575</span></div>
-      <div class="bar-line first"><span class="bar" style="--w: 70.0%"></span><span>2,700</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>goja</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 14.9%"></span><span>575</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>WASM from QuickJS</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 10.6%"></span><span>410</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>Go from QuickJS</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>2,700</span></div>
     </div>
   </div>
 </figure>
 
-If your extension is something other people could use, [send it in](/docs/writing-an-extension#contributing-an-extension) and it can become part of PocketOne.
+<figure class="bar-chart">
+  <figcaption>Counting primes</figcaption>
+  <div class="bar-group"><span>QuickJS</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 0.2%"></span><span>16</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>goja</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 0.5%"></span><span>40</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>WASM from QuickJS</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 2.6%"></span><span>220</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>Go from QuickJS</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>5,900</span></div>
+    </div>
+  </div>
+</figure>
 
-You can also use a [WASM module](/docs/wasm). You write the slow part in something like C, Rust or Zig, put the compiled file in `pb_hooks`, and call it with `$wasm.run.async()`. You don't have to build your own PocketOne for that, and your other hooks keep running while it works. Each call starts the module from scratch, so it's a better fit for work that takes a while than for lots of tiny calls.
+Go is the fastest at both. It's compiled ahead of time and uses all the cores.
 
-goja is still included. `--jsvm=goja` switches to it if you want PocketBase's own engine, or if you have a lot of parallel computing to do and want to keep it in JavaScript.
+WASM is about 13 times as fast as QuickJS at counting primes, but it's a little slower on the JSON. `JSON.parse` and `JSON.stringify` are built into QuickJS and already compiled, so there wasn't much for WASM to speed up. PocketOne also keeps checking a module's time limit while it runs, and that slows down code with a lot of short loops. With one client, where WASM can't run several calls at once, the JSON route did 60 requests a second in WASM and 430 in QuickJS.
+
+**Start with QuickJS.** Running hooks in parallel helps when they're all busy computing. Most hooks aren't. They check a field, save a record, call another service and wait for the answer. While they wait, one VM can serve everybody else, and that's how Node gets by with one thread. Saves don't gain much from parallel JavaScript either, because SQLite does one write at a time. And more than 12,000 database requests a second is already a lot for one app.
+
+What you notice every day is the code. Helpers at the top of the file, a shared cache, `import`, TypeScript and `await` come up in every project. That matters more to me than raw concurrency.
+
+**Use Go when a hook spends its time computing.** You write the slow part as an [extension](/docs/writing-an-extension), give it a name your hooks can call, and compile it into your build. Your other hooks keep running while it works. If it's something other people could use, [send it in](/docs/writing-an-extension#contributing-an-extension) and it can become part of PocketOne.
+
+**Use WASM when you don't want to build your own PocketOne**, or when the code you need already exists in something like C or Rust. You put the compiled [module](/docs/wasm) in `pb_hooks` and call it with `$wasm.run.async()`. Your other hooks keep running here too. Each call starts the module from scratch, so it's a better fit for work that takes a while than for lots of tiny calls. Try your own code both ways first, because as the JSON route shows, it isn't always faster.
+
+**Use goja if you want PocketBase's own engine**, or if you have a lot of parallel computing to do and want to keep it in JavaScript. `--jsvm=goja` switches to it. WASM modules and functions from extensions aren't available in goja hooks.
 
 ### Tips for writing hooks
 
 - **Globals can change while you wait.** Other hooks run in the meantime, so read a shared value again after a call that waits.
 - **A long computation in JavaScript still holds up the app's other hooks.** If a hook spends two seconds in a loop, every other hook waits those two seconds, because it never calls anything that lets them run.
 
-All of this was on one M1 Max laptop, with the clients and the server on the same machine, so treat the numbers as a comparison and not as what your server will do. Other programs were running too, which slows some runs down, so for the QuickJS and goja charts I ran each route more than 35 times on both engines and used the third fastest run. The 100 ms route is the average of four runs.
+All of this was on one M1 Max laptop, with the clients and the server on the same machine, so treat the numbers as a comparison and not as what your server will do. Other programs were running too, which slows some runs down, so for the QuickJS and goja charts I ran each route more than 35 times on both engines and used the third fastest run. For the WASM routes and the prime counting it's the third fastest of 11 runs. The 100 ms route is the average of four runs.
 
 It ships in the next PocketOne alpha. There's more about writing hooks this way in [QuickJS hooks](/docs/quickjs#middleware-and-realtime-connections).
