@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- `clone` no longer shows a superuser's password on screen as you type it.
+
 ## 0.2.2 (2026-12-20)
 
 ### Fixed

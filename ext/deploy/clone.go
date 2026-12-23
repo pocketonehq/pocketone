@@ -155,6 +155,13 @@ func cloneCommand() *cobra.Command {
 				}
 				if isTerminal(cmd.InOrStdin()) {
 					lo.Prompt = cmd.InOrStdin()
+					fd := int(cmd.InOrStdin().(*os.File).Fd())
+					lo.Password = func(prompt string) (string, error) {
+						fmt.Fprint(out, prompt)
+						b, err := term.ReadPassword(fd)
+						fmt.Fprintln(out)
+						return string(b), err
+					}
 				}
 				_, err := remoteclient.Login(lctx, c, lo)
 				return err
