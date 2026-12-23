@@ -1,5 +1,5 @@
 ---
-title: "10,000 realtime clients behind a JavaScript hook"
+title: "10,000 realtime clients on one PocketOne app"
 description: I changed how PocketOne runs your pb_hooks, so a hook that's waiting on something no longer holds up the others. In my test, one app kept 10,000 realtime clients connected using 1.1 GB of memory. I also compared it with goja, the JS engine PocketBase uses.
 date: 2026-12-22
 author: Ben Allfree
@@ -12,7 +12,7 @@ I had a small fix for it, and I didn't like it. The hang came from how the engin
 
 An app can now hold 10,000 realtime clients behind a JavaScript middleware. I ran that on my laptop, and the server used 1.1 GB of memory.
 
-### What was going on
+### Why the app hung
 
 PocketOne runs your `pb_hooks` on QuickJS, with one JavaScript VM per app. When a hook called something that takes a while, like `$http.send`, a database query or `e.next()`, the engine would start the next hook on top of the waiting one, on the same stack. That works like a pile of plates. The one at the bottom can't come out until everything above it is done, and the pile stopped at 16.
 
@@ -20,7 +20,7 @@ A realtime connection is one long request. If you have a middleware that calls `
 
 Now every running hook has a stack of its own. When it waits, it steps aside and lets other hooks run, and they can finish in any order. You don't have to change your code for this. A plain `e.next()` just works.
 
-### When hooks wait
+### Speed when hooks wait
 
 Here's a route that waits 100 ms before it answers, which is about what calling another service looks like:
 
@@ -71,7 +71,7 @@ The old engine did fine up to about 10 clients. Past that the pile filled up and
 
 I ran the same thing on goja, the engine PocketBase uses, which PocketOne also includes. It lands on the same line as the new engine.
 
-### 10,000 clients, and goja
+### Memory and speed with 10,000 clients
 
 For this one I wrote a small client that opens 10,000 realtime connections, all subscribed to `messages/*` with the author expanded. The app has a middleware around every request and the same hooks as the chat app in the bug report:
 
@@ -113,7 +113,7 @@ Then I saved ten messages at the same time. That's 100,000 events, and the enric
 
 Six seconds is still a long time to wait for a chat message, so I wouldn't put 10,000 people in one room with an enrich hook. With 1,000 clients the slowest save took 0.6 seconds.
 
-### One VM or many
+### How QuickJS and goja differ
 
 The two engines take different approaches, and that explains most of these numbers.
 
@@ -130,7 +130,7 @@ The two engines take different approaches, and that explains most of these numbe
 
 So holding 10,000 open connections suits QuickJS, and heavy computing in JavaScript suits goja.
 
-### When hooks compute
+### QuickJS and goja speed
 
 These are requests per second with 50 clients. Each route has its own scale, so compare the bars within a route:
 
@@ -197,7 +197,7 @@ goja is well ahead once the waiting is gone, and most of that is cores. With a s
   </div>
 </figure>
 
-### Which one to use
+### Which engine to use
 
 I think QuickJS is the better fit for most apps. Hooks mostly check something, save a record, call another service and wait for the answer, and that's the kind of work Node's approach is good at. You also get `async`, `import`, TypeScript, shared globals and a memory limit per app. It's the default in PocketOne.
 
@@ -207,7 +207,7 @@ But if JavaScript is where your app is spending its time, I'd look at moving tha
 
 If it's something other people could use, [send it in](/docs/writing-an-extension#contributing-an-extension) and it can become part of PocketOne.
 
-### What to know
+### Tips for writing hooks
 
 - **Use `await e.next.async()` in a middleware that wraps realtime.** It takes less of the app's memory limit. With the default 64 MB limit, a plain `e.next()` got to about 2,600 clients, and the async one held all 10,000. For the plain run above I raised the limit to 512 MB.
 - **Globals can change while you wait.** Other hooks run in the meantime, so read a shared value again after a call that waits.
