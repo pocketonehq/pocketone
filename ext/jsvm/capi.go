@@ -8,10 +8,7 @@ package jsvm
 // (libc's heap, or the TLS's emulated stack via scratch), never on a Go stack that can move.
 
 import (
-	"bytes"
 	"math"
-	"runtime"
-	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -79,18 +76,6 @@ func lookupVM(id uintptr) *VM {
 	v, _ := vmRegistry.Load(id)
 	vm, _ := v.(*VM)
 	return vm
-}
-
-// curGoroutineID is this goroutine's id (from its stack header): how a VM knows a caller is its own loop.
-func curGoroutineID() uint64 {
-	var buf [32]byte
-	n := runtime.Stack(buf[:], false)
-	b := bytes.TrimPrefix(buf[:n], []byte("goroutine "))
-	if i := bytes.IndexByte(b, ' '); i > 0 {
-		b = b[:i]
-	}
-	id, _ := strconv.ParseUint(string(b), 10, 64)
-	return id
 }
 
 // ---- values ----

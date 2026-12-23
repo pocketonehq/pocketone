@@ -27,6 +27,8 @@ Sections named after a PocketOne release are from before extensions had versions
   about 450 levels.
 - Other JS also runs while a hook waits for `$filesystem` (S3 included), `$os.cmd(...).run()` or a mail client's
   `send()`.
+- Short requests take less time. On amd64 and arm64 the engine no longer formats a stack trace on every call into JS to
+  learn which goroutine it's on.
 - For Go code: `VMConfig.PumpSyncCalls`, `MaxPumpDepth`, `Exclusive` and `MaxConcurrent` are gone, and `PBExclusive`
   with them. Remove them from your config; nothing replaces them.
 - For extensions: a Go function set on the runtime that saves records, sends something or waits must be wrapped in

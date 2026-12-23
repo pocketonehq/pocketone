@@ -111,9 +111,9 @@ routerAdd("GET", "/post/{slug}", async (e) => {
   database. A call that runs out of memory fails, and the VM goes on with its globals.
 - After an `await`, other requests may have run: use `e.app`, not the global `$app`, and keep transactions short across
   `await`s (they hold SQLite's write lock).
-- Use `.async` for anything slow (`$http.send`, `sleep`, slow queries). Without it, other requests still run while a
-  call waits, but they nest on one stack and wait on each other: under load, a plain `sleep(100)` served 19 requests a
-  second where `await sleep.async(100)` served 481 ([benchmark](https://pocketone.dev/docs/quickjs#how-it-performs)).
+- Other requests run while a call waits, with or without `.async`: under load, a plain `sleep(100)` keeps pace with
+  `await sleep.async(100)` ([benchmark](https://pocketone.dev/docs/quickjs#how-it-performs)). `.async` takes less memory for each waiting
+  call and lets one handler wait for several things at once.
 - `process.env` and a small `Buffer` (`from`, `toString` with utf8, base64, hex) are there.
 
 ### Cancelling Go calls
