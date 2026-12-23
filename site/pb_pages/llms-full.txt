@@ -30529,8 +30529,8 @@ routerAdd("GET", "/post/{slug}", async (e) => {
   	users = e.app.findCollectionByNameOrId("users")
   })
   ```
-- Globals live as long as the app's VM. A restart, a hooks reload or running out of memory starts a fresh one, so keep
-  durable data in the database.
+- Globals live as long as the app's VM. A restart or a hooks reload starts a fresh one, so keep durable data in the
+  database. A call that runs out of memory fails, and the VM goes on with its globals.
 - After an `await`, other requests may have run: use `e.app`, not the global `$app`, and keep transactions short across
   `await`s (they hold SQLite's write lock).
 - Use `.async` for anything slow (`$http.send`, `sleep`, slow queries). Without it, other requests still run while a
