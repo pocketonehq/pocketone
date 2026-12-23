@@ -5,7 +5,7 @@ summary: "Turn texts into vectors for search by meaning: texts in, one vector ea
 
 # llm.embed/v1
 
-A model turns texts into vectors, one per text, for search by meaning. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
+A model turns texts into vectors, one per text, for search by meaning. Every call names its model as `provider/model`: a provider the app's admins added in Settings → Extensions → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](../../../types/llm/call/v1/README.md).
 

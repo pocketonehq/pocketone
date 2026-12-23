@@ -23,7 +23,7 @@ type Image interface {
 	//
 	//op: POST generate
 	Generate(ctx context.Context, a extkit.Auth, in GenerateInput) (Result, error)
-	// Models lists the image models of every provider in Settings → LLM.
+	// Models lists the image models of every provider in Settings → Extensions → LLM.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)

@@ -1,8 +1,8 @@
 // Answers a question from the docs in pb_pages/docs: LLM Search finds the passages that match, and one model call writes
 // a short answer citing them. The call goes through $llm.for(ctx), so it counts for the visitor (their account, or a
-// guest cookie) and the limits in Settings → LLM apply.
+// guest cookie) and the limits in Settings → Extensions → LLM apply.
 
-/** The model that answers, as provider/model from Settings → LLM. ASK_MODEL overrides it. */
+/** The model that answers, as provider/model from Settings → Extensions → LLM. ASK_MODEL overrides it. */
 const MODEL: string = process.env.ASK_MODEL || 'vultr/deepseek-v4-flash'
 const BUCKET = 'docs'
 const PASSAGES = 5

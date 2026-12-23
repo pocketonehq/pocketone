@@ -48,7 +48,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Image, g *extkit.Guard[Image]
 	},
 	extkit.Op[Image]{
 		Name:   "models",
-		Desc:   "Lists the image models of every provider in Settings → LLM.",
+		Desc:   "Lists the image models of every provider in Settings → Extensions → LLM.",
 		Method: "GET",
 		Path:   "models",
 		In:     reflect.TypeOf(llmcalltypesv1.ModelsInput{}),

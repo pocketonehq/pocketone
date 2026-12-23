@@ -1,4 +1,4 @@
-// Settings → LLM for the PocketBase dashboard (PocketOne ext/llm): the providers $llm calls name as provider/model,
+// Settings → Extensions → LLM for the PocketBase dashboard (PocketOne ext/llm): the providers $llm calls name as provider/model,
 // each with its endpoint and key, and the limits every call passes first. Loaded as a UI extension (/_/extensions/llm/main.js). A view over llm's settings/v1
 // section, built from the stock settings pages' pieces (accordions, fields with help under them, the save footer).
 (() => {
@@ -12,7 +12,7 @@
     llm.KIND_LABELS = { text: "Text", image: "Pictures", speech: "Speech", transcribe: "Transcription", align: "Word timing",
         music: "Music", video: "Video", embed: "Embeddings" };
 
-    // models is every model of kind across the providers in Settings → LLM (cached for the page; fresh: ask again).
+    // models is every model of kind across the providers in Settings → Extensions → LLM (cached for the page; fresh: ask again).
     llm.models = (kind, fresh) => {
         if (fresh || !cache[kind]) {
             cache[kind] = app.pb.send(`/api/_c/llm.${kind}/v1/models`, { requestKey: null })
@@ -213,35 +213,8 @@
 })();
 
 (() => {
-    const SYSTEM = "System";
-    app.store.settingsNavGroups[SYSTEM] = [
-        ...app.store.settingsNavGroups[SYSTEM],
-        { href: "#/settings/llm", icon: "ri-sparkling-2-line", label: "LLM" },
-    ];
-
     const settingsAPI = (path, body) =>
         app.pb.send("/api/_c/settings/v1" + path, body ? { method: "POST", body, requestKey: null } : { requestKey: null });
-
-    function sidebar() {
-        return app.components.pageSidebar(
-            { className: "settings-sidebar" },
-            t.nav({ className: "sidebar-content scrollable" }, () => {
-                const out = [];
-                for (const group in app.store.settingsNavGroups) {
-                    out.push(t.details(
-                        { className: "nav-group", open: true },
-                        t.summary({ tabIndex: -1, onfocusout: () => false, onclick: () => false, onkeyup: () => false }, group),
-                        ...app.store.settingsNavGroups[group].map((link) => t.a(
-                            { href: link.href, className: () => `nav-item ${app.utils.isActivePath(link.href, false) ? "active" : ""}` },
-                            link.icon ? t.i({ className: link.icon, ariaHidden: true }) : null,
-                            t.span({ className: "txt" }, link.label),
-                        )),
-                    ));
-                }
-                return out;
-            }),
-        );
-    }
 
     const icons = { vultr: "ri-server-line", cloudflare: "ri-cloud-line", openrouter: "ri-route-line", openai: "ri-plug-line" };
     const errText = (err) => err?.response?.message || err?.message || String(err);
@@ -251,8 +224,7 @@
         return t.div(null, t.div({ className: "field" }, t.label({}, label), input), hint ? t.div({ className: "field-help" }, hint) : null);
     }
 
-    app.routes.superuserOnly("#/settings/llm", () => {
-        app.store.title = "LLM";
+    function draw() {
         const data = store({
             loading: true,
             saving: false,
@@ -490,92 +462,82 @@
 
         load();
 
-        return t.div(
-            { className: "page page-llm-settings" },
-            sidebar(),
-            t.div(
-                { className: "page-content full-height" },
-                t.header({ className: "page-header" },
-                    t.nav({ className: "breadcrumbs" },
-                        t.div({ className: "breadcrumb-item" }, "Settings"),
-                        t.div({ className: "breadcrumb-item" }, "LLM"))),
-                t.div(
-                    { className: "wrapper m-b-base" },
-                    () => {
-                        if (data.loading) {
-                            return t.div({ className: "block txt-center" }, t.span({ className: "loader lg" }));
-                        }
-                        return t.form(
-                            { className: "grid", onsubmit: save },
-                            t.div({ className: "col-lg-12" },
-                                t.p({ className: "m-t-0" },
-                                    "The cloud providers behind ", t.code(null, "$llm"), " in your pages, each on your own key. ",
-                                    "Every call names its model as ", t.code(null, "provider/model"), ": with a provider named ",
-                                    t.code(null, "vultr"), ", ", t.code(null, "vultr/glm-5.3"), " is its glm-5.3 model."),
-                            ),
-                            t.div({ className: "col-lg-12" },
-                                () => data.providers.length
-                                    ? t.div({ className: "accordions" }, ...data.providers.map(providerAccordion))
-                                    : t.div({ className: "block txt-center txt-hint p-base" }, "No providers yet."),
-                            ),
-                            t.div({ className: "col-lg-12" },
-                                t.button({ type: "button", className: "btn secondary sm", onclick: add },
-                                    t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "New provider")),
-                            ),
-                            t.div({ className: "col-lg-12" }, t.hr()),
-                            t.div({ className: "col-lg-12" }, modelsAccordion()),
-                            t.div({ className: "col-lg-12" }, t.hr()),
-                            t.div({ className: "col-lg-12" },
-                                t.h6({ className: "m-b-xs" }, "Limits"),
-                                t.p({ className: "m-t-0 txt-hint" },
-                                    "Every call passes these before it reaches a provider; one that's used up refuses the call until its day or month resets (UTC). ",
-                                    "Page code counts a call for its user or guest with ", t.code(null, "$llm.for(e)"), "; plain ", t.code(null, "$llm"),
-                                    " counts only toward the whole app. A call can go over by its own cost: limits are checked before and counted after."),
-                                () => {
-                                    const sp = data.view?.spend;
-                                    return sp ? t.p({ className: "m-t-0" },
-                                        `Spent today: ${money(sp.todayMicroUSD)} over ${sp.todayCalls} call${sp.todayCalls === 1 ? "" : "s"}`,
-                                        sp.refusedToday ? `, ${sp.refusedToday} refused` : "",
-                                        `. This month: ${money(sp.monthMicroUSD)}.`) : null;
-                                },
-                            ),
-                            () => data.limits.some((l) => l.scope === "guests")
-                                ? null
-                                : t.div({ className: "col-lg-12" }, t.div({ className: "alert warning" }, t.div({ className: "content" },
-                                    "Guest calls are off: a page that calls ", t.code(null, "$llm.for(e)"), " for a visitor who isn't signed in is refused until you add a limit for all guests together."))),
-                            t.div({ className: "col-lg-12" }, () => data.limits.length
-                                ? t.div(null, ...data.limits.map(limitRow))
-                                : t.div({ className: "block txt-center txt-hint p-base" }, "No limits: calls are never refused for spending.")),
-                            t.div({ className: "col-lg-12" },
-                                t.button({ type: "button", className: "btn secondary sm", onclick: addLimit },
-                                    t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "New limit")),
-                            ),
-                            () => data.message
-                                ? t.div({ className: "col-lg-12" },
-                                    t.div({ className: `alert ${data.message.kind}` }, t.div({ className: "content" }, data.message.text)))
-                                : null,
-                            t.div({ className: "col-lg-12" }, t.hr()),
-                            t.div({ className: "col-lg-12" },
-                                t.div({ className: "flex" },
-                                    t.div({ className: "m-r-auto" }),
-                                    t.button({
-                                        type: "button",
-                                        className: "btn transparent secondary",
-                                        hidden: () => !hasChanges(),
-                                        disabled: () => data.saving,
-                                        onclick: () => { data.message = null; load(); },
-                                    }, t.span({ className: "txt" }, "Cancel")),
-                                    t.button({
-                                        className: () => `btn expanded-lg ${data.saving ? "loading" : ""}`,
-                                        disabled: () => data.saving || !hasChanges(),
-                                    }, t.span({ className: "txt" }, "Save changes")),
-                                ),
-                            ),
-                        );
-                    },
-                ),
-                t.footer({ className: "page-footer" }, app.components.credits()),
-            ),
+        return t.div({},
+            () => {
+                if (data.loading) {
+                    return t.div({ className: "block txt-center" }, t.span({ className: "loader lg" }));
+                }
+                return t.form(
+                    { className: "grid", onsubmit: save },
+                    t.div({ className: "col-lg-12" },
+                        t.p({ className: "m-t-0" },
+                            "The cloud providers behind ", t.code(null, "$llm"), " in your pages, each on your own key. ",
+                            "Every call names its model as ", t.code(null, "provider/model"), ": with a provider named ",
+                            t.code(null, "vultr"), ", ", t.code(null, "vultr/glm-5.3"), " is its glm-5.3 model."),
+                    ),
+                    t.div({ className: "col-lg-12" },
+                        () => data.providers.length
+                            ? t.div({ className: "accordions" }, ...data.providers.map(providerAccordion))
+                            : t.div({ className: "block txt-center txt-hint p-base" }, "No providers yet."),
+                    ),
+                    t.div({ className: "col-lg-12" },
+                        t.button({ type: "button", className: "btn secondary sm", onclick: add },
+                            t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "New provider")),
+                    ),
+                    t.div({ className: "col-lg-12" }, t.hr()),
+                    t.div({ className: "col-lg-12" }, modelsAccordion()),
+                    t.div({ className: "col-lg-12" }, t.hr()),
+                    t.div({ className: "col-lg-12" },
+                        t.h6({ className: "m-b-xs" }, "Limits"),
+                        t.p({ className: "m-t-0 txt-hint" },
+                            "Every call passes these before it reaches a provider; one that's used up refuses the call until its day or month resets (UTC). ",
+                            "Page code counts a call for its user or guest with ", t.code(null, "$llm.for(e)"), "; plain ", t.code(null, "$llm"),
+                            " counts only toward the whole app. A call can go over by its own cost: limits are checked before and counted after."),
+                        () => {
+                            const sp = data.view?.spend;
+                            return sp ? t.p({ className: "m-t-0" },
+                                `Spent today: ${money(sp.todayMicroUSD)} over ${sp.todayCalls} call${sp.todayCalls === 1 ? "" : "s"}`,
+                                sp.refusedToday ? `, ${sp.refusedToday} refused` : "",
+                                `. This month: ${money(sp.monthMicroUSD)}.`) : null;
+                        },
+                    ),
+                    () => data.limits.some((l) => l.scope === "guests")
+                        ? null
+                        : t.div({ className: "col-lg-12" }, t.div({ className: "alert warning" }, t.div({ className: "content" },
+                            "Guest calls are off: a page that calls ", t.code(null, "$llm.for(e)"), " for a visitor who isn't signed in is refused until you add a limit for all guests together."))),
+                    t.div({ className: "col-lg-12" }, () => data.limits.length
+                        ? t.div(null, ...data.limits.map(limitRow))
+                        : t.div({ className: "block txt-center txt-hint p-base" }, "No limits: calls are never refused for spending.")),
+                    t.div({ className: "col-lg-12" },
+                        t.button({ type: "button", className: "btn secondary sm", onclick: addLimit },
+                            t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "New limit")),
+                    ),
+                    () => data.message
+                        ? t.div({ className: "col-lg-12" },
+                            t.div({ className: `alert ${data.message.kind}` }, t.div({ className: "content" }, data.message.text)))
+                        : null,
+                    t.div({ className: "col-lg-12" }, t.hr()),
+                    t.div({ className: "col-lg-12" },
+                        t.div({ className: "flex" },
+                            t.div({ className: "m-r-auto" }),
+                            t.button({
+                                type: "button",
+                                className: "btn transparent secondary",
+                                hidden: () => !hasChanges(),
+                                disabled: () => data.saving,
+                                onclick: () => { data.message = null; load(); },
+                            }, t.span({ className: "txt" }, "Cancel")),
+                            t.button({
+                                className: () => `btn expanded-lg ${data.saving ? "loading" : ""}`,
+                                disabled: () => data.saving || !hasChanges(),
+                            }, t.span({ className: "txt" }, "Save changes")),
+                        ),
+                    ),
+                );
+            },
         );
-    });
+    }
+
+    window.pocketone.settingsPages ||= {};
+    window.pocketone.settingsPages.llm = { title: "LLM", draw };
 })();

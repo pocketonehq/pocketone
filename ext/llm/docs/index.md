@@ -32,7 +32,7 @@ and a page's `.ts`), and in Go. The Go examples call the contract packages (`tex
 
 ## Add a provider
 
-Open your dashboard, go to **Settings → LLM** and add a provider:
+Open your dashboard, go to **Settings → Extensions → LLM** and add a provider:
 
 - **Vultr** (Serverless Inference): every kind, music and video included. Paste your API key.
 - **Cloudflare Workers AI**: text, pictures, speech, transcription and embeddings, with a free daily allowance. Enter
@@ -97,12 +97,12 @@ try {
 
 | Code | Means |
 |---|---|
-| `not_configured` | No provider in Settings → LLM yet. |
+| `not_configured` | No provider in Settings → Extensions → LLM yet. |
 | `unknown_model` | No model named, or no provider by that name. |
 | `not_supported` | That kind of provider doesn't do this (music on Cloudflare, say). |
 | `provider` | The provider said no: a wrong key, no credits, a model it doesn't have. Its message is kept, with your provider's name in front. |
 | `timeout` | The provider didn't answer in time, and the request was cancelled. The message names the model and what ran out. Worth a retry. |
-| `limit` | A limit refused the call before it reached the provider: one in Settings → LLM or your own ([Limits](guides/limits.md)). |
+| `limit` | A limit refused the call before it reached the provider: one in Settings → Extensions → LLM or your own ([Limits](guides/limits.md)). |
 
 ### Time limits
 

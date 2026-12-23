@@ -11,7 +11,7 @@ summary: "RAG and hybrid search: knowledge bases (buckets) of files, folders, zi
 LLM Search is retrieval-augmented generation (RAG) for PocketOne apps, part of [AI in your app](../llm/README.md). It
 keeps **buckets**, knowledge bases of your content, and runs the pipeline: **ingestion** (sources become documents,
 documents become chunks that remember their section, lines and record), **embeddings** with the app's one embedding
-model (picked for you from Settings → LLM), and **hybrid search** (semantic search by vector similarity and keyword
+model (picked for you from Settings → Extensions → LLM), and **hybrid search** (semantic search by vector similarity and keyword
 search by BM25, merged). Your app makes the bucket it needs; you fill it on the dashboard's **Search** screen with
 **sources**: files, folders and zips you drop, pasted text, web pages and Git repositories it keeps current, or
 collections it keeps in sync. **Chat** on that screen lets you try it out.
@@ -55,7 +55,7 @@ and its keyword index (the SQLite FTS5 table `_llm_search_fts`) come from its ow
 
 ## Configure
 
-Searching needs an AI provider with embedding models in Settings → LLM (Vultr's `qwen3-embedding-4b`, say). There's
+Searching needs an AI provider with embedding models in Settings → Extensions → LLM (Vultr's `qwen3-embedding-4b`, say). There's
 nothing else to set:
 
 - **The embedding model** is one for the whole app, so every bucket can be searched together. The first time anything
@@ -169,7 +169,7 @@ document shows what embedding it cost. `qwen3-embedding-4b` on Vultr is $0.05 pe
 
 ```go
 // Command example is a PocketBase app with search buckets: the llm extension embeds, search keeps the buckets. Add a
-// provider with embedding models in Settings → LLM, run `go run . serve`, open the dashboard's Search screen, make a
+// provider with embedding models in Settings → Extensions → LLM, run `go run . serve`, open the dashboard's Search screen, make a
 // bucket and drop Markdown files on it. Or over HTTP as a superuser:
 //
 //	POST /api/_c/search/v1/ensure   {"name": "docs"}
@@ -188,12 +188,13 @@ import (
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/llm"
 	llmsearch "pocketone.dev/ext/llm-search"
+	"pocketone.dev/ext/settings"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app)
-	if _, err := extkit.Setup(app, []extkit.Extension{llm.New(), llmsearch.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), llm.New(), llmsearch.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	if err := app.Start(); err != nil {

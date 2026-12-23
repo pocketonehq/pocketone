@@ -80,7 +80,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Music, g *extkit.Guard[Music]
 	},
 	extkit.Op[Music]{
 		Name:   "models",
-		Desc:   "Lists the music models of every provider in Settings → LLM.",
+		Desc:   "Lists the music models of every provider in Settings → Extensions → LLM.",
 		Method: "GET",
 		Path:   "models",
 		In:     reflect.TypeOf(llmcalltypesv1.ModelsInput{}),

@@ -129,7 +129,7 @@
     // noModel is the notice shown while there's no embedding model
     const noModel = () => t.div({ className: "alert warning m-b-sm" }, t.div({ className: "content" },
         "Nothing can be searched or embedded yet: add an AI provider with embedding models in ",
-        t.a({ href: "#/settings/llm" }, "Settings → LLM"), ". What you add meanwhile waits, and is embedded as soon as there is one."));
+        t.a({ href: "#/settings/extensions/llm" }, "Settings → Extensions → LLM"), ". What you add meanwhile waits, and is embedded as soon as there is one."));
 
     // bucketPicker lets the viewer choose buckets as chips; state.picked is the chosen names (none: every bucket)
     function bucketPicker(state) {
@@ -382,7 +382,7 @@
             e?.preventDefault();
             const q = data.question.trim();
             if (!q || data.asking) return;
-            if (!data.model) return app.toasts.error("Add an AI provider with text models in Settings → LLM.");
+            if (!data.model) return app.toasts.error("Add an AI provider with text models in Settings → Extensions → LLM.");
             const history = data.turns.filter((x) => x.answer && !x.error).flatMap((x) => [{ role: "user", content: x.question }, { role: "assistant", content: x.answer }]);
             const turn = { question: q, answer: "", passages: [], error: "", cost: 0 };
             data.turns = [...data.turns, turn];
@@ -415,7 +415,7 @@
                 () => data.models.length
                     ? t.select({ style: "max-width: 360px", onchange: (e) => { data.model = e.target.value; remember("pocketone.search.askModel", data.model); } },
                         ...data.models.map((m) => t.option({ value: m.id, selected: m.id === data.model }, m.name || m.id)))
-                    : t.span({ className: "txt-hint" }, "no text models yet (Settings → LLM)"),
+                    : t.span({ className: "txt-hint" }, "no text models yet (Settings → Extensions → LLM)"),
                 () => data.turns.length ? t.button({ type: "button", className: "btn xs secondary m-l-auto", onclick: () => (data.turns = []) },
                     t.i({ className: "ri-refresh-line", ariaHidden: true }), t.span({ className: "txt" }, "New conversation")) : null),
             () => t.div(null, ...data.turns.map((x) => t.div({ className: "search-turn" },
@@ -782,7 +782,7 @@
         function sourceStatus(src) {
             if (src.status === "error") return t.span({ className: "label danger" }, "couldn't read it");
             if (src.status === "reading") return t.span({ className: "label warning" }, t.span({ className: "loader sm m-r-5" }), "reading…");
-            if (src.pending && !data.status?.model) return t.span({ className: "label warning", title: "Add an AI provider with embedding models in Settings → LLM" }, "waiting for an AI provider");
+            if (src.pending && !data.status?.model) return t.span({ className: "label warning", title: "Add an AI provider with embedding models in Settings → Extensions → LLM" }, "waiting for an AI provider");
             if (src.pending) return t.span({ className: "label warning" }, t.span({ className: "loader sm m-r-5" }), `embedding ${src.embedded} of ${src.chunks} chunks`);
             return t.span({ className: "label success" }, "ready to search");
         }
@@ -820,7 +820,7 @@
             const icon = (cls, tip) => t.i({ className: "search-status-icon " + cls, ariaLabel: app.attrs.tooltip(tip) });
             if (src.status === "error") return icon("ri-error-warning-fill txt-danger", "Couldn't read it: " + src.error);
             if (src.status === "reading") return t.span({ className: "loader sm", ariaLabel: app.attrs.tooltip("Reading…") });
-            if (src.pending && !data.status?.model) return icon("ri-time-line txt-warning", "Waiting for an AI provider with embedding models (Settings → LLM)");
+            if (src.pending && !data.status?.model) return icon("ri-time-line txt-warning", "Waiting for an AI provider with embedding models (Settings → Extensions → LLM)");
             if (src.pending) return t.span({ className: "txt-hint txt-sm", ariaLabel: app.attrs.tooltip(`Embedding ${src.embedded} of ${src.chunks} chunks`) },
                 t.span({ className: "loader sm m-r-5" }), Math.floor((100 * src.embedded) / Math.max(1, src.chunks)) + "%");
             if (src.error) return icon("ri-error-warning-line txt-warning", src.error);

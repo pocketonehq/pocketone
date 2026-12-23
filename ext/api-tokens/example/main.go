@@ -1,4 +1,4 @@
-// Command example runs one PocketOne app with API tokens: Settings → API tokens in the dashboard, the token API (/api/_c/api-tokens/v1)
+// Command example runs one PocketOne app with API tokens: Settings → Extensions → API tokens in the dashboard, the token API (/api/_c/api-tokens/v1)
 // and the `token` command.
 //
 //	go run ./example serve
@@ -17,6 +17,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"pocketone.dev/ext/api-tokens"
 	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/settings"
 )
 
 func main() {
@@ -29,6 +31,10 @@ func main() {
 	// an extension's scope: a token limited to "hello" only authenticates under /api/hello; a JWT or unscoped token
 	// holds it too, and every request that holds it carries X-Token-Scope-Hello: 1 for rules and hooks
 	tk.MustRegisterScope(apitokens.Scope{Name: "hello", Description: "Say hello", Paths: []string{"/api/hello"}, Methods: []string{"GET"}})
+	// Settings lists the API tokens screen under Settings → Extensions. Setup closes registration, so it comes last.
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New()}, nil, nil); err != nil {
+		log.Fatal(err)
+	}
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.Router.GET("/api/hello", func(e *core.RequestEvent) error {

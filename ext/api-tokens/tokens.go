@@ -5,8 +5,9 @@
 //	app := pocketbase.New()
 //	apitokens.MustRegister(app, apitokens.Config{})
 //
-// It adds the _api_tokens_tokens collection, the token API (api-tokens/v1, /api/_c/api-tokens/v1), an "API tokens" screen under Settings and, on a
-// *pocketbase.PocketBase, the `token` command.
+// It adds the _api_tokens_tokens collection, the token API (api-tokens/v1, /api/_c/api-tokens/v1) and, on a
+// *pocketbase.PocketBase, the `token` command. With the settings extension in the app, the dashboard also has an "API
+// tokens" screen under Settings → Extensions.
 package apitokens
 
 import (
@@ -89,7 +90,7 @@ func MustRegister(app core.App, cfg Config) *Tokens {
 }
 
 // Register adds API tokens to app: the _api_tokens_tokens collection (on bootstrap), the bearer middleware, routes and
-// dashboard screen (on serve), and on a *pocketbase.PocketBase the `token` command. Call it before app.Start(), or
+// dashboard screen (on serve; shown by settings/v1), and on a *pocketbase.PocketBase the `token` command. Call it before app.Start(), or
 // from an extension's Register (as [Extension] does).
 func Register(app core.App, cfg Config) (*Tokens, error) {
 	if cfg.Now == nil {

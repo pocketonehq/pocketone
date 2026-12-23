@@ -5,7 +5,7 @@ summary: "Ask a language model: a prompt or a conversation in, text (or JSON mat
 
 # llm.text/v1
 
-A language model answers a prompt or a conversation, whole or as it's written. With a JSON schema the answer's parsed value comes back as `data`. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
+A language model answers a prompt or a conversation, whole or as it's written. With a JSON schema the answer's parsed value comes back as `data`. Every call names its model as `provider/model`: a provider the app's admins added in Settings → Extensions → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](../../../types/llm/call/v1/README.md).
 

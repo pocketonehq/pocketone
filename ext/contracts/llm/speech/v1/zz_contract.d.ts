@@ -87,7 +87,7 @@ declare function onLlmSpeechSpeak(handler: (e: contracts.CallEvent<contracts.llm
  */
 declare function onLlmSpeechVoices(handler: (e: contracts.CallEvent<contracts.llm.speech.v1.VoicesInput>) => void): void;
 /**
- * Models lists the speech models of every provider in Settings → LLM.
+ * Models lists the speech models of every provider in Settings → Extensions → LLM.
  *
  * Runs on every models call to llm.speech/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
  * refuse.

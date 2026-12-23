@@ -60,7 +60,8 @@ type Info struct {
 	Group string `json:"group,omitempty"`
 
 	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
-	// Each field's Key is a top-level key of Values. A section without fields needs its own UI.
+	// Each field's Key is a top-level key of Values. A section without fields has
+	// no page unless its extension draws one (window.pocketone.settingsPages; docs/extensions.md, "A page you draw yourself").
 	Fields []Field `json:"fields,omitempty"`
 
 	// TestIf is the Key of a FieldBool: the form offers Test while that one is on. Empty: always.
@@ -166,7 +167,7 @@ type Tester interface {
 
 // Noticer is a Section with something to say on a PocketBase page: its extension changes what that page does, or needs
 // setting up because of what's set there. Return only what holds now; nothing when neither does. The notice
-// links to the section's own page (Fields and no Group). A section the admins can't change needs no page, and so no Fields.
+// links to the section's own page (Fields and no Group, or one it draws itself). A section the admins can't change needs no page, and so no Fields.
 type Noticer interface {
 	Notices(ctx context.Context) ([]Notice, error)
 }

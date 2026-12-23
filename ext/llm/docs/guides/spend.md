@@ -6,7 +6,7 @@ description: "Every model call is recorded: $llm.ledger tells you what's left of
 # Spend and the ledger
 
 Every call that reaches a provider, and every call a limit refuses, is recorded in the app's ledger: its kind and
-model, whom it was for, what it used and what it cost. The limits count from it, Settings → LLM shows today's and this
+model, whom it was for, what it used and what it cost. The limits count from it, Settings → Extensions → LLM shows today's and this
 month's spend from it, and `$llm.ledger` reads it for you:
 
 ```ts
@@ -31,7 +31,7 @@ each returns its result and an error.
 
 ## What's left
 
-`remaining()` lists every limit in Settings → LLM that counts the subject's calls, with how much is used and left in
+`remaining()` lists every limit in Settings → Extensions → LLM that counts the subject's calls, with how much is used and left in
 its current window, the tightest first:
 
 ```ts

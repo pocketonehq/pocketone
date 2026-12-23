@@ -116,3 +116,5 @@ replace pocketone.dev/ext/templates => ../templates
 replace pocketone.dev/ext/ses => ../ses
 
 replace pocketone.dev/ext/oauth-server => ../oauth-server
+
+replace pocketone.dev/ext/settings => ../settings

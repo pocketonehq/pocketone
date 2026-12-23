@@ -5,7 +5,7 @@ summary: "Make pictures from a prompt, and from reference pictures you give it; 
 
 # llm.image/v1
 
-A model makes pictures from a prompt, and from reference pictures it's given. They come back as files. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
+A model makes pictures from a prompt, and from reference pictures it's given. They come back as files. Every call names its model as `provider/model`: a provider the app's admins added in Settings → Extensions → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](../../../types/llm/call/v1/README.md).
 

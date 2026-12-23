@@ -536,10 +536,25 @@ document.addEventListener("mount:settingsSection:signup-alert", (e) => {
 The element fires `saved` after each save, so a status line can refresh itself
 ([vacuum's](../ext/vacuum/ui/main.js) shows its last and next run).
 
-Write a page of your own with [`UIExtensions`](#admin-screens-uiextensions) when a form can't hold the settings (a list
-of providers, each with its own key, as in [llm](../ext/llm/ui/main.js)) or the screen isn't settings at all (campaigns,
-logs). Settings on a page of your own still go through `settings/v1`: register the section without `Fields` and call its
-API from your page.
+### A page you draw yourself
+
+When a form can't hold it (LLM's list of providers, each with its own key; the list of API tokens), draw the page in a
+dashboard script and register it under your extension's name:
+
+```js
+((window.pocketone ||= {}).settingsPages ||= {})["hello"] = {
+    title: "Hello",
+    draw: () => t.p({}, "Everything between the breadcrumbs and the footer."),
+};
+```
+
+It's listed by its title under **Settings → Extensions**, at `#/settings/extensions/hello`. `draw` runs each time the page
+opens and returns one element; the sidebar, breadcrumbs and footer are drawn for you. Declare
+`WorksWith: extkit.IDs("settings/v1")`: without a provider of it, the page isn't shown.
+
+Settings on a page like this still go through `settings/v1`: register the section without `Fields` and call its API from
+your page, as [llm](../ext/llm/ui/main.js) does. A page with no settings, such as
+[API tokens](../ext/api-tokens/ui/main.js), needs no section.
 
 ## Admin screens: `UIExtensions`
 

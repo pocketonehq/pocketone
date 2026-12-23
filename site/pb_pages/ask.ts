@@ -14,7 +14,7 @@ export async function post(ctx: any) {
     })
     stream.send('done', JSON.stringify(r))
   } catch (err: any) {
-    // limit: a limit in Settings → LLM is used up (its message is written for the reader); not_configured: no provider
+    // limit: a limit in Settings → Extensions → LLM is used up (its message is written for the reader); not_configured: no provider
     // ($llm errors reach JS as "code: message")
     const msg = String(err.message || err).replace(/^Error: /, '')
     const m = msg.match(/^([a-z_]+): ([\s\S]*)$/)

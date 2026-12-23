@@ -74,3 +74,5 @@ replace pocketone.dev/ext/jsvm => ../jsvm
 replace pocketone.dev/ext/templates => ../templates
 
 replace pocketone.dev/ext/api-tokens => ../api-tokens
+
+replace pocketone.dev/ext/settings => ../settings

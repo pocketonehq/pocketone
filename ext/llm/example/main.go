@@ -1,4 +1,4 @@
-// Command example is a PocketBase app with the llm extension. Add a provider named "vultr" in Settings → LLM (or
+// Command example is a PocketBase app with the llm extension. Add a provider named "vultr" in Settings → Extensions → LLM (or
 // change the model below), run `go run . serve`, and watch the log for "llm: answer".
 package main
 
@@ -13,12 +13,13 @@ import (
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/llm"
+	"pocketone.dev/ext/settings"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app)
-	if _, err := extkit.Setup(app, []extkit.Extension{llm.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), llm.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {

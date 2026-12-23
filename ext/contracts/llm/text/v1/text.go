@@ -1,5 +1,5 @@
 // Package textv1 is the llm.text/v1 contract: a language model answers a prompt or a conversation. Each call names
-// its model as provider/model ("vultr/glm-5.2"), a provider being one the app's admins added in Settings → LLM.
+// its model as provider/model ("vultr/glm-5.2"), a provider being one the app's admins added in Settings → Extensions → LLM.
 //
 // A wire contract at /api/_c/llm.text/v1. In pb_hooks it's $llm.text.
 package textv1
@@ -34,7 +34,7 @@ type Text interface {
 	//
 	//op: POST count read
 	Count(ctx context.Context, a extkit.Auth, in CountInput) (CountResult, error)
-	// Models lists the text models of every provider in Settings → LLM.
+	// Models lists the text models of every provider in Settings → Extensions → LLM.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)

@@ -130,7 +130,7 @@ still decides. See [Roles](#roles).
 ### See and revoke connected agents
 
 Each sign-in creates an API token bound to `/mcp`, named "<client> (OAuth)". They're listed under
-**Settings → API tokens** with an `oauth: <client id>` label; click **Revoke** to disconnect an agent.
+**Settings → Extensions → API tokens** with an `oauth: <client id>` label; click **Revoke** to disconnect an agent.
 
 ### Built-in tools
 
@@ -208,7 +208,7 @@ In `pocketone` it always is.
 | Extension | How they fit |
 |---|---|
 | [OAuth Server](../oauth-server/README.md) | Signs MCP clients in. MCP points clients at it from the protected resource metadata, turns on its client self-registration, and makes tokens bound to `/mcp` never expire. Who may sign in comes from its `Collections` (default: superusers and every auth collection). |
-| [Tokens](../api-tokens/README.md) | The access tokens are API tokens bound to `https://<host>/mcp` (RFC 8707): they work nowhere else, and are listed and revoked under Settings → API tokens. |
+| [Tokens](../api-tokens/README.md) | The access tokens are API tokens bound to `https://<host>/mcp` (RFC 8707): they work nowhere else, and are listed and revoked under Settings → Extensions → API tokens. |
 | Your token scopes | On a full-access connection a tool call holds every scope you registered (except ones its collection can't hold): `$apiTokens.requireScope` guards pass, and `@request.headers.x_token_scope_<name>` is `"1"` in collection rules. On a connection limited to scopes it holds only those, and requests they don't cover are refused (see [Scopes](#scopes)). |
 | [llms.txt](../llms-txt/README.md) | MCP adds `## MCP` to the app's `/llms.txt` (llmstxt/v1), so agents browsing the site find `/mcp`. |
 | [robots.txt](../robots-txt/README.md) | MCP adds `Disallow: /mcp` to the app's `/robots.txt` (robotstxt/v1): crawlers have nothing to index there. |

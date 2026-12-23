@@ -81,7 +81,7 @@ declare function onLlmVideoGet(handler: (e: contracts.CallEvent<contracts.llm.vi
  */
 declare function onLlmVideoContent(handler: (e: contracts.CallEvent<contracts.llm.video.v1.Llmcalltypesv1ContentInput>) => void): void;
 /**
- * Models lists the video models of every provider in Settings → LLM.
+ * Models lists the video models of every provider in Settings → Extensions → LLM.
  *
  * Runs on every models call to llm.video/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
  * refuse.

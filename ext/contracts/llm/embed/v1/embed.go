@@ -23,7 +23,7 @@ type Embed interface {
 	//
 	//op: POST embed
 	Embed(ctx context.Context, a extkit.Auth, in EmbedInput) (Result, error)
-	// Models lists the embedding models of every provider in Settings → LLM.
+	// Models lists the embedding models of every provider in Settings → Extensions → LLM.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)

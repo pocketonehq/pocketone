@@ -1,10 +1,10 @@
 // The header's ask box: a question in, a short answer out, citing the docs pages it came from. Retrieval is an LLM
 // Search bucket ("docs") holding this site's own docs folder (addFolder: read again every few minutes, each result
 // linked to its page and section); the answer is one $llm call per question, counted for the visitor ($llm.for), so
-// the guest limits in Settings → LLM apply.
+// the guest limits in Settings → Extensions → LLM apply.
 
 /**
- * The model that answers, as provider/model (a provider added in Settings → LLM, then its model). Set ASK_MODEL to
+ * The model that answers, as provider/model (a provider added in Settings → Extensions → LLM, then its model). Set ASK_MODEL to
  * change it without editing this file.
  */
 export const MODEL: string = process.env.ASK_MODEL || 'vultr/deepseek-v4-flash'

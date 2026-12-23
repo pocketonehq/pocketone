@@ -5,7 +5,7 @@ summary: "Read text aloud: text in, an audio file out, in a voice the model offe
 
 # llm.speech/v1
 
-A model reads text aloud and returns the audio as a file. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
+A model reads text aloud and returns the audio as a file. Every call names its model as `provider/model`: a provider the app's admins added in Settings → Extensions → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](../../../types/llm/call/v1/README.md).
 

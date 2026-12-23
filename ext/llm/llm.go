@@ -1,7 +1,7 @@
 // Package llm gives every PocketOne app cloud models to call, one contract per kind: llm.text/v1, llm.image/v1,
 // llm.speech/v1, llm.transcribe/v1, llm.music/v1, llm.video/v1 and llm.embed/v1, and $llm in pb_hooks.
 //
-// The app's admins add providers in Settings → LLM (Vultr, Cloudflare Workers AI, OpenRouter, or any
+// The app's admins add providers in Settings → Extensions → LLM (Vultr, Cloudflare Workers AI, OpenRouter, or any
 // OpenAI-compatible API, each with its own key). Every call names its model as "provider/model"; this extension
 // routes it to that provider's driver (providers/).
 package llm
@@ -33,15 +33,15 @@ import (
 // Name is the extension's key.
 const Name = "llm"
 
-// Config is the `llm` section of pocketone.yaml. Providers and keys are set in Settings → LLM, not here.
+// Config is the `llm` section of pocketone.yaml. Providers and keys are set in Settings → Extensions → LLM, not here.
 type Config struct {
 	Enabled *bool `yaml:"enabled" json:"enabled,omitempty" doc:"false turns the extension off on this app ($llm and the llm.* contracts are gone)."`
 }
 
 // Section is the `llm` section.
-var Section = extkit.NewSection(Name, Config{}, "Cloud models for $llm (the llm.* contracts); providers and keys are set in Settings → LLM.")
+var Section = extkit.NewSection(Name, Config{}, "Cloud models for $llm (the llm.* contracts); providers and keys are set in Settings → Extensions → LLM.")
 
-// Extension provides the llm.* contracts and Settings → LLM.
+// Extension provides the llm.* contracts and Settings → Extensions → LLM.
 type Extension struct{}
 
 var _ extkit.Extension = (*Extension)(nil)
@@ -74,7 +74,7 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 	// every signed-in account may see its own usage (llm.ledger/v1 remaining and spent); a superuser may switch it off
 	accessv1.AddDefault(app, Name, accessv1.Default{Name: "usage", Who: accessv1.EveryCollection, Grant: []string{"llm:usage"},
 		Description: "Every signed-in account can see its own LLM usage and what's left of its limits."})
-	// the limits in Settings → LLM: the built-in limits middleware, after custom handlers
+	// the limits in Settings → Extensions → LLM: the built-in limits middleware, after custom handlers
 	llmc.OnCall(app).Bind(&hook.Handler[*llmc.CallEvent]{Id: llmc.LimitsHandlerID, Priority: llmc.LimitsPriority, Func: r.limitsHandler})
 	// the ledger keeps 13 months
 	app.Cron().MustAdd("__llmLedgerPrune__", "41 3 * * *", func() {
@@ -97,7 +97,7 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 //go:embed ui
 var uiFiles embed.FS
 
-// UI is the dashboard's Settings → LLM screen (main.js).
+// UI is the dashboard's Settings → Extensions → LLM screen (main.js).
 func UI() fs.FS {
 	sub, _ := fs.Sub(uiFiles, "ui")
 	return sub

@@ -7,6 +7,13 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Upgrading
+
+- API tokens moved in the dashboard, from **Settings → Access** to **Settings → Extensions → API tokens**. Update bookmarks: the old address, `#/settings/api-tokens`, is gone.
+- The screen now needs the Settings extension, which every `pocketone` binary has. To keep the screen, turn it back on if you turned it off (`settings: {enabled: false}`). In your own Go build, add `extkit.Setup(app, []extkit.Extension{settings.New()}, nil, nil)` after every `MustRegister` call (or add `settings.New()` to the `Setup` call you have). The token API and the `token` command work without it.
+
+### Changed
+
 - The OAuth server moved out to its own extension, [oauth-server](../oauth-server/README.md), with its own switch
   (`oauth-server: {enabled: false}`). API Tokens no longer provides oauth/v1; it provides the new api-tokens.issue/v1,
   through which oauth-server issues and revokes its access tokens (revoking one still ends its refresh token, however

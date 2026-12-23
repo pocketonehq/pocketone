@@ -89,7 +89,7 @@ scaled-down JPEGs. site/sync refuses a JPEG or a lossy WebP anywhere in the docs
   for the visitor (`$llm.for`), with `ASK_MODEL` (see the file for the default). Answers show code in the reader's
   language, the one the docs' TS | Go tabs remember (TypeScript unless they picked Go): the passages lose their code
   blocks in the other language before the model sees them. It needs an AI provider with text and
-  embedding models in **Settings → LLM** and a limit for **All guests together** (guest calls are refused without
+  embedding models in **Settings → Extensions → LLM** and a limit for **All guests together** (guest calls are refused without
   one). A limit used up still leaves the matching pages listed. The same question asked again within the hour gets
   the stored answer. Run locally with `--dir ./pb_data` (the docs folder is found from the app's folder, the one
   holding `pb_data`).

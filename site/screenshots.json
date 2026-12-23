@@ -111,12 +111,12 @@
     },
     {
       "file": "ext/llm/docs/guides/limits-settings.webp",
-      "shows": "Settings → LLM: four limits under today's and this month's spend",
+      "shows": "Settings → Extensions → LLM: four limits under today's and this month's spend",
       "pages": [
         "/docs/ai/guides/limits"
       ],
-      "feature": "dashboard: Settings → LLM, limits (ext/llm ui)",
-      "retake": "dashboard /_/, Settings → LLM, with four limits set"
+      "feature": "dashboard: Settings → Extensions → LLM, limits (ext/llm ui)",
+      "retake": "dashboard /_/, Settings → Extensions → LLM, with four limits set"
     },
     {
       "file": "site/pb_pages/(main)/docs/screenshots/dashboard-superuser-login.webp",
@@ -201,11 +201,11 @@
     },
     {
       "file": "site/pb_pages/(main)/docs/screenshots/dashboard-settings.webp",
-      "shows": "Settings in the dashboard: application, mail, files storage, backups, crons, LLM, a page per extension, collection export and import",
+      "shows": "Settings in the dashboard: application, mail, files storage, backups, crons, a page per extension, collection export and import",
       "pages": [
         "/docs/running"
       ],
-      "feature": "dashboard: Settings → Application, and the Settings sidebar (core ui; LLM and the Extensions group from extensions)",
+      "feature": "dashboard: Settings → Application, and the Settings sidebar (core ui; the Extensions group from extensions)",
       "retake": "top nav → Settings; a scratch app with the collections from the Collections and fields, API rules and Authentication pages' migrations and a few posts; dashboard /_/ signed in as a superuser, light theme, 1280x800"
     },
     {

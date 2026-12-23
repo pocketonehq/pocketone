@@ -1,5 +1,5 @@
 // Command example is a PocketBase app with stored chats: the llm extension answers, llm-chat keeps the
-// conversations. Add a provider and a text default in Settings → LLM, run `go run . serve`, and ask over HTTP as a
+// conversations. Add a provider and a text default in Settings → Extensions → LLM, run `go run . serve`, and ask over HTTP as a
 // superuser:
 //
 //	POST /api/_c/llm.chat/v1/new  {"title": "Support"}            -> {"id": "..."}
@@ -17,12 +17,13 @@ import (
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/llm"
 	llmchat "pocketone.dev/ext/llm-chat"
+	"pocketone.dev/ext/settings"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app)
-	if _, err := extkit.Setup(app, []extkit.Extension{llm.New(), llmchat.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), llm.New(), llmchat.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	if err := app.Start(); err != nil {

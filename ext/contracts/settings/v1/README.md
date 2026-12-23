@@ -40,7 +40,12 @@ Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret
 `readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. A field with `ShowIf`, the
 key of a `bool` field, shows only while that one is on; `TestIf` on the `Info` does the same for Test. `Group` puts it on another
 extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it gets its
-own page, listed by its `Title` under **Extensions** in the Settings sidebar. A section without fields brings its own UI.
+own page, listed by its `Title` under **Extensions** in the Settings sidebar.
+
+When a form can't hold it, an extension draws its page from a dashboard script: it sets
+`window.pocketone.settingsPages["<extension>"]` to `{ title, draw }`, and the page is listed under **Extensions** too
+([A page you draw yourself](../../../../docs/extensions.md#a-page-you-draw-yourself)). It needs a section, without fields,
+only if it has settings.
 
 To show more than fields, such as when something last ran, add a script to the dashboard that listens for
 `mount:settingsSection:<extension>` and appends to the section's element (`e.detail`). The element fires `saved` after

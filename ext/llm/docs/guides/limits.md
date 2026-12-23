@@ -1,12 +1,12 @@
 ---
 title: Limits
-description: "Cap what your app spends on models: limits in Settings → LLM for the whole app, each user, each guest and all guests together, by dollars, tokens or calls, per UTC day or month."
+description: "Cap what your app spends on models: limits in Settings → Extensions → LLM for the whole app, each user, each guest and all guests together, by dollars, tokens or calls, per UTC day or month."
 ---
 
 # Limits
 
 Every model call spends money on your provider account. On a page anyone can open, every visitor spends it. Limits cap
-that: you set them in **Settings → LLM**, and every call passes them before it reaches a provider. A call a used-up
+that: you set them in **Settings → Extensions → LLM**, and every call passes them before it reaches a provider. A call a used-up
 limit refuses never reaches the provider and costs nothing.
 
 The limits on this screen are PocketOne's built-in limits: one handler on the hook every call passes through
@@ -20,10 +20,10 @@ left.
 
 ## Setting a limit
 
-Open the dashboard, go to **Settings → LLM**, and scroll past the providers to **Limits**. Press **New limit**, fill
+Open the dashboard, go to **Settings → Extensions → LLM**, and scroll past the providers to **Limits**. Press **New limit**, fill
 in the row, and press **Save changes**. Limits apply from the next call, with no restart.
 
-![Settings → LLM: four limits (all guests together $1 a day, each guest $0.10 a day, the whole app $25 a month, and 20 video calls a month) under today's and this month's spend](limits-settings.webp)
+![Settings → Extensions → LLM: four limits (all guests together $1 a day, each guest $0.10 a day, the whole app $25 a month, and 20 video calls a month) under today's and this month's spend](limits-settings.webp)
 
 Each limit reads as a sentence: **who** may use **at most** so much of **what**, **per** day or month.
 
@@ -68,7 +68,7 @@ So guest calls are refused until there's a limit on all guests together that cou
 call fails with:
 
 ```
-guest calls are off until the app caps what all guests together may spend: add a limit for all guests in Settings → LLM
+guest calls are off until the app caps what all guests together may spend: add a limit for all guests in Settings → Extensions → LLM
 ```
 
 and the Limits section shows a warning. Calls for signed-in users, and calls that aren't for anyone in particular,

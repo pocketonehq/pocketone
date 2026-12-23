@@ -9,7 +9,7 @@ summary: "Cloud models for your app: text, pictures, speech, transcription, alig
 # LLM
 
 LLM gives your app cloud models to call, one kind at a time: text, pictures, speech, transcription, music, video and
-embeddings. You add providers in Settings → LLM, each with your own key, and every call names its model as
+embeddings. You add providers in Settings → Extensions → LLM, each with your own key, and every call names its model as
 `provider/model`:
 
 ```ts
@@ -51,7 +51,7 @@ The module is `pocketone.dev/ext/llm`.
 
 ## Configure
 
-**Settings → LLM** (superusers) lists your providers. Press **New provider**, pick its type, give it a name (the part
+**Settings → Extensions → LLM** (superusers) lists your providers. Press **New provider**, pick its type, give it a name (the part
 before the slash in a model) and enter its key: an endpoint for `openai` providers (with its version path, like
 `https://api.groq.com/openai/v1`), the account ID for Cloudflare (with a token that has Workers AI permission). Vultr,
 Cloudflare and OpenRouter providers can't be saved without a key; an `openai` one can (a local Ollama has none). Each
@@ -133,7 +133,7 @@ No prices means the price isn't known. Extras a call may not use (web search, ca
 listed, and a model with a price in a unit that can't be put in these (per inference step) lists none rather than
 look cheaper than it is.
 
-Settings → LLM lists every model of each kind across your providers under **Models**, searchable and cheapest first.
+Settings → Extensions → LLM lists every model of each kind across your providers under **Models**, searchable and cheapest first.
 Other dashboard screens use the same pieces through `window.pocketone.llm`: `select({ kind, value, onchange })` is a
 searchable dropdown of a kind's models with their prices. Give it the work the model is
 for, `job: () => ({ "1M input tokens": 0.006, "1M output tokens": 0.002 })` (how much of each price unit the work uses)
@@ -170,17 +170,17 @@ transcription, `tts` is speech, `embed` is embeddings, and so on; anything else 
 | With | What happens |
 |---|---|
 | [LLM Chat](../llm-chat/README.md) | Stored conversations on top of `llm.text/v1`: `$llm.chat.new()`, `$llm.chat.open(id).sendAsync(text)`. |
-| [Settings](../settings/README.md) | Settings → LLM is its `settings/v1` section. |
+| [Settings](../settings/README.md) | Settings → Extensions → LLM is its `settings/v1` section. |
 | [API Tokens](../api-tokens/README.md) | A token with the `llm` scope can call the contracts over HTTP, and MCP clients get them as tools. |
-| [Multisite](../multisite/README.md) | Each instance has its own Settings → LLM, providers and keys. |
+| [Multisite](../multisite/README.md) | Each instance has its own Settings → Extensions → LLM, providers and keys. |
 
 ## Example
 
-The example is a PocketBase app with LLM that, once you've added a provider named `vultr` in Settings → LLM, answers
+The example is a PocketBase app with LLM that, once you've added a provider named `vultr` in Settings → Extensions → LLM, answers
 one question at start-up and logs it.
 
 ```go
-// Command example is a PocketBase app with the llm extension. Add a provider named "vultr" in Settings → LLM (or
+// Command example is a PocketBase app with the llm extension. Add a provider named "vultr" in Settings → Extensions → LLM (or
 // change the model below), run `go run . serve`, and watch the log for "llm: answer".
 package main
 
@@ -195,12 +195,13 @@ import (
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/llm"
+	"pocketone.dev/ext/settings"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app)
-	if _, err := extkit.Setup(app, []extkit.Extension{llm.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), llm.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {

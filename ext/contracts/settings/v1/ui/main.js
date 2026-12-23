@@ -3,6 +3,9 @@
 // and Test, on the page of its Group (another extension's page calls window.pocketone.settings.mount(group)) or,
 // with no group, on its own page in the sidebar's Extensions group (#/settings/extensions/<extension>). An extension that wants more on its section than fields listens
 // for "mount:settingsSection:<extension>" and appends to the element (e.detail), which fires "saved" after each save.
+// An extension whose page isn't a form draws it itself, from its own script (in any load order):
+//   ((window.pocketone ||= {}).settingsPages ||= {})["my-extension"] = { title: "My extension", draw: () => t.div(...) };
+// This lists it under Extensions and puts the sidebar, breadcrumbs and footer around what draw returns.
 // A section's notices show as lines under the form of the PocketBase page they name.
 // Plain dashboard components (t, store, app.pb).
 (() => {
@@ -157,10 +160,18 @@
     window.pocketone = window.pocketone || {};
     window.pocketone.settings = { mount, form };
 
-    // Settings → Extensions: a sidebar group with a page for each section that has fields and no group
+    // Settings → Extensions: a sidebar group with a page for each section that has fields and no group, and for each
+    // page an extension draws itself. Read when used: the scripts that add pages may load after this one.
     const EXTENSIONS = "Extensions";
     const hrefOf = (s) => "#/settings/extensions/" + s.extension;
-    const hasPage = (s) => inGroup([s], "").length > 0;
+    const drawnPages = () => window.pocketone.settingsPages || {};
+    const hasPage = (s) => s.extension in drawnPages() || inGroup([s], "").length > 0;
+
+    // pagesOf are the group's pages, { extension, title }, by title
+    const pagesOf = (sections) => [
+        ...inGroup(sections, "").filter((s) => !(s.extension in drawnPages())),
+        ...Object.entries(drawnPages()).map(([extension, p]) => ({ extension, title: p.title })),
+    ].sort((a, b) => a.title.localeCompare(b.title));
 
     // notices are a PocketBase page's lines from extensions, read again when the page saves the app's settings
     function notices(page) {
@@ -192,7 +203,7 @@
     // extensionLinks puts the group after System. The list is for superusers, so it waits for the sign-in.
     async function extensionLinks() {
         const { sections } = await send("");
-        const links = inGroup(sections, "").map((s) => ({ href: hrefOf(s), icon: "ri-puzzle-line", label: s.title }));
+        const links = pagesOf(sections).map((s) => ({ href: hrefOf(s), icon: "ri-puzzle-line", label: s.title }));
         const { System, [EXTENSIONS]: _, ...rest } = app.store.settingsNavGroups;
         app.store.settingsNavGroups = { System, ...(links.length ? { [EXTENSIONS]: links } : {}), ...rest };
     }
@@ -201,17 +212,23 @@
         if (record?.id) extensionLinks().catch((err) => app.checkApiError(err));
     });
 
-    // extensionPage shows the section of the extension in the address; without one (or with one that has no section),
-    // it goes to the first section's page
+    // extensionPage shows the page of the extension in the address: the one it draws, or its section's form. Without an
+    // extension (or with one that has no page), it goes to the first page.
     function extensionPage(route) {
+        const extension = route.params?.extension;
+        const drawn = drawnPages()[extension];
+        if (drawn) {
+            app.store.title = drawn.title;
+            return frame(() => drawn.title, drawn.draw());
+        }
         const data = store({ loading: true, section: null });
         app.store.title = EXTENSIONS;
         send("")
             .then((l) => {
-                const sections = inGroup(l.sections, "");
-                const section = sections.find((s) => s.extension === route.params?.extension);
-                if (!section && sections.length) {
-                    window.location.replace(hrefOf(sections[0]));
+                const section = inGroup(l.sections, "").find((s) => s.extension === extension);
+                const [first] = pagesOf(l.sections);
+                if (!section && first) {
+                    window.location.replace(hrefOf(first));
                     return;
                 }
                 data.section = section;
@@ -219,6 +236,14 @@
             })
             .catch((err) => app.checkApiError(err))
             .finally(() => (data.loading = false));
+        return frame(() => data.section?.title, () => {
+            if (data.loading) return t.div({ className: "block txt-center" }, t.span({ className: "loader" }));
+            return data.section ? form(data.section) : null;
+        });
+    }
+
+    // frame is a page under Extensions: the Settings sidebar, breadcrumbs ending in title(), content and footer
+    function frame(title, content) {
         return t.div({ className: "page page-extensions-settings" },
             app.components.pageSidebar({ className: "settings-sidebar" },
                 t.nav({ className: "sidebar-content scrollable" }, () => {
@@ -238,11 +263,8 @@
                     t.nav({ className: "breadcrumbs" },
                         t.div({ className: "breadcrumb-item" }, "Settings"),
                         t.div({ className: "breadcrumb-item" }, EXTENSIONS),
-                        () => (data.section ? t.div({ className: "breadcrumb-item" }, data.section.title) : null))),
-                t.div({ className: "wrapper m-b-base" }, () => {
-                    if (data.loading) return t.div({ className: "block txt-center" }, t.span({ className: "loader" }));
-                    return data.section ? form(data.section) : null;
-                }),
+                        () => (title() ? t.div({ className: "breadcrumb-item" }, title()) : null))),
+                t.div({ className: "wrapper m-b-base" }, content),
                 t.footer({ className: "page-footer" }, app.components.credits())));
     }
     app.routes.superuserOnly("#/settings/extensions", extensionPage);
