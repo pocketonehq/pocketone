@@ -30,7 +30,15 @@ func init() {
 
 var appType = reflect.TypeOf((*core.App)(nil)).Elem()
 
-// PBBlocking marks methods that may do I/O: anything on an app, DB queries, files in storage (S3), mail and commands.
+// PBBlocking says which Go objects have methods that may wait (I/O): an app, DB queries, forms, mail, files in storage
+// (S3) and commands. The engine asks it each time JS looks up a method, and marks the method of such an object as
+// blocking: other JS runs during the call.
+//
+// It sets the same mark as js.Blocking, which wraps a function we add to JS ourselves ($kv.get). A method can't be
+// wrapped that way: JS gets the whole object, and PocketBase makes many of them while a hook runs (e.app, a
+// transaction's app, a query). So this goes by the object's type alone: every method of an app counts, the quick ones
+// too, and one PocketBase adds later is covered without a change here. Two kinds of methods go by their name instead:
+// a hook event's next() (isNext) and those that read a request's body (readsBody).
 func PBBlocking(recv reflect.Type) bool {
 	if recv.Implements(appType) {
 		return true

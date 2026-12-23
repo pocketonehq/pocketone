@@ -40,6 +40,9 @@ type NativeFunc func(c Call) (any, error)
 // or fire hooks. The engine gives up the VM's turn for the call, so the app's other JS runs meanwhile: a save that waits
 // for a transaction whose hook needs the VM would otherwise never finish. The func must not touch the VM (a Runtime, a
 // Value, an Object); it gets and returns Go values.
+//
+// It is for functions an extension adds. Methods of PocketBase's own objects ($app.save) get the same mark from a rule
+// on their type (ext/jsvm's PBBlocking), since JS gets the whole object and no function is there to wrap.
 type Blocking struct{ Funcs any }
 
 // Call is one call of a NativeFunc.
