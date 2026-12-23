@@ -131,7 +131,7 @@ routerAdd("GET", "/wait", (e) => {
 
 <figure class="line-chart">
 <figcaption>Requests per second when each request waits 100 ms, by number of clients</figcaption>
-<svg viewBox="0 0 640 350" role="img" aria-label="With 200 clients the new engine answers 1,866 requests a second and the old one 22. The old one peaks at 96 with 10 clients.">
+<svg viewBox="0 0 640 350" role="img" aria-label="With 200 clients the new engine answers 1,898 requests a second and the old one 21. The old one peaks at 96 with 10 clients.">
 <line class="grid" x1="58" x2="528" y1="300" y2="300"/><text x="48" y="305" text-anchor="end">0</text>
 <line class="grid" x1="58" x2="528" y1="232" y2="232"/><text x="48" y="238" text-anchor="end">500</text>
 <line class="grid" x1="58" x2="528" y1="165" y2="165"/><text x="48" y="170" text-anchor="end">1,000</text>
@@ -143,26 +143,26 @@ routerAdd("GET", "/wait", (e) => {
 <text x="410" y="322" text-anchor="middle">150</text>
 <text x="528" y="322" text-anchor="middle">200</text>
 <text x="293" y="345" text-anchor="middle">clients at the same time</text>
-<polyline class="before" points="60.4,298.6 69.8,293.5 81.5,287.0 105.0,292.3 175.5,296.6 293.0,297.0 528.0,297.0"/>
+<polyline class="before" points="60.4,298.6 69.8,293.5 81.5,287.0 105.0,293.1 175.5,296.4 293.0,297.2 528.0,297.2"/>
 <g class="before"><title>Old engine, 1 client: 10 requests a second</title><circle class="hit" cx="60.4" cy="298.6" r="12"/><circle cx="60.4" cy="298.6" r="4.5"/></g>
 <g class="before"><title>Old engine, 5 clients: 48 requests a second</title><circle class="hit" cx="69.8" cy="293.5" r="12"/><circle cx="69.8" cy="293.5" r="4.5"/></g>
 <g class="before"><title>Old engine, 10 clients: 96 requests a second</title><circle class="hit" cx="81.5" cy="287.0" r="12"/><circle cx="81.5" cy="287.0" r="4.5"/></g>
-<g class="before"><title>Old engine, 20 clients: 57 requests a second</title><circle class="hit" cx="105.0" cy="292.3" r="12"/><circle cx="105.0" cy="292.3" r="4.5"/></g>
-<g class="before"><title>Old engine, 50 clients: 25 requests a second</title><circle class="hit" cx="175.5" cy="296.6" r="12"/><circle cx="175.5" cy="296.6" r="4.5"/></g>
-<g class="before"><title>Old engine, 100 clients: 22 requests a second</title><circle class="hit" cx="293.0" cy="297.0" r="12"/><circle cx="293.0" cy="297.0" r="4.5"/></g>
-<g class="before"><title>Old engine, 200 clients: 22 requests a second</title><circle class="hit" cx="528.0" cy="297.0" r="12"/><circle cx="528.0" cy="297.0" r="4.5"/></g>
-<text class="name" x="542" y="280">Old engine</text><text x="542" y="298">22/s</text>
-<polyline class="after" points="60.4,298.6 69.8,293.5 81.5,287.0 105.0,273.9 175.5,235.5 293.0,170.1 528.0,48.1"/>
+<g class="before"><title>Old engine, 20 clients: 51 requests a second</title><circle class="hit" cx="105.0" cy="293.1" r="12"/><circle cx="105.0" cy="293.1" r="4.5"/></g>
+<g class="before"><title>Old engine, 50 clients: 27 requests a second</title><circle class="hit" cx="175.5" cy="296.4" r="12"/><circle cx="175.5" cy="296.4" r="4.5"/></g>
+<g class="before"><title>Old engine, 100 clients: 21 requests a second</title><circle class="hit" cx="293.0" cy="297.2" r="12"/><circle cx="293.0" cy="297.2" r="4.5"/></g>
+<g class="before"><title>Old engine, 200 clients: 21 requests a second</title><circle class="hit" cx="528.0" cy="297.2" r="12"/><circle cx="528.0" cy="297.2" r="4.5"/></g>
+<text class="name" x="542" y="280">Old engine</text><text x="542" y="298">21/s</text>
+<polyline class="after" points="60.4,298.6 69.8,293.4 81.5,286.9 105.0,273.9 175.5,234.7 293.0,170.1 528.0,43.8"/>
 <g class="after"><title>New engine, 1 client: 10 requests a second</title><circle class="hit" cx="60.4" cy="298.6" r="12"/><circle cx="60.4" cy="298.6" r="4.5"/></g>
-<g class="after"><title>New engine, 5 clients: 48 requests a second</title><circle class="hit" cx="69.8" cy="293.5" r="12"/><circle cx="69.8" cy="293.5" r="4.5"/></g>
-<g class="after"><title>New engine, 10 clients: 96 requests a second</title><circle class="hit" cx="81.5" cy="287.0" r="12"/><circle cx="81.5" cy="287.0" r="4.5"/></g>
+<g class="after"><title>New engine, 5 clients: 49 requests a second</title><circle class="hit" cx="69.8" cy="293.4" r="12"/><circle cx="69.8" cy="293.4" r="4.5"/></g>
+<g class="after"><title>New engine, 10 clients: 97 requests a second</title><circle class="hit" cx="81.5" cy="286.9" r="12"/><circle cx="81.5" cy="286.9" r="4.5"/></g>
 <g class="after"><title>New engine, 20 clients: 193 requests a second</title><circle class="hit" cx="105.0" cy="273.9" r="12"/><circle cx="105.0" cy="273.9" r="4.5"/></g>
-<g class="after"><title>New engine, 50 clients: 478 requests a second</title><circle class="hit" cx="175.5" cy="235.5" r="12"/><circle cx="175.5" cy="235.5" r="4.5"/></g>
+<g class="after"><title>New engine, 50 clients: 484 requests a second</title><circle class="hit" cx="175.5" cy="234.7" r="12"/><circle cx="175.5" cy="234.7" r="4.5"/></g>
 <g class="after"><title>New engine, 100 clients: 962 requests a second</title><circle class="hit" cx="293.0" cy="170.1" r="12"/><circle cx="293.0" cy="170.1" r="4.5"/></g>
-<g class="after"><title>New engine, 200 clients: 1,866 requests a second</title><circle class="hit" cx="528.0" cy="48.1" r="12"/><circle cx="528.0" cy="48.1" r="4.5"/></g>
-<text class="name" x="542" y="45">New engine</text><text x="542" y="63">1,866/s</text>
+<g class="after"><title>New engine, 200 clients: 1,898 requests a second</title><circle class="hit" cx="528.0" cy="43.8" r="12"/><circle cx="528.0" cy="43.8" r="4.5"/></g>
+<text class="name" x="542" y="41">New engine</text><text x="542" y="59">1,898/s</text>
 </svg>
-<details><summary>The numbers</summary><table><thead><tr><th>Clients</th><th>Old engine</th><th>New engine</th></tr></thead><tbody><tr><td>1</td><td>10</td><td>10</td></tr><tr><td>5</td><td>48</td><td>48</td></tr><tr><td>10</td><td>96</td><td>96</td></tr><tr><td>20</td><td>57</td><td>193</td></tr><tr><td>50</td><td>25</td><td>478</td></tr><tr><td>100</td><td>22</td><td>962</td></tr><tr><td>200</td><td>22</td><td>1,866</td></tr></tbody></table></details>
+<details><summary>The numbers</summary><table><thead><tr><th>Clients</th><th>Old engine</th><th>New engine</th></tr></thead><tbody><tr><td>1</td><td>10</td><td>10</td></tr><tr><td>5</td><td>48</td><td>49</td></tr><tr><td>10</td><td>96</td><td>97</td></tr><tr><td>20</td><td>51</td><td>193</td></tr><tr><td>50</td><td>27</td><td>484</td></tr><tr><td>100</td><td>21</td><td>962</td></tr><tr><td>200</td><td>21</td><td>1,898</td></tr></tbody></table></details>
 </figure>
 
 The old engine did fine up to about 10 clients. Past that, hooks were stacked on top of each other and waiting for the ones above, and it dropped to around 20 requests a second. The new one keeps going up as clients are added. I stopped at 200 clients, so I don't know where that line bends.
@@ -228,80 +228,75 @@ The pool helps when a lot of hooks are computing at the same time, because goja 
 
 ### QuickJS and goja speed
 
-These are requests per second with 50 clients. Each route has its own scale, so compare the bars within a route. "Before" is the last release, alpha.16. "Now" also has a newer QuickJS and [faster JSON](/blog/faster-json-and-javascript-in-your-hooks), which I finished the same week, so not all of the difference comes from the change in this post:
+These are requests per second with 50 clients. Each route has its own scale, so compare the bars within a route. QuickJS here is the new engine:
 
 <figure class="bar-chart">
   <figcaption>
-    <span class="bar-key before">QuickJS before</span>
-    <span class="bar-key size">QuickJS now</span>
+    <span class="bar-key size">QuickJS</span>
     <span class="bar-key later">goja</span>
   </figcaption>
   <div class="bar-group"><span>Waits 100 ms</span>
     <div>
-      <div class="bar-line before"><span class="bar" style="--w: 3.6%"></span><span>25</span></div>
-      <div class="bar-line size"><span class="bar" style="--w: 69.6%"></span><span>478</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>481</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 69.9%"></span><span>484</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>485</span></div>
     </div>
   </div>
   <div class="bar-group"><span>Database query</span>
     <div>
-      <div class="bar-line before"><span class="bar" style="--w: 14.2%"></span><span>5,600</span></div>
-      <div class="bar-line size"><span class="bar" style="--w: 31.1%"></span><span>12,300</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>27,700</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 31.0%"></span><span>12,800</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>28,900</span></div>
     </div>
   </div>
   <div class="bar-group"><span>Small JSON reply</span>
     <div>
-      <div class="bar-line before"><span class="bar" style="--w: 5.5%"></span><span>5,900</span></div>
-      <div class="bar-line size"><span class="bar" style="--w: 40.9%"></span><span>43,900</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>75,200</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 38.4%"></span><span>45,200</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>82,500</span></div>
     </div>
   </div>
   <div class="bar-group"><span>Heavy JSON work</span>
     <div>
-      <div class="bar-line before"><span class="bar" style="--w: 10.2%"></span><span>82</span></div>
-      <div class="bar-line size"><span class="bar" style="--w: 55.6%"></span><span>449</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>565</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 54.8%"></span><span>450</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>575</span></div>
     </div>
   </div>
 </figure>
 
-With 50 clients goja answers about twice as many database queries and small replies, because it can spread the hooks over all the cores and QuickJS runs them on one. On the heavy JSON route it's only about 25% ahead, even with all those cores. With a single client there's only one hook to run at a time, so the extra cores don't help much:
+With 50 clients goja answers about twice as many database queries and small replies, because it can spread the hooks over all the cores and QuickJS runs them on one. On the heavy JSON route it's about 30% ahead, even with all those cores. With a single client there's only one hook to run at a time, so the extra cores don't help much:
 
 <figure class="bar-chart">
   <figcaption>
-    <span class="bar-key size">QuickJS now</span>
+    <span class="bar-key size">QuickJS</span>
     <span class="bar-key later">goja</span>
   </figcaption>
   <div class="bar-group"><span>Database query</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 58.5%"></span><span>5,600</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>6,700</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 59.2%"></span><span>6,000</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>7,100</span></div>
     </div>
   </div>
   <div class="bar-group"><span>Small JSON reply</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>12,400</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 68.9%"></span><span>12,200</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 66.8%"></span><span>12,500</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>13,100</span></div>
     </div>
   </div>
   <div class="bar-group"><span>Heavy JSON work</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>401</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 26.9%"></span><span>154</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>430</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 26.0%"></span><span>160</span></div>
     </div>
   </div>
 </figure>
 
-On small replies they're even, and goja is about 20% ahead on database queries. On the heavy JSON work QuickJS is more than twice as fast. Before the newer QuickJS and the JSON work, goja was about twice as fast on that one.
+They're close on small replies, and goja is about 20% ahead on database queries. On the heavy JSON work QuickJS is more than twice as fast.
 
-I also found something slow in the new engine while I was measuring. It needs to know which goroutine it's running on, and it was asking Go to write out a whole stack trace to find that out. That took about a third of the time on a small request. Now it reads the number directly, and that fix alone took small replies from 14,100 a second to 35,800.
+I also found something slow in the new engine while I was measuring. It needs to know which goroutine it's running on, and it was asking Go to write out a whole stack trace to find that out. That took about a third of the time on a small request. Now it reads the number directly.
 
 ### Which engine to use
 
 With 50 clients goja is faster on three of those four routes. I'd still pick QuickJS for almost any app.
 
-Running hooks in parallel helps when they're all busy computing. Most hooks aren't. They check a field, save a record, call another service and wait for the answer. While they wait, one VM can serve everybody else, and that's how Node gets by with one thread. Saves don't gain much from parallel JavaScript either, because SQLite does one write at a time. And 12,000 database requests a second is already a lot for one app.
+Running hooks in parallel helps when they're all busy computing. Most hooks aren't. They check a field, save a record, call another service and wait for the answer. While they wait, one VM can serve everybody else, and that's how Node gets by with one thread. Saves don't gain much from parallel JavaScript either, because SQLite does one write at a time. And more than 12,000 database requests a second is already a lot for one app.
 
 What you notice every day is the code. Helpers at the top of the file, a shared cache, `import`, TypeScript and `await` come up in every project. That matters more to me than raw concurrency.
 
@@ -315,9 +310,9 @@ If your hooks really do spend their time computing, that's usually a sign the wo
   </figcaption>
   <div class="bar-group"><span>Heavy JSON work</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 13.1%"></span><span>449</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 16.5%"></span><span>565</span></div>
-      <div class="bar-line first"><span class="bar" style="--w: 70.0%"></span><span>2,400</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 11.7%"></span><span>450</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 14.9%"></span><span>575</span></div>
+      <div class="bar-line first"><span class="bar" style="--w: 70.0%"></span><span>2,700</span></div>
     </div>
   </div>
 </figure>
@@ -331,6 +326,6 @@ goja is still included. `--jsvm=goja` switches to it if you want PocketBase's ow
 - **Globals can change while you wait.** Other hooks run in the meantime, so read a shared value again after a call that waits.
 - **A long computation in JavaScript still holds up the app's other hooks.** If a hook spends two seconds in a loop, every other hook waits those two seconds, because it never calls anything that lets them run.
 
-All of this was on one M1 Max laptop, with the clients and the server on the same machine, so treat the numbers as a comparison and not as what your server will do. Other programs were running too, which slows some runs down, so for the QuickJS and goja charts I ran each route at least 15 times and used the middle one of the five fastest. The 100 ms route is the average of two runs.
+All of this was on one M1 Max laptop, with the clients and the server on the same machine, so treat the numbers as a comparison and not as what your server will do. Other programs were running too, which slows some runs down, so for the QuickJS and goja charts I ran each route more than 35 times on both engines and used the third fastest run. The 100 ms route is the average of four runs.
 
 It ships in the next PocketOne alpha. There's more about writing hooks this way in [QuickJS hooks](/docs/quickjs#middleware-and-realtime-connections).
