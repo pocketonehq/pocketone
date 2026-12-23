@@ -5,12 +5,12 @@ Every section the `pocketone` binary understands, from `pocketone config --json`
 
 #### `access:`
 
-The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Access adds rows and switches these off.
+The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Extensions → Access adds rows and switches these off.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `enabled` | bool |  | On unless false. Off, only superusers hold anything. |
-| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Access. |
+| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Extensions → Access. |
 
 Owned by [Access](https://pocketone.dev/docs/extensions/access).
 

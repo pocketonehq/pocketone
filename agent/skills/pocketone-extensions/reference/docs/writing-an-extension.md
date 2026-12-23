@@ -52,8 +52,8 @@ func (p *Extension) TypeScript() string { return `declare var $hello: { greet(na
   on a stock PocketBase image runs none, and gets only the contracts the host provides for it
   ([Working together](#working-together-contracts)).
 - **Routes:** an extension has none of its own. Its API is contracts, mounted for you under `/api/_c/<id>/`; design
-  the contract in `ext/contracts` first ([Working together](#working-together-contracts)). Admin settings go through
-  `settings/v1` (`settingsv1.Add`). Only paths a standard fixes stay at the root (`/.well-known/*`, `/mcp`, and the
+  the contract in `ext/contracts` first ([Working together](#working-together-contracts)). Settings that
+  superusers change go through `settings/v1` ([Admin settings](#admin-settings)). Only paths a standard fixes stay at the root (`/.well-known/*`, `/mcp`, and the
   fallback `/llms.txt`, `/robots.txt` and `/sitemap.xml` (extensions llms-txt, robots-txt and sitemap-xml), which an
   app's own files replace). The
   conformance test fails any other route unless `conformance.Options.AllowRoutes` lists it with a reason.
@@ -224,7 +224,303 @@ replace ganigeorgiev.com/pocketbase/pocketbase => pocketone.dev <commit or versi
 Go only honors `replace` in the main module, so the final binary's `go.mod` needs this line, not only your
 extension's.
 
+## Admin settings
+
+Settings an app's superusers change in the dashboard go through the [settings/v1](https://pocketone.dev/docs/contracts/settings/v1)
+contract. You register a section with its fields, and the dashboard makes the page: listed by its title under
+**Extensions** in the Settings sidebar, with the form, **Save** and **Test**. The CLI, MCP and the HTTP API read and
+change the same settings. You write no route and no JavaScript.
+
+![An extension's settings page: a switch, a webhook URL and a token, with Test and Save](https://pocketone.dev/docs/screenshots/dashboard-extension-settings.webp)
+
+This is the whole extension behind that page, `signupalert.go`. It posts to a webhook when someone signs up:
+
+```go
+// Package signupalert is an example extension with admin settings: it posts to a webhook when someone signs up.
+package signupalert
+
+import (
+	"bytes"
+	"context"
+	"embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	kvv1 "pocketone.dev/ext/contracts/kv/v1"
+	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
+	"pocketone.dev/ext/extkit"
+)
+
+// Name is the extension's name.
+const Name = "signup-alert"
+
+// settingsName is where the settings live in the app's key-value store. The leading _ keeps them private to Go.
+const settingsName = "_signup-alert/settings"
+
+// Settings are what the app's superusers change, or what pocketone.yaml or a multisite host sets for them.
+type Settings struct {
+	On    bool   `json:"on" yaml:"on" doc:"Post to the webhook when someone signs up."`
+	URL   string `json:"url" yaml:"url" doc:"The webhook. When it's set here, the dashboard shows the settings read-only."`
+	Token string `json:"token" yaml:"token" doc:"Sent as a bearer token."`
+}
+
+// Section is `signup-alert:` in pocketone.yaml.
+var Section = extkit.NewSection(Name, Settings{}, "Posts to a webhook when someone signs up.")
+
+//go:embed ui
+var uiFiles embed.FS
+
+// Extension posts to a webhook when someone signs up.
+type Extension struct{}
+
+// New returns the extension.
+func New() *Extension { return &Extension{} }
+
+// Name implements extkit.Extension.
+func (*Extension) Name() string { return Name }
+
+// Contracts implements extkit.Declarer.
+func (*Extension) Contracts() extkit.Contracts {
+	return extkit.Contracts{WorksWith: extkit.IDs("settings/v1", "kv/v1")}
+}
+
+// Register implements extkit.Extension.
+func (*Extension) Register(app core.App, cfg extkit.Config) error {
+	fixed, _ := Section.Get()                  // pocketone.yaml
+	if err := cfg.Decode(&fixed); err != nil { // an instance's own settings on a multisite host
+		return err
+	}
+	s := section{app: app, fixed: fixed}
+	if fixed.URL != "" {
+		settingsv1.Add(app, s) // no Save, so it's read-only
+	} else {
+		settingsv1.Add(app, editable{s})
+	}
+
+	app.OnRecordAfterCreateSuccess("users").BindFunc(func(e *core.RecordEvent) error {
+		id := e.Record.Id
+		extkit.Go(app, Name, func(ctx context.Context) {
+			cur, err := s.load()
+			if err == nil && cur.On {
+				err = post(ctx, cur, id)
+			}
+			if err != nil && ctx.Err() == nil {
+				app.Logger().Warn("signup-alert: not sent", "error", err)
+			}
+		})
+		return e.Next()
+	})
+	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		ui, _ := fs.Sub(uiFiles, "ui")
+		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: ui})
+		return se.Next()
+	})
+	return nil
+}
+
+// section is the settings page. On its own it's read-only.
+type section struct {
+	app   core.App
+	fixed Settings
+}
+
+func (section) Info() settingsv1.Info {
+	return settingsv1.Info{
+		Extension:   Name,
+		Title:       "Signup alert",
+		Description: "Post to a webhook when someone signs up.",
+		Fields: []settingsv1.Field{
+			{Key: "on", Label: "Send an alert for each signup", Type: settingsv1.FieldBool},
+			{Key: "url", Label: "Webhook URL", Type: settingsv1.FieldURL, Placeholder: "https://hooks.example.com/signups"},
+			{Key: "token", Label: "Token", Type: settingsv1.FieldSecret,
+				Help: "Sent as a bearer token. Changing the URL clears it."},
+		},
+	}
+}
+
+// load returns the settings in use.
+func (s section) load() (Settings, error) {
+	if s.fixed.URL != "" {
+		return s.fixed, nil
+	}
+	cur := s.fixed // the defaults, until someone saves
+	_, err := kvv1.Get(s.app, settingsName, &cur)
+	return cur, err
+}
+
+func (s section) Get(context.Context) (json.RawMessage, error) {
+	cur, err := s.load()
+	if err != nil {
+		return nil, err
+	}
+	return view(cur)
+}
+
+// view is the settings as the API returns them: whether there is a token, never the token.
+func view(s Settings) (json.RawMessage, error) {
+	return json.Marshal(map[string]any{"on": s.On, "url": s.URL, "token": "", "tokenSet": s.Token != ""})
+}
+
+// editable is the section with Save and Test.
+type editable struct{ section }
+
+func (s editable) Save(_ context.Context, values json.RawMessage) (json.RawMessage, error) {
+	saved, err := s.load()
+	if err != nil {
+		return nil, err
+	}
+	next, err := parse(values, saved)
+	if err != nil {
+		return nil, &extkit.Error{Code: "bad_request", Message: err.Error(), Status: http.StatusBadRequest}
+	}
+	if err := kvv1.Set(s.app, settingsName, next); err != nil {
+		return nil, err
+	}
+	return view(next)
+}
+
+func (s editable) Test(ctx context.Context, values json.RawMessage) error {
+	saved, err := s.load()
+	if err != nil {
+		return err
+	}
+	next, err := parse(values, saved)
+	if err != nil {
+		return err
+	}
+	if next.URL == "" {
+		return errors.New("enter a webhook URL first")
+	}
+	return post(ctx, next, "test")
+}
+
+// parse checks submitted settings. An empty token keeps the saved one, unless the URL changed: the saved token was
+// meant for the old address.
+func parse(values json.RawMessage, saved Settings) (Settings, error) {
+	var next Settings
+	if err := json.Unmarshal(values, &next); err != nil {
+		return next, errors.New(`expected {"on": true, "url": "https://...", "token": ""}`)
+	}
+	next.URL = strings.TrimSpace(next.URL)
+	if u, err := url.Parse(next.URL); next.URL != "" && (err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "") {
+		return next, errors.New("the webhook URL must be an http(s) address, such as https://hooks.example.com/signups")
+	}
+	if next.On && next.URL == "" {
+		return next, errors.New("enter a webhook URL to send alerts to")
+	}
+	if next.Token == "" && next.URL == saved.URL {
+		next.Token = saved.Token
+	}
+	return next, nil
+}
+
+// post sends one alert.
+func post(ctx context.Context, s Settings, user string) error {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	body, err := json.Marshal(map[string]string{"event": "signup", "user": user})
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.URL, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if s.Token != "" {
+		req.Header.Set("Authorization", "Bearer "+s.Token)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode >= 300 {
+		return fmt.Errorf("the webhook answered %s", res.Status)
+	}
+	return nil
+}
+```
+
+To run it, from a checkout of the repository:
+
+```bash
+cd ext/settings
+go run ./example serve --dir=/tmp/signup-alert
+```
+
+Sign in at `http://127.0.0.1:8090/_/` as `admin@example.com` / `password` and open **Settings → Extensions → Signup
+alert**. The program around it is [`ext/settings/example`](https://github.com/pocketonehq/pocketone/blob/main/ext/settings/example/main.go).
+
+What each part does:
+
+- **`Info`** describes the page. Each field's `Key` is a key of the JSON that `Get` returns and `Save` receives. The
+  field types, and what each does, are in [the contract's README](https://pocketone.dev/docs/contracts/settings/v1#provide) and
+  [settings.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/settings/v1/settings.go). `Info` is called when you register, before the database is
+  open, and again each time the settings are listed, so fields may depend on the app's data once
+  `app.IsBootstrapped()`.
+- **Storage** is yours. Use the [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) helpers, which need no collection or
+  migration. Start the name with `_` when the settings hold a secret: the key-value API and `$kv` can't read those.
+- **Secrets** never leave the server. `Get` returns the field empty with `<key>Set: true` beside it, and an empty value
+  in `Save` or `Test` means the saved one. Keep the saved secret only while the address it's sent to is the same, as
+  `parse` does; otherwise someone could change the URL, press **Test** and receive it.
+- **Errors:** the form checks little, and the API and CLI skip it, so check every value in `Save`. Return an
+  `*extkit.Error` with status 400 and a message that says what to fix; the dashboard shows the message. From `Test`,
+  return a plain error: its text is shown as it is, while an `*extkit.Error` shows its code in front.
+- **Applying a change:** the example reads its settings each time it uses them. If yours feed something that keeps
+  running (a schedule, a connection), restart it at the end of `Save`, as [vacuum](https://github.com/pocketonehq/pocketone/blob/main/ext/vacuum/vacuum.go) does.
+
+### Settings from `pocketone.yaml` or the host
+
+`Section` and `cfg` hold what the operator set: `pocketone.yaml`, then the instance's own `extensions.<name>` on a
+multisite host. Decide which of the two they are:
+
+- **Fixed:** the operator's value wins, and the page is read-only. A section without a `Save` method is read-only, so
+  the example registers `section` when the operator set the URL and `editable` when they didn't.
+- **Defaults:** the operator's value applies until a superuser saves another. Start from it and read the saved settings
+  over it, as `load` does.
+
+To fix one value and leave the others editable, give that field the type `FieldReadOnly` and ignore it in `Save`.
+
+### On another page
+
+Set `Group` in `Info` to show the section on an existing page instead of its own: `"mail"` puts it under the form on
+**Settings → Mail settings**, `"billing"` on **Billing → Settings**. An extension's own page shows a group's
+sections with `window.pocketone.settings.mount("<group>")`.
+
+### More than fields
+
+To add to the form, such as a status line, listen for `mount:settingsSection:<extension>` in a dashboard script and
+append to its element. This is the example's `ui/main.js`, which `Register` adds to `se.UIExtensions`:
+
+```js
+// Shows what the webhook receives, under the Signup alert form.
+document.addEventListener("mount:settingsSection:signup-alert", (e) => {
+    e.detail.append(
+        t.p({ className: "txt-hint m-t-sm" }, "Each alert is a POST with this body:"),
+        t.pre({}, t.code({}, '{"event": "signup", "user": "<the new user\'s id>"}')),
+    );
+});
+```
+
+The element fires `saved` after each save, so a status line can refresh itself
+([vacuum's](https://github.com/pocketonehq/pocketone/blob/main/ext/vacuum/ui/main.js) shows its last and next run).
+
+Write a page of your own with [`UIExtensions`](#admin-screens-uiextensions) when a form can't hold the settings (a list
+of providers, each with its own key, as in [llm](https://github.com/pocketonehq/pocketone/blob/main/ext/llm/ui/main.js)) or the screen isn't settings at all (campaigns,
+logs). Settings on a page of your own still go through `settings/v1`: register the section without `Fields` and call its
+API from your page.
+
 ## Admin screens: `UIExtensions`
+
+For settings, start with [Admin settings](#admin-settings): most need no JavaScript.
 
 The dashboard loads extensions before it starts its router:
 - Each extension is a named file system served at `/_/extensions/<name>/`.

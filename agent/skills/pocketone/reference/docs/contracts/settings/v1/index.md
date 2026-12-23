@@ -30,6 +30,7 @@ settingsv1.Add(app, mySection{}) // Info, Get, Save; Test too if the settings ca
 ```
 
 and declares `WorksWith: extkit.IDs("settings/v1")`.
+[Admin settings](https://pocketone.dev/docs/writing-an-extension#admin-settings) in the extension guide walks through a complete one.
 
 Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret`, `bool`, `number`, `select`, `url` or
 `readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. `Group` puts it on another

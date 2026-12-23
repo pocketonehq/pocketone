@@ -53,8 +53,8 @@ Three layers, each on top of the one before:
 
 1. **Extension defaults**, registered in Go (`accessv1.AddDefault`).
 2. **`pocketone.yaml`**, under `access: rows:`.
-3. **Settings → Access**, in the app's dashboard (`/_/`): a switch for each default and `pocketone.yaml` row, and
-   **Rows**, one per line.
+3. **Settings → Extensions → Access**, in the app's dashboard (`/_/`): a switch for each default and `pocketone.yaml`
+   row, and **More rows**, one per line.
 
 ```yaml
 access:
@@ -82,12 +82,12 @@ or whose grants aren't scopes is refused when saved, and a bad `pocketone.yaml` 
 
 #### `access:`
 
-The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Access adds rows and switches these off.
+The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Extensions → Access adds rows and switches these off.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `enabled` | bool |  | On unless false. Off, only superusers hold anything. |
-| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Access. |
+| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Extensions → Access. |
 
 ## Use
 
@@ -115,7 +115,7 @@ accessv1.AddDefault(app, "billing", accessv1.Default{
 ## Integrations
 
 - [Settings](/docs/contracts/settings/v1): the **Access** section.
-- [KV](/docs/extensions/kv): Settings → Access is stored at `_access/settings`.
+- [KV](/docs/extensions/kv): Settings → Extensions → Access is stored at `_access/settings`.
 - [API tokens](/docs/extensions/api-tokens): an OAuth consent screen offers only the contract scopes the account holds.
 - [MCP](/docs/extensions/mcp): `tools/list` shows each caller only the contract tools its grants allow.
 
@@ -125,7 +125,7 @@ The example app gives users with `role = 'billing_admin'` refunds, on top of the
 
 ```go
 // Command example is a PocketBase app whose policy gives billing admins refunds. Run `go run . serve`, then open
-// Settings → Access in the dashboard.
+// Settings → Extensions → Access in the dashboard.
 package main
 
 import (
