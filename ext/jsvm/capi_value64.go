@@ -5,7 +5,7 @@ package jsvm
 import (
 	"math"
 
-	lib "modernc.org/libquickjs"
+	lib "pocketone.dev/quickjs"
 )
 
 // On 64-bit platforms a JSValue is QuickJS's 16-byte struct: a union payload and a tag.

@@ -1,6 +1,6 @@
 // Package jsvm is PocketOne's JS engine: one async QuickJS VM per app, with a generic reflection bridge to Go values.
 //
-// QuickJS here is modernc.org/libquickjs, QuickJS translated to pure Go: no cgo (see capi.go).
+// QuickJS here is pocketone.dev/quickjs, QuickJS translated to pure Go: no cgo (see capi.go).
 //
 // Each VM is owned by one goroutine, its loop. Everything that touches the VM runs on that goroutine: Go code elsewhere
 // posts jobs (Do) and waits. Code already on the loop (a Go call made from JS that triggers a hook) runs inline, which

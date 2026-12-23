@@ -10,7 +10,7 @@ import (
 	"unicode/utf8"
 	"unsafe"
 
-	lib "modernc.org/libquickjs"
+	lib "pocketone.dev/quickjs"
 )
 
 // Reading plain JS data straight from QuickJS's memory: strings, numbers, and the arrays and objects made of them.

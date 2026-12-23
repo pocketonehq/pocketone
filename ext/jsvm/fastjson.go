@@ -9,8 +9,8 @@ import (
 	"unicode/utf8"
 	"unsafe"
 
-	"modernc.org/libc"
-	lib "modernc.org/libquickjs"
+	lib "pocketone.dev/quickjs"
+	"pocketone.dev/quickjs/libc"
 )
 
 // JSON.parse and JSON.stringify in Go, for plain data (see plain.go). Whatever they don't handle (a reviver, a

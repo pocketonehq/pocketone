@@ -1,6 +1,6 @@
 package jsvm
 
-// The engine's C layer, in pure Go over modernc.org/libquickjs (QuickJS translated to Go, the way PocketBase uses
+// The engine's C layer, in pure Go over pocketone.dev/quickjs (QuickJS translated to Go, the way PocketBase uses
 // modernc.org/sqlite): no cgo, so every GOOS/GOARCH Go supports builds with CGO_ENABLED=0. The rest of the engine
 // calls it through C, whose methods keep the names of the QuickJS functions and of the bridge helpers they replace.
 //
@@ -17,8 +17,8 @@ import (
 	"time"
 	"unsafe"
 
-	"modernc.org/libc"
-	lib "modernc.org/libquickjs"
+	lib "pocketone.dev/quickjs"
+	"pocketone.dev/quickjs/libc"
 )
 
 // JSValue is QuickJS's value, passed by value: a 16-byte struct (union + tag) on 64-bit platforms, a NaN-boxed uint64

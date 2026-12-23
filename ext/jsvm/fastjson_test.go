@@ -1,6 +1,7 @@
 package jsvm
 
 import (
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,7 +12,7 @@ import (
 	"testing"
 	"unsafe"
 
-	lib "modernc.org/libquickjs"
+	lib "pocketone.dev/quickjs"
 )
 
 // These compare the Go paths (plain.go, fastjson.go) with QuickJS's own functions on the same values. slowParse and
@@ -19,6 +20,9 @@ import (
 func jsonVM(t testing.TB) *VM {
 	t.Helper()
 	vm := testVM(t)
+	if binary.NativeEndian.Uint16([]byte{1, 0}) != 1 {
+		t.Skip("big-endian: the Go paths are off, by design")
+	}
 	if !plainOK {
 		t.Fatal("the layout check failed: the Go paths are off")
 	}
@@ -343,7 +347,8 @@ func TestJSONRandomSameAsQuickJS(t *testing.T) {
 	}
 }
 
-// Nothing is left behind, whichever way a call ends, and running out of memory is QuickJS's own error.
+// Nothing is left behind, whichever way a call ends, and running out of memory is QuickJS's own error. (QuickJS's
+// JSON.parse itself throws null when there isn't even room for that error; the Go path always has the error.)
 func TestJSONMemory(t *testing.T) {
 	vm := jsonVM(t)
 	vm.Set("row", &jsonRow{Name: "é"})
@@ -374,7 +379,9 @@ func TestJSONMemory(t *testing.T) {
 		}
 		return fmt.Sprint(got)
 	}
-	if fast, slow := oom(true), oom(false); fast != slow || !strings.HasSuffix(slow, `{"still":"works"}`) || strings.Contains(slow, "string\n") {
+	const noMemory = "InternalError: out of memory\n"
+	want := noMemory + noMemory + `{"still":"works"}`
+	if fast, slow := oom(true), oom(false); fast != want || (slow != want && slow != strings.Replace(want, noMemory, "null\n", 1)) {
 		t.Fatalf("Go path:\n%s\nQuickJS:\n%s", fast, slow)
 	}
 }

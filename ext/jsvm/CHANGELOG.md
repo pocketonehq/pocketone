@@ -9,11 +9,12 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Changed
 
-- JSON is faster: `JSON.parse` 2.3 to 2.9 times, `JSON.stringify` 14 to 20 times, `JSON.stringify` of records 3.6 times,
+- JSON is faster: `JSON.parse` 3.5 to 4.3 times, `JSON.stringify` 15 to 19 times, `JSON.stringify` of records 3.6 times,
   and passing a JS object or array to Go (`e.json`, `$app` calls) 5 to 6 times. Plain data is now read and written in
   Go; a reviver, a replacer, indentation, `toJSON`, getters and syntax errors still go through QuickJS, so results and
   errors are the same.
-- QuickJS is now `modernc.org/libquickjs` v0.14.0: other JS runs 1.1 to 1.7 times as fast.
+- QuickJS is now `modernc.org/libquickjs` v0.16.0, through the renamed copy `pocketone.dev/quickjs`: other JS runs 1.6
+  to 2.3 times as fast. The copy carries the libc that release needs, so SQLite keeps the version it was tested with.
 
 ### Fixed
 

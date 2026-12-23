@@ -5,7 +5,7 @@ package jsvm
 import (
 	"math"
 
-	lib "modernc.org/libquickjs"
+	lib "pocketone.dev/quickjs"
 )
 
 // On 32-bit platforms (libquickjs translates linux/386 and linux/arm this way) QuickJS NaN-boxes a JSValue into a
