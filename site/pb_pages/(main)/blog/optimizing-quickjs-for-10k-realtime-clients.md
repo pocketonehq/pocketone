@@ -288,7 +288,7 @@ With 50 clients goja answers about twice as many database queries and small repl
   </div>
 </figure>
 
-They're close on small replies, and goja is about 20% ahead on database queries. On the heavy JSON work QuickJS is more than twice as fast.
+Small replies are about even, because almost all of that time is spent on the HTTP request and not in the hook. goja is about 20% ahead on database queries. It's written in Go, so a hook can use the records Go returns directly. QuickJS keeps its own memory, so calls and results have to be converted on the way in and out. On the heavy JSON work, nearly all the time is spent in JavaScript, and QuickJS is more than twice as fast.
 
 I also found something slow in the new engine while I was measuring. It needs to know which goroutine it's running on, and it was asking Go to write out a whole stack trace to find that out. That took about a third of the time on a small request. Now it reads the number directly.
 
