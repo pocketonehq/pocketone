@@ -18,7 +18,14 @@ func TestStagedRestoreAppliesOnlyInTheOwner(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(dataDir, DirName, ownerLockName), []byte("1"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
 	swapped, owner, err := applyIfOwner(dataDir)
+	if took := time.Since(start); took > ownerWait/2 {
+		t.Fatalf("waited %s for another process's lock", took)
+	}
 	if err != nil || swapped || owner {
 		t.Fatalf("with the server running: swapped %v, owner %v, err %v", swapped, owner, err)
 	}

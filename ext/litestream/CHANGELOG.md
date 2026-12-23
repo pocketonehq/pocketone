@@ -26,6 +26,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 - With the history in an S3 bucket or the operator's storage, an app that stopped while a snapshot was being written left a cut-off snapshot there, and restores that started from it failed. A write that doesn't finish is no longer stored.
 - An app that stops waits for its own snapshots and compactions to end before it closes the database, instead of closing it under them.
+- On macOS, a restore could be skipped: the app restarted with the database it already had, because it took its own lock from before the restart for another process.
 
 ## 0.0.2 (2026-12-20)
 
