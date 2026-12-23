@@ -31565,8 +31565,10 @@ func main() {
 - A restore is built into a side file while the app keeps serving, then swapped in by `app.Restart()`. The replaced
   database is kept as `pb_data/litestream/before-restore.db`. The swap is marked in `pending.json` before its first
   rename, so a crash mid-swap is finished on the next start without deleting that copy.
-- Apps with different retention get separate Litestream stores, since Litestream applies retention per store.
-- Cost per serving app: about 176 KiB of memory, 4 goroutines, 5 file descriptors. Binary: about +4 MiB.
+- Each app has its own Litestream store. An app that stops ends its running snapshot first, and a snapshot that was cut
+  short isn't stored.
+- On a host with many apps, at most four write a snapshot at the same time; the others wait their turn.
+- Cost per serving app: about 176 KiB of memory, 8 goroutines, 5 file descriptors. Binary: about +4 MiB.
 
 ## License
 
