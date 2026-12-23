@@ -1,6 +1,6 @@
 ---
 title: "10,000 realtime clients behind a JavaScript hook"
-description: PocketOne's JS engine now runs other hooks while one waits. One app held 10,000 realtime clients behind a JS middleware in 1.1 GB of memory. How it works, and how it compares with goja.
+description: I changed how PocketOne runs your pb_hooks, so a hook that's waiting on something no longer holds up the others. In my test, one app kept 10,000 realtime clients connected using 1.1 GB of memory. I also compared it with goja, the JS engine PocketBase uses.
 date: 2026-12-22
 author: Ben Allfree
 tags: JSVM, performance, realtime
