@@ -8,17 +8,44 @@ tags: JSVM, performance, realtime
 
 This one started with a bug report on Discord. A chat app had a hook on `messages`, an enrich hook on `users`, and a few people connected to realtime. Someone would post a message and the whole app would hang, logins included.
 
-I had a small fix for it, and I didn't like it. The hang came from how the engine waited, and there was a limit of 16 waiting calls sitting right behind it. I come from Node, where one process can hold thousands of open connections and nobody thinks about it. So I threw the small fix out and changed how the engine waits.
+I had a small fix for it, and I didn't like it. It stopped that one hang, but an app could still only have 16 hooks waiting at a time. I come from Node, where one process can hold thousands of open connections and nobody thinks about it. So I threw the small fix out and changed how the engine waits.
 
 An app can now hold 10,000 realtime clients behind a JavaScript middleware. I ran that on my laptop, and the server used 1.1 GB of memory.
 
 ### Why the app hung
 
-PocketOne runs your `pb_hooks` on QuickJS, with one JavaScript VM per app. When a hook called something that takes a while, like `$http.send`, a database query or `e.next()`, the engine would start the next hook on top of the waiting one, on the same stack. That works like a pile of plates. The one at the bottom can't come out until everything above it is done, and the pile stopped at 16.
+JavaScript runs one thing at a time. When a function calls another one, it stops on that line until the call returns, and everything it was in the middle of stays on the engine's call stack.
 
-A realtime connection is one long request. If you have a middleware that calls `e.next()`, it waits there for as long as the client stays connected, so 16 connected clients could fill the pile.
+`e.next()` is a plain function call like that. In a create hook, it saves the record and then comes back so your code can carry on:
 
-Now every running hook has a stack of its own. When it waits, it steps aside and lets other hooks run, and they can finish in any order. You don't have to change your code for this. A plain `e.next()` just works.
+```js
+onRecordCreateRequest((e) => {
+  // before the save
+  e.next()
+  // after the save
+}, "messages")
+```
+
+There's no `await` in there, so the function is synchronous. JavaScript has no way to set it aside halfway and come back to it later. Node has the same rule. It gets around it by making nearly everything that waits asynchronous, because an `await` is a place where a function can be set aside. If you call `readFileSync` in Node, the whole process waits for the disk.
+
+PocketBase hooks are written the synchronous way, and PocketOne runs the same hooks. It runs them on QuickJS, with one VM per app. So while a hook was inside `e.next()`, that VM was busy, and none of the app's other JavaScript could run.
+
+In the chat app that went in a circle:
+
+1. Someone posts a message. The create hook calls `e.next()` and waits for the save to finish.
+2. The save sends the new message to the realtime clients, with its author included.
+3. Including the author runs the enrich hook on `users`, which is JavaScript, so it needs the VM.
+4. The VM is still inside the create hook, waiting for the save.
+
+The save was waiting for the VM and the VM was waiting for the save. Any login that needed a hook got in line behind them, until it all timed out.
+
+The old engine did have a way around this for calls like `sleep`, `$http.send` and database queries. While one hook waited, it ran the next one on top of it, on the same stack. But a stack only comes apart from the top. A hook at the bottom can't return until every hook above it is done, even when its own answer is ready. It also stopped at 16 deep.
+
+### What changed
+
+Now every running hook has a stack of its own. When a hook waits, the engine leaves that stack as it is, with the half-finished function on it, and switches to another one. When the answer comes back, it switches back and carries on from the same line. Hooks can finish in any order.
+
+Your code is still synchronous, and it's still one piece of JavaScript at a time. You don't have to change anything. A plain `e.next()` just works.
 
 ### Speed when hooks wait
 
@@ -67,7 +94,7 @@ routerAdd("GET", "/wait", (e) => {
 <details><summary>The numbers</summary><table><thead><tr><th>Clients</th><th>Old engine</th><th>New engine</th></tr></thead><tbody><tr><td>1</td><td>10</td><td>10</td></tr><tr><td>5</td><td>48</td><td>49</td></tr><tr><td>10</td><td>97</td><td>98</td></tr><tr><td>20</td><td>51</td><td>194</td></tr><tr><td>50</td><td>23</td><td>483</td></tr><tr><td>100</td><td>21</td><td>978</td></tr><tr><td>200</td><td>22</td><td>1,922</td></tr></tbody></table></details>
 </figure>
 
-The old engine did fine up to about 10 clients. Past that the pile filled up and it dropped to around 20 requests a second. The new one keeps going up as clients are added. I stopped at 200 clients, so I don't know where that line bends.
+The old engine did fine up to about 10 clients. Past that, hooks were stacked on top of each other and waiting for the ones above, and it dropped to around 20 requests a second. The new one keeps going up as clients are added. I stopped at 200 clients, so I don't know where that line bends.
 
 I ran the same thing on goja, the engine PocketBase uses, which PocketOne also includes. It lands on the same line as the new engine.
 
