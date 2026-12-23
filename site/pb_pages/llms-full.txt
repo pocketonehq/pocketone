@@ -1476,12 +1476,11 @@ It's off until you turn it on.
 ## Turn it on
 
 1. Open your app's dashboard at `https://<your app>/_/` and sign in as a superuser.
-2. Click **Settings**, then **Backups** in the sidebar.
-3. Scroll to the **Vacuum** section at the bottom of the page.
-4. Tick **Compact the databases on a schedule**, pick **How often** (every day, every week or every 30 days), and
+2. Click **Settings**, then **Vacuum** under **Extensions** in the sidebar.
+3. Tick **Compact the databases on a schedule**, pick **How often** (every day, every week or every 30 days), and
    click **Save**.
 
-The section then shows the schedule, the next run, and what the last run gave back.
+The page then shows the next run and what the last run gave back.
 
 A database is only compacted when at least 10% of it (or 64 MB) is free space, so a busy app that doesn't delete much
 is left alone. Writes wait while it runs, and it needs free disk space about the size of the database it compacts.
@@ -3060,8 +3059,8 @@ use [API rules](https://pocketone.dev/docs/api-rules).
 
 ## Where the settings are
 
-Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **Extensions** in the sidebar. The
-**robots.txt** section on that page holds every setting below. Change what you need and click **Save**.
+Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **robots.txt** under **Extensions** in the
+sidebar. That page holds every setting below. Change what you need and click **Save**.
 
 ## Keep pages out of search
 
@@ -3198,8 +3197,8 @@ doesn't mention it.
 
 ## Where the settings are
 
-Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **Extensions** in the sidebar. The
-**sitemap.xml** section on that page holds the settings below. Change what you need and click **Save**.
+Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **sitemap.xml** under **Extensions** in the
+sidebar. That page holds the settings below. Change what you need and click **Save**.
 
 ## Leave a page out
 
@@ -3912,8 +3911,8 @@ learn it can connect to `/mcp`.
 
 ## Where the settings are
 
-Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **Extensions** in the sidebar. The
-**llms.txt** section on that page holds the settings below. Change what you need and click **Save**.
+Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **llms.txt** under **Extensions** in the
+sidebar. That page holds the settings below. Change what you need and click **Save**.
 
 ## Say what your app is
 
@@ -25469,8 +25468,12 @@ and declares `WorksWith: extkit.IDs("settings/v1")`.
 
 Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret`, `bool`, `number`, `select`, `url` or
 `readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. `Group` puts it on another
-extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it shows under
-Settings → Extensions. A section without fields brings its own UI.
+extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it gets its
+own page, listed by its `Title` under **Extensions** in the Settings sidebar. A section without fields brings its own UI.
+
+To show more than fields, such as when something last ran, add a script to the dashboard that listens for
+`mount:settingsSection:<extension>` and appends to the section's element (`e.detail`). The element fires `saved` after
+each save. A section without a `Save` method is read-only: the form shows its values and says the host sets them.
 
 **A provider of the API** (ext/settings by default) implements `settingsv1.Settings` over
 `settingsv1.Sections(app)`.
@@ -25783,7 +25786,7 @@ type Info struct {
 
 	// Group is where the dashboard shows the section: another extension's page that renders its group ("billing"
 	// shows payment processors' sections on the Billing page), "mail" for under the form on Settings → Mail settings, or ""
-	// for Settings → Extensions.
+	// for a page of its own, listed under Extensions in the Settings sidebar.
 	Group string `json:"group,omitempty"`
 
 	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
@@ -34300,8 +34303,8 @@ The module is `pocketone.dev/ext/robots-txt`.
 
 ## Configure
 
-In the app's dashboard (`/_/`), click **Settings**, then **Extensions** in the sidebar; the **robots.txt** section
-on that page has these fields:
+In the app's dashboard (`/_/`), click **Settings**, then **robots.txt** under **Extensions** in the sidebar. The
+page has these fields:
 
 | Field | What it does |
 |---|---|
@@ -35481,9 +35484,9 @@ extkit.Setup(app, []extkit.Extension{vacuum.New()}, nil, nil)
 
 ## Configure
 
-The app's admins turn it on and set how often in the dashboard, in the **Vacuum** section at the bottom of
-**Settings → Backups** (a settings/v1 section, so the CLI and agents can change it too). `pocketone.yaml` sets the
-defaults until they do:
+The app's admins turn it on and set how often in the dashboard, under **Settings → Extensions →
+Vacuum** (a settings/v1 section, so the CLI and agents can change it too). `pocketone.yaml` sets the defaults until
+they do:
 
 ```yaml
 vacuum:

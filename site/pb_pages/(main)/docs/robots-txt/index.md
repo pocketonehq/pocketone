@@ -35,8 +35,8 @@ use [API rules](/docs/api-rules).
 
 ## Where the settings are
 
-Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **Extensions** in the sidebar. The
-**robots.txt** section on that page holds every setting below. Change what you need and click **Save**.
+Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **robots.txt** under **Extensions** in the
+sidebar. That page holds every setting below. Change what you need and click **Save**.
 
 ## Keep pages out of search
 

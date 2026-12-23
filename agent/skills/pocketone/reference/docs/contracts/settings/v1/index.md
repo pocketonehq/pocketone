@@ -33,8 +33,12 @@ and declares `WorksWith: extkit.IDs("settings/v1")`.
 
 Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret`, `bool`, `number`, `select`, `url` or
 `readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. `Group` puts it on another
-extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it shows under
-Settings → Extensions. A section without fields brings its own UI.
+extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it gets its
+own page, listed by its `Title` under **Extensions** in the Settings sidebar. A section without fields brings its own UI.
+
+To show more than fields, such as when something last ran, add a script to the dashboard that listens for
+`mount:settingsSection:<extension>` and appends to the section's element (`e.detail`). The element fires `saved` after
+each save. A section without a `Save` method is read-only: the form shows its values and says the host sets them.
 
 **A provider of the API** (ext/settings by default) implements `settingsv1.Settings` over
 `settingsv1.Sections(app)`.
@@ -347,7 +351,7 @@ type Info struct {
 
 	// Group is where the dashboard shows the section: another extension's page that renders its group ("billing"
 	// shows payment processors' sections on the Billing page), "mail" for under the form on Settings → Mail settings, or ""
-	// for Settings → Extensions.
+	// for a page of its own, listed under Extensions in the Settings sidebar.
 	Group string `json:"group,omitempty"`
 
 	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
