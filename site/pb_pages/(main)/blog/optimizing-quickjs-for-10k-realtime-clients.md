@@ -171,7 +171,7 @@ I ran the same thing on goja, the engine PocketBase uses, which PocketOne also i
 
 ### Memory and speed with 10,000 clients
 
-For this one I wrote a small client that opens 10,000 realtime connections, all subscribed to `messages/*` with the author expanded. The app has a middleware around every request and the same hooks as the chat app in the bug report:
+For this one I wrote a small client that opens 10,000 realtime connections, 100 at a time, all subscribed to `messages/*` with the author expanded. The app has a middleware around every request and the same hooks as the chat app in the bug report:
 
 ```js
 routerUse(async (e) => {
