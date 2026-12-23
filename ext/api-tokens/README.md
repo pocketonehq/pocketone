@@ -77,6 +77,7 @@ Declare a scope at the top level of a `pb_hooks` file. It then shows up in **Set
 // pb_hooks/scopes.pb.js
 $apiTokens.registerScope({
   name: 'notes:read',                        // lower-case letters, digits, ":" and "_"
+  title: 'Notes',                            // its name in the token screen (default: the scope's name)
   description: 'Read notes',                 // shown in the token screen and on the consent page
   paths: ['/api/collections/notes/records'], // URL prefixes where a token holding it works
   methods: ['GET'],                          // optional: only these methods (GET covers HEAD)
@@ -154,8 +155,8 @@ routerAdd('GET', '/api/notes/{id}', (e) => {
 2. Click **New token** and fill in a **Name**. Optionally set **Expires in days**.
 3. By default the token is yours. To make one for another account, choose the **Owner's collection** and fill in
    **Owner** (an email or id).
-4. Under **What can it do?**, choose the access it needs. Each row says what it allows, and most offer **Read only** or
-   **Full access**. A scope that takes values shows a box when chosen: leave it empty for every value, or list some,
+4. Under **What can it do?**, choose the access it needs. Each row names something in the app and says what the
+   choice allows: **–** for no access, **R** to only read, **W** to read and change. A scope that takes values shows a box when chosen: leave it empty for every value, or list some,
    separated by commas. For a token without limits, turn on **Full rights**.
 5. Click **Create token**. Copy the token now: it's shown only once and never stored.
 

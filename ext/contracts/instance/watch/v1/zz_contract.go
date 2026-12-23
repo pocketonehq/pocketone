@@ -69,7 +69,9 @@ var W = extkit.NewWire(Contract, "instance_watch", func(inner Watcher, g *extkit
 			return impl.Unwatch(ctx, a, in)
 		},
 	},
-).Allows(map[string]string{
+).Titles(map[string]string{
+	"instance_watch": "Multisite apps",
+}).Allows(map[string]string{
 	"instance_watch":      "Follow every app on a multisite host: hostnames, settings, secrets and encryption keys",
 	"instance_watch:read": "Open a multisite host's stream: its servers, and the apps it always keeps running, secrets included",
 })

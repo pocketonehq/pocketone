@@ -28,6 +28,7 @@ import (
 //
 //contract:id llm.search/v1
 //contract:js hooks
+//contract:title AI search
 //contract:allows Manage and search the app's search buckets: add files, web pages, app folders and any collection's records, change the model, and delete buckets
 //contract:allows:read Search and read the app's search buckets, including records copied into them
 type Search interface {

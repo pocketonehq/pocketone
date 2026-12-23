@@ -22,8 +22,8 @@ before.
 3. Optionally set **Expires in days**. Leave it empty and the token never expires.
 4. The token is yours by default. To make one for another account, choose the **Owner's collection** and fill in
    **Owner** (an email or id).
-5. Under **What can it do?**, choose the access it needs. Each row says what it allows, and most offer **Read only** or
-   **Full access**. To give it everything its owner can do, turn on **Full rights** instead.
+5. Under **What can it do?**, choose the access it needs. Each row names something in the app and says what the
+   choice allows: **–** for no access, **R** to only read, **W** to read and change. To give it everything its owner can do, turn on **Full rights** instead.
 6. Click **Create token**, then copy it. It's shown only once and never stored.
 
 Send it with each request:
@@ -66,7 +66,7 @@ Add your own scopes, and they show up in the dashboard and on the consent page:
 
 ```js
 // pb_hooks/scopes.pb.js
-$apiTokens.registerScope({ name: 'notes:read', description: 'Read notes',
+$apiTokens.registerScope({ name: 'notes:read', title: 'Notes', description: 'Read notes',
   paths: ['/api/collections/notes/records'], methods: ['GET'] })
 
 routerAdd('GET', '/api/notes/summary', (e) => { /* ... */ },

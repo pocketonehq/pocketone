@@ -78,7 +78,9 @@ var W = extkit.NewWire(Contract, "remote", func(inner Remote, g *extkit.Guard[Re
 			return impl.Logs(ctx, a, in)
 		},
 	},
-).Allows(map[string]string{
+).Titles(map[string]string{
+	"remote": "Restarts and logs",
+}).Allows(map[string]string{
 	"remote":      "Restart the app, and see its status and logs",
 	"remote:read": "See the app's status and logs",
 })

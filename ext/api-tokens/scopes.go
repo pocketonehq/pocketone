@@ -23,6 +23,9 @@ type Scope struct {
 	// Name, e.g. "deploy" or "notes:write": lower-case letters, digits, ":" and "_", starting with a letter or digit.
 	Name string `json:"name"`
 
+	// Title is the scope's name for people ("Notes"), shown in the API tokens screen. Empty: the name is shown.
+	Title string `json:"title,omitempty"`
+
 	// Description is shown on the consent page and in the token screens.
 	Description string `json:"description"`
 
@@ -125,6 +128,9 @@ func (r *registry) add(s Scope) error {
 			if !slices.Contains(old.Methods, m) {
 				old.Methods = append(old.Methods, m)
 			}
+		}
+		if old.Title == "" {
+			old.Title = s.Title
 		}
 		if old.Description == "" {
 			old.Description = s.Description

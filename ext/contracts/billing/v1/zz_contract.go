@@ -298,7 +298,11 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 			return impl.Processors(ctx, a)
 		},
 	},
-).Allows(map[string]string{
+).Titles(map[string]string{
+	"billing":         "Billing",
+	"billing:refunds": "Refunds",
+	"billing:admin":   "Billing administration",
+}).Allows(map[string]string{
 	"billing":            "See purchases and manage subscriptions: cancel, resume, open the payment processor's customer portal, and change the plan or quantity, which can change what the customer pays",
 	"billing:read":       "See subscriptions and purchases, and what they include",
 	"billing:refunds":    "Refund purchases",

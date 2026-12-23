@@ -137,7 +137,9 @@ var W = extkit.NewWire(Contract, "mail_suppression", func(inner List, g *extkit.
 			return impl.Manage(ctx, a, in)
 		},
 	},
-).Allows(map[string]string{
+).Titles(map[string]string{
+	"mail_suppression": "Blocked addresses",
+}).Allows(map[string]string{
 	"mail_suppression":      "Add, check and remove addresses that bulk mail skips; removing one lets mail go again to someone who unsubscribed, bounced or complained",
 	"mail_suppression:read": "Check whether bulk mail skips an address, and why",
 })

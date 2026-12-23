@@ -23,6 +23,8 @@
 //	contract:key <Method>             keyed: the method returning each value's key (not an operation)
 //	contract:perm <namespace>         the namespace of its operations' token scopes (default: the id's name, dots and
 //	                                  dashes as "_": mail.suppression/v1 is mail_suppression); name one to share it
+//	contract:title[:<group>] <name>   a token scope's name for people ("Key-value store"), required for each scope its
+//	                                  operations have; the :read half shares it
 //	contract:allows[:<group>][:read] <text>
 //	                                  what a token scope allows, for the person granting it; required for each scope
 //	                                  its operations have (a scope whose operations only read needs no :read text)
@@ -100,6 +102,7 @@ type contract struct {
 	Cardinality string // One, Many, Keyed
 	Key         string
 	NS          string      // wire: the namespace of its token scopes
+	Titles      []scopeText // wire: each token scope's name for people
 	Allows      []scopeText // wire: what each token scope allows
 	OwnerOf     bool        // wire: declares OwnerOf, for its owned= ops
 	Host        bool
@@ -109,7 +112,7 @@ type contract struct {
 	Imports     []string // extra imports the method types need ("ganigeorgiev.com/pocketbase/pocketbase/tools/mailer")
 }
 
-// scopeText is what one token scope allows, in words.
+// scopeText is one token scope's name for people, or what it allows.
 type scopeText struct{ Scope, Text string }
 
 func main() {
@@ -365,7 +368,8 @@ func build(pkg, iface string, d map[string]string, it *ast.InterfaceType) (*cont
 	return c, nil
 }
 
-// allows fills c.Allows from the //contract:allows directives: one text for each token scope the operations have.
+// allows fills c.Titles and c.Allows from the //contract:title and //contract:allows directives: a name for each token
+// scope the operations have, and a text for it and its :read half.
 func allows(c *contract, d map[string]string) error {
 	reads, writes := map[string]bool{}, map[string]bool{} // by group: "" or ":<perm>"
 	for _, m := range c.Methods {
@@ -400,6 +404,12 @@ func allows(c *contract, d map[string]string) error {
 		if !reads[group] && !writes[group] {
 			continue // public operations only, or done
 		}
+		title := d["title"+group]
+		if title == "" || title == "true" {
+			return fmt.Errorf("name the token scope %s, for the person granting it: //contract:title%s <name>", c.NS+group, group)
+		}
+		used["title"+group] = true
+		c.Titles = append(c.Titles, scopeText{c.NS + group, title})
 		if err := add(group, group); err != nil {
 			return err
 		}
@@ -416,7 +426,7 @@ func allows(c *contract, d map[string]string) error {
 		delete(writes, group)
 	}
 	for k := range d {
-		if strings.HasPrefix(k, "allows") && !used[k] {
+		if (strings.HasPrefix(k, "allows") || strings.HasPrefix(k, "title")) && !used[k] {
 			return fmt.Errorf("contract:%s: no operation has a token scope of its own there", k)
 		}
 	}
@@ -719,6 +729,11 @@ var W = extkit.NewWire(Contract, "{{.NS}}", func(inner {{.Iface}}, g *extkit.Gua
 	},
 {{- end}}{{end}}
 )
+{{- if .Titles}}.Titles(map[string]string{
+{{- range .Titles}}
+	{{printf "%q" .Scope}}: {{printf "%q" .Text}},
+{{- end}}
+}){{end}}
 {{- if .Allows}}.Allows(map[string]string{
 {{- range .Allows}}
 	{{printf "%q" .Scope}}: {{printf "%q" .Text}},

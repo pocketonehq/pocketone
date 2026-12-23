@@ -68,13 +68,31 @@ type X interface{
 	//op:
 	A(ctx context.Context, a extkit.Auth) error
 }`,
+		"name the token scope x,": `//contract:id x/v1
+//contract:allows Do a
+type X interface{
+	// A does a.
+	//op: POST a
+	A(ctx context.Context, a extkit.Auth) error
+}`,
+		"contract:title:admin: no operation": `//contract:id x/v1
+//contract:title The thing
+//contract:title:admin The admins
+//contract:allows Do a
+type X interface{
+	// A does a.
+	//op: POST a
+	A(ctx context.Context, a extkit.Auth) error
+}`,
 		"say what the token scope x allows": `//contract:id x/v1
+//contract:title The thing
 type X interface{
 	// A does a.
 	//op: POST a
 	A(ctx context.Context, a extkit.Auth) error
 }`,
 		"say what the token scope x:read allows": `//contract:id x/v1
+//contract:title The thing
 //contract:allows Do and see a
 type X interface{
 	// A does a.
@@ -85,6 +103,7 @@ type X interface{
 	B(ctx context.Context, a extkit.Auth) error
 }`,
 		"contract:allows:read: no operation": `//contract:id x/v1
+//contract:title The thing
 //contract:allows Do a
 //contract:allows:read See a
 type X interface{
@@ -93,6 +112,7 @@ type X interface{
 	A(ctx context.Context, a extkit.Auth) error
 }`,
 		"say what the token scope x:admin:read allows": `//contract:id x/v1
+//contract:title:admin The admins
 //contract:allows:admin Do and see a
 type X interface{
 	// A does a.
@@ -103,7 +123,9 @@ type X interface{
 	B(ctx context.Context, a extkit.Auth) error
 }`,
 		"contract:allows:admin: no operation": `//contract:id x/v1
+//contract:title The thing
 //contract:allows Do a
+//contract:title:admin The admins
 //contract:allows:admin Do more
 type X interface{
 	// A does a.
@@ -280,6 +302,7 @@ import (
 // Source reports.
 //
 //contract:id mail.feedback/v1
+//contract:title The thing
 //contract:allows See the reports
 //contract:cardinality many
 type Source interface {

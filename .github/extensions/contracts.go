@@ -698,30 +698,33 @@ func checkContracts() []string {
 	return problems
 }
 
-// scopeTextLine is one entry of a generated wire's Allows map: "llm:read": "List the AI models ...",
+// scopeTextLine is one entry of a generated wire's Titles or Allows map: "llm:read": "List the AI models ...",
 var scopeTextLine = regexp.MustCompile(`(?m)^\t("[a-z0-9_:]+"):\s+("(?:[^"\\]|\\.)*"),$`)
 
 // checkScopeTexts: contracts that share a token scope (the llm.* contracts share "llm") say the same about it. An app
 // shows whichever registers first, so a text that differs would show or not by chance.
 func checkScopeTexts(cs []contract) []string {
 	type said struct{ text, dir string }
-	first := map[string]said{}
+	first := map[string]said{} // by directive and scope
 	var problems []string
 	for _, c := range cs {
 		raw, err := os.ReadFile(c.Dir + "/zz_contract.go")
 		if err != nil {
 			continue // no operations, or not generated: its own tests say so
 		}
-		_, texts, ok := strings.Cut(string(raw), ").Allows(map[string]string{\n")
-		if !ok {
-			continue
-		}
-		texts, _, _ = strings.Cut(texts, "\n})")
-		for _, m := range scopeTextLine.FindAllStringSubmatch(texts+"\n", -1) {
-			if f, seen := first[m[1]]; !seen {
-				first[m[1]] = said{m[2], c.Dir}
-			} else if f.text != m[2] {
-				problems = append(problems, fmt.Sprintf("%s: its //contract:allows text for the token scope %s differs from %s's; contracts that share a scope say the same about it", c.Dir, m[1], f.dir))
+		for _, d := range []struct{ call, directive string }{{"Titles", "title"}, {"Allows", "allows"}} {
+			_, texts, ok := strings.Cut(string(raw), ")."+d.call+"(map[string]string{\n")
+			if !ok {
+				continue
+			}
+			texts, _, _ = strings.Cut(texts, "\n})")
+			for _, m := range scopeTextLine.FindAllStringSubmatch(texts+"\n", -1) {
+				key := d.directive + " " + m[1]
+				if f, seen := first[key]; !seen {
+					first[key] = said{m[2], c.Dir}
+				} else if f.text != m[2] {
+					problems = append(problems, fmt.Sprintf("%s: its //contract:%s text for the token scope %s differs from %s's; contracts that share a scope say the same about it", c.Dir, d.directive, m[1], f.dir))
+				}
 			}
 		}
 	}

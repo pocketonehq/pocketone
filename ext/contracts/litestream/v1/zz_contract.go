@@ -55,7 +55,9 @@ var W = extkit.NewWire(Contract, "litestream", func(inner Litestream, g *extkit.
 			return impl.Restore(ctx, a, in)
 		},
 	},
-).Allows(map[string]string{
+).Titles(map[string]string{
+	"litestream": "Database history",
+}).Allows(map[string]string{
 	"litestream":      "Restore the database to an earlier moment, which undoes later changes and restarts the app, and see how far back it can go",
 	"litestream:read": "See how far back the database can be restored, and where its history is kept",
 })

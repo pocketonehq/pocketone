@@ -6,6 +6,8 @@ declare namespace tokens {
   interface ScopeDef {
     /** e.g. "notes:read". */
     name: string;
+    /** Its name for people, e.g. "Notes": the API tokens screen shows it (default: the name). */
+    title?: string;
     description?: string;
     /** Path prefixes the scope covers. */
     paths?: string[];

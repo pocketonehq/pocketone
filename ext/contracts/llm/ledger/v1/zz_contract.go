@@ -94,7 +94,10 @@ var W = extkit.NewWire(Contract, "llm", func(inner Ledger, g *extkit.Guard[Ledge
 			return impl.Calls(ctx, a, in)
 		},
 	},
-).Allows(map[string]string{
+).Titles(map[string]string{
+	"llm:usage": "AI usage",
+	"llm":       "AI models",
+}).Allows(map[string]string{
 	"llm:usage":      "See AI usage, and what's left of its limits",
 	"llm:usage:read": "See AI usage, and what's left of its limits",
 	"llm":            "Call AI models on the app's keys, which costs money (text, pictures, speech, transcription, music, video, embeddings), and see what every call cost and who made it",

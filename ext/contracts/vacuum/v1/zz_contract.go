@@ -34,7 +34,9 @@ var W = extkit.NewWire(Contract, "vacuum", func(inner Vacuum, g *extkit.Guard[Va
 			return impl.Status(ctx, a)
 		},
 	},
-).Allows(map[string]string{
+).Titles(map[string]string{
+	"vacuum": "Database compaction",
+}).Allows(map[string]string{
 	"vacuum":      "See when the app's databases are compacted, and how the last run went",
 	"vacuum:read": "See when the app's databases are compacted, and how the last run went",
 })

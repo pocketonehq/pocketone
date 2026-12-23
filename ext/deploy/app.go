@@ -123,9 +123,9 @@ func Register(app core.App, cfg Config) (*API, error) {
 			cfg.StoreDir = filepath.Join(extkit.CacheRoot(e.App), Name)
 		}
 		if t, ok := apitokensv1.Contract.Of(e.App); ok {
-			t.RegisterScope(apitokensv1.Scope{Name: ScopeDeploy, Description: "Deploy code (hooks, migrations, public files, packages) and read files",
+			t.RegisterScope(apitokensv1.Scope{Name: ScopeDeploy, Title: "Deploys", Description: "Deploy code (hooks, migrations, public files, packages) and read files",
 				Paths: []string{cfg.Prefix + "/"}, Collections: []string{core.CollectionNameSuperusers}})
-			t.RegisterScope(apitokensv1.Scope{Name: ScopeRead, Description: "Read deployed files",
+			t.RegisterScope(apitokensv1.Scope{Name: ScopeRead, Title: "Deploys", Description: "Read deployed files",
 				Paths: []string{cfg.Prefix + "/"}, Collections: []string{core.CollectionNameSuperusers}})
 		}
 		return nil

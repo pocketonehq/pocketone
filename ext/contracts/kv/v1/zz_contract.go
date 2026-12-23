@@ -84,7 +84,9 @@ var W = extkit.NewWire(Contract, "kv", func(inner Store, g *extkit.Guard[Store])
 			return nil, impl.Delete(ctx, a, in)
 		},
 	},
-).Allows(map[string]string{
+).Titles(map[string]string{
+	"kv": "Key-value store",
+}).Allows(map[string]string{
 	"kv":      "Read, change and delete values in the app's key-value store, except private ones",
 	"kv:read": "Read values in the app's key-value store, except private ones",
 })

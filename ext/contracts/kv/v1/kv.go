@@ -29,6 +29,7 @@ import (
 // Store reads and changes the app's key-value store.
 //
 //contract:id kv/v1
+//contract:title Key-value store
 //contract:allows Read, change and delete values in the app's key-value store, except private ones
 //contract:allows:read Read values in the app's key-value store, except private ones
 type Store interface {

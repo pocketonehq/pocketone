@@ -16,10 +16,14 @@
         && read.paths.every((p) => full.paths?.some((q) => p.startsWith(q)))
         && (!full.methods?.length || (!!read.methods?.length && read.methods.every((m) => full.methods.includes(m))));
 
-    // rowsOf groups the scopes into one row per thing they reach, each with the levels to choose from: "notes" and
-    // "notes:read" are one row with Read only and Full access, when the first covers the second. Otherwise, or when
+    // reads: whether a scope only reads, by its name or its methods
+    const reads = (s) => s.name.endsWith(":read") || (!!s.methods?.length && s.methods.every((m) => m === "GET" || m === "HEAD"));
+
+    // rowsOf groups the scopes into one row per thing they reach, each with the scopes its R and W buttons give: "notes"
+    // and "notes:read" are one row with both, when the first covers the second. Otherwise, or when
     // either takes values ("notes:read" for all beside "notes=abc"), each has its own row and both can be chosen. A
-    // pair that reaches the same with the same explanation has one level. Only scopes the owner's collection may hold.
+    // pair that reaches the same with the same explanation only reads. Only scopes the owner's collection may hold.
+    // Sorted by title.
     function rowsOf(scopes, collection) {
         const held = scopes.filter((s) => !s.collections?.length || s.collections.includes(collection));
         const byName = Object.fromEntries(held.map((s) => [s.name, s]));
@@ -29,15 +33,14 @@
         for (const s of held) {
             if (s.name.endsWith(":read") && paired(byName[s.name.slice(0, -5)], s)) continue; // listed with its partner
             const read = byName[s.name + ":read"];
-            const levels = !paired(s, read) ? [{ scope: s, label: "Allow" }]
-                : same(s, read) ? [{ scope: read, label: "Read only" }]
-                : [{ scope: read, label: "Read only" }, { scope: s, label: "Full access" }];
-            rows.push({ name: s.name, levels });
+            const row = { name: s.name, title: s.title || s.name };
+            if (!paired(s, read)) row[reads(s) ? "R" : "W"] = s;
+            else if (same(s, read)) row.R = read;
+            else Object.assign(row, { R: read, W: s });
+            rows.push(row);
         }
-        return rows;
+        return rows.sort((a, b) => a.title.localeCompare(b.title) || a.name.localeCompare(b.name));
     }
-
-    const NONE = "-"; // the "No access" choice; no scope is named so
 
     function draw() {
         const data = store({
@@ -55,14 +58,14 @@
             return {
                 name: "", ttlDays: "", ownerCollection: "_superusers", owner: "",
                 full: false, // everything the owner can do, instead of the levels chosen
-                levels: {}, // row name → the scope chosen
+                levels: {}, // row name → "R" or "W" (missing or "": no access)
                 values: {}, // scope that takes values → the "only these" text (empty: every value)
             };
         }
 
         // chosen: the scopes chosen, of those the owner's collection may hold
         const chosen = () => rowsOf(data.scopes, data.form.ownerCollection)
-            .flatMap((r) => r.levels.filter((l) => l.scope.name === data.form.levels[r.name]).map((l) => l.scope));
+            .flatMap((r) => r[data.form.levels[r.name]] || []);
 
         // tokenScopes: the chosen scopes, each either bare (every value) or one "name=value" per value typed
         function tokenScopes() {
@@ -115,6 +118,13 @@
             data.saving = false;
         }
 
+        // named: a token's scope by its title, with the letter its button has: "settings:read" is "Extension settings · R"
+        function named(held) {
+            const [name, value] = held.split(/=(.*)/);
+            const s = data.scopes.find((x) => x.name === name);
+            return s?.title ? `${s.title} · ${reads(s) ? "R" : "W"}${value ? ` (only ${value})` : ""}` : held;
+        }
+
         function revoke(tok) {
             app.modals.confirm(`Revoke "${tok.name || tok.prefix}"? Anything using it stops working.`, async () => {
                 try {
@@ -142,23 +152,39 @@
             required: true, options: () => options, value, onchange: (sel) => sel?.[0] && sel[0].value !== value() && onpick(sel[0].value),
         });
 
+        const LEVELS = [
+            { key: "", text: "–", label: "No access" },
+            { key: "R", text: "R", label: "Read", none: "Can't be limited to reading" },
+            { key: "W", text: "W", label: "Read and change", none: "There's nothing to change, only to read" },
+        ];
+
         function scopeRow(row) {
-            const level = () => row.levels.find((l) => l.scope.name === data.form.levels[row.name]);
-            const last = row.levels[row.levels.length - 1];
+            const level = () => data.form.levels[row.name] || "";
+            const scope = () => row[level()];
+            const label = (l) => l.key && !row[l.key] ? l.none : l.key === "W" && !row.R ? "Change" : l.label;
+            const button = (l) => t.button({
+                type: "button",
+                className: () => `btn sm ${l.key && level() === l.key ? "" : "secondary"}`,
+                // no access is the resting state: marked in gray, so the rows with access stand out
+                style: () => `min-width:44px;padding:0 12px;${!l.key && !level() ? "background:var(--surfaceAlt5Color)" : ""}`,
+                disabled: !!l.key && !row[l.key],
+                ariaLabel: `${label(l)}: ${row.title}`,
+                ariaPressed: () => String(level() === l.key),
+                title: label(l),
+                onclick: () => (data.form.levels = { ...data.form.levels, [row.name]: l.key }),
+            }, t.span({ className: "txt" }, l.text));
             return t.div({ className: () => `list-item ${level() ? "active" : ""}` },
                 t.div({ style: "flex:1;min-width:0" },
-                    t.strong({}, row.name),
-                    t.div({ className: "txt-hint" }, () => (level() || last).scope.description),
+                    t.strong({}, row.title),
+                    row.title === row.name ? null : t.span({ className: "txt-hint txt-mono txt-sm m-l-5" }, row.name),
+                    t.div({ className: "txt-hint" }, () => (scope() || row.W || row.R).description),
                     // a scope that takes values: optionally limit it to some
-                    () => level()?.scope.values ? t.div({ className: "field m-t-10" },
-                        t.label({}, `Only these (${level().scope.values.description || "values"})`),
+                    () => scope()?.values ? t.div({ className: "field m-t-10" },
+                        t.label({}, `Only these (${scope().values.description || "values"})`),
                         t.input({ type: "text", placeholder: "Every one. Or list some, separated by commas",
-                            value: () => data.form.values[level()?.scope.name] || "",
-                            oninput: (e) => (data.form.values = { ...data.form.values, [level().scope.name]: e.target.value }) })) : null),
-                t.div({ className: "field", style: "width:160px;flex-shrink:0", role: "group", ariaLabel: `Access to ${row.name}` },
-                    pick([{ value: NONE, label: "No access" }, ...row.levels.map((l) => ({ value: l.scope.name, label: l.label }))],
-                        () => level()?.scope.name || NONE,
-                        (v) => (data.form.levels = { ...data.form.levels, [row.name]: v }))));
+                            value: () => data.form.values[scope()?.name] || "",
+                            oninput: (e) => (data.form.values = { ...data.form.values, [scope().name]: e.target.value }) })) : null),
+                t.div({ className: "btns", style: "flex-shrink:0", role: "group", ariaLabel: `Access to ${row.title}` }, ...LEVELS.map(button)));
         }
 
         function form() {
@@ -181,7 +207,7 @@
                         t.label({ htmlFor: "pocketone-token-full" }, t.span({ className: "txt" }, "Full rights: everything its owner can do")))),
                 t.div({ className: "col-lg-12", hidden: () => data.form.full },
                     t.p({ className: "m-t-0 m-b-sm" }, t.strong({}, "What can it do?"), " ",
-                        t.span({ className: "txt-hint" }, () => `${chosen().length || "Nothing"} chosen. The token can do only what you choose.`)),
+                        t.span({ className: "txt-hint" }, () => `${chosen().length || "Nothing"} chosen. – is no access, R is read, W is read and change.`)),
                     () => t.div({ className: "list" }, ...rowsOf(data.scopes, data.form.ownerCollection).map(scopeRow))),
                 t.div({ className: "col-lg-12 flex" },
                     t.div({ className: "m-r-auto" }),
@@ -222,7 +248,7 @@
                             t.td({ style: "white-space:nowrap" }, tok.name, tok.clientId ? t.span({ className: "label m-l-5" }, "oauth: " + tok.clientId) : null),
                             t.td({ className: "txt-mono txt-hint" }, tok.prefix + "…"),
                             t.td({}, tok.ownerEmail || tok.owner, t.span({ className: "txt-hint" }, " · " + tok.ownerCollection)),
-                            t.td({}, tok.scopes.length ? tok.scopes.map((s) => t.span({ className: "label m-r-5", style: "white-space:nowrap" }, s)) : t.span({ className: "txt-hint" }, "all")),
+                            t.td({}, tok.scopes.length ? tok.scopes.map((s) => t.span({ className: "label m-r-5", style: "white-space:nowrap", title: s }, named(s))) : t.span({ className: "txt-hint" }, "all")),
                             t.td({ className: "txt-hint" }, date(tok.expires) || "never"),
                             t.td({ className: "txt-hint" }, tok.lastUsed ? `${date(tok.lastUsed)} · ${tok.lastIp}` : "never"),
                             t.td({ className: "txt-right" }, t.button({ type: "button", className: "btn transparent danger sm", onclick: () => revoke(tok) }, "Revoke")),

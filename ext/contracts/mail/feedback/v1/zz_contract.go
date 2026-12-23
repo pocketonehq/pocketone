@@ -36,7 +36,9 @@ var W = extkit.NewWire(Contract, "mail_feedback", func(inner Source, g *extkit.G
 			return impl.Status(ctx, a)
 		},
 	},
-).Allows(map[string]string{
+).Titles(map[string]string{
+	"mail_feedback": "Bounce reports",
+}).Allows(map[string]string{
 	"mail_feedback":      "See whether the app's mail provider reports bounces and complaints",
 	"mail_feedback:read": "See whether the app's mail provider reports bounces and complaints",
 })

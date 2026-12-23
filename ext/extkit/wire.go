@@ -178,6 +178,7 @@ type Wire[T any] struct {
 	NS  string // the namespace of its token scopes: the contract id's name ("mail_suppression"), or one contracts share
 	Ops []Op[T]
 
+	titles map[string]string // scope → its name for people ([Wire.Titles])
 	allows map[string]string // scope → what it allows, for people ([Wire.Allows])
 
 	mu    sync.Mutex
@@ -216,6 +217,13 @@ func NewWire[T any](c *Contract[T], ns string, guarded func(inner T, g *Guard[T]
 		names[i] = op.Name
 	}
 	bindJSHooks(c.id, names, w.On)
+	return w
+}
+
+// Titles names each of the contract's token scopes for people ("Key-value store" for kv), by scope name; a scope's :read
+// half has its name too. The API tokens screen shows them. contractgen writes the call from //contract:title lines.
+func (w *Wire[T]) Titles(titles map[string]string) *Wire[T] {
+	w.titles = titles
 	return w
 }
 
@@ -429,6 +437,7 @@ func NewCaller(id ContractID, baseURL, token string, hc *http.Client) *Caller {
 // WireScope is a token scope wire contracts' operations need, and the paths it reaches.
 type WireScope struct {
 	Name        string
+	Title       string // its name for people, "" when the contract gives none
 	Description string
 	Paths       []string
 }
@@ -455,7 +464,7 @@ func WireScopes() []WireScope {
 		for _, s := range w.scopes() {
 			ex := byName[s.Name]
 			if ex == nil {
-				byName[s.Name] = &WireScope{Name: s.Name, Description: s.Description}
+				byName[s.Name] = &WireScope{Name: s.Name, Title: s.Title, Description: s.Description}
 				ex = byName[s.Name]
 				order = append(order, s.Name)
 			}
@@ -478,7 +487,7 @@ func (w *Wire[T]) scopes() []WireScope {
 		}
 		sc := byName[name]
 		if sc == nil {
-			sc = &WireScope{Name: name, Description: desc}
+			sc = &WireScope{Name: name, Title: w.titles[strings.TrimSuffix(name, ReadSuffix)], Description: desc}
 			byName[name] = sc
 			order = append(order, name)
 		}

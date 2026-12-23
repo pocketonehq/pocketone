@@ -23,6 +23,7 @@ import (
 //contract:id settings/v1
 //contract:host
 //contract:js hooks
+//contract:title Extension settings
 //contract:allows Read, test and change the extensions' settings
 //contract:allows:read Read the extensions' settings; saved secrets stay hidden
 type Settings interface {

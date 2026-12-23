@@ -21,8 +21,10 @@ import (
 //contract:id llm.ledger/v1
 //contract:perm llm
 //contract:js hooks
+//contract:title AI models
 //contract:allows Call AI models on the app's keys, which costs money (text, pictures, speech, transcription, music, video, embeddings), and see what every call cost and who made it
 //contract:allows:read List the AI models, fetch finished music and video, and see what every call cost and who made it
+//contract:title:usage AI usage
 //contract:allows:usage See AI usage, and what's left of its limits
 type Ledger interface {
 	// Remaining is, for each limit in Settings → Extensions → LLM that counts the subject's calls, how much is used and left in

@@ -42,7 +42,7 @@ func BindJS(app core.App, rt js.Runtime) {
 	}
 	_ = rt.Set("$apiTokens", map[string]any{
 		"registerScope": func(def map[string]any) error {
-			s := Scope{Name: str(def["name"]), Description: str(def["description"])}
+			s := Scope{Name: str(def["name"]), Title: str(def["title"]), Description: str(def["description"])}
 			if v, ok := def["values"].(map[string]any); ok {
 				s.Values = &ScopeValues{Description: str(v["description"])}
 			}
@@ -84,7 +84,7 @@ func BindJS(app core.App, rt js.Runtime) {
 			out := []map[string]any{}
 			for _, s := range t.Scopes() {
 				out = append(out, map[string]any{
-					"name": s.Name, "description": s.Description, "paths": s.Paths, "methods": s.Methods,
+					"name": s.Name, "title": s.Title, "description": s.Description, "paths": s.Paths, "methods": s.Methods,
 					"collections": s.Collections, "header": s.Header(), "ruleField": s.RuleField(),
 					"values": jsValues(s.Values),
 				})

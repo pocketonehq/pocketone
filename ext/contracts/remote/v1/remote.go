@@ -18,6 +18,7 @@ import (
 //contract:id remote/v1
 //contract:host
 //contract:js hooks
+//contract:title Restarts and logs
 //contract:allows Restart the app, and see its status and logs
 //contract:allows:read See the app's status and logs
 type Remote interface {

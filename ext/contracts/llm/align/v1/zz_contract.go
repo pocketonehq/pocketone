@@ -61,7 +61,9 @@ var W = extkit.NewWire(Contract, "llm", func(inner Align, g *extkit.Guard[Align]
 			return impl.Models(ctx, a, in)
 		},
 	},
-).Allows(map[string]string{
+).Titles(map[string]string{
+	"llm": "AI models",
+}).Allows(map[string]string{
 	"llm":      "Call AI models on the app's keys, which costs money (text, pictures, speech, transcription, music, video, embeddings), and see what every call cost and who made it",
 	"llm:read": "List the AI models, fetch finished music and video, and see what every call cost and who made it",
 })

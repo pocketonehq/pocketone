@@ -25,7 +25,7 @@
 //     `## Use`, `## Provide`, `## Extensions` and `## License` sections; its Extensions section lists, generated from
 //     every extension's Contracts(), who provides, requires and works with it (`contracts` writes it). Every contract
 //     an extension declares exists. These run with every `check`.
-//   - contracts that share a token scope have the same `//contract:allows` text for it.
+//   - contracts that share a token scope have the same `//contract:title` and `//contract:allows` for it.
 //   - no script in ext/ names a PocketBase dashboard screen (its mount: or unmount: event, or its data-pb), except
 //     settings/v1's, which draws the one line an extension may show there (docs/extensions.md, Where it goes).
 package main

@@ -17,6 +17,7 @@ import (
 //
 //contract:id litestream/v1
 //contract:js hooks
+//contract:title Database history
 //contract:allows Restore the database to an earlier moment, which undoes later changes and restarts the app, and see how far back it can go
 //contract:allows:read See how far back the database can be restored, and where its history is kept
 type Litestream interface {

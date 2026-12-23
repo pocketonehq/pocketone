@@ -116,7 +116,7 @@ func Register(app core.App, cfg Config) (*Tokens, error) {
 	// contracts are sealed
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		for _, ws := range extkit.ProvidedScopes(app) {
-			if err := t.registry.add(Scope{Name: ws.Name, Description: ws.Description, Paths: ws.Paths}); err != nil {
+			if err := t.registry.add(Scope{Name: ws.Name, Title: ws.Title, Description: ws.Description, Paths: ws.Paths}); err != nil {
 				return err
 			}
 		}

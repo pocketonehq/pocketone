@@ -30,9 +30,12 @@ import (
 //
 //contract:id billing/v1
 //contract:js hooks
+//contract:title Billing
 //contract:allows See purchases and manage subscriptions: cancel, resume, open the payment processor's customer portal, and change the plan or quantity, which can change what the customer pays
 //contract:allows:read See subscriptions and purchases, and what they include
+//contract:title:refunds Refunds
 //contract:allows:refunds Refund purchases
+//contract:title:admin Billing administration
 //contract:allows:admin Give and end items by hand, and update purchases from the payment processor
 //contract:allows:admin:read List the payment processors and check their prices
 type Billing interface {

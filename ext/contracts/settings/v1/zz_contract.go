@@ -85,7 +85,9 @@ var W = extkit.NewWire(Contract, "settings", func(inner Settings, g *extkit.Guar
 			return impl.Test(ctx, a, in)
 		},
 	},
-).Allows(map[string]string{
+).Titles(map[string]string{
+	"settings": "Extension settings",
+}).Allows(map[string]string{
 	"settings":      "Read, test and change the extensions' settings",
 	"settings:read": "Read the extensions' settings; saved secrets stay hidden",
 })

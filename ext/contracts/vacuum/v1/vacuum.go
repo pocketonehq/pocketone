@@ -19,6 +19,7 @@ import (
 //
 //contract:id vacuum/v1
 //contract:host
+//contract:title Database compaction
 //contract:allows See when the app's databases are compacted, and how the last run went
 type Vacuum interface {
 	// Status says who compacts the app's databases, whether and how often, and how the last run went.

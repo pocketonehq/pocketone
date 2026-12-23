@@ -335,7 +335,9 @@ var W = extkit.NewWire(Contract, "llm_search", func(inner Search, g *extkit.Guar
 			return impl.Sample(ctx, a, in)
 		},
 	},
-).Allows(map[string]string{
+).Titles(map[string]string{
+	"llm_search": "AI search",
+}).Allows(map[string]string{
 	"llm_search":      "Manage and search the app's search buckets: add files, web pages, app folders and any collection's records, change the model, and delete buckets",
 	"llm_search:read": "Search and read the app's search buckets, including records copied into them",
 })

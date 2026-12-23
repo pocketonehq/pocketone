@@ -21,6 +21,14 @@ func TestCheckScopeTexts(t *testing.T) {
 	if got := checkScopeTexts([]contract{a, same}); len(got) != 0 {
 		t.Fatalf("same texts: %v", got)
 	}
+	named := func(dir, title string) contract {
+		c := put(dir, "")
+		write(t, dir+"/zz_contract.go", "var W = extkit.NewWire(x,\n).Titles(map[string]string{\n\t\"llm\": \""+title+"\",\n}).Allows(map[string]string{\n\t\"llm\": \"Call them\",\n})\n")
+		return c
+	}
+	if got := checkScopeTexts([]contract{named("d", "AI models"), named("e", "Models")}); len(got) != 1 || !strings.Contains(got[0], "//contract:title") {
+		t.Fatalf("different names: %v", got)
+	}
 	other := put("c", "\t\"llm:read\": \"List the models\",\n")
 	got := checkScopeTexts([]contract{a, same, other})
 	if len(got) != 1 || !strings.HasPrefix(got[0], "c: ") || !strings.Contains(got[0], `"llm:read"`) {

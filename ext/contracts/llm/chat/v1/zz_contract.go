@@ -168,7 +168,9 @@ var W = extkit.NewWire(Contract, "llm_chat", func(inner Chats, g *extkit.Guard[C
 			return impl.ForgetWhere(ctx, a, in)
 		},
 	},
-).Allows(map[string]string{
+).Titles(map[string]string{
+	"llm_chat": "AI chats",
+}).Allows(map[string]string{
 	"llm_chat":      "Ask questions in everyone's AI chats, which costs money on the app's keys, and read, change and delete them",
 	"llm_chat:read": "Read everyone's AI chats",
 })
