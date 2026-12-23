@@ -31,12 +31,15 @@ every extension that got a new version, with a link to its changes. Upstream Poc
   2. Write the section's **Highlights**. A release with a user-facing new feature also gets a blog post written from
      them: `site/pb_pages/(main)/blog/pocketone-vX-Y-Z.md` (front matter `title`, `description`, `date`, `author`,
      `tags: release`), what's new and why it matters, the upgrade steps if any, and links to the docs and the release.
-     A maintenance release (fixes only) gets no post. Commit and land them (a post goes live on pocketone.dev with the
-     next site deploy, so land it just before publishing, or right after).
-  3. Run `examples/pocketone/release.sh --check`, then `examples/pocketone/release.sh vX.Y.Z` once it passed: it tags,
-     writes the notes (`examples/pocketone/release-notes.sh vX.Y.Z`) and runs goreleaser, which leaves a draft release.
-  4. Publishing the draft starts its announcement in GitHub Discussions (Announcements, with the release notes;
-     goreleaser sets the category).
+     A maintenance release (fixes only) gets no post. Commit and land them before staging: the
+     release notes link the post only if the staged commit has it (it goes live on pocketone.dev with the next site
+     deploy).
+  3. Run `examples/pocketone/release.sh --stage vX.Y.Z`. It starts the release check and the desktop build image on
+     GitHub, builds here, and uploads everything to a draft release with the notes
+     (`examples/pocketone/release-notes.sh vX.Y.Z`). No tag is pushed. `--status` shows how the check and the image are
+     doing. A commit pushed to `main` after this means staging again.
+  4. Run `examples/pocketone/release.sh vX.Y.Z` to release. It checks everything again, pushes the tag, publishes the
+     draft (which starts its announcement in GitHub Discussions, under Announcements), then updates Homebrew and Scoop.
 
   The release header adds a link to the blog post (when there is one) and the install and upgrade steps on top. Release notes are this file's section for the version,
   with its links pointing at the release on GitHub.

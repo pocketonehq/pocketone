@@ -59,6 +59,16 @@ jobs:
             base=$(git merge-base "$BEFORE" "$AFTER")
             mods=$(go run ./.github/extensions affected "$base" "$AFTER")
           fi
+          # Jobs start in this order and there are more of them than runners, so the longest go first: one that starts
+          # last holds up the whole run. Only the order changes; a module not named here follows in its usual place.
+          slowest="ext/wasm ext/pages ext/bulkmail ext/jsvm ext/litestream ext/pocker ext/access ext/mcp ext/standard"
+          mods=$(echo "$mods" | awk -v slowest="$slowest" '
+            { left[$0] = 1; all[++n] = $0 }
+            END {
+              k = split(slowest, first, " ")
+              for (i = 1; i <= k; i++) if (first[i] in left) { print first[i]; delete left[first[i]] }
+              for (i = 1; i <= n; i++) if (all[i] in left) print all[i]
+            }')
           echo "$mods" | sed '/^$/d;s/^/  /'
           echo "modules=$(echo "$mods" | jq -R -s -c 'split("\n") | map(select(length > 0))')" >> "$GITHUB_OUTPUT"
 

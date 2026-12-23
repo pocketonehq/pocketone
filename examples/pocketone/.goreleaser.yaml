@@ -1,8 +1,8 @@
 # PocketOne's release config (the repo root's .goreleaser.yaml is upstream's, for plain examples/base).
-# Cut a release with examples/pocketone/release.sh (it runs goreleaser only on a commit that passed
-# .github/workflows/release-check.yml):
+# Release with examples/pocketone/release.sh, which runs goreleaser while staging and publishes only a commit that passed
+# .github/workflows/release-check.yml:
 #
-#   examples/pocketone/release.sh --check
+#   examples/pocketone/release.sh --stage vX.Y.Z
 #   examples/pocketone/release.sh vX.Y.Z
 #
 version: 2
@@ -54,10 +54,15 @@ builds:
 
 release:
   draft: true
+  # staging a version again replaces its draft
+  replace_existing_draft: true
+  # the tag is pushed only at the release; until then the draft names the commit
+  target_commitish: '{{ .FullCommit }}'
   # a tag with a prerelease part (v0.1.0-alpha.1) is published as a GitHub prerelease, so it's never "Latest"
   prerelease: auto
   name_template: 'PocketOne {{ .Tag }}'
-  # publishing the release starts its announcement in Discussions, with these notes
+  # publishing the release starts its announcement in Discussions, with these notes. goreleaser sends this only when it
+  # publishes, so release.sh, which publishes the draft, sends the same category.
   discussion_category_name: Announcements
   # a release's notes start with its blog post when it has one (release.sh sets POCKETONE_BLOG_URL; maintenance
   # releases have none) and how to install or upgrade; the version's own notes (from CHANGELOG.md) follow
@@ -112,6 +117,8 @@ brews:
       owner: pocketonehq
       name: homebrew-tap
     directory: Formula
+    # goreleaser only writes the file; release.sh pushes it once the release is public
+    skip_upload: true
     homepage: https://github.com/pocketonehq/pocketone
     description: PocketOne, a community fork of PocketBase with extensions (pages, pocker and more)
     license: MIT
@@ -132,6 +139,8 @@ scoops:
       owner: pocketonehq
       name: scoop-bucket
     directory: bucket
+    # as for the formula: release.sh pushes it
+    skip_upload: true
     homepage: https://github.com/pocketonehq/pocketone
     description: PocketOne, a community fork of PocketBase with extensions (pages, pocker and more)
     license: MIT

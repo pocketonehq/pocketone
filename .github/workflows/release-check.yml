@@ -6,9 +6,12 @@
 #   modules   every extension module and examples/pocketone: build, vet, go test -race (extensions.yml, all modules)
 #   core      PocketBase's own suite on our core, and our core tests (upstream-tests.yml)
 #   arm32     ext/jsvm's tests on linux/arm/v7 under QEMU: QuickJS has its own 32-bit value layout (capi_value32.go)
-#   targets   goreleaser builds every release target (a target that fails after the tag is pushed burns the version)
+#   targets   goreleaser builds every release target, each in its own job (a target that fails after the tag is pushed
+#             burns the version). The list comes from .goreleaser.yaml. release.sh reads the Go version from these jobs'
+#             names and refuses to release binaries built with another one
 #
-# Start it on main with `examples/pocketone/release.sh --check` (or `gh workflow run release-check.yml --ref main`).
+# Start it on main with `examples/pocketone/release.sh --stage vX.Y.Z`, or `--check` for the check alone (or
+# `gh workflow run release-check.yml --ref main`).
 name: release check
 
 on:
@@ -52,10 +55,37 @@ jobs:
           CGO_ENABLED: "0"
         run: go test -count=1 -timeout 25m -exec "$QEMU_ARM" ./...
 
+  target-list:
+    name: list the release targets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      targets: ${{ steps.list.outputs.targets }}
+      go: ${{ steps.list.outputs.go }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - id: list
+        run: |
+          set -euo pipefail
+          targets=$(yq -o=json .builds examples/pocketone/.goreleaser.yaml | jq -ce -f .github/release-targets.jq)
+          echo "$targets" | jq -r '.[].name'
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+          echo "go=$(go env GOVERSION)" >> "$GITHUB_OUTPUT"
+
   targets:
-    name: every release target builds
+    needs: target-list
+    # release.sh reads the Go version from this name
+    name: builds ${{ matrix.target.name }} (${{ needs.target-list.outputs.go }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.target-list.outputs.targets) }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -64,20 +94,34 @@ jobs:
         with:
           go-version-file: go.mod
           cache-dependency-path: "**/go.sum"
+      - name: The same Go as the list
+        run: '[ "$(go env GOVERSION)" = "${{ needs.target-list.outputs.go }}" ]'
       - uses: goreleaser/goreleaser-action@v6
+        env:
+          GOOS: ${{ matrix.target.goos }}
+          GOARCH: ${{ matrix.target.goarch }}
+          GOARM: ${{ matrix.target.goarm }}
         with:
           version: "~> v2"
-          args: build --config examples/pocketone/.goreleaser.yaml --snapshot --clean
-      - name: The linux/amd64 binary runs
+          args: build --config examples/pocketone/.goreleaser.yaml --snapshot --clean --single-target
+      - name: The binary is there, for this target
+        env:
+          TARGET_OS: ${{ matrix.target.goos }}
+          TARGET_ARCH: ${{ matrix.target.goarch }}
+          TARGET_ARM: ${{ matrix.target.goarm }}
         run: |
           set -euo pipefail
-          bin=$(find .builds -path '*linux_amd64*' -name pocketone -type f | head -1)
-          [ -n "$bin" ] || { echo "no linux/amd64 binary in .builds"; exit 1; }
-          "$bin" --version
+          bin=$(find .builds -type f \( -name pocketone -o -name pocketone.exe \))
+          [ "$(grep -c . <<<"$bin")" = 1 ] || { echo "::error::expected one binary in .builds, found: ${bin:-none}"; exit 1; }
+          info=$(go version -m "$bin")
+          grep -q "GOOS=$TARGET_OS\$" <<<"$info" || { echo "::error::not built for $TARGET_OS: $info"; exit 1; }
+          grep -q "GOARCH=$TARGET_ARCH\$" <<<"$info" || { echo "::error::not built for $TARGET_ARCH: $info"; exit 1; }
+          [ -z "$TARGET_ARM" ] || grep -q "GOARM=$TARGET_ARM\$" <<<"$info" || { echo "::error::not built for GOARM $TARGET_ARM: $info"; exit 1; }
+          if [ "$TARGET_OS/$TARGET_ARCH" = linux/amd64 ]; then "$bin" --version; fi
 
   # The one result release.sh reads: fails if any part failed.
   release-check:
-    needs: [modules, core, arm32, targets]
+    needs: [modules, core, arm32, target-list, targets]
     if: always()
     runs-on: ubuntu-latest
     steps:

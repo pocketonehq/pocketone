@@ -2,10 +2,14 @@
 # linux/arm64, built from the release's own commit. A released pocketone pulls the image for its own version
 # (ext/desktop DefaultImage), so `pocketone desktop build` builds against exactly the source it was released from.
 #
-# Runs when release.sh pushes a release tag. To publish an existing tag again: Actions → build image → Run workflow,
-# with the tag.
+# The build takes about 7 minutes, so `release.sh --stage` runs it before the release (staged: true): it builds main's
+# commit and pushes it as staged-<tag>-<commit>. When release.sh pushes the release tag, the staged image of that commit
+# gets the tag, the same digest that was built and checked; without one, the image is built then. To publish an
+# existing tag again: Actions → build image → Run workflow, with the tag.
 
 name: build image
+# release.sh finds its runs by these names
+run-name: build image ${{ inputs.tag || github.ref_name }}${{ inputs.staged && ' (staged)' || '' }}
 
 on:
   push:
@@ -15,6 +19,10 @@ on:
       tag:
         description: "The release tag to publish (vX.Y.Z)"
         required: true
+      staged:
+        description: "Build main's commit for a release that isn't tagged yet (release.sh --stage does this)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,22 +38,49 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      IMAGE: ghcr.io/pocketonehq/pocketone-build:${{ inputs.tag || github.ref_name }}
+      REPO: ghcr.io/pocketonehq/pocketone-build
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ inputs.tag || github.ref }}
-      # the release's commit must have the Dockerfile (releases from before ext/desktop have none)
-      - name: Check the Dockerfile is there
-        run: test -f ext/desktop/image/Dockerfile || { echo "::error::no ext/desktop/image/Dockerfile at this tag"; exit 1; }
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+          ref: ${{ inputs.staged && github.sha || inputs.tag || github.ref }}
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Name the image
+        env:
+          STAGED: ${{ inputs.staged }}
+        run: |
+          staged=$REPO:staged-$TAG-$(git rev-parse HEAD)
+          echo "STAGED_IMAGE=$staged" >> "$GITHUB_ENV"
+          if [ "$STAGED" = true ]; then echo "IMAGE=$REPO:unchecked-$TAG-$(git rev-parse HEAD)"; else echo "IMAGE=$REPO:$TAG"; fi >> "$GITHUB_ENV"
+      - name: Tag the staged image
+        id: promote
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          digest() { docker buildx imagetools inspect "$1" --format '{{json .Manifest}}' | jq -re .digest; }
+          if ! staged=$(digest "$STAGED_IMAGE"); then
+            echo "::notice::no staged image for this commit; building it now"
+            exit 0
+          fi
+          docker buildx imagetools create -t "$IMAGE" "$REPO@$staged"
+          tagged=$(digest "$IMAGE")
+          echo "staged $staged, tagged $tagged"
+          [ "$tagged" = "$staged" ]
+          echo "done=true" >> "$GITHUB_OUTPUT"
+      # the release's commit must have the Dockerfile (releases from before ext/desktop have none)
+      - name: Check the Dockerfile is there
+        if: steps.promote.outputs.done != 'true'
+        run: test -f ext/desktop/image/Dockerfile || { echo "::error::no ext/desktop/image/Dockerfile at this tag"; exit 1; }
+      - uses: docker/setup-qemu-action@v3
+        if: steps.promote.outputs.done != 'true'
+      - uses: docker/setup-buildx-action@v3
+        if: steps.promote.outputs.done != 'true'
       - uses: docker/build-push-action@v6
+        if: steps.promote.outputs.done != 'true'
         with:
           context: .
           file: ext/desktop/image/Dockerfile
@@ -57,7 +92,13 @@ jobs:
             org.opencontainers.image.description=The image pocketone desktop build runs in: Go and PocketOne's source, vendored
             org.opencontainers.image.version=${{ inputs.tag || github.ref_name }}
             org.opencontainers.image.licenses=MIT
+      # a staged image was checked when it was built
       - name: Check the image
+        if: steps.promote.outputs.done != 'true'
         run: |
           docker run --rm --platform linux/amd64 "$IMAGE" --version
           docker run --rm --platform linux/arm64 "$IMAGE" --version
+      # only now can a release tag find it
+      - name: Mark the image staged
+        if: inputs.staged
+        run: docker buildx imagetools create -t "$STAGED_IMAGE" "$IMAGE"
