@@ -37,8 +37,8 @@ and declares `WorksWith: extkit.IDs("settings/v1")`.
 
 Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret`, `bool`, `number`, `select`, `url` or
 `readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. `Group` puts it on another
-extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it shows under
-Settings → Extensions. A section without fields brings its own UI.
+extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it gets its
+own page, listed by its `Title` under **Extensions** in the Settings sidebar. A section without fields brings its own UI.
 
 To show more than fields, such as when something last ran, add a script to the dashboard that listens for
 `mount:settingsSection:<extension>` and appends to the section's element (`e.detail`). The element fires `saved` after

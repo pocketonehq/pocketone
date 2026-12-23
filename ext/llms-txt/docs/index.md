@@ -32,8 +32,8 @@ learn it can connect to `/mcp`.
 
 ## Where the settings are
 
-Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **Extensions** in the sidebar. The
-**llms.txt** section on that page holds the settings below. Change what you need and click **Save**.
+Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **llms.txt** under **Extensions** in the
+sidebar. That page holds the settings below. Change what you need and click **Save**.
 
 ## Say what your app is
 

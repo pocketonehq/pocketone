@@ -56,7 +56,7 @@ type Info struct {
 
 	// Group is where the dashboard shows the section: another extension's page that renders its group ("billing"
 	// shows payment processors' sections on the Billing page), "mail" for under the form on Settings → Mail settings, or ""
-	// for Settings → Extensions.
+	// for a page of its own, listed under Extensions in the Settings sidebar.
 	Group string `json:"group,omitempty"`
 
 	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.

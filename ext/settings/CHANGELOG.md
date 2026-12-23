@@ -10,8 +10,13 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - An extension can add to its section in the dashboard, beyond its fields: `mount:settingsSection:<extension>` fires with the section's element, which fires `saved` after each save.
 
+### Changed
+
+- Each extension's settings have their own page in the dashboard, listed by name under **Extensions** in the Settings sidebar. Before, every form was on one Settings → Extensions page; its address now opens the first extension's page.
+
 ### Fixed
 
+- The Settings sidebar shows the extensions' settings right after signing in. Before, the link was missing until the page was reloaded.
 - A drop-down in a section's form shows a value that isn't one of its choices (set in `pocketone.yaml` or through the API). Before, it showed another choice.
 
 ## 0.0.2 (2026-12-20)

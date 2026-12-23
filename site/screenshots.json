@@ -201,11 +201,11 @@
     },
     {
       "file": "site/pb_pages/(main)/docs/screenshots/dashboard-settings.webp",
-      "shows": "Settings in the dashboard: application, mail, files storage, backups, crons, LLM, SQL console and API tokens",
+      "shows": "Settings in the dashboard: application, mail, files storage, backups, crons, LLM, a page per extension, collection export and import",
       "pages": [
         "/docs/running"
       ],
-      "feature": "dashboard: Settings → Application, and the Settings sidebar (core ui; LLM and API tokens screens from extensions)",
+      "feature": "dashboard: Settings → Application, and the Settings sidebar (core ui; LLM and the Extensions group from extensions)",
       "retake": "top nav → Settings; a scratch app with the collections from the Collections and fields, API rules and Authentication pages' migrations and a few posts; dashboard /_/ signed in as a superuser, light theme, 1280x800"
     }
   ]

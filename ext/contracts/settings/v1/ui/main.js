@@ -1,9 +1,10 @@
 // Settings forms for the settings/v1 contract (PocketOne ext/contracts/settings/v1), served at
 // /_/extensions/settings/main.js. A section whose Info has Fields needs no JS of its own: this renders it, with Save
 // and Test, on the page of its Group (another extension's page calls window.pocketone.settings.mount(group); the
-// "mail" group is under the form on Settings → Mail settings) or, with no group, on Settings → Extensions. An extension
-// that wants more on its section than fields listens for "mount:settingsSection:<extension>" and appends to the
-// element (e.detail), which fires "saved" after each save. Plain dashboard components (t, store, app.pb).
+// "mail" group is under the form on Settings → Mail settings) or, with no group, on its own page in the sidebar's
+// Extensions group (#/settings/extensions/<extension>). An extension that wants more on its section than fields listens
+// for "mount:settingsSection:<extension>" and appends to the element (e.detail), which fires "saved" after each save.
+// Plain dashboard components (t, store, app.pb).
 (() => {
     const API = "/api/_c/settings/v1";
     const send = (path, body) =>
@@ -128,11 +129,14 @@
         return root;
     }
 
+    // inGroup are a group's sections with a form, in list order
+    const inGroup = (sections, group) => sections.filter((s) => (s.group || "") === (group || "") && s.fields?.length);
+
     // mount renders every section of a group (in list order) into an element the caller places on its page
     function mount(group) {
         const data = store({ loading: true, sections: [] });
         send("")
-            .then((l) => (data.sections = (l.sections || []).filter((s) => (s.group || "") === (group || "") && (s.fields || []).length)))
+            .then((l) => (data.sections = inGroup(l.sections, group)))
             .catch((err) => app.checkApiError(err))
             .finally(() => (data.loading = false));
         return t.div({ className: "pocketone-settings-group" }, () => {
@@ -152,18 +156,40 @@
         mailForm.after(t.div({ className: "pocketone-settings-mail" }, mount("mail")));
     });
 
-    // Settings → Extensions: sections with fields and no group, once there are any
-    send("").then((l) => {
-        if (!(l.sections || []).some((s) => !s.group && (s.fields || []).length)) return;
-        const SYSTEM = "System";
-        app.store.settingsNavGroups[SYSTEM] = [
-            ...(app.store.settingsNavGroups[SYSTEM] || []),
-            { href: "#/settings/extensions", icon: "ri-puzzle-line", label: "Extensions" },
-        ];
-    }).catch(() => {});
+    // Settings → Extensions: a sidebar group with a page for each section that has fields and no group
+    const EXTENSIONS = "Extensions";
+    const hrefOf = (s) => "#/settings/extensions/" + s.extension;
 
-    app.routes.superuserOnly("#/settings/extensions", () => {
-        app.store.title = "Extensions";
+    // extensionLinks puts the group after System. The list is for superusers, so it waits for the sign-in.
+    async function extensionLinks() {
+        const { sections } = await send("");
+        const links = inGroup(sections, "").map((s) => ({ href: hrefOf(s), icon: "ri-puzzle-line", label: s.title }));
+        const { System, [EXTENSIONS]: _, ...rest } = app.store.settingsNavGroups;
+        app.store.settingsNavGroups = { System, ...(links.length ? { [EXTENSIONS]: links } : {}), ...rest };
+    }
+    if (app.pb.authStore.isValid) extensionLinks().catch((err) => app.checkApiError(err));
+    app.pb.authStore.onChange((_, record) => {
+        if (record?.id) extensionLinks().catch((err) => app.checkApiError(err));
+    });
+
+    // extensionPage shows the section of the extension in the address; without one (or with one that has no section),
+    // it goes to the first section's page
+    function extensionPage(route) {
+        const data = store({ loading: true, section: null });
+        app.store.title = EXTENSIONS;
+        send("")
+            .then((l) => {
+                const sections = inGroup(l.sections, "");
+                const section = sections.find((s) => s.extension === route.params?.extension);
+                if (!section && sections.length) {
+                    window.location.replace(hrefOf(sections[0]));
+                    return;
+                }
+                data.section = section;
+                if (section) app.store.title = section.title;
+            })
+            .catch((err) => app.checkApiError(err))
+            .finally(() => (data.loading = false));
         return t.div({ className: "page page-extensions-settings" },
             app.components.pageSidebar({ className: "settings-sidebar" },
                 t.nav({ className: "sidebar-content scrollable" }, () => {
@@ -180,8 +206,16 @@
                 })),
             t.div({ className: "page-content full-height" },
                 t.header({ className: "page-header" },
-                    t.nav({ className: "breadcrumbs" }, t.div({ className: "breadcrumb-item" }, "Settings"), t.div({ className: "breadcrumb-item" }, "Extensions"))),
-                t.div({ className: "wrapper m-b-base" }, mount("")),
+                    t.nav({ className: "breadcrumbs" },
+                        t.div({ className: "breadcrumb-item" }, "Settings"),
+                        t.div({ className: "breadcrumb-item" }, EXTENSIONS),
+                        () => (data.section ? t.div({ className: "breadcrumb-item" }, data.section.title) : null))),
+                t.div({ className: "wrapper m-b-base" }, () => {
+                    if (data.loading) return t.div({ className: "block txt-center" }, t.span({ className: "loader" }));
+                    return data.section ? form(data.section) : null;
+                }),
                 t.footer({ className: "page-footer" }, app.components.credits())));
-    });
+    }
+    app.routes.superuserOnly("#/settings/extensions", extensionPage);
+    app.routes.superuserOnly("#/settings/extensions/{extension}", extensionPage);
 })();
