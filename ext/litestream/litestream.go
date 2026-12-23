@@ -70,15 +70,17 @@ type AppConfig struct {
 	Retention time.Duration `yaml:"retention"`
 }
 
-// Extension is one process's point-in-time restore: one Litestream store per retention value, shared by every app.
+// Extension is one process's point-in-time restore: one Litestream store per serving app.
 type Extension struct {
 	cfg Config
 	log *slog.Logger
 
 	mu     sync.Mutex
-	stores map[time.Duration]*litestream.Store
+	stores map[*appStore]bool // open ones
 	apps   map[core.App]*appHistory
 	closed bool
+
+	snapshots chan struct{} // see [appStore]
 
 	retentionSet, intervalSet bool // set in Go: the config file doesn't override them
 	sectionOnce               sync.Once
@@ -97,7 +99,7 @@ func New(cfg Config) *Extension {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Extension{cfg: cfg, log: log.With("extension", Name), stores: map[time.Duration]*litestream.Store{}, apps: map[core.App]*appHistory{},
+	return &Extension{cfg: cfg, log: log.With("extension", Name), stores: map[*appStore]bool{}, snapshots: make(chan struct{}, maxSnapshots), apps: map[core.App]*appHistory{},
 		retentionSet: retentionSet, intervalSet: intervalSet}
 }
 
@@ -106,32 +108,6 @@ func (p *Extension) Name() string { return Name }
 
 // Config returns the effective process configuration.
 func (p *Extension) Config() Config { return p.cfg }
-
-// store returns the Litestream store for a retention value, opening it on first use. Litestream applies snapshot
-// retention per store, so apps with different retention (hosting plans) get different stores.
-func (p *Extension) store(retention time.Duration) (*litestream.Store, error) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.closed {
-		return nil, errors.New("litestream: closed")
-	}
-	if s := p.stores[retention]; s != nil {
-		return s, nil
-	}
-	s := litestream.NewStore(nil, litestream.CompactionLevels{
-		{Level: 0},
-		{Level: 1, Interval: 10 * time.Second},
-		{Level: 2, Interval: 5 * time.Minute},
-	})
-	s.SnapshotInterval = p.cfg.SnapshotInterval
-	s.SnapshotRetention = retention
-	s.Logger = quietLogger(p.log)
-	if err := s.Open(context.Background()); err != nil {
-		return nil, err
-	}
-	p.stores[retention] = s
-	return s, nil
-}
 
 // Close flushes and closes every store ([extkit.Closer]). Apps should be terminated first.
 func (p *Extension) Close(ctx context.Context) error {
@@ -142,9 +118,10 @@ func (p *Extension) Close(ctx context.Context) error {
 	}
 	p.closed = true
 	var errs []error
-	for _, s := range p.stores {
-		errs = append(errs, s.Close(ctx))
+	for s := range p.stores {
+		errs = append(errs, s.close(ctx))
 	}
+	clear(p.stores)
 	return errors.Join(errs...)
 }
 
@@ -228,7 +205,7 @@ type appHistory struct {
 
 	mu        sync.Mutex
 	db        *litestream.DB
-	store     *litestream.Store
+	store     *appStore
 	dest      *destination // where the attached db replicates to
 	restoring bool
 }
@@ -315,10 +292,6 @@ func (a *appHistory) attach() error {
 	if a.db != nil {
 		return nil
 	}
-	store, err := a.p.store(a.retention)
-	if err != nil {
-		return err
-	}
 	dest, err := a.destination()
 	if err != nil {
 		return err
@@ -339,7 +312,8 @@ func (a *appHistory) attach() error {
 	if fc, ok := client.(*file.ReplicaClient); ok {
 		fc.Replica = r
 	}
-	if err := store.RegisterDB(db); err != nil {
+	store, err := a.p.openStore(db, a.retention)
+	if err != nil {
 		dest.close()
 		return fmt.Errorf("litestream: %w", err)
 	}
@@ -360,8 +334,8 @@ func (a *appHistory) detach() {
 	if _, err := a.store.SyncDB(ctx, path, true); err != nil {
 		a.logger().Warn("litestream: final sync failed", "error", err)
 	}
-	if err := a.store.UnregisterDB(ctx, path); err != nil {
-		a.logger().Warn("litestream: unregister failed", "error", err)
+	if err := a.p.closeStore(ctx, a.store); err != nil {
+		a.logger().Warn("litestream: close failed", "error", err)
 	}
 	if a.dest != nil {
 		a.dest.close()

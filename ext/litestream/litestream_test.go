@@ -32,7 +32,11 @@ type testApp struct {
 
 func startTestApp(t *testing.T, p *Extension, dir string) *testApp {
 	t.Helper()
-	app := core.NewBaseApp(core.BaseAppConfig{DataDir: dir})
+	return serveTestApp(t, p, core.NewBaseApp(core.BaseAppConfig{DataDir: dir}))
+}
+
+func serveTestApp(t *testing.T, p *Extension, app *core.BaseApp) *testApp {
+	t.Helper()
 	if err := p.SetupApp(app, AppConfig{}); err != nil {
 		t.Fatal(err)
 	}

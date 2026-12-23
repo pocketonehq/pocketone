@@ -19,10 +19,13 @@ Sections named after a PocketOne release are from before extensions had versions
 
 - Restoring and the S3 bucket are on one page, Settings → Extensions → Litestream. Settings → Backups is PocketBase's own page again.
 - **Undo this restore** is now **Use the time just before it**: it fills in the form, and you click **Restore**. It's hidden once the history no longer reaches that time.
+- On a host with many apps, at most four write their daily snapshot at the same time.
+- An app takes the day's snapshot soon after its first start that day, also when it wasn't running at midnight UTC.
 
 ### Fixed
 
 - With the history in an S3 bucket or the operator's storage, an app that stopped while a snapshot was being written left a cut-off snapshot there, and restores that started from it failed. A write that doesn't finish is no longer stored.
+- An app that stops waits for its own snapshots and compactions to end before it closes the database, instead of closing it under them.
 
 ## 0.0.2 (2026-12-20)
 
