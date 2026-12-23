@@ -140,9 +140,9 @@ func TestRemotesOffTurnsDeployOff(t *testing.T) {
 
 func TestMembersCantBeRemoved(t *testing.T) {
 	set := standard.New()
-	set.PITR = nil
+	set.Litestream = nil
 	_, err := set.Prepare(pocketbase.NewWithConfig(pocketbase.Config{DefaultDataDir: t.TempDir()}), nil)
-	if err == nil || !strings.Contains(err.Error(), "Set.PITR is nil; members can be reconfigured, not removed") {
+	if err == nil || !strings.Contains(err.Error(), "Set.Litestream is nil; members can be reconfigured, not removed") {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -162,9 +162,9 @@ func TestExtras(t *testing.T) {
 		t.Fatal("extra didn't register")
 	}
 
-	dup := standard.New().Add(extra{"pitr"})
+	dup := standard.New().Add(extra{"litestream"})
 	_, err := dup.Prepare(pocketbase.NewWithConfig(pocketbase.Config{DefaultDataDir: t.TempDir()}), nil)
-	if err == nil || !strings.Contains(err.Error(), `two extensions are named "pitr"`) {
+	if err == nil || !strings.Contains(err.Error(), `two extensions are named "litestream"`) {
 		t.Fatalf("err = %v", err)
 	}
 }

@@ -1,5 +1,5 @@
 // Package storage is the operator's fall-through storage: named S3-compatible backends, and mounts that send each
-// filesystem kind (record uploads, backup zips, PITR history, any extension's own kind) to one of them. To an app
+// filesystem kind (record uploads, backup zips, Litestream history, any extension's own kind) to one of them. To an app
 // nothing is configured: Settings show S3 off, uploads and the Backups screen work as before, and the backends'
 // credentials never reach its settings, env or JS. Downloads stream through the server, or, with ext/s3redirect,
 // become signed redirects (to s3redirect a mount is just another S3 filesystem).
@@ -12,14 +12,14 @@
 //	  mounts:              # kind → backend
 //	    storage:    r2-eu  # record uploads (app.NewFilesystem)
 //	    backups:    r2-eu  # backup zips (app.NewBackupsFilesystem)
-//	    litestream: r2-eu  # PITR history (ext/pitr asks for kind "litestream")
+//	    litestream: r2-eu  # Litestream history (ext/litestream asks for kind "litestream")
 //
 // Each app gets <backend prefix><root><kind>/ per mounted kind and can't reach anything outside it. The root is the
 // caller's choice and opaque to the extension: for an isolate (Pocker), Register uses "instances/<id>/";
 // an app with the process to itself passes "" (or any name). Several deployments sharing one bucket keep apart with
 // their own backend prefix or roots. When an app turns on its own S3 for uploads or backups, PocketBase's normal code
 // takes over with the app's credentials. Other kinds are served whenever they're mounted: the extension asking for
-// them (e.g. ext/pitr) checks its own app setting first. Without mounts the extension does nothing. Files already on
+// them (e.g. ext/litestream) checks its own app setting first. Without mounts the extension does nothing. Files already on
 // an app's local disk are not read or moved.
 //
 // The old shape (`bucket:` + `uploads:`/`backups:`) still works: it becomes one backend named "default" mounted for
@@ -272,4 +272,4 @@ func open(b *Bucket, prefix string) (*filesystem.System, error) {
 }
 
 // Section is the key of the `storage` section (pocketone.yaml): storage backends and mounts for a multisite host.
-var Section = extkit.NewSection(Name, Config{}, "A default S3 bucket for apps without their own (on a multisite host, one folder per instance): backends and mounts for uploads, backups, PITR history.")
+var Section = extkit.NewSection(Name, Config{}, "A default S3 bucket for apps without their own (on a multisite host, one folder per instance): backends and mounts for uploads, backups, Litestream history.")

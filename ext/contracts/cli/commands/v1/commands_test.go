@@ -13,11 +13,11 @@ import (
 	"github.com/spf13/cobra"
 	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	examplev1 "pocketone.dev/ext/contracts/internal/example/v1"
+	_ "pocketone.dev/ext/contracts/litestream/v1"
 	_ "pocketone.dev/ext/contracts/mail/feedback/v1" // public raw ops: no commands
 	_ "pocketone.dev/ext/contracts/mail/suppression/v1"
 	_ "pocketone.dev/ext/contracts/remote/v1"
 	"pocketone.dev/ext/contracts/remote/v1/remoteclient"
-	_ "pocketone.dev/ext/contracts/restore/v1"
 	"pocketone.dev/ext/extkit"
 )
 
@@ -27,8 +27,8 @@ func TestPathOf(t *testing.T) {
 		op, want string
 	}{
 		{"remote/v1", "status", "remote status"},
-		{"restore/v1", "restore_to", "remote restore to"},
-		{"restore/v1", "points", "remote restore points"},
+		{"litestream/v1", "restore", "remote litestream restore"},
+		{"bulkmail/v1", "bulkmail_send", "remote bulkmail send"},
 		{"mail.suppression/v1", "check", "remote mail suppression check"},
 		{"rehash/v1", "rehash", "remote rehash"},
 		{"settings/v1", "get", "remote settings get"},
@@ -102,7 +102,7 @@ func TestMountBuildsTheTree(t *testing.T) {
 	root.AddCommand(remote)
 	clicmdv1.Mount(app, root)
 
-	for _, p := range []string{"remote example manifest", "remote restore points", "remote restore to",
+	for _, p := range []string{"remote example manifest", "remote litestream status", "remote litestream restore",
 		"remote mail suppression check", "remote status", "remote rehash"} {
 		if find(root, p) == nil {
 			t.Errorf("no %q", p)
@@ -119,7 +119,7 @@ func TestMountBuildsTheTree(t *testing.T) {
 	if c := find(root, "remote example upload"); c == nil || c.Short != "custom upload" {
 		t.Fatalf("the provided command should replace the generated one: %v", c)
 	}
-	if c := find(root, "remote restore to"); c == nil || c.Flags().Lookup("at") == nil || c.Flags().Lookup("remote") == nil {
+	if c := find(root, "remote litestream restore"); c == nil || c.Flags().Lookup("at") == nil || c.Flags().Lookup("remote") == nil {
 		t.Fatalf("restore to: flags from its input (--at) and --remote: %v", c)
 	}
 	root.SetArgs([]string{"remote", "rehash"})
@@ -180,8 +180,8 @@ func TestGeneratedCommandCallsTheRemote(t *testing.T) {
 		t.Fatalf("upload: %v\n%s", err, out)
 	}
 	// a remote without the contract says so
-	_, err = run("remote", "restore", "points", "--remote", srv.URL)
-	if err == nil || !strings.Contains(err.Error(), "doesn't offer restore/v1") {
+	_, err = run("remote", "litestream", "status", "--remote", srv.URL)
+	if err == nil || !strings.Contains(err.Error(), "doesn't offer litestream/v1") {
 		t.Fatalf("missing contract: %v", err)
 	}
 }

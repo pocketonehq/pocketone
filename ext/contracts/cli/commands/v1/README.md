@@ -6,7 +6,7 @@ summary: "The pocketone command tree: every contract operation as a remote comma
 # cli.commands/v1
 
 The `pocketone` command tree. Every operation of every wire contract linked into the binary is a command under
-`remote`, with no code: `pocketone remote restore to --at -2h` calls restore/v1's `RestoreTo` on the project's
+`remote`, with no code: `pocketone remote litestream restore --at -2h` calls litestream/v1's `Restore` on the project's
 remote. An extension replaces one of those commands by providing the same path, or adds commands of its own. One
 provider per path; when two extensions provide the same path, `pocketone.yaml` picks one.
 
@@ -16,8 +16,8 @@ A keyed contract (by command path), in the developer's `pocketone` process ([com
 
 The generated commands, for any contract:
 
-- **Path:** `remote`, the contract id's words, then the operation: restore/v1's `restore_to` is
-  `remote restore to`, mail.suppression/v1's `check` is `remote mail suppression check`, remote/v1's `status` is
+- **Path:** `remote`, the contract id's words, then the operation: litestream/v1's `restore` is
+  `remote litestream restore`, mail.suppression/v1's `check` is `remote mail suppression check`, remote/v1's `status` is
   `remote status` (`clicmdv1.PathOf`).
 - **Flags:** one per field of the operation's input (`--at`, `--email`, `--campaign`), plus `--json` for the
   whole input (`@file`, `-` for stdin) and `--remote` (a remote's name or a URL; default: the project's default
@@ -27,7 +27,7 @@ The generated commands, for any contract:
 - **Not commands:** public operations that take or return a raw body (an unsubscribe page, a mail provider's
   webhook); they're for browsers and services.
 
-A remote that doesn't offer the contract answers "this remote doesn't offer restore/v1".
+A remote that doesn't offer the contract answers "this remote doesn't offer litestream/v1".
 
 ## Provide
 

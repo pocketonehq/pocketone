@@ -9,6 +9,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 ### Added
 
 - An extension can add to its section in the dashboard, beyond its fields: `mount:settingsSection:<extension>` fires with the section's element, which fires `saved` after each save.
+- A field can depend on a switch: `ShowIf` names a `bool` field, and the form shows the field only while that one is on. `TestIf` on the section's `Info` does the same for Test.
 
 ### Changed
 

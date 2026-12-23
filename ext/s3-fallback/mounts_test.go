@@ -10,7 +10,7 @@ import (
 )
 
 // Named backends + mounts: each kind goes to its own backend and folder; an extension's own kind (litestream) is served
-// by triggering OnFilesystemCreate with that kind (as ext/pitr does); instances can't see each other; a single app has no instances/ segment.
+// by triggering OnFilesystemCreate with that kind (as ext/litestream does); instances can't see each other; a single app has no instances/ segment.
 func TestMountsPerKind(t *testing.T) {
 	b := startBucket(t)
 	cold := *b
@@ -60,7 +60,7 @@ func TestMountsPerKind(t *testing.T) {
 	}, error) {
 		return app1.NewBackupsFilesystem()
 	}, "b.zip")
-	up("pitr", func() (interface {
+	up("litestream", func() (interface {
 		Upload([]byte, string) error
 		Close() error
 	}, error) {
@@ -134,7 +134,7 @@ func TestMountConfigErrors(t *testing.T) {
 	}
 }
 
-// filesystemOfKind triggers OnFilesystemCreate for kind, the way ext/pitr asks for its "litestream" filesystem.
+// filesystemOfKind triggers OnFilesystemCreate for kind, the way ext/litestream asks for its "litestream" filesystem.
 func filesystemOfKind(app core.App, kind string) (*filesystem.System, error) {
 	e := &core.FilesystemCreateEvent{App: app, Kind: kind}
 	if err := app.OnFilesystemCreate().Trigger(e); err != nil {

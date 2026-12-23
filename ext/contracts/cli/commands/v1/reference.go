@@ -44,7 +44,7 @@ type FlagRef struct {
 
 // CommandRef is one command, every subcommand listed by its full path.
 type CommandRef struct {
-	Path     string    `json:"path"` // the words after the binary's name: "remote restore to"
+	Path     string    `json:"path"` // the words after the binary's name: "remote litestream restore"
 	Use      string    `json:"use"`  // the arguments as help shows them
 	Short    string    `json:"short,omitempty"`
 	Long     string    `json:"long,omitempty"`

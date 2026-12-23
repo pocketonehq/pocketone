@@ -5,7 +5,7 @@ description: >-
   pocketone.yaml (or its .env), runs the `pocketone` binary (serve, superuser, pages create, login, link, deploy, dev,
   pull, logs, upgrade, config, remote), deploys with `pocketone deploy`, or calls an extension's API under /api/_c/.
   Also use when a PocketBase project
-  wants something PocketOne adds: point-in-time restore (PITR) or restore to a moment from backups, a dev mail inbox,
+  wants something PocketOne adds: point-in-time restore (Litestream), a dev mail inbox,
   a mail relay or bulk mail, many sites behind one listener (multisite, Pocker, Docker), long-lived API tokens and an
   OAuth server, an MCP endpoint for agents, automatic TLS, or signed S3 download redirects. Also use for building a
   PocketOne app's pages: a pb_pages/ folder, .ets/.tsx templates and their .ts code, +layout.ets, +config.ts or
@@ -76,8 +76,8 @@ is its JSVM reference (pocketbase.io/jsvm: every function and type pb_hooks see,
 them for collections, rules and filters, the Web API, auth, files, and hooks; read PocketOne's docs ([reference/docs/](reference/docs/)) for what PocketOne adds or changes. Where the
 two differ for a PocketOne app, PocketOne's docs win. What changes:
 
-- **PITR is on by default.** The database is replicated with Litestream into `pb_data/litestream/`; restore from
-  Settings → Backups, `pocketone pitr restore`, or `pocketone remote restore to --at -2h`. `--pitr=false` turns it off.
+- **Litestream is on by default.** The database is replicated with Litestream into `pb_data/litestream/`; restore from
+  Settings → Extensions → Litestream, `pocketone litestream restore`, or `pocketone remote litestream restore --at -2h`. `--litestream=false` turns it off.
 - **Dev mode catches mail.** With `serve --dev` and no SMTP, mail goes to an inbox at http://127.0.0.1:8025 instead
   of `sendmail` (Mail Trap).
 - **`pb_pages` is served** when the folder exists next to `pb_data` (`--pagesDir` picks another).
@@ -99,20 +99,20 @@ Run `pocketone <command> --help` for the full list.
 
 | Command | What it does |
 |---|---|
-| `serve [domains]` | Starts the server. `--http`, `--https`, `--origins`, `--publicDir`, `--pagesDir`, `--pitr`, `--autotls`, and the app flags (`--dir`, `--dev`, `--hooksDir`, `--migrationsDir`, `--jsvm`). |
+| `serve [domains]` | Starts the server. `--http`, `--https`, `--origins`, `--publicDir`, `--pagesDir`, `--litestream`, `--autotls`, and the app flags (`--dir`, `--dev`, `--hooksDir`, `--migrationsDir`, `--jsvm`). |
 | `superuser create\|upsert\|update\|delete\|otp\|ips` | Manage superusers. |
 | `pages create <name> [--starter kit]`, `pages starters` | A new `pb_pages` folder from a starter kit. |
 | `config [--json]`, `config check` | List every `pocketone.yaml` section with defaults; check a file and its `$VAR`s. |
 | `link <url> [token]` | Add a remote (default name `default`, `--name`) and sign in. |
 | `login [remote]`, `logout [remote]` | Sign in as a superuser (browser OAuth, opening the superuser form; `--device`; a superuser's email and password when the remote has no OAuth server; `--token`, `--token-stdin`); forget the login. |
 | `remote add <name> <url> [--default]`, `list`, `default`, `rm`, `whoami`, `status`, `logs`, `restart` | Manage remotes; inspect an app. |
-| `remote <contract> <op>` | Every contract operation an app offers, e.g. `remote restore points`, `remote restore to --at -2h`, `remote settings`, `remote bulkmail`, `remote mail suppression`. |
+| `remote <contract> <op>` | Every contract operation an app offers, e.g. `remote litestream status`, `remote litestream restore --at -2h`, `remote settings`, `remote bulkmail`, `remote mail suppression`. |
 | `deploy [remote]` | Upload changed `pb_*` files (not `pb_data`), `package.json`, `bun.lock(b)`, `patches/` and production `node_modules`. `--restart`, `--dry-run`, `--out <dir>`, `-i`/`-e`, `--no-node-modules`. Stops and lists files that changed on the remote since the last deploy, pull or dev; `--force` overwrites them. |
 | `dev [remote]` | Two-way sync with a remote and stream its logs. `--prefer local\|remote`, `--push-only`, `--poll`, `--no-logs`. Type `r` and Enter to restart. |
 | `pull [remote] [paths...]` | Download files from a remote (`--dry-run`). |
 | `logs [remote] [-n lines]` | Stream a remote's app logs. |
 | `restart [remote]` | Restart a remote so new migrations and packages apply. |
-| `pitr status`, `pitr restore --at <time> [--to file]` | Local point-in-time restore (in place runs on the next start). |
+| `litestream status`, `litestream restore --at <time> [--to file]` | Local point-in-time restore (in place runs on the next start). |
 | `token create\|list\|revoke\|scopes` | API tokens (`pbt_…`). |
 | `oauth clients` | OAuth server clients. |
 | `template list`, `template eject [set] [--force]` | Extensions' page templates (`oauth`: the sign-in screens): list them, or copy them to `pb_templates/<set>/` to edit; eject asks before overwriting your changes. |
@@ -159,7 +159,7 @@ app:                             # what every command that opens the app reads
   dir: ./pb_data
   hooks_dir: ./pb_hooks
   env_allow: [STRIPE_KEY]
-pitr:
+litestream:
   retention: 168h
 autotls:
   auto: true
@@ -168,10 +168,10 @@ autotls:
     provider: cloudflare
     api_token: $CF_API_TOKEN      # from the .env
 providers:                        # pick a provider when several extensions provide a contract
-  restore/v1: pitr
+  vacuum/v1: my-vacuum
 ```
 
-Sections in the stock binary: `app`, `server`, `autotls`, `pitr`, `s3redirect`, `providers`, and for hosts
+Sections in the stock binary: `app`, `server`, `autotls`, `litestream`, `s3redirect`, `providers`, and for hosts
 `multisite`, `instances`, `pocker`, `docker`, `firewall`, `rate_limits`, `edges`, `mothership`, `lifecycle`. Run
 `pocketone config` to see them with defaults, and read
 [reference/docs/config-reference.md](reference/docs/config-reference.md) for every key.
@@ -187,7 +187,6 @@ no code yet (version 0.0.0).
 | **Standard extensions** |  |  |  |
 | Access | yes | The app's policy: which auth collections, and which of their records, hold which contract scopes. | [access](reference/docs/extensions/access/index.md) |
 | Auto TLS | yes (`--autotls`) | Certificates on demand and wildcards through ACME. | [autotls](reference/docs/extensions/autotls/index.md) |
-| Backups | yes | Restore an app to a moment from its own backups: the latest one before it. | [backups](reference/docs/extensions/backups/index.md) |
 | Bulk Mail | yes | Campaigns to your app's own users, with audiences from a collection, a view or SQL. | [bulkmail](reference/docs/extensions/bulkmail/index.md) |
 | Cache | yes | Cache buckets for every app in the process from one shared store, with a budget per bucket and TTLs. | [cache](reference/docs/extensions/cache/index.md) |
 | Check | yes (`pocketone check`) | Lists what to change before an app runs on PocketOne and the newest PocketBase. | [check](reference/docs/extensions/check/index.md) |
@@ -196,6 +195,7 @@ no code yet (version 0.0.0).
 | Desktop | yes | Build your app into a native desktop app for macOS, Windows and Linux. | [desktop](reference/docs/extensions/desktop/index.md) |
 | JSVM | yes | The JS engine for pb_hooks and pb_migrations: one QuickJS VM per app, real globals, async handlers, hard limits. | [jsvm](reference/docs/extensions/jsvm/index.md) |
 | Key-Value Store | yes | Named JSON values for an app's settings and state (`$kv`), with no collection or migration. | [kv](reference/docs/extensions/kv/index.md) |
+| Litestream | yes | Records every change to your database, so it can be restored to any second. On by default. | [litestream](reference/docs/extensions/litestream/index.md) |
 | LLM | yes | Cloud models for your app: text, pictures, speech, transcription, music, video and embeddings. | [llm](reference/docs/extensions/llm/index.md) |
 | LLM Chat | yes | Stored conversations with a language model, with history and summaries. | [llm-chat](reference/docs/extensions/llm-chat/index.md) |
 | LLM Search | yes | RAG and hybrid search over knowledge bases of files, web pages, Git repositories and collections. | [llm-search](reference/docs/extensions/llm-search/index.md) |
@@ -203,7 +203,6 @@ no code yet (version 0.0.0).
 | MCP | yes | An MCP endpoint at /mcp so agents can manage your app and call its tools. | [mcp](reference/docs/extensions/mcp/index.md) |
 | OAuth Server | yes | An OAuth 2.1 server for `pocketone login` and MCP sign-in; its access tokens are API tokens. Needs Tokens. | [oauth-server](reference/docs/extensions/oauth-server/index.md) |
 | Pages | yes | Server-rendered pages from a pb_pages folder. | [pages.md](pages.md) |
-| PITR | yes | Point-in-time restore of your database with Litestream. On by default. | [pitr](reference/docs/extensions/pitr/index.md) |
 | Remotes | yes | Named remotes and saved logins for the pocketone command. | [remotes](reference/docs/extensions/remotes/index.md) |
 | robots.txt | yes | A generated /robots.txt that keeps crawlers out of the admin, private paths and staging apps. | [robots-txt](reference/docs/extensions/robots-txt/index.md) |
 | S3 Fallback | yes | A default bucket for uploads and backups when an app has no S3 of its own; off until the `storage` section mounts one. | [s3-fallback](reference/docs/extensions/s3-fallback/index.md) |
@@ -263,10 +262,11 @@ Plain-Markdown copies of pocketone.dev, regenerated by `site/sync`.
   [bulkmail/v1](reference/docs/contracts/bulkmail/v1/index.md), [cli.commands/v1](reference/docs/contracts/cli.commands/v1/index.md),
   [deploy/v1](reference/docs/contracts/deploy/v1/index.md), [gate/v1](reference/docs/contracts/gate/v1/index.md),
   [http.wrap/v1](reference/docs/contracts/http.wrap/v1/index.md), [instance.source/v1](reference/docs/contracts/instance.source/v1/index.md),
+  [litestream/v1](reference/docs/contracts/litestream/v1/index.md),
   [mail.fallback/v1](reference/docs/contracts/mail.fallback/v1/index.md), [mail.feedback/v1](reference/docs/contracts/mail.feedback/v1/index.md),
   [mail.suppression/v1](reference/docs/contracts/mail.suppression/v1/index.md), [mcp/v1](reference/docs/contracts/mcp/v1/index.md),
   [oauth/v1](reference/docs/contracts/oauth/v1/index.md), [remote/v1](reference/docs/contracts/remote/v1/index.md),
-  [restore/v1](reference/docs/contracts/restore/v1/index.md), [runtime/v1](reference/docs/contracts/runtime/v1/index.md),
+  [runtime/v1](reference/docs/contracts/runtime/v1/index.md),
   [settings/v1](reference/docs/contracts/settings/v1/index.md), [tls/v1](reference/docs/contracts/tls/v1/index.md),
   [api-tokens/v1](reference/docs/contracts/api-tokens/v1/index.md)
 - Building `pb_pages` pages: [pages.md](pages.md). Writing an extension: the `pocketone-extensions` skill.

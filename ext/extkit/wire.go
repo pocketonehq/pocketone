@@ -377,7 +377,7 @@ type WireInfo struct {
 
 // OpInfo is one operation: METHOD /api/_c/<id>/<Path>.
 type OpInfo struct {
-	Name   string // snake case: restore_to
+	Name   string // snake case: whoami, detect_url
 	Desc   string
 	Method string
 	Path   string

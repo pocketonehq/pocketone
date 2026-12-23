@@ -23,7 +23,7 @@ type SectionSource interface {
 type SectionInfo struct {
 	Name    string
 	Doc     string
-	Owner   string // import path of the package that registered it, e.g. pocketone.dev/ext/pitr
+	Owner   string // import path of the package that registered it, e.g. pocketone.dev/ext/litestream
 	Default any    // a fresh copy of the defaults
 	check   func(SectionSource) error
 }
@@ -91,7 +91,7 @@ func callerPackage() string {
 	}
 }
 
-// packageOf turns a runtime function name ("github.com/a/b/ext/pitr.init.func1") into its package path.
+// packageOf turns a runtime function name ("github.com/a/b/ext/litestream.init.func1") into its package path.
 func packageOf(fn string) string {
 	slash := strings.LastIndex(fn, "/")
 	if dot := strings.Index(fn[slash+1:], "."); dot >= 0 {

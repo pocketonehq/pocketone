@@ -16,11 +16,11 @@ require (
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/firewall v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/jsvm v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/litestream v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/mailtrap v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/mothership v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/multisite v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/pages v0.0.0-00010101000000-000000000000
-	pocketone.dev/ext/pitr v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/pocker v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/s3redirect v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/servertiming v0.0.0-00010101000000-000000000000
@@ -123,7 +123,6 @@ require (
 	modernc.org/sqlite v1.64.0 // indirect
 	pocketone.dev/ext/access v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/api-tokens v0.0.0-00010101000000-000000000000 // indirect
-	pocketone.dev/ext/backups v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/bulkmail v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/cache v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/deploy v0.0.0-00010101000000-000000000000 // indirect
@@ -173,8 +172,8 @@ replace pocketone.dev/ext/bulkmail => ../../ext/bulkmail
 replace pocketone.dev/ext/autotls => ../../ext/autotls
 
 replace (
+	pocketone.dev/ext/litestream => ../../ext/litestream
 	pocketone.dev/ext/mcp => ../../ext/mcp
-	pocketone.dev/ext/pitr => ../../ext/pitr
 )
 
 replace pocketone.dev/ext/check => ../../ext/check
@@ -210,8 +209,6 @@ replace pocketone.dev/ext/bundle => ../../ext/bundle
 replace pocketone.dev/ext/mailrelay => ../../ext/mailrelay
 
 replace pocketone.dev/ext/s3-fallback => ../../ext/s3-fallback
-
-replace pocketone.dev/ext/backups => ../../ext/backups
 
 replace pocketone.dev/ext/settings => ../../ext/settings
 

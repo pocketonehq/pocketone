@@ -10,7 +10,7 @@ import (
 // appCommands open this app (its pb_data, pb_hooks and pb_migrations) and take the app flags; serve also takes the
 // serve flags. Every other command (deploy, link, config, upgrade, ...) takes only --config and --env-file, the
 // flags every command reads. A command that isn't in this binary (its extension is off) is skipped.
-var appCommands = []string{"serve", "migrate", "superuser", "pitr", "token", "oauth", "template"}
+var appCommands = []string{"serve", "migrate", "superuser", "litestream", "token", "oauth", "template"}
 
 // coreFlags are PocketBase's own root flags. They stay on the root command, hidden, since core defines and reads them
 // there (and every command still bootstraps the app); a visible copy sharing the same value goes in the app flags.

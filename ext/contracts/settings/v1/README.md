@@ -5,7 +5,7 @@ summary: "The settings an app's admins change for its extensions, one API for al
 
 # settings/v1
 
-The settings an app's own superusers change for its extensions (PITR's S3 bucket, Bulk Mail's sending limits), behind
+The settings an app's own superusers change for its extensions (Litestream's S3 bucket, Bulk Mail's sending limits), behind
 one API: list them, read one, save one, test one without saving. Each extension keeps its settings its own way and
 registers a section; the provider serves them all. Settings an operator sets for a whole host stay in
 `pocketone.yaml`.
@@ -17,9 +17,9 @@ A wire contract ([settings.go](settings.go)).
 | Operation | HTTP | Token scope |
 |---|---|---|
 | List | `GET /api/_c/settings/v1` | `settings:read` |
-| Get | `GET /api/_c/settings/v1/get?extension=pitr` | `settings:read` |
-| Save | `POST /api/_c/settings/v1/save` with `{"extension": "pitr", "values": {...}}` | `settings` |
-| Test | `POST /api/_c/settings/v1/test` with `{"extension": "pitr", "values": {...}}` | `settings` |
+| Get | `GET /api/_c/settings/v1/get?extension=litestream` | `settings:read` |
+| Save | `POST /api/_c/settings/v1/save` with `{"extension": "litestream", "values": {...}}` | `settings` |
+| Test | `POST /api/_c/settings/v1/test` with `{"extension": "litestream", "values": {...}}` | `settings` |
 
 Each extension's `values` are its own shape (see its README). Secrets come back empty with a flag that they're set;
 saving an empty secret keeps the saved one. `Test` answers `{"ok": false, "message": ...}` when the settings don't
@@ -37,7 +37,8 @@ and declares `WorksWith: extkit.IDs("settings/v1")`.
 [Admin settings](../../../../docs/extensions.md#admin-settings) in the extension guide walks through a complete one.
 
 Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret`, `bool`, `number`, `select`, `url` or
-`readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. `Group` puts it on another
+`readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. A field with `ShowIf`, the
+key of a `bool` field, shows only while that one is on; `TestIf` on the `Info` does the same for Test. `Group` puts it on another
 extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it gets its
 own page, listed by its `Title` under **Extensions** in the Settings sidebar. A section without fields brings its own UI.
 
@@ -59,11 +60,11 @@ each save. A section without a `Save` method is read-only: the form shows its va
 | [billing](../../../../ext/billing/README.md) | works with |
 | [bulkmail](../../../../ext/bulkmail/README.md) | works with |
 | [creem](../../../../ext/creem/README.md) | works with |
+| [litestream](../../../../ext/litestream/README.md) | works with |
 | [llm](../../../../ext/llm/README.md) | works with |
 | [llms-txt](../../../../ext/llms-txt/README.md) | works with |
 | [mailrelay](../../../../ext/mailrelay/README.md) | works with |
 | [paddle](../../../../ext/paddle/README.md) | works with |
-| [pitr](../../../../ext/pitr/README.md) | works with |
 | [robots-txt](../../../../ext/robots-txt/README.md) | works with |
 | [ses](../../../../ext/ses/README.md) | works with |
 | [sitemap-xml](../../../../ext/sitemap-xml/README.md) | works with |

@@ -39,7 +39,7 @@ func (p *Extension) BindJS(app core.App, rt js.Runtime) { /* rt.Set("$hello", ..
 func (p *Extension) TypeScript() string { return `declare var $hello: { greet(name: string): string };` }
 ```
 
-- **Every app has the [standard set](../ext/standard/README.md)** (tokens, mcp, pitr, deploy and the rest). Add yours
+- **Every app has the [standard set](../ext/standard/README.md)** (tokens, mcp, litestream, deploy and the rest). Add yours
   to it: `set.Add(myextension.New(...))`. On a standalone app, build the app with `set.NewApp(...)`, or build it
   yourself and call `set.Register(app, jsvm.Config{...})`. The stock binary does the second: `pocketbase.NewWithConfig`,
   then `set.Register` ([`examples/pocketone`](../examples/pocketone/binary/binary.go)). Without the set:
@@ -192,8 +192,8 @@ standard: bulkmail off: needs mail.fallback/v1, which nothing provides
   entry per provider.
 - **From pb_hooks:** an app's own JS can provide and require contracts too (`onContracts`), so your extension may
   find its contract provided by JS: [From JavaScript](extensions-overview.md#from-javascript).
-- **CLI:** every contract operation is a `pocketone remote ...` command with no code (`remote restore to
-  --at -2h`), flags from its input. Provide [cli.commands/v1](../ext/contracts/cli/commands/v1/README.md) to replace
+- **CLI:** every contract operation is a `pocketone remote ...` command with no code (`remote
+  litestream restore --at -2h`), flags from its input. Provide [cli.commands/v1](../ext/contracts/cli/commands/v1/README.md) to replace
   one with your own, or to add one (`remote rehash`).
 - **No imports between extensions.** An extension imports `extkit` and contract packages, never another extension's
   module (tests and examples may). What it needs from another goes in the contract package: api-tokens/v1 has
@@ -462,7 +462,8 @@ What each part does:
 
 - **`Info`** describes the page. Each field's `Key` is a key of the JSON that `Get` returns and `Save` receives. The
   field types, and what each does, are in [the contract's README](../ext/contracts/settings/v1/README.md#provide) and
-  [settings.go](../ext/contracts/settings/v1/settings.go). `Info` is called when you register, before the database is
+  [settings.go](../ext/contracts/settings/v1/settings.go). A field that only matters while a switch is on names that
+  switch in `ShowIf` (Litestream's S3 fields do). `Info` is called when you register, before the database is
   open, and again each time the settings are listed, so fields may depend on the app's data once
   `app.IsBootstrapped()`.
 - **Storage** is yours. Use the [kv/v1](../ext/contracts/kv/v1/README.md) helpers, which need no collection or
@@ -609,7 +610,7 @@ h.InstanceRoutes = append(h.InstanceRoutes, func(next http.Handler) http.Handler
 runtime-only hooks are pocker's `Starter`, `SetupApp`, `OnStart`, `OnEvent` and `Manager`
 ([POCKER.md](../ext/pocker/POCKER.md#extensions)).
 
-App extensions that only need settings shared by every instance (mailrelay, s3-fallback, pitr) read their own
+App extensions that only need settings shared by every instance (mailrelay, s3-fallback, litestream) read their own
 `pocketone.yaml` section on first use and stay app extensions: they work on any host and on a single app.
 
 ## Rules on a multisite host
@@ -772,7 +773,7 @@ ext/<name>/
     ```
 
     - `path:` is where the whole folder goes: `index.md` is `/docs/bulk-mail`, and `docs/guides/x.md` is
-      `/docs/bulk-mail/guides/x`. Name it for what the reader does (`/docs/restore`, not `/docs/pitr`), in lowercase
+      `/docs/bulk-mail/guides/x`. Name it for what the reader does (`/docs/restore`, not `/docs/litestream`), in lowercase
       words and dashes. It can't take a page the site already has, another extension's pages, or the parts of `/docs`
       the site keeps for itself (`/docs/extensions`, `/docs/contracts`, `/docs/reference`, `/docs/rest`,
       `/docs/features`, `/docs/guides`). It may sit inside another extension's path when it belongs there
@@ -800,7 +801,7 @@ ext/<name>/
   - Pages are templates: EJS runs in `.md` files as in any PocketOne app, so a code sample writes `<%%` for a
     literal `<%`. Partials go in `docs/_private/`; the site's own (`browser`, for one) are found too.
   - Link the way GitHub does, relative to the file (`ctx/req.md`, `../routing.md`, `../README.md`, another extension's
-    `../../pitr/docs/index.md`, `shot.png` beside the page); the site turns them into site URLs, so they follow a
+    `../../litestream/docs/index.md`, `shot.png` beside the page); the site turns them into site URLs, so they follow a
     changed `path:`, and a link to a file that doesn't exist fails the build. Link the site's own pages by URL
     (`/docs/hooks`).
   - Content only: no `+` files (layouts, `+config.js`, middleware, API routes).
@@ -819,7 +820,7 @@ ext/<name>/
     so the two don't become tabs and the README reads as plain Markdown.
 - **Extensions here are MIT.** The README ends with `## License` and the single line `MIT`. An extension under another
   license lives in its author's own repository, not here.
-  [`ext/pitr/README.md`](../ext/pitr/README.md) is the example to follow.
+  [`ext/litestream/README.md`](../ext/litestream/README.md) is the example to follow.
 - **Your pull request touches only your folder** (and, for a new contract, its folder in `ext/contracts`). Don't commit
   generated files: the site pages, nav, search index, `llms.txt` and contract indexes are rebuilt on `main` after your
   change merges ([`.github/regenerate.sh`](../.github/regenerate.sh)). To preview your page, run

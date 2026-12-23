@@ -4,7 +4,7 @@ import "testing"
 
 func TestSourceOf(t *testing.T) {
 	for name, want := range map[string]string{
-		"pocketone.dev/ext/pitr.(*PITR).Command.func1":                     "ext/pitr",
+		"pocketone.dev/ext/litestream.(*Litestream).Command.func1":         "ext/litestream",
 		"pocketone.dev/ext/api-tokens/oauth.New.func2":                     "ext/api-tokens",
 		"pocketone.dev/ext/contracts/remote/v1/remoteclient.Login.func1":   "contracts/remote/v1",
 		"pocketone.dev/ext/contracts/mail/suppression/v1.x.func1":          "contracts/mail.suppression/v1",

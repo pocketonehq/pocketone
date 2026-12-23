@@ -44,7 +44,7 @@ type ServerTLS struct {
 }
 
 // AppConfig is the `app` section: the one app of single-app mode, as every command that opens it reads it (serve,
-// migrate, superuser, pitr, token, oauth, template); each key is the default of those commands' flag of the same
+// migrate, superuser, litestream, token, oauth, template); each key is the default of those commands' flag of the same
 // name, and flags still win. Settings only serve reads are in `server`. It doesn't apply when a runtime provider runs
 // many instances (each has its own folder under the provider's root).
 //

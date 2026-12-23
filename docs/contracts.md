@@ -5,8 +5,8 @@ too much about each other is how they meet: through **contracts**.
 
 ## The idea
 
-A contract is a promise with a name and a version. `restore/v1` promises one thing: *put this app's data back as it
-was at a moment*. It says what you can ask and what you get back. It says nothing about how.
+A contract is a promise with a name and a version. `remote/v1` promises one thing: *control this app from
+afar*. It says what you can ask and what you get back. It says nothing about how.
 
 An extension that keeps the promise **provides** the contract. Everything else talks to the contract, never to the
 extension behind it: the dashboard, the `pocketone` command, an AI agent over MCP, your `pb_hooks`, and other
@@ -16,30 +16,30 @@ That's the whole rule: **every API an extension offers is a contract.** Extensio
 exception is an extension's own dashboard screens, which may call its unpublished routes under
 `/api/_ext/<extension>/`: superusers only, with no promise to anyone else, changing whenever the screens do.
 
-## An example: restore/v1
+## An example: remote/v1
 
-Every PocketOne app can restore its data to a moment. Who does the work depends on the app:
+Every PocketOne app can be checked on and restarted from afar. Who does the work depends on where the app runs:
 
-| Provider | How close it gets |
+| Provider | How it does it |
 |---|---|
-| [PITR](../ext/pitr/README.md) | Any second in the last three days, from continuous history. |
-| [Backups](../ext/backups/README.md), the default | The latest backup made at or before the moment. It steps aside when PITR is on. |
-| A multisite host | It could restore an instance from the host's own disk snapshots. |
+| [Remotes](../ext/remotes/README.md), the default | The app answers for itself. |
+| [Docker](../ext/docker/README.md), on a multisite host | The host answers for the instance and restarts its container, so it works for a stock PocketBase image with no PocketOne extensions in it. |
 
 Asking looks the same whoever answers:
 
 ```bash
-pocketone remote restore to --at -2h                                   # the command line
-curl -X POST https://app.example.com/api/_c/restore/v1/restore \
-  -H "Authorization: $TOKEN" -d '{"at": "2026-11-10T15:00:00Z"}'      # HTTP
+pocketone remote restart                                               # the command line
+curl -X POST https://app.example.com/api/_c/remote/v1/restart \
+  -H "Authorization: $TOKEN"                                           # HTTP
 ```
 
-An agent asked to "restore my app to yesterday at 3pm" calls the same operation as an MCP tool. Settings → Backups
-shows the contract's own "Restore to a moment" screen. The answer always says which point the data came from: exactly
-3pm with PITR, or the 2:00 backup without it.
+An agent asked to "restart my app" calls the same operation as an MCP tool.
 
-If something better than PITR comes along tomorrow, it provides `restore/v1`, and nothing that restores apps has to
-change.
+If something better comes along tomorrow, it provides `remote/v1`, and nothing that restarts apps has to change.
+
+Some contracts have one provider and will likely keep it. [litestream/v1](../ext/contracts/litestream/v1/README.md) is
+what Litestream does, so it has Litestream's name. It's a contract for the other reasons below: one surface, the same
+checks on every path, and hooks.
 
 ## Why it matters
 
@@ -62,23 +62,24 @@ change.
 
 ## What one interface gives you
 
-Write the interface, run `go generate`, and a contract like `restore/v1` gets all of this:
+Write the interface, run `go generate`, and a contract like `remote/v1` gets all of this:
 
-| Surface | `restore/v1` |
+| Surface | `remote/v1` |
 |---|---|
-| HTTP API | `GET /api/_c/restore/v1`, `POST /api/_c/restore/v1/restore` |
-| Command line | `pocketone remote restore points`, `pocketone remote restore to --at -2h` |
-| MCP tools | `restore_points`, `restore_restore_to` |
-| Hooks | `restorev1.OnRestoreTo(app, ...)` in Go, `onRestoreRestoreTo(...)` in `pb_hooks` |
-| Client | `restorev1.NewClient(url, token, nil).RestoreTo(...)` |
-| Dashboard | "Restore to a moment" on Settings → Backups, shown for any provider |
+| HTTP API | `GET /api/_c/remote/v1/status`, `POST /api/_c/remote/v1/restart` |
+| Command line | `pocketone remote status`, `pocketone remote restart` |
+| MCP tools | `remote_status`, `remote_restart` |
+| Hooks | `remotev1.OnRestart(app, ...)` in Go, `onRemoteRestart(...)` in `pb_hooks` |
+| Client | `remotev1.NewClient(url, token, nil).Restart(...)` |
+
+A contract can also bring a dashboard screen that works for any provider, as `settings/v1` does.
 
 ## Who provides what
 
 When an app starts, PocketOne settles every contract and says what it decided:
 
 ```
-standard: restore/v1 ← pitr (default backups stepped aside)
+standard: litestream/v1 ← litestream
 standard: mail.fallback/v1 ← mailtrap
 standard: deploy/v1 ← deploy (default)
 ```
@@ -90,7 +91,7 @@ standard: deploy/v1 ← deploy (default)
 
   ```yaml
   providers:
-    restore/v1: pitr
+    vacuum/v1: my-vacuum
   ```
 
 - **Chains.** Some contracts take several providers in order. Mail with SMTP off goes through `mail.fallback/v1`'s
@@ -104,7 +105,7 @@ standard: deploy/v1 ← deploy (default)
 ## Operations, and what stays in Go
 
 Every contract is a Go interface other extensions call in the same process. Each method the contract marks as an
-**operation** is also an HTTP endpoint, a command, an MCP tool and a hook, as above (`restore/v1`, `remote/v1`).
+**operation** is also an HTTP endpoint, a command, an MCP tool and a hook, as above (`remote/v1`, `deploy/v1`).
 Methods that aren't operations stay in Go: middleware, TLS settings, the chain mail goes through when SMTP is off
 (`mail.fallback/v1`). One contract can have both: `mail.feedback/v1`'s providers raise their reports as Go events, and
 its `status` operation tells any client whether bounces come back.
@@ -116,8 +117,8 @@ its `status` operation tells any client whether bounces come back.
 
 ## Versions
 
-A contract's id carries its major version only: `restore/v1`. Within `v1` the promise doesn't change. Changing it
-means a `restore/v2` beside `v1`, so whatever relies on `v1` keeps working. A new optional ability is usually a new,
+A contract's id carries its major version only: `remote/v1`. Within `v1` the promise doesn't change. Changing it
+means a `remote/v2` beside `v1`, so whatever relies on `v1` keeps working. A new optional ability is usually a new,
 small contract rather than a change to an old one.
 
 While PocketOne is in alpha, `v1` contracts and types packages still change in place: a rename, a removed field or a

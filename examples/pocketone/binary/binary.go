@@ -1,7 +1,7 @@
 // Package binary is the standard PocketOne binary, for `pocketone` (examples/pocketone's main) and for builds on top of
 // it that add their own commands (PocketHost's `pockethost`): PocketBase's examples/base plus the standard set
 // (ext/standard: settings, tokens (with its OAuth server), remotes, mcp, pages, storage (s3-fallback), s3redirect,
-// pitr, backups, bulkmail, deploy, wasm, uicache) and the extras added here (autotls, mailtrap, upgrade).
+// litestream, bulkmail, deploy, wasm, uicache) and the extras added here (autotls, mailtrap, upgrade).
 package binary
 
 import (
@@ -30,10 +30,10 @@ import (
 	"pocketone.dev/ext/desktop"
 	"pocketone.dev/ext/docker"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/litestream"
 	"pocketone.dev/ext/mailtrap"
 	"pocketone.dev/ext/mothership"
 	"pocketone.dev/ext/pages"
-	"pocketone.dev/ext/pitr"
 	"pocketone.dev/ext/pocker"
 	"pocketone.dev/ext/s3redirect"
 	"pocketone.dev/ext/standard"
@@ -114,7 +114,7 @@ func Main(o Options) {
 	}))
 
 	// The standard set: every PocketOne app's extensions (settings, tokens with its OAuth server, remotes, mcp, pages,
-	// storage (s3-fallback), s3redirect, pitr, backups, bulkmail, deploy, wasm, uicache). The flags below reconfigure members; extras are added after them.
+	// storage (s3-fallback), s3redirect, litestream, bulkmail, deploy, wasm, uicache). The flags below reconfigure members; extras are added after them.
 	set := standard.New()
 	set.Providers = standard.ConfiguredProviders() // pocketone.yaml's providers: section
 	set.Add(vacuum.New())                          // compacts the app's databases on the `vacuum` section's schedule
@@ -225,21 +225,21 @@ func Main(o Options) {
 		"how long each signed file download URL stays valid",
 	)
 
-	// pocketone.yaml's pitr section sets the defaults for --pitr and --pitrRetention, and the snapshot interval
-	pitrCfg, _ := pitr.Section.Get()
-	var pitrEnabled bool
+	// pocketone.yaml's litestream section sets the defaults for --litestream and --litestreamRetention, and the snapshot interval
+	litestreamCfg, _ := litestream.Section.Get()
+	var litestreamEnabled bool
 	serveFlags.BoolVar(
-		&pitrEnabled,
-		"pitr",
-		or(pitrCfg.Enabled, true),
+		&litestreamEnabled,
+		"litestream",
+		or(litestreamCfg.Enabled, true),
 		"point-in-time restore: replicate data.db into pb_data/litestream/ while serving",
 	)
 
-	var pitrRetention time.Duration
+	var litestreamRetention time.Duration
 	serveFlags.DurationVar(
-		&pitrRetention,
-		"pitrRetention",
-		orDur(pitrCfg.Retention, pitr.DefaultRetention),
+		&litestreamRetention,
+		"litestreamRetention",
+		orDur(litestreamCfg.Retention, litestream.DefaultRetention),
 		"how far back a point-in-time restore can go",
 	)
 
@@ -314,9 +314,9 @@ func Main(o Options) {
 	set.Pages = pages.New(pages.Config{Dir: pagesDir}) // serves pb_pages when the folder exists
 	// S3 redirects: with S3 file storage on, downloads redirect to a signed bucket URL after the access check
 	set.S3Redirect = s3redirect.New(s3redirect.Config{Enabled: &s3Redirect, TTL: s3RedirectTTL})
-	// point-in-time restore: on by default (--pitr=false turns it off); history in pb_data/litestream/, restore from
-	// Settings → Backups or `pocketone pitr restore`
-	set.PITR = pitr.New(pitr.Config{Enabled: &pitrEnabled, Retention: pitrRetention, SnapshotInterval: pitrCfg.SnapshotInterval})
+	// point-in-time restore: on by default (--litestream=false turns it off); history in pb_data/litestream/, restore from
+	// Settings → Extensions → Litestream or `pocketone litestream restore`
+	set.Litestream = litestream.New(litestream.Config{Enabled: &litestreamEnabled, Retention: litestreamRetention, SnapshotInterval: litestreamCfg.SnapshotInterval})
 
 	// ---------------------------------------------------------------
 	// Extensions and hooks:
@@ -331,8 +331,8 @@ func Main(o Options) {
 	if err := registerSet(app, set, jsEngine, jsCfg); err != nil {
 		log.Fatal(err)
 	}
-	pages.RegisterCommand(app.RootCmd)            // `pocketone pages create <name> [--starter kit]`, `pocketone pages starters`
-	app.RootCmd.AddCommand(set.PITR.Command(app)) // `pocketone pitr status|restore`
+	pages.RegisterCommand(app.RootCmd)                  // `pocketone pages create <name> [--starter kit]`, `pocketone pages starters`
+	app.RootCmd.AddCommand(set.Litestream.Command(app)) // `pocketone litestream status|restore`
 
 	// migrate command (with js templates)
 	migratecmd.MustRegister(app, app.RootCmd, migratecmd.Config{

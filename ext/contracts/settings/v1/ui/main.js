@@ -25,7 +25,11 @@
         return out;
     }
 
+    // whether the switch a showIf or testIf names is on
+    const isOn = (key, data) => !key || !!(key in data.edits ? data.edits[key] : data.values?.[key]);
+
     function input(f, data) {
+        const required = () => !!f.required && isOn(f.showIf, data); // a hidden field can't hold up Save
         const v = () => (f.key in data.edits ? data.edits[f.key] : data.values?.[f.key]);
         const set = (x) => (data.edits = { ...data.edits, [f.key]: x });
         switch (f.type) {
@@ -36,18 +40,18 @@
                     t.label({ htmlFor: id }, t.span({ className: "txt" }, f.label)));
             }
             case "textarea":
-                return t.textarea({ rows: 8, required: !!f.required, placeholder: f.placeholder || "",
+                return t.textarea({ rows: 8, required, placeholder: f.placeholder || "",
                     value: () => v() ?? "", oninput: (e) => set(e.target.value) });
             case "select": {
                 // a value set outside the form (pocketone.yaml, the API) stays selectable, so saving keeps it
                 const cur = data.values?.[f.key];
                 const options = f.options || [];
                 const all = cur && !options.some((o) => o.value === cur) ? [...options, { value: cur }] : options;
-                return t.select({ required: !!f.required, onchange: (e) => set(e.target.value) },
+                return t.select({ required, onchange: (e) => set(e.target.value) },
                     ...all.map((o) => t.option({ value: o.value, selected: () => (v() ?? "") === o.value }, o.label || o.value)));
             }
             case "number":
-                return t.input({ type: "number", required: !!f.required, placeholder: f.placeholder || "",
+                return t.input({ type: "number", required, placeholder: f.placeholder || "",
                     value: () => v() ?? "", oninput: (e) => set(e.target.value === "" ? 0 : Number(e.target.value)) });
             case "secret":
                 return t.input({ type: "password", autocomplete: "new-password",
@@ -60,7 +64,7 @@
                         onclick: () => { navigator.clipboard?.writeText(v() ?? ""); app.toasts.success("Copied."); } },
                         t.i({ className: "ri-file-copy-line", ariaHidden: true })));
             default:
-                return t.input({ type: f.type === "url" ? "url" : "text", required: !!f.required, placeholder: f.placeholder || "",
+                return t.input({ type: f.type === "url" ? "url" : "text", required, placeholder: f.placeholder || "",
                     value: () => v() ?? "", oninput: (e) => set(e.target.value) });
         }
     }
@@ -105,6 +109,10 @@
         }
         load();
 
+        // hidden in place: a field rebuilt when edits change would lose focus while you type
+        const field = (f) => t.div({ className: f.type === "bool" ? "col-lg-12" : "col-lg-6", hidden: () => !isOn(f.showIf, data) },
+            f.type === "bool" ? input(f, data) : t.div({ className: "field" }, t.label({}, f.label), input(f, data)),
+            f.help ? t.div({ className: "field-help" }, f.help) : null);
         const changed = () => Object.keys(data.edits).length > 0;
         const root = t.div({ pbEvent: `settingsSection:${info.extension}`, className: "pocketone-settings-section m-b-base" }, () => {
             if (data.loading) return t.div({ className: "block txt-center" }, t.span({ className: "loader" }));
@@ -113,14 +121,12 @@
                     t.h6({ className: "m-b-xs" }, info.title),
                     info.description ? t.p({ className: "txt-hint" }, info.description) : null,
                     info.readOnly ? t.p({ className: "txt-hint" }, "Set by the host; shown here, changed there.") : null),
-                ...(info.fields || []).map((f) => t.div({ className: f.type === "bool" ? "col-lg-12" : "col-lg-6" },
-                    f.type === "bool" ? input(f, data) : t.div({ className: "field" }, t.label({}, f.label), input(f, data)),
-                    f.help ? t.div({ className: "field-help" }, f.help) : null)),
-                () => data.result ? t.div({ className: "col-lg-12" },
+                ...(info.fields || []).map(field),
+                () => data.result && isOn(info.testIf, data) ? t.div({ className: "col-lg-12" },
                     t.div({ className: `alert ${data.result.ok ? "success" : "danger"}` }, data.result.message || (data.result.ok ? "It works." : "It doesn't work."))) : null,
                 info.readOnly ? null : t.div({ className: "col-lg-12 flex" },
                     t.div({ className: "m-r-auto" }),
-                    info.testable ? t.button({ type: "button", className: "btn secondary", disabled: () => data.testing, onclick: test },
+                    () => info.testable && isOn(info.testIf, data) ? t.button({ type: "button", className: "btn secondary", disabled: () => data.testing, onclick: test },
                         t.span({ className: "txt" }, () => (data.testing ? "Testing…" : "Test"))) : null,
                     t.button({ type: "submit", className: "btn expanded", disabled: () => !changed() },
                         t.span({ className: "txt" }, "Save"))),

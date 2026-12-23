@@ -60,13 +60,13 @@ When two extensions provide the same contract, `providers:` in `pocketone.yaml` 
 
 ```yaml
 providers:
-  restore/v1: backups
+  vacuum/v1: my-vacuum
 ```
 
 At startup, PocketOne resolves every contract and prints who provides it:
 
 ```
-standard: restore/v1 ← pitr
+standard: litestream/v1 ← litestream
 standard: bulkmail off: needs mail.fallback/v1, which nothing provides
 ```
 
@@ -98,14 +98,14 @@ An app's own JS takes part in contracts too:
   // pb_hooks/contracts.pb.ts
   onContracts((e) => {
     e.provide("mail.fallback/v1", { send(m) { /* deliver it some other way */ } }) // a contract open to JS
-    e.require("restore/v1")       // the start fails (dev mode: warns) when nothing provides it
+    e.require("deploy/v1")        // the start fails (dev mode: warns) when nothing provides it
     e.worksWith("api-tokens/v1")  // shown in the startup lines
     e.next()
   })
   ```
 
   It runs once after `pb_hooks` load, before bootstrap, and the startup lines show it (`pb_hooks: provides
-  mail.fallback/v1; requires restore/v1`). Methods run on pooled runtimes like any hook handler, so they can't use the
+  mail.fallback/v1; requires deploy/v1`). Methods run on pooled runtimes like any hook handler, so they can't use the
   file's local variables. A Go extension that requires a contract only JS provides is resolved before the JS runs:
   name `pb_hooks` under `providers:` for it in `pocketone.yaml`. `types.d.ts` checks the object `e.provide` gets
   against the contract (`contracts.Providers`).

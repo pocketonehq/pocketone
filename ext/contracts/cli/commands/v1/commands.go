@@ -30,7 +30,7 @@ import (
 
 // Command is one `pocketone` command.
 type Command struct {
-	Path  string // the words after the binary's name: "remote restore to"
+	Path  string // the words after the binary's name: "remote litestream restore"
 	Use   string // its arguments as help shows them ("<name> <url>"); "" for none
 	Short string
 	Long  string
@@ -85,7 +85,7 @@ func (c *Ctx) Caller(id extkit.ContractID) (*extkit.Caller, error) {
 // --- generated commands ----------------------------------------------------------------------------------------
 
 // PathOf is the command path of a contract operation: `remote`, the contract id's words (without a leading "remote"),
-// then the operation, with the last id word dropped from its front: restore/v1's restore_to is "remote restore to",
+// then the operation, with the last id word dropped from its front: litestream/v1's restore is "remote litestream restore",
 // remote/v1's status is "remote status", mail.suppression/v1's check is "remote mail suppression check".
 func PathOf(id extkit.ContractID, op string) string {
 	name, _, _ := strings.Cut(string(id), "/")

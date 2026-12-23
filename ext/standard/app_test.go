@@ -76,8 +76,8 @@ func TestAppFromConfigDefaults(t *testing.T) {
 	}
 }
 
-// A standard app's transactions take the write lock at BEGIN (BEGIN IMMEDIATE), so PITR's Litestream, which writes
-// on its own connection, can't commit between a transaction's read and its write (ext/pitr txlock_test.go).
+// A standard app's transactions take the write lock at BEGIN (BEGIN IMMEDIATE), so Litestream, which writes
+// on its own connection, can't commit between a transaction's read and its write (ext/litestream txlock_test.go).
 func TestAppFromConfigBeginsImmediate(t *testing.T) {
 	extkit.SetSectionSource(nil)
 	a, err := standard.AppFromConfig(nil)

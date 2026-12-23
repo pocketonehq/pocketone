@@ -12,7 +12,7 @@ in the protocol, and OAuth tokens are bound to the resource URL.
 What every provider serves the same way, the contract owns:
 
 - **The routes:** `/mcp`, and its protected resource metadata at `/.well-known/oauth-protected-resource/mcp`.
-- **The tools:** every wire contract the app provides, one tool per operation (`restore_points`, `bulkmail_start`,
+- **The tools:** every wire contract the app provides, one tool per operation (`litestream_status`, `bulkmail_start`,
   ...), with an input schema from the operation's types and called through the contract, so the same superuser
   check, scopes and hooks apply as over HTTP; and tools extensions add with `AddTool`.
 

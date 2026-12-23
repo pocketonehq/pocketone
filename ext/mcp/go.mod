@@ -94,7 +94,7 @@ replace pocketone.dev/ext/mailrelay => ../mailrelay
 
 replace pocketone.dev/ext/s3-fallback => ../s3-fallback
 
-replace pocketone.dev/ext/pitr => ../pitr
+replace pocketone.dev/ext/litestream => ../litestream
 
 replace pocketone.dev/ext/stats => ../stats
 

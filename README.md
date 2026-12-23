@@ -58,9 +58,8 @@ no runtime overhead.
 
 | Extension | What it does | Default |
 |---|---|---|
-| **[PITR](ext/pitr/README.md)** (Litestream) | Point-in-time restore of your database, from Settings → Backups or `pocketone pitr restore`. | On; `--pitr=false` turns it off |
-| **[Backups](ext/backups/README.md)** | Restore to a moment from your own backups (the latest one before it) when PITR is off. | On |
-| **[Settings](ext/settings/README.md)** | One API for the settings your extensions keep (PITR's bucket, Bulk Mail's sender). | On |
+| **[Litestream](ext/litestream/README.md)** | Point-in-time restore: puts your database back as it was at any second of the last 72 hours, from Settings → Extensions → Litestream or `pocketone litestream restore`. | On; `--litestream=false` turns it off |
+| **[Settings](ext/settings/README.md)** | One API for the settings your extensions keep (Litestream's bucket, Bulk Mail's sender). | On |
 | **[Key-Value Store](ext/kv/README.md)** | Named JSON values for your app's settings and state (`$kv` in page code), with no collection or migration. | On |
 | **[Pages](ext/pages/README.md)** (formerly PocketPages) | Server-rendered pages from a `pb_pages` folder. | On when `pb_pages` exists |
 | **[MCP](ext/mcp/README.md)** | An MCP endpoint at `/mcp` so agents can manage your app and call its tools. | On |
@@ -163,7 +162,7 @@ Each hook has its own branch, stacked in this order; its diff shows just that ho
 | Hook | What it lets extensions do | Used by | Diff |
 |---|---|---|---|
 | `filesystem.New` / `Driver()` | Wrap a filesystem's blob driver (a key prefix, a fallback). | s3-fallback, s3redirect, sandbox | [diff](https://github.com/pocketonehq/pocketone/compare/4149fda8c52905f09fdfc8e8265aa56c3f057016...core-hook/filesystem-driver) |
-| `OnFilesystemCreate` | Supply or wrap the storage and backups filesystems. | s3-fallback, pitr, s3redirect | [diff](https://github.com/pocketonehq/pocketone/compare/core-hook/filesystem-driver...core-hook/on-filesystem-create) |
+| `OnFilesystemCreate` | Supply or wrap the storage and backups filesystems. | s3-fallback, litestream, s3redirect | [diff](https://github.com/pocketonehq/pocketone/compare/core-hook/filesystem-driver...core-hook/on-filesystem-create) |
 | `BaseAppConfig.AppMigrations` | Give an app its own migrations list, so several apps can share one process. | pocker, sandbox | [diff](https://github.com/pocketonehq/pocketone/compare/core-hook/on-filesystem-create...core-hook/app-migrations) |
 | `BaseAppConfig.OnLog` | Receive every log entry the app writes, e.g. for per-instance logs. | pocker | [diff](https://github.com/pocketonehq/pocketone/compare/core-hook/app-migrations...core-hook/on-log) |
 

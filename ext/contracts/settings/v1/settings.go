@@ -1,4 +1,4 @@
-// Package settingsv1 is the settings/v1 contract: the settings an app's admins change for its extensions (pitr's S3
+// Package settingsv1 is the settings/v1 contract: the settings an app's admins change for its extensions (litestream's S3
 // bucket, bulkmail's sending limits), one API for all of them. Each extension registers its section with [Add]; the
 // contract's provider (ext/settings) lists them, reads, saves and tests them.
 //
@@ -62,6 +62,9 @@ type Info struct {
 	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
 	// Each field's Key is a top-level key of Values. A section without fields needs its own UI.
 	Fields []Field `json:"fields,omitempty"`
+
+	// TestIf is the Key of a FieldBool: the form offers Test while that one is on. Empty: always.
+	TestIf string `json:"testIf,omitempty"`
 }
 
 // Field types.
@@ -85,6 +88,7 @@ type Field struct {
 	Placeholder string   `json:"placeholder,omitempty"`
 	Options     []Option `json:"options,omitempty"` // FieldSelect
 	Required    bool     `json:"required,omitempty"`
+	ShowIf      string   `json:"showIf,omitempty"` // the Key of a FieldBool: shown while that one is on; hidden values are kept
 }
 
 // Option is one choice of a select field.

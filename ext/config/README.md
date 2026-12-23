@@ -48,7 +48,7 @@ shows the full wiring: every `app` key as a flag default, and the `server` keys 
 
 Each top-level key is one section, owned by the extension that uses it. This package owns three:
 
-- `app`: your app, as every command that opens it reads it (`serve`, `migrate`, `superuser`, `pitr`, `token`,
+- `app`: your app, as every command that opens it reads it (`serve`, `migrate`, `superuser`, `litestream`, `token`,
   `oauth`, `template`): `dir`, `dev`, `encryption_env`, `query_timeout`, `jsvm`, `hooks_dir`, `hooks_pool`,
   `migrations_dir`, the defaults of those commands' flags of the same name, plus `env_allow`.
 - `server`: what `serve` reads. `http`, `https` and `origins` are the defaults for `serve --http`, `--https` and
@@ -70,11 +70,11 @@ app:
     memory: 128MiB
     task_time: 10s
     await_time: 30m
-pitr:
+litestream:
   retention: 168h
 ```
 
-Other extensions' sections (such as `pitr` above) are described on their own pages. `pocketone config` lists every
+Other extensions' sections (such as `litestream` above) are described on their own pages. `pocketone config` lists every
 section your binary knows.
 
 ### Flags win
@@ -141,7 +141,7 @@ The app won't start, and says why, when the file has:
 - a value that doesn't fit its key (for example text where a number goes);
 - a `$VAR` that is set in neither the `.env` nor the environment.
 
-An empty section (`pitr:` with nothing after it) is allowed and means all defaults.
+An empty section (`litestream:` with nothing after it) is allowed and means all defaults.
 
 ## Integrations
 
@@ -149,7 +149,7 @@ An empty section (`pitr:` with nothing after it) is allowed and means all defaul
 
 | Extension | How they fit |
 |---|---|
-| Every extension with a section | Each extension declares its own section; its values become that extension's defaults or flag defaults. [PITR](../pitr/README.md), [S3 Redirect](../s3redirect/README.md) and [Auto TLS](../autotls/README.md) are examples. |
+| Every extension with a section | Each extension declares its own section; its values become that extension's defaults or flag defaults. [Litestream](../litestream/README.md), [S3 Redirect](../s3redirect/README.md) and [Auto TLS](../autotls/README.md) are examples. |
 | [Multisite](../multisite/README.md) | Add a `multisite` section and `pocketone serve` runs many instances instead of one app, on one runtime: [Docker](../docker/README.md) with a `docker` section, else [Pocker](../pocker/README.md). The `app` section and `env_allow` don't apply then; each instance has its own folder under its runtime's root. |
 
 ### The server section with many instances

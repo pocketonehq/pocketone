@@ -51,7 +51,7 @@ func TestDescribe(t *testing.T) {
 func TestExtensionOf(t *testing.T) {
 	for in, want := range map[string]string{
 		"pocketone.dev/ext/mothership/mirror": "mothership",
-		"pocketone.dev/ext/pitr":              "pitr",
+		"pocketone.dev/ext/litestream":        "litestream",
 		"main":                                "",
 	} {
 		if got := extensionOf(in); got != want {

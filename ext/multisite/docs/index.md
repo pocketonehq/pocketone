@@ -71,7 +71,7 @@ only the hostnames listed there are served. [Auto TLS](/docs/extensions/autotls)
 
 ## What each app gets
 
-- **Everything a PocketOne app has.** [Point-in-time restore](../../pitr/docs/index.md), [API tokens](../../api-tokens/docs/index.md),
+- **Everything a PocketOne app has.** [Point-in-time restore](../../litestream/docs/index.md), [API tokens](../../api-tokens/docs/index.md),
   [MCP](../../mcp/docs/index.md), [Pages](../../pages/docs/sites.md), [bulk mail](../../bulkmail/docs/index.md) and the rest
   are on in every isolate. Each can be turned off per app.
 - **Its own deploys.** [`pocketone deploy`](../../deploy/docs/index.md) and the [Remote CLI](../../remotes/docs/index.md) work

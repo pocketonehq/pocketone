@@ -15882,7 +15882,7 @@ declare namespace filesystem {
    * 
    * Returns "false" in case it has at least one file, otherwise - "true".
    */
-  isEmptyDir(dir: string): boolean
+  isEmptyDir(dirPrefix: string): boolean
  }
  interface System {
   /**

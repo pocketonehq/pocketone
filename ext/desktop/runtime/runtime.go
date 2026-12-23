@@ -62,7 +62,7 @@ func run(a App) error {
 		dataDir = filepath.Join(base, a.ID, "pb_data")
 	}
 
-	// standard.DBConnect: transactions take the write lock at BEGIN, since PITR writes to data.db on its own connection
+	// standard.DBConnect: transactions take the write lock at BEGIN, since Litestream writes to data.db on its own connection
 	app := pocketbase.NewWithConfig(pocketbase.Config{DefaultDataDir: dataDir, HideStartBanner: true, DBConnect: standard.DBConnect})
 
 	// the standard set, with the app's hooks and migrations read from the binary, never from disk
@@ -120,7 +120,7 @@ func run(a App) error {
 	})
 	err = win.Run()
 
-	// the window is gone: let the app's terminate hooks (pitr, open stores) run
+	// the window is gone: let the app's terminate hooks (litestream, open stores) run
 	_ = app.OnTerminate().Trigger(&core.TerminateEvent{App: app}, func(e *core.TerminateEvent) error {
 		return e.App.ResetBootstrapState()
 	})

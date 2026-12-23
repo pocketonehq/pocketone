@@ -47,6 +47,8 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 - Go code that imports contract packages for their shared types moves to the new types packages (no aliases are kept): `sourcev1.Instance`, `Access`, `Superuser`, `Blocked`, `Limits`, `ByteSize`, `ParseByteSize`, `Change`, `ChangeKind`, `Upsert` and `Delete` are now in `pocketone.dev/ext/contracts/types/instance/v1` (`instancetypesv1`); `watchv1.Edge` in `types/edge/v1`; `apitokensv1.Grant` and the scope helpers (`SplitScope`, `JoinScope`, `HoldsScope`, `CoversScope`, `ValuesOf`, `IntersectScopes`, `ScopeValueSep`) in `types/grant/v1`, with `verifyv1.Result` renamed `granttypesv1.Verification` (and `Invalid`, `Expired`); `mcpv1.ToolName` is `extkit.ToolName`; the types in `pocketone.dev/ext/contracts/llm` (`Usage`, `Price`, `File`, `Job`, `ModelInfo`, `Enrich`, the `Kind*`, `Unit*`, `Feature*` and `Job*` constants, `SplitModel`, `MicroUSD` and the `Err*` errors) and `textv1.CompleteResult` are in `types/llm/call/v1` (`llmcalltypesv1`), `Viewer` (with `searchv1.Viewer`) is in `types/search/v1`, and `Passage` is now `Hit` there; `llm.OnCall`, `OnCallDone` and the subject helpers stay in `ext/contracts/llm`. Change the import and the qualifier; the types themselves are unchanged.
 - An answer's `passages` (from `enrich` on `$llm.text` and LLM Chat calls) are search hits with neutral fields: `index` (the bucket), `id` (the document), `title` (source and document), `heading`, `text`, `url`, `record` and `score`, instead of `bucket`, `source` and `document`. In Go they're `searchtypesv1.Hit`, and `searchv1.RecordRef` is `searchtypesv1.RecordRef`.
+- PITR is now [Litestream](ext/litestream/README.md), with its own page, contract and names: rename the `pitr` section in `pocketone.yaml` and follow the steps in [its changelog](ext/litestream/CHANGELOG.md).
+- The Backups extension (`ext/backups`) and its contract, restore/v1, are gone, and with them restoring to a moment from PocketBase's backups. Restore a backup on Settings → Backups. Remove a `backups` section and a `restore/v1` line under `providers` from `pocketone.yaml`; the app doesn't start with either. In Go, `set.Backups` is gone.
 
 ### Changed
 
@@ -119,7 +121,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 - [Access](ext/access/CHANGELOG.md#001-2026-12-20) 0.0.1 (new)
 - [API Tokens](ext/api-tokens/CHANGELOG.md#031-2026-12-20) 0.3.0 → 0.3.1
-- [Backups](ext/backups/CHANGELOG.md#001-2026-12-20) 0.0.1
+- Backups 0.0.1
 - [Billing](ext/billing/CHANGELOG.md#010-2026-12-20) 0.0.1 → 0.1.0 (has upgrade steps)
 - [Bulk Mail](ext/bulkmail/CHANGELOG.md#010-2026-12-20) 0.0.2 → 0.1.0 (has upgrade steps)
 - [Cache](ext/cache/CHANGELOG.md#011-2026-12-20) 0.1.0 → 0.1.1
@@ -140,7 +142,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - [Multisite](ext/multisite/CHANGELOG.md#013-2026-12-20) 0.1.2 → 0.1.3
 - [Paddle](ext/paddle/CHANGELOG.md#002-2026-12-20) 0.0.1 → 0.0.2
 - [Pages](ext/pages/CHANGELOG.md#022-2026-12-20) 0.2.1 → 0.2.2
-- [PITR](ext/pitr/CHANGELOG.md#002-2026-12-20) 0.0.1 → 0.0.2
+- [PITR](ext/litestream/CHANGELOG.md#002-2026-12-20) 0.0.1 → 0.0.2
 - [Pocker](ext/pocker/CHANGELOG.md#015-2026-12-20) 0.1.4 → 0.1.5
 - [Remotes](ext/remotes/CHANGELOG.md#011-2026-12-20) 0.1.0 → 0.1.1
 - [robots.txt](ext/robots-txt/CHANGELOG.md#001-2026-12-20) 0.0.1 (new)

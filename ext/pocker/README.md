@@ -30,7 +30,7 @@ is the stock binary's version), or run a `pocker.Server` on its own as [the exam
 h, err := multisite.FromConfig(multisite.Options{Resolve: cfg.ResolvePath, Extensions: []multisite.Extension{
 	&pocker.Provider{
 		Resolve:  cfg.ResolvePath,
-		Standard: standard.New(), // every instance gets the standard set (tokens, mcp, pitr, ...)
+		Standard: standard.New(), // every instance gets the standard set (tokens, mcp, litestream, ...)
 		Extensions: []pocker.Extension{
 			myextension.New(), // your own PocketOne extensions, on every instance too
 		},
@@ -137,7 +137,7 @@ failure is written there too.
 | [Mailtrap](../mailtrap/README.md) | In the stock binary: dev instances with SMTP off send mail to a local inbox. |
 | [Edge](../edge/README.md) | Instances another edge runs are forwarded there instead of started here. |
 | [Stats](../stats/README.md) | Measures disk use and last request for each instance under `root`. |
-| PocketOne extensions | In your own build, any extension such as [PITR](../pitr/README.md), [S3 Fallback](../s3-fallback/README.md) or [Mail Relay](../mailrelay/README.md) runs on every instance, and an instance's `extensions.<name>` settings override the extension's defaults. `enabled: false` turns it off for that instance. |
+| PocketOne extensions | In your own build, any extension such as [Litestream](../litestream/README.md), [S3 Fallback](../s3-fallback/README.md) or [Mail Relay](../mailrelay/README.md) runs on every instance, and an instance's `extensions.<name>` settings override the extension's defaults. `enabled: false` turns it off for that instance. |
 
 ### Building on Pocker
 
@@ -179,7 +179,7 @@ failure is written there too.
   checked against `inst.Private`.
 - **Manager.** `OnStart` hands host code the `Manager`: `WithInstanceStopped(ctx, id, fn)` changes an instance's files
   while it's stopped (deploys, restores), `StartInstance`, `Running`, `InstanceDir`, `LogInstance`.
-- **Restarts.** `app.Restart()` (a backup restore, PITR) restarts only that instance.
+- **Restarts.** `app.Restart()` (a backup restore, Litestream) restarts only that instance.
 
 ## Example
 

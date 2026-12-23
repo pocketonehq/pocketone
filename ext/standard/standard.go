@@ -2,7 +2,7 @@
 // instance on a multisite host, whatever its runtime), with named members a host configures and extras it adds.
 //
 //	set := standard.New()
-//	set.PITR = pitr.New(pitr.Config{Retention: 7 * 24 * time.Hour}) // reconfigure a member
+//	set.Litestream = litestream.New(litestream.Config{Retention: 7 * 24 * time.Hour}) // reconfigure a member
 //	set.Add(mailtrap.New())                                         // the host's own extensions
 //	app := set.NewApp(pocketbase.Config{}, jsvm.Config{})
 //
@@ -23,7 +23,6 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 	"pocketone.dev/ext/api-tokens"
-	"pocketone.dev/ext/backups"
 	"pocketone.dev/ext/bulkmail"
 	"pocketone.dev/ext/cache"
 	"pocketone.dev/ext/deploy"
@@ -31,6 +30,7 @@ import (
 	"pocketone.dev/ext/extkit/js"
 	"pocketone.dev/ext/jsvm"
 	"pocketone.dev/ext/kv"
+	"pocketone.dev/ext/litestream"
 	"pocketone.dev/ext/llm"
 	llmchat "pocketone.dev/ext/llm-chat"
 	llmsearch "pocketone.dev/ext/llm-search"
@@ -38,7 +38,6 @@ import (
 	"pocketone.dev/ext/mcp"
 	oauthserver "pocketone.dev/ext/oauth-server"
 	"pocketone.dev/ext/pages"
-	"pocketone.dev/ext/pitr"
 	"pocketone.dev/ext/remotes"
 	robotstxt "pocketone.dev/ext/robots-txt"
 	s3fallback "pocketone.dev/ext/s3-fallback"
@@ -68,8 +67,7 @@ type Set struct {
 	Pages       *pages.Extension
 	S3Fallback  *s3fallback.Extension
 	S3Redirect  *s3redirect.Extension
-	PITR        *pitr.Extension
-	Backups     *backups.Extension
+	Litestream  *litestream.Extension
 	BulkMail    *bulkmail.Extension
 	SES         *ses.Extension
 	Deploy      *deploy.Extension
@@ -110,8 +108,7 @@ func New() *Set {
 		Pages:       pages.New(pages.Config{}),
 		S3Fallback:  s3fallback.New(s3fallback.Config{}),
 		S3Redirect:  s3redirect.New(s3redirect.Config{}),
-		PITR:        pitr.New(pitr.Config{}),
-		Backups:     backups.New(),
+		Litestream:  litestream.New(litestream.Config{}),
 		BulkMail:    bulkmail.New(bulkmail.Config{}),
 		SES:         ses.New(ses.Config{}),
 		Deploy:      deploy.NewExtension(deploy.Config{}),
@@ -149,7 +146,7 @@ type member struct {
 func (s *Set) members() []member {
 	m := []member{
 		{"Access", s.Access}, {"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"OAuthServer", s.OAuthServer}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"LLMsTxt", s.LLMsTxt}, {"RobotsTxt", s.RobotsTxt}, {"SitemapXML", s.SitemapXML}, {"Pages", s.Pages},
-		{"S3Fallback", s.S3Fallback}, {"S3Redirect", s.S3Redirect}, {"PITR", s.PITR}, {"Backups", s.Backups}, {"BulkMail", s.BulkMail}, {"SES", s.SES}, {"Deploy", s.Deploy}, {"WASM", s.WASM}, {"UICache", s.UICache}, {"KV", s.KV}, {"LLM", s.LLM}, {"LLMChat", s.LLMChat}, {"LLMSearch", s.LLMSearch},
+		{"S3Fallback", s.S3Fallback}, {"S3Redirect", s.S3Redirect}, {"Litestream", s.Litestream}, {"BulkMail", s.BulkMail}, {"SES", s.SES}, {"Deploy", s.Deploy}, {"WASM", s.WASM}, {"UICache", s.UICache}, {"KV", s.KV}, {"LLM", s.LLM}, {"LLMChat", s.LLMChat}, {"LLMSearch", s.LLMSearch},
 	}
 	for i := range m { // a typed nil pointer in an interface isn't nil
 		if isNil(m[i].ext) {
@@ -189,9 +186,7 @@ func isNil(e extkit.Extension) bool {
 		return v == nil
 	case *s3redirect.Extension:
 		return v == nil
-	case *pitr.Extension:
-		return v == nil
-	case *backups.Extension:
+	case *litestream.Extension:
 		return v == nil
 	case *bulkmail.Extension:
 		return v == nil
@@ -310,7 +305,7 @@ func (s *Set) Finish(app core.App, plan *extkit.Plan) ([]string, error) {
 // contracts sealed. It panics on a setup error, like PocketBase's MustRegister helpers.
 func (s *Set) NewApp(cfg pocketbase.Config, jsCfg jsvm.Config) *pocketbase.PocketBase {
 	if cfg.DBConnect == nil {
-		cfg.DBConnect = DBConnect // transactions take the write lock at BEGIN: PITR writes on its own connection
+		cfg.DBConnect = DBConnect // transactions take the write lock at BEGIN: Litestream writes on its own connection
 	}
 	app := pocketbase.NewWithConfig(cfg)
 	if err := s.Register(app, jsCfg); err != nil {
@@ -370,7 +365,7 @@ func (s *Set) RegisterWith(app core.App, loadJS func(app core.App) error) error 
 		clicmdv1.Mount(app, pb.RootCmd)
 		pb.RootCmd.AddCommand(setCommands(app, plan)...) // extension migrations and pb_cache
 	}
-	// a single app owns the process: close shared resources (pitr's stores) after its own terminate has run
+	// a single app owns the process: close shared resources (litestream's stores) after its own terminate has run
 	app.OnTerminate().Bind(&hook.Handler[*core.TerminateEvent]{
 		Priority: -1000,
 		Func: func(e *core.TerminateEvent) error {

@@ -16,8 +16,8 @@ replace (
 )
 
 replace (
+	pocketone.dev/ext/litestream => ../../../ext/litestream
 	pocketone.dev/ext/mcp => ../../../ext/mcp
-	pocketone.dev/ext/pitr => ../../../ext/pitr
 )
 
 replace pocketone.dev/ext/access => ../../access
@@ -63,8 +63,6 @@ replace pocketone.dev/ext/bundle => ../../../ext/bundle
 replace pocketone.dev/ext/mailrelay => ../../../ext/mailrelay
 
 replace pocketone.dev/ext/s3-fallback => ../../../ext/s3-fallback
-
-replace pocketone.dev/ext/backups => ../../../ext/backups
 
 replace pocketone.dev/ext/settings => ../../../ext/settings
 
@@ -165,13 +163,13 @@ require (
 	modernc.org/sqlite v1.64.0 // indirect
 	pocketone.dev/ext/access v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/api-tokens v0.0.0-00010101000000-000000000000 // indirect
-	pocketone.dev/ext/backups v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/bulkmail v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/cache v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/config v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/contracts v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/deploy v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/litestream v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/llm v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/llm-chat v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/llm-search v0.0.0-00010101000000-000000000000 // indirect
@@ -180,7 +178,6 @@ require (
 	pocketone.dev/ext/multisite v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/oauth-server v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/pages v0.0.0-00010101000000-000000000000 // indirect
-	pocketone.dev/ext/pitr v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/pocker v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/remotes v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/robots-txt v0.0.0-00010101000000-000000000000 // indirect

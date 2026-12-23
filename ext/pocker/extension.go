@@ -17,7 +17,7 @@ type Extension interface {
 }
 
 // AppIniter sets up each instance's app right after it is created, before its JS hooks load and before it
-// bootstraps (opens its databases): the place to bind OnBootstrap, OnServe and OnTerminate handlers (e.g. the pitr
+// bootstraps (opens its databases): the place to bind OnBootstrap, OnServe and OnTerminate handlers (e.g. the litestream
 // extension). It runs on every start of the app, including restarts. An error fails that start.
 type AppIniter interface {
 	InitApp(inst Instance, app core.App) error

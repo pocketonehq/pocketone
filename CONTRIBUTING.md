@@ -31,7 +31,7 @@ The `/ext/*` folder is where your extension(s) live, and generally you own the c
 ### Contracts
 
 Extensions never talk to each other directly. They meet through **contracts**: named, versioned promises such as
-`restore/v1` or `mail.fallback/v1`, each a Go interface that PocketOne turns into an HTTP API, CLI commands, MCP tools
+`remote/v1` or `mail.fallback/v1`, each a Go interface that PocketOne turns into an HTTP API, CLI commands, MCP tools
 and hooks. Every API an extension offers is a contract; extensions have no routes of their own and never import each
 other. [How contracts work](docs/contracts.md) explains why.
 
@@ -40,7 +40,8 @@ What that means for a contribution:
 - **Look in [`ext/contracts`](ext/contracts/README.md) first.** If a contract already promises what your extension
   does, provide it; yours can then replace the current provider on any app that picks it.
 - **A new contract comes first.** If nothing fits, add one to `ext/contracts/<id path>/vN/` in the same pull request,
-  with its README. Name it for what it does (`restore/v1`), not for your extension.
+  with its README. Name it for what it does (`mail.fallback/v1`), not for your extension, unless one technology does the job and its
+  name is what people call it (`litestream/v1`).
 - **You own what you create.** Whoever first creates a contract owns it, listed in its README's front matter. Add a
   contract with your extension and you own both.
 - **Contracts are promises.** Many extensions and clients rely on one, so a contract's promise never changes inside a

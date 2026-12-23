@@ -11,13 +11,13 @@ import (
 	"testing"
 	"time"
 
+	_ "pocketone.dev/ext/contracts/bulkmail/v1"
+	_ "pocketone.dev/ext/contracts/litestream/v1"
 	_ "pocketone.dev/ext/contracts/llm/chat/v1"
 	_ "pocketone.dev/ext/contracts/llm/text/v1"
-	_ "pocketone.dev/ext/contracts/bulkmail/v1"
 	_ "pocketone.dev/ext/contracts/mail/feedback/v1"
 	_ "pocketone.dev/ext/contracts/mail/suppression/v1"
 	_ "pocketone.dev/ext/contracts/remote/v1"
-	_ "pocketone.dev/ext/contracts/restore/v1"
 	_ "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/extkit"
 )
@@ -80,7 +80,7 @@ onContracts((e) => {
     },
   })
   e.provide("someone.elses/v1", { anything(x: number) { return x + 1 } })
-  e.require("restore/v1")
+  e.require("litestream/v1")
   e.next()
 })
 `

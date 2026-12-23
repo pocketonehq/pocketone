@@ -39,9 +39,9 @@ func TestSingleSite(t *testing.T) {
 		t.Run("startup lines", func(t *testing.T) {
 			log := s.Proc.Log.String()
 			for _, want := range []string{
-				"standard: on: settings, templates, cache, storage, s3redirect, pitr, backups, uicache, kv, access, api-tokens, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, ses, bulkmail, deploy, wasm, llm, llm-search, llm-chat",
+				"standard: on: settings, templates, cache, storage, s3redirect, litestream, uicache, kv, access, api-tokens, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, ses, bulkmail, deploy, wasm, llm, llm-search, llm-chat",
 				"dev mail trap is active", s.TrapURL(),
-				"restore/v1 ← pitr", "oauth/v1 ← api-tokens", "deploy/v1 ← deploy",
+				"litestream/v1 ← litestream", "oauth/v1 ← api-tokens", "deploy/v1 ← deploy",
 			} {
 				if !strings.Contains(log, want) {
 					t.Errorf("startup log lacks %q", want)
@@ -94,7 +94,7 @@ func TestSingleSite(t *testing.T) {
 				t.Fatalf("oauth metadata: %v", md)
 			}
 			tools := mcpCall(t, s, s.Token(), "tools/list", nil)
-			for _, want := range []string{`"restore_points"`, `"pb_list_records"`} {
+			for _, want := range []string{`"litestream_status"`, `"pb_list_records"`} {
 				if !strings.Contains(tools, want) {
 					t.Errorf("tools/list lacks %s:\n%.2000s", want, tools)
 				}
@@ -112,7 +112,7 @@ func TestSingleSite(t *testing.T) {
 				t.Fatalf("whoami via %q", w.Via)
 			}
 			got := strings.Join(w.Contracts, " ")
-			for _, c := range []string{"bulkmail/v1", "deploy/v1", "oauth/v1", "remote/v1", "restore/v1", "settings/v1", "api-tokens/v1", "mail.suppression/v1"} {
+			for _, c := range []string{"bulkmail/v1", "deploy/v1", "oauth/v1", "remote/v1", "litestream/v1", "settings/v1", "api-tokens/v1", "mail.suppression/v1"} {
 				if !strings.Contains(got, c) {
 					t.Errorf("whoami contracts lack %s: %s", c, got)
 				}
@@ -123,13 +123,13 @@ func TestSingleSite(t *testing.T) {
 				t.Fatalf("status %v", st)
 			}
 
-			if code, b := s.Raw(http.MethodGet, "/api/_c/restore/v1", "", nil); code != 401 {
-				t.Fatalf("restore/v1 anonymous: %d %s", code, b)
+			if code, b := s.Raw(http.MethodGet, "/api/_c/litestream/v1", "", nil); code != 401 {
+				t.Fatalf("litestream/v1 anonymous: %d %s", code, b)
 			}
-			ro := s.Token("restore:read")
-			s.MustJSON(http.MethodGet, "/api/_c/restore/v1", ro, nil, 200, nil)
-			if code, b := s.Raw(http.MethodPost, "/api/_c/restore/v1/restore", ro, map[string]string{"at": time.Now().Format(time.RFC3339)}); code != 403 {
-				t.Fatalf("restore with a restore:read token: %d %s", code, b)
+			ro := s.Token("litestream:read")
+			s.MustJSON(http.MethodGet, "/api/_c/litestream/v1", ro, nil, 200, nil)
+			if code, b := s.Raw(http.MethodPost, "/api/_c/litestream/v1/restore", ro, map[string]string{"at": time.Now().Format(time.RFC3339)}); code != 403 {
+				t.Fatalf("restore with a litestream:read token: %d %s", code, b)
 			}
 			if code, b := s.Raw(http.MethodGet, "/api/collections/users/records", ro, nil); code < 400 {
 				t.Fatalf("records API with a scoped token: %d %s", code, b)
@@ -150,7 +150,7 @@ func TestSingleSite(t *testing.T) {
 			for _, sec := range out.Sections {
 				names = append(names, sec.Extension)
 			}
-			if !strings.Contains(strings.Join(names, " "), "pitr") {
+			if !strings.Contains(strings.Join(names, " "), "litestream") {
 				t.Fatalf("settings sections: %v", names)
 			}
 		})
@@ -206,23 +206,23 @@ func mcpCall(t *testing.T, s *modetest.Site, auth, method string, params any) st
 // section stops startup with its name.
 func TestConfigFile(t *testing.T) {
 	t.Run("pocketone.yaml in the app folder", func(t *testing.T) {
-		serveOne(t, modetest.Inst{Files: map[string]string{"pocketone.yaml": "pitr:\n  enabled: false\n"}}, func(t *testing.T, s *modetest.Site) {
-			assertRestoreProvider(t, s, "backups")
+		serveOne(t, modetest.Inst{Files: map[string]string{"pocketone.yaml": "litestream:\n  enabled: false\n"}}, func(t *testing.T, s *modetest.Site) {
+			assertLitestream(t, s, false)
 		})
 	})
 
 	t.Run("--config elsewhere", func(t *testing.T) {
 		serveOne(t, modetest.Inst{
-			Files: map[string]string{"conf/custom.yaml": "pitr:\n  enabled: false\n"},
+			Files: map[string]string{"conf/custom.yaml": "litestream:\n  enabled: false\n"},
 			Args:  []string{"--config", "conf/custom.yaml"},
 		}, func(t *testing.T, s *modetest.Site) {
-			assertRestoreProvider(t, s, "backups")
+			assertLitestream(t, s, false)
 		})
 	})
 
-	t.Run("pitr on by default", func(t *testing.T) {
+	t.Run("litestream on by default", func(t *testing.T) {
 		serveOne(t, modetest.Inst{}, func(t *testing.T, s *modetest.Site) {
-			assertRestoreProvider(t, s, "pitr")
+			assertLitestream(t, s, true)
 		})
 	})
 
@@ -257,14 +257,14 @@ func TestVersionIgnoresConfig(t *testing.T) {
 	}
 }
 
-func assertRestoreProvider(t *testing.T, s *modetest.Site, want string) {
+func assertLitestream(t *testing.T, s *modetest.Site, on bool) {
 	t.Helper()
-	var pts struct {
-		Provider string `json:"provider"`
+	want := http.StatusNotFound
+	if on {
+		want = http.StatusOK
 	}
-	s.MustJSON(http.MethodGet, "/api/_c/restore/v1", s.JWT(), nil, 200, &pts)
-	if pts.Provider != want {
-		t.Fatalf("restore/v1 provider %q, want %q", pts.Provider, want)
+	if code, b := s.Raw(http.MethodGet, "/api/_c/litestream/v1", s.JWT(), nil); code != want {
+		t.Fatalf("litestream/v1: %d %s, want %d", code, b, want)
 	}
 }
 
@@ -301,10 +301,10 @@ func TestFlagScopes(t *testing.T) {
 		args       []string
 		has, lacks []string
 	}{
-		{nil, []string{"--config", "--env-file"}, []string{"--dir", "--hooksDir", "--pitr", "--autotls"}},
-		{[]string{"serve"}, []string{"--dir", "--hooksDir", "--publicDir", "--pitr", "--autotls", "--http", "--config"}, nil},
-		{[]string{"migrate"}, []string{"--dir", "--hooksDir", "--migrationsDir"}, []string{"--publicDir", "--pitr"}},
-		{[]string{"deploy"}, []string{"--config"}, []string{"--dir", "--hooksDir", "--pitr"}},
+		{nil, []string{"--config", "--env-file"}, []string{"--dir", "--hooksDir", "--litestream", "--autotls"}},
+		{[]string{"serve"}, []string{"--dir", "--hooksDir", "--publicDir", "--litestream", "--autotls", "--http", "--config"}, nil},
+		{[]string{"migrate"}, []string{"--dir", "--hooksDir", "--migrationsDir"}, []string{"--publicDir", "--litestream"}},
+		{[]string{"deploy"}, []string{"--config"}, []string{"--dir", "--hooksDir", "--litestream"}},
 	} {
 		out := help(c.args...)
 		for _, f := range c.has {
@@ -318,8 +318,8 @@ func TestFlagScopes(t *testing.T) {
 			}
 		}
 	}
-	out, err := modetest.Command(ctx, t, dir, modetest.Env(t), "deploy", "--pitr=false").CombinedOutput()
-	if err == nil || !strings.Contains(string(out), "unknown flag: --pitr") {
-		t.Fatalf("deploy --pitr=false: %v\n%s", err, out)
+	out, err := modetest.Command(ctx, t, dir, modetest.Env(t), "deploy", "--litestream=false").CombinedOutput()
+	if err == nil || !strings.Contains(string(out), "unknown flag: --litestream") {
+		t.Fatalf("deploy --litestream=false: %v\n%s", err, out)
 	}
 }

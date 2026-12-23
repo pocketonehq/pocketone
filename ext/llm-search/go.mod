@@ -16,7 +16,7 @@ replace pocketone.dev/ext/extkit => ../extkit
 
 replace pocketone.dev/ext/multisite => ../multisite
 
-replace pocketone.dev/ext/pitr => ../pitr
+replace pocketone.dev/ext/litestream => ../litestream
 
 replace pocketone.dev/ext/pocker => ../pocker
 

@@ -12,6 +12,7 @@ import (
 	_ "pocketone.dev/ext/contracts/cache/clear/v1"
 	_ "pocketone.dev/ext/contracts/instance/watch/v1"
 	_ "pocketone.dev/ext/contracts/kv/v1"
+	_ "pocketone.dev/ext/contracts/litestream/v1"
 	_ "pocketone.dev/ext/contracts/llm/align/v1"
 	_ "pocketone.dev/ext/contracts/llm/chat/v1"
 	_ "pocketone.dev/ext/contracts/llm/embed/v1"
@@ -26,7 +27,6 @@ import (
 	_ "pocketone.dev/ext/contracts/mail/feedback/ses/v1"
 	_ "pocketone.dev/ext/contracts/mail/suppression/v1"
 	_ "pocketone.dev/ext/contracts/remote/v1"
-	_ "pocketone.dev/ext/contracts/restore/v1"
 	_ "pocketone.dev/ext/contracts/settings/v1"
 	_ "pocketone.dev/ext/contracts/vacuum/v1"
 )

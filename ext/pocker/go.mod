@@ -89,12 +89,12 @@ require (
 	modernc.org/sqlite v1.64.0 // indirect
 	pocketone.dev/ext/access v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/api-tokens v0.0.0-00010101000000-000000000000 // indirect
-	pocketone.dev/ext/backups v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/bulkmail v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/cache v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/config v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/deploy v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/litestream v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/llm v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/llm-chat v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/llm-search v0.0.0-00010101000000-000000000000 // indirect
@@ -102,7 +102,6 @@ require (
 	pocketone.dev/ext/mcp v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/oauth-server v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/pages v0.0.0-00010101000000-000000000000 // indirect
-	pocketone.dev/ext/pitr v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/remotes v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/robots-txt v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/s3-fallback v0.0.0-00010101000000-000000000000 // indirect
@@ -157,7 +156,7 @@ replace pocketone.dev/ext/mothership => ../mothership
 
 replace pocketone.dev/ext/pages => ../pages
 
-replace pocketone.dev/ext/pitr => ../pitr
+replace pocketone.dev/ext/litestream => ../litestream
 
 replace pocketone.dev/ext/pocker => ../pocker
 
@@ -174,8 +173,6 @@ replace pocketone.dev/ext/stats => ../stats
 replace pocketone.dev/ext/api-tokens => ../api-tokens
 
 replace pocketone.dev/ext/upgrade => ../upgrade
-
-replace pocketone.dev/ext/backups => ../backups
 
 replace pocketone.dev/ext/settings => ../settings
 

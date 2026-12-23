@@ -8,7 +8,6 @@ require (
 	gopkg.in/yaml.v3 v3.0.1
 	pocketone.dev/ext/access v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/api-tokens v0.0.0-00010101000000-000000000000
-	pocketone.dev/ext/backups v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/bulkmail v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/cache v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/config v0.0.0-00010101000000-000000000000
@@ -17,6 +16,7 @@ require (
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/jsvm v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/litestream v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/llm v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/llm-chat v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/llm-search v0.0.0-00010101000000-000000000000
@@ -26,7 +26,6 @@ require (
 	pocketone.dev/ext/multisite v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/oauth-server v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/pages v0.0.0-00010101000000-000000000000
-	pocketone.dev/ext/pitr v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/pocker v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/remotes v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/robots-txt v0.0.0-00010101000000-000000000000
@@ -154,7 +153,7 @@ replace pocketone.dev/ext/multisite => ../multisite
 
 replace pocketone.dev/ext/pages => ../pages
 
-replace pocketone.dev/ext/pitr => ../pitr
+replace pocketone.dev/ext/litestream => ../litestream
 
 replace pocketone.dev/ext/pocker => ../pocker
 
@@ -175,8 +174,6 @@ replace pocketone.dev/ext/api-tokens => ../api-tokens
 replace pocketone.dev/ext/oauth-server => ../oauth-server
 
 replace pocketone.dev/ext/upgrade => ../upgrade
-
-replace pocketone.dev/ext/backups => ../backups
 
 replace pocketone.dev/ext/settings => ../settings
 

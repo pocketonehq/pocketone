@@ -55,7 +55,7 @@ pocketone remote vacuum status
 |---|---|
 | [Settings](../settings/README.md) | Its on/off and schedule are a settings/v1 section, in the dashboard, the CLI and for agents. |
 | [Multisite](../multisite/README.md) | A host may compact its instances itself: when it provides [vacuum/v1](../contracts/vacuum/v1/README.md) for them, Vacuum steps aside in each instance: the Vacuum section shows the host's status, read-only, with no setting. |
-| [PITR](../pitr/README.md) | A compacted database is a new file to Litestream, so the next replication starts a fresh generation. |
+| [Litestream](../litestream/README.md) | A compacted database is a new file to Litestream, so the next replication starts a fresh generation. |
 
 ### Building on Vacuum
 

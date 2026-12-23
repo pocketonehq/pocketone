@@ -122,7 +122,7 @@ func TestPocker(t *testing.T) {
 	check()
 
 	// nothing of ext/wasm or wazero keeps running once the host has stopped (the standard set's own process-wide
-	// resources, pitr's litestream stores, close later, with the host's Closers)
+	// resources, litestream's litestream stores, close later, with the host's Closers)
 	mgr.Shutdown()
 	cancel()
 	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(50 * time.Millisecond) {

@@ -97,13 +97,13 @@ func TestPockerInstancesGetTheStandardSet(t *testing.T) {
 // A standard member listed in a Pocker server's Extensions too is refused.
 func TestPockerRefusesAMemberInExtensions(t *testing.T) {
 	set := standard.New()
-	srv := &pocker.Server{Config: pocker.DefaultConfig(), Standard: set, Extensions: []pocker.Extension{set.PITR}}
+	srv := &pocker.Server{Config: pocker.DefaultConfig(), Standard: set, Extensions: []pocker.Extension{set.Litestream}}
 	srv.Config.PBRoot = t.TempDir()
 	srv.Source = sourcetest.New()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	err := srv.Run(ctx)
-	if err == nil || !strings.Contains(err.Error(), "extension pitr is in Standard already") {
+	if err == nil || !strings.Contains(err.Error(), "extension litestream is in Standard already") {
 		t.Fatalf("err = %v", err)
 	}
 }

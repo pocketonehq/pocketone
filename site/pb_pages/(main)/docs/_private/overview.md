@@ -54,7 +54,7 @@ request in tens of milliseconds, costs about 3 MB while it runs, and is sandboxe
 ### Point-in-time restore, on by default
 
 Your database is replicated with Litestream, so you can restore it to any moment from **Settings → Backups** or with
-`pocketone pitr restore`. Turn it off with `--pitr=false`.
+`pocketone litestream restore`. Turn it off with `--litestream=false`.
 
 ### Mail you can see in dev mode
 
@@ -74,7 +74,7 @@ the file, PocketOne behaves like stock PocketBase. `pocketone config` lists ever
   watch it.
 - `pocketone upgrade`: move to the latest release, keeping the old executable.
 - `pocketone remote …`: every operation of every contract an app offers is a command, such as
-  `pocketone remote restore to --at -2h`. The same operations are REST endpoints and MCP tools.
+  `pocketone remote litestream restore --at -2h`. The same operations are REST endpoints and MCP tools.
   [Remote CLI](/docs/remote) explains it, and the [CLI reference](/docs/reference/cli) lists every command.
 
 ### Agents and API tokens
@@ -85,7 +85,7 @@ the file, PocketOne behaves like stock PocketBase. `pocketone config` lists ever
 
 ### Extensions that fit together
 
-PocketOne's extensions meet through contracts: named, versioned promises like `restore/v1` that any extension can
+PocketOne's extensions meet through contracts: named, versioned promises like `remote/v1` that any extension can
 keep. The dashboard, the `pocketone` command, agents and your `pb_hooks` call the contract, so you can swap the
 extension behind it without changing anything else. [Contracts](/docs/contracts) explains it.
 Data that several contracts pass around, such as an instance record or what an API token grants, lives in versioned

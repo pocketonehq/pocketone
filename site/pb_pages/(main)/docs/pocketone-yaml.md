@@ -89,7 +89,7 @@ Each top-level key is a section owned by one extension. For example, keep three 
 give the app's JS more room:
 
 ```yaml
-pitr:
+litestream:
   retention: 72h
 app:
   js_limits:
@@ -111,18 +111,18 @@ The [pocketone.yaml reference](/docs/config-reference) lists the same, with each
 ## 5. Choose which extension does a job
 
 Extensions offer their abilities through [contracts](/docs/how-pocketone-fits-together). When more than one
-extension can do the same job, `providers` picks one. Both PITR and Backups can restore your data. PITR is used when
-it's on, but you can choose Backups:
+extension can do the same job, `providers` picks one. For example, a custom build may add an
+extension that compacts databases its own way, next to the standard Vacuum:
 
 ```yaml
 providers:
-  restore/v1: backups
+  vacuum/v1: my-vacuum
 ```
 
 The startup lines show the choice:
 
 ```
-INFO standard: restore/v1 ← backups (providers:)
+INFO standard: vacuum/v1 ← my-vacuum (providers:)
 ```
 
 ## The whole file
@@ -137,10 +137,8 @@ app:
   js_limits:
     memory: 128MiB
     task_time: 10s
-pitr:
+litestream:
   retention: 72h
-providers:
-  restore/v1: backups
 ```
 
 ## Next

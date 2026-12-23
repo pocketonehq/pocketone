@@ -32,7 +32,7 @@ import (
 // pocker (in-process) or docker (containers); other edges from the `edges` section and the mothership. It reports
 // false when no provider is configured, so main serves a single app as stock PocketBase does.
 func serveMany(cfg *config.Config) (handled bool, err error) {
-	// every instance gets the standard set (tokens, mcp, pitr, ...), each switchable per instance in extensions.<name>
+	// every instance gets the standard set (tokens, mcp, litestream, ...), each switchable per instance in extensions.<name>
 	set := standard.New()
 	set.Providers = standard.ConfiguredProviders()
 	log := slog.Default()
