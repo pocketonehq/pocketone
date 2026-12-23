@@ -1,7 +1,9 @@
 // Settings forms for the settings/v1 contract (PocketOne ext/contracts/settings/v1), served at
 // /_/extensions/settings/main.js. A section whose Info has Fields needs no JS of its own: this renders it, with Save
 // and Test, on the page of its Group (another extension's page calls window.pocketone.settings.mount(group); the
-// "mail" group is under the form on Settings → Mail settings) or, with no group, on Settings → Extensions. Plain dashboard components (t, store, app.pb).
+// "mail" group is under the form on Settings → Mail settings) or, with no group, on Settings → Extensions. An extension
+// that wants more on its section than fields listens for "mount:settingsSection:<extension>" and appends to the
+// element (e.detail), which fires "saved" after each save. Plain dashboard components (t, store, app.pb).
 (() => {
     const API = "/api/_c/settings/v1";
     const send = (path, body) =>
@@ -35,9 +37,14 @@
             case "textarea":
                 return t.textarea({ rows: 8, required: !!f.required, placeholder: f.placeholder || "",
                     value: () => v() ?? "", oninput: (e) => set(e.target.value) });
-            case "select":
+            case "select": {
+                // a value set outside the form (pocketone.yaml, the API) stays selectable, so saving keeps it
+                const cur = data.values?.[f.key];
+                const options = f.options || [];
+                const all = cur && !options.some((o) => o.value === cur) ? [...options, { value: cur }] : options;
                 return t.select({ required: !!f.required, onchange: (e) => set(e.target.value) },
-                    ...(f.options || []).map((o) => t.option({ value: o.value, selected: () => (v() ?? "") === o.value }, o.label || o.value)));
+                    ...all.map((o) => t.option({ value: o.value, selected: () => (v() ?? "") === o.value }, o.label || o.value)));
+            }
             case "number":
                 return t.input({ type: "number", required: !!f.required, placeholder: f.placeholder || "",
                     value: () => v() ?? "", oninput: (e) => set(e.target.value === "" ? 0 : Number(e.target.value)) });
@@ -80,6 +87,7 @@
                 data.edits = {};
                 data.result = null;
                 app.toasts.success(`Saved ${info.title} settings.`);
+                root.dispatchEvent(new CustomEvent("saved"));
             } catch (err) {
                 app.checkApiError(err);
             }
@@ -97,7 +105,7 @@
         load();
 
         const changed = () => Object.keys(data.edits).length > 0;
-        return t.div({ className: "pocketone-settings-section m-b-base" }, () => {
+        const root = t.div({ pbEvent: `settingsSection:${info.extension}`, className: "pocketone-settings-section m-b-base" }, () => {
             if (data.loading) return t.div({ className: "block txt-center" }, t.span({ className: "loader" }));
             return t.form({ className: "grid", inert: () => data.saving || info.readOnly, onsubmit: save },
                 t.div({ className: "col-lg-12" },
@@ -117,6 +125,7 @@
                         t.span({ className: "txt" }, "Save"))),
             );
         });
+        return root;
     }
 
     // mount renders every section of a group (in list order) into an element the caller places on its page

@@ -119,21 +119,22 @@ func (*Extension) Contracts() extkit.Contracts {
 //go:embed ui
 var uiFiles embed.FS
 
-// UI is the dashboard's Vacuum section on Settings → Backups (main.js): the status, and the schedule form unless the
-// host compacts the app's databases.
+// UI adds the last and next run to the dashboard's Vacuum section on Settings → Extensions (main.js). The section's form
+// is rendered from its settings/v1 fields.
 func UI() fs.FS {
 	sub, _ := fs.Sub(uiFiles, "ui")
 	return sub
 }
 
 // Register implements extkit.Extension: vacuum/v1, a settings/v1 section and the schedule, unless the app's host
-// provides vacuum/v1 for its instances (then the host does it, and only its status shows, read-only).
+// provides vacuum/v1 for its instances (then the host does it, and the section shows its schedule, read-only).
 func (*Extension) Register(app core.App, _ extkit.Config) error {
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: UI()})
 		return se.Next()
 	})
 	if extkit.HostProvides(app, vacuumv1.Contract.ID()) {
+		settingsv1.Add(app, hostSection{app})
 		return nil
 	}
 	v := &appVacuum{app: app}
@@ -318,7 +319,38 @@ type settingsSection struct{ v *appVacuum }
 
 func (s settingsSection) Info() settingsv1.Info {
 	return settingsv1.Info{Extension: Name, Title: "Vacuum",
-		Description: "Compact the databases on a schedule, so space freed by deleted records goes back to the disk."}
+		Description: "Compact the databases on a schedule, so space freed by deleted records goes back to the disk.",
+		Fields:      fields}
+}
+
+// fields are the section's form.
+var fields = []settingsv1.Field{
+	{Key: "enabled", Label: "Compact the databases on a schedule", Type: settingsv1.FieldBool,
+		Help: "A database is only compacted when at least 10% of it (or 64 MB) is free space. Writes wait while it runs."},
+	{Key: "every", Label: "How often", Type: settingsv1.FieldSelect, Options: []settingsv1.Option{
+		{Value: "24h", Label: "Every day"}, {Value: "168h", Label: "Every week"}, {Value: "720h", Label: "Every 30 days"}}},
+}
+
+// hostSection is the section when the app's host compacts its databases: the host's schedule. It has no Save, so it's
+// read-only.
+type hostSection struct{ app core.App }
+
+func (hostSection) Info() settingsv1.Info {
+	return settingsv1.Info{Extension: Name, Title: "Vacuum",
+		Description: "Your host compacts this app's databases, so space freed by deleted records goes back to the disk.",
+		Fields:      fields}
+}
+
+func (s hostSection) Get(ctx context.Context) (json.RawMessage, error) {
+	v, ok := vacuumv1.Contract.Of(s.app)
+	if !ok {
+		return json.Marshal(Settings{}) // turned off under providers:
+	}
+	st, err := v.Status(ctx, extkit.Internal)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(Settings{Enabled: st.Enabled, Every: st.Every})
 }
 
 func (s settingsSection) Get(context.Context) (json.RawMessage, error) {

@@ -94,8 +94,8 @@ func (h hostVacuum) Status(context.Context, extkit.Auth) (vacuumv1.Status, error
 	return vacuumv1.Status{Provider: "host", Enabled: true, Every: "24h"}, nil
 }
 
-// When the app's host provides vacuum/v1 for its instances, the app half steps aside: no settings section for the
-// app's admins, no schedule, and the contract answers with the host's status.
+// When the app's host provides vacuum/v1 for its instances, the app half steps aside: the settings section shows the
+// host's schedule and can't be saved, there's no schedule, and the contract answers with the host's status.
 func TestHostTakesOver(t *testing.T) {
 	app := testApp(t)
 	host := extkit.NewScope("multisite")
@@ -104,11 +104,6 @@ func TestHostTakesOver(t *testing.T) {
 
 	if err := New().Register(app, nil); err != nil {
 		t.Fatal(err)
-	}
-	for _, s := range settingsv1.Sections(app) {
-		if s.Info().Extension == Name {
-			t.Fatal("the app's admins got a vacuum setting on a host that owns vacuum")
-		}
 	}
 	if err := extkit.AppScope(app).Seal(nil); err != nil { // as the standard set does once an app's extensions registered
 		t.Fatal(err)
@@ -119,5 +114,15 @@ func TestHostTakesOver(t *testing.T) {
 	}
 	if st, err := v.Status(context.Background(), su); err != nil || st.Provider != "host" {
 		t.Fatalf("status on the instance: %+v %v", st, err)
+	}
+	s, ok := settingsv1.SectionOf(app, Name)
+	if !ok {
+		t.Fatal("no vacuum section on the instance")
+	}
+	if _, ok := s.(settingsv1.Saver); ok {
+		t.Fatal("the app's admins can change vacuum on a host that owns it")
+	}
+	if v, err := s.Get(context.Background()); err != nil || string(v) != `{"enabled":true,"every":"24h"}` {
+		t.Fatalf("the section doesn't show the host's schedule: %s %v", v, err)
 	}
 }

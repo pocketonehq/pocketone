@@ -40,6 +40,10 @@ Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret
 extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it shows under
 Settings → Extensions. A section without fields brings its own UI.
 
+To show more than fields, such as when something last ran, add a script to the dashboard that listens for
+`mount:settingsSection:<extension>` and appends to the section's element (`e.detail`). The element fires `saved` after
+each save. A section without a `Save` method is read-only: the form shows its values and says the host sets them.
+
 **A provider of the API** (ext/settings by default) implements `settingsv1.Settings` over
 `settingsv1.Sections(app)`.
 

@@ -16,12 +16,12 @@ It's off until you turn it on.
 ## Turn it on
 
 1. Open your app's dashboard at `https://<your app>/_/` and sign in as a superuser.
-2. Click **Settings**, then **Backups** in the sidebar.
-3. Scroll to the **Vacuum** section at the bottom of the page.
+2. Click **Settings**, then **Extensions** in the sidebar.
+3. Find the **Vacuum** section.
 4. Tick **Compact the databases on a schedule**, pick **How often** (every day, every week or every 30 days), and
    click **Save**.
 
-The section then shows the schedule, the next run, and what the last run gave back.
+The section then shows the next run and what the last run gave back.
 
 A database is only compacted when at least 10% of it (or 64 MB) is free space, so a busy app that doesn't delete much
 is left alone. Writes wait while it runs, and it needs free disk space about the size of the database it compacts.

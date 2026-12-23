@@ -24,8 +24,8 @@ extkit.Setup(app, []extkit.Extension{vacuum.New()}, nil, nil)
 
 ## Configure
 
-The app's admins turn it on and set how often in the dashboard, in the **Vacuum** section at the bottom of
-**Settings → Backups** (a settings/v1 section, so the CLI and agents can change it too). `pocketone.yaml` sets the
+The app's admins turn it on and set how often in the dashboard, in the **Vacuum** section of
+**Settings → Extensions** (a settings/v1 section, so the CLI and agents can change it too). `pocketone.yaml` sets the
 defaults until they do:
 
 ```yaml
