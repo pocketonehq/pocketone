@@ -60,8 +60,8 @@
 - [Run on a Linux server](/docs/guides/linux-server)
 - [Move checks](/docs/move-checks)
 - [Desktop apps](/docs/desktop)
-- [Many apps on one server](/docs/isolates)
 - [Backups and restore](/docs/restore)
+- [Many apps on one server](/docs/isolates)
 
 # How-to guides
 

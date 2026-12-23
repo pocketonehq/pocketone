@@ -33,7 +33,7 @@ It is planned to work with these extensions:
 - **Mothership:** adds an `owner` to instances and an accounts table through the mothership's schema hooks, and adds
   owner-derived values (superusers, blocked status, extension settings) to what edges receive through its feed hooks.
 - **Settings for other extensions:** written into each instance's `extensions:` block, e.g. an owner's trusted IPs for the
-  [firewall](https://pocketone.dev/docs/extensions/firewall) or a plan's retention for [pitr](https://pocketone.dev/docs/extensions/pitr). Those extensions don't know
+  [firewall](https://pocketone.dev/docs/extensions/firewall) or a plan's retention for [Litestream](https://pocketone.dev/docs/extensions/litestream). Those extensions don't know
   tenants exist.
 - **Deploy:** supplies the tenant-token backend for the [deploy](https://pocketone.dev/docs/extensions/deploy) API.
 - **Billing:** a billing provider hook; [tenant-billing-ls](https://pocketone.dev/docs/extensions/tenant-billing-ls) is the Lemon Squeezy one.

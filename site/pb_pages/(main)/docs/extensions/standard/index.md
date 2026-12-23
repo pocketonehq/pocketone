@@ -10,7 +10,7 @@ source: "ext/standard/README.md"
 Version 0.1.4 · Owners: [@benallfree](https://github.com/benallfree)
 
 The extensions every PocketOne app has: access (who holds which contract scopes), settings, page templates, a cache, API tokens, the OAuth server, remotes (remote/v1), MCP,
-a generated /llms.txt, /robots.txt and /sitemap.xml, Pages, an S3 fallback bucket and S3 redirects, point-in-time restore, backups, bulk mail, deploy, WASM modules called from pb_hooks, dashboard cache headers (UI Cache), and a key-value store ($kv). Every
+a generated /llms.txt, /robots.txt and /sitemap.xml, Pages, an S3 fallback bucket and S3 redirects, point-in-time restore, bulk mail, deploy, WASM modules called from pb_hooks, dashboard cache headers (UI Cache), and a key-value store ($kv). Every
 app uses it, standalone or an instance on a multisite host, so an app never misses one because its host forgot to
 list it. Members can be reconfigured or turned off per app, never removed.
 
@@ -53,12 +53,12 @@ fields they cover.
 
 ## Configure
 
-- **Reconfigure a member:** replace it, e.g. `set.PITR = pitr.New(pitr.Config{Retention: 7 * 24 * time.Hour})`. A
+- **Reconfigure a member:** replace it, e.g. `set.Litestream = litestream.New(litestream.Config{Retention: 7 * 24 * time.Hour})`. A
   member set to nil is an error.
 - **Turn one off:** on a single app, `enabled: false` in its `pocketone.yaml` section (`api-tokens: {enabled: false}`);
   for every instance under Pocker, in its `pocker: isolate_config:` section, and for one instance, in its
   `extensions.<name>`. Extensions that require it turn off too, and
-  say why. cache, storage (s3-fallback), s3redirect and pitr read `enabled` in their own sections: off, they stay registered and do nothing.
+  say why. cache, storage (s3-fallback), s3redirect and litestream read `enabled` in their own sections: off, they stay registered and do nothing.
 - **Keep one off in code:** a binary whose own code does what a member does sets `set.Switches`, which `Register`
   reads each member's `enabled` from (nil: `standard.ConfiguredSwitches`, the `pocketone.yaml` sections). Wrap it:
   `if name == "bulkmail" { return extkit.Config{{"enabled": false}} }; return standard.ConfiguredSwitches(name)`.
@@ -71,14 +71,6 @@ fields they cover.
 #### `api-tokens:`
 
 Turns the api-tokens extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.api-tokens`.
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
-
-#### `backups:`
-
-Turns the backups extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.backups`.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -213,7 +205,7 @@ Turns the wasm extension off on a single app (`enabled: false`). On a multisite 
 Each app logs what it got when it starts:
 
 ```
-standard: on: access, settings, templates, cache, api-tokens, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, pitr, backups, bulkmail, ses, deploy, wasm, uicache, kv, llm, llm-chat
+standard: on: access, settings, templates, cache, api-tokens, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, litestream, bulkmail, ses, deploy, wasm, uicache, kv, llm, llm-chat
 standard: api-tokens/v1 ← api-tokens
 ```
 
@@ -259,15 +251,15 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/litestream"
 	"pocketone.dev/ext/mailtrap"
-	"pocketone.dev/ext/pitr"
 	"pocketone.dev/ext/standard"
 )
 
 func main() {
 	set := standard.New()
-	set.PITR = pitr.New(pitr.Config{Retention: 7 * 24 * time.Hour}) // reconfigure a member
-	set.Add(mailtrap.New())                                         // add your own
+	set.Litestream = litestream.New(litestream.Config{Retention: 7 * 24 * time.Hour}) // reconfigure a member
+	set.Add(mailtrap.New())                                                           // add your own
 
 	app := set.NewApp(pocketbase.Config{}, jsvm.Config{HooksDir: "pb_hooks"})
 	if err := app.Start(); err != nil {

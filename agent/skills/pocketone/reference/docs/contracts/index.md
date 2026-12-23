@@ -6,8 +6,8 @@ too much about each other is how they meet: through **contracts**.
 
 ## The idea
 
-A contract is a promise with a name and a version. `restore/v1` promises one thing: *put this app's data back as it
-was at a moment*. It says what you can ask and what you get back. It says nothing about how.
+A contract is a promise with a name and a version. `remote/v1` promises one thing: *control this app from
+afar*. It says what you can ask and what you get back. It says nothing about how.
 
 An extension that keeps the promise **provides** the contract. Everything else talks to the contract, never to the
 extension behind it: the dashboard, the `pocketone` command, an AI agent over MCP, your `pb_hooks`, and other
@@ -17,30 +17,30 @@ That's the whole rule: **every API an extension offers is a contract.** Extensio
 exception is an extension's own dashboard screens, which may call its unpublished routes under
 `/api/_ext/<extension>/`: superusers only, with no promise to anyone else, changing whenever the screens do.
 
-## An example: restore/v1
+## An example: remote/v1
 
-Every PocketOne app can restore its data to a moment. Who does the work depends on the app:
+Every PocketOne app can be checked on and restarted from afar. Who does the work depends on where the app runs:
 
-| Provider | How close it gets |
+| Provider | How it does it |
 |---|---|
-| [PITR](https://pocketone.dev/docs/extensions/pitr) | Any second in the last three days, from continuous history. |
-| [Backups](https://pocketone.dev/docs/extensions/backups), the default | The latest backup made at or before the moment. It steps aside when PITR is on. |
-| A multisite host | It could restore an instance from the host's own disk snapshots. |
+| [Remotes](https://pocketone.dev/docs/extensions/remotes), the default | The app answers for itself. |
+| [Docker](https://pocketone.dev/docs/extensions/docker), on a multisite host | The host answers for the instance and restarts its container, so it works for a stock PocketBase image with no PocketOne extensions in it. |
 
 Asking looks the same whoever answers:
 
 ```bash
-pocketone remote restore to --at -2h                                   # the command line
-curl -X POST https://app.example.com/api/_c/restore/v1/restore \
-  -H "Authorization: $TOKEN" -d '{"at": "2026-11-10T15:00:00Z"}'      # HTTP
+pocketone remote restart                                               # the command line
+curl -X POST https://app.example.com/api/_c/remote/v1/restart \
+  -H "Authorization: $TOKEN"                                           # HTTP
 ```
 
-An agent asked to "restore my app to yesterday at 3pm" calls the same operation as an MCP tool. Settings → Backups
-shows the contract's own "Restore to a moment" screen. The answer always says which point the data came from: exactly
-3pm with PITR, or the 2:00 backup without it.
+An agent asked to "restart my app" calls the same operation as an MCP tool.
 
-If something better than PITR comes along tomorrow, it provides `restore/v1`, and nothing that restores apps has to
-change.
+If something better comes along tomorrow, it provides `remote/v1`, and nothing that restarts apps has to change.
+
+Some contracts have one provider and will likely keep it. [litestream/v1](https://pocketone.dev/docs/contracts/litestream/v1) is
+what Litestream does, so it has Litestream's name. It's a contract for the other reasons below: one surface, the same
+checks on every path, and hooks.
 
 ## Why it matters
 
@@ -63,23 +63,24 @@ change.
 
 ## What one interface gives you
 
-Write the interface, run `go generate`, and a contract like `restore/v1` gets all of this:
+Write the interface, run `go generate`, and a contract like `remote/v1` gets all of this:
 
-| Surface | `restore/v1` |
+| Surface | `remote/v1` |
 |---|---|
-| HTTP API | `GET /api/_c/restore/v1`, `POST /api/_c/restore/v1/restore` |
-| Command line | `pocketone remote restore points`, `pocketone remote restore to --at -2h` |
-| MCP tools | `restore_points`, `restore_restore_to` |
-| Hooks | `restorev1.OnRestoreTo(app, ...)` in Go, `onRestoreRestoreTo(...)` in `pb_hooks` |
-| Client | `restorev1.NewClient(url, token, nil).RestoreTo(...)` |
-| Dashboard | "Restore to a moment" on Settings → Backups, shown for any provider |
+| HTTP API | `GET /api/_c/remote/v1/status`, `POST /api/_c/remote/v1/restart` |
+| Command line | `pocketone remote status`, `pocketone remote restart` |
+| MCP tools | `remote_status`, `remote_restart` |
+| Hooks | `remotev1.OnRestart(app, ...)` in Go, `onRemoteRestart(...)` in `pb_hooks` |
+| Client | `remotev1.NewClient(url, token, nil).Restart(...)` |
+
+A contract can also bring a dashboard screen that works for any provider, as `settings/v1` does.
 
 ## Who provides what
 
 When an app starts, PocketOne settles every contract and says what it decided:
 
 ```
-standard: restore/v1 ← pitr (default backups stepped aside)
+standard: litestream/v1 ← litestream
 standard: mail.fallback/v1 ← mailtrap
 standard: deploy/v1 ← deploy (default)
 ```
@@ -91,7 +92,7 @@ standard: deploy/v1 ← deploy (default)
 
   ```yaml
   providers:
-    restore/v1: pitr
+    vacuum/v1: my-vacuum
   ```
 
 - **Chains.** Some contracts take several providers in order. Mail with SMTP off goes through `mail.fallback/v1`'s
@@ -105,7 +106,7 @@ standard: deploy/v1 ← deploy (default)
 ## Operations, and what stays in Go
 
 Every contract is a Go interface other extensions call in the same process. Each method the contract marks as an
-**operation** is also an HTTP endpoint, a command, an MCP tool and a hook, as above (`restore/v1`, `remote/v1`).
+**operation** is also an HTTP endpoint, a command, an MCP tool and a hook, as above (`remote/v1`, `deploy/v1`).
 Methods that aren't operations stay in Go: middleware, TLS settings, the chain mail goes through when SMTP is off
 (`mail.fallback/v1`). One contract can have both: `mail.feedback/v1`'s providers raise their reports as Go events, and
 its `status` operation tells any client whether bounces come back.
@@ -117,8 +118,8 @@ its `status` operation tells any client whether bounces come back.
 
 ## Versions
 
-A contract's id carries its major version only: `restore/v1`. Within `v1` the promise doesn't change. Changing it
-means a `restore/v2` beside `v1`, so whatever relies on `v1` keeps working. A new optional ability is usually a new,
+A contract's id carries its major version only: `remote/v1`. Within `v1` the promise doesn't change. Changing it
+means a `remote/v2` beside `v1`, so whatever relies on `v1` keeps working. A new optional ability is usually a new,
 small contract rather than a change to an old one.
 
 While PocketOne is in alpha, `v1` contracts and types packages still change in place: a rename, a removed field or a
@@ -183,6 +184,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`instance.tokens/v1`](https://pocketone.dev/docs/contracts/instance.tokens/v1) | A multisite host checks an API token one of its instances issued, to accept it on the routes it answers. | pocker |  |  | @benallfree |
 | [`instance.watch/v1`](https://pocketone.dev/docs/contracts/instance.watch/v1) | An edge follows a control plane lazily: one stream, hostnames watched as requests name them. | mothership |  |  | @benallfree |
 | [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | access, billing, bulkmail, creem, llm, llm-search, llms-txt, oauth-server, paddle, robots-txt, ses, sitemap-xml, stripe | @benallfree |
+| [`litestream/v1`](https://pocketone.dev/docs/contracts/litestream/v1) | The recorded history of an app's database: how far back it goes, and restoring the database to a moment in it. | litestream |  |  | @benallfree |
 | [`llm.align/v1`](https://pocketone.dev/docs/contracts/llm.align/v1) | Forced alignment: audio and the exact words spoken in it in, the time of every line and word out. | llm |  |  | @benallfree |
 | [`llm.chat/v1`](https://pocketone.dev/docs/contracts/llm.chat/v1) | Stored conversations with a language model: start a chat, send to it, read its history, find and forget chats by the app's own meta. | llm-chat |  |  | @benallfree |
 | [`llm.embed/v1`](https://pocketone.dev/docs/contracts/llm.embed/v1) | Turn texts into vectors for search by meaning: texts in, one vector each out. | llm |  | llm-search | @benallfree |
@@ -203,10 +205,9 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`oauth/v1`](https://pocketone.dev/docs/contracts/oauth/v1) | The app's OAuth 2.1 authorization server, so the CLI and MCP clients can sign in. | oauth-server |  | mcp | @benallfree |
 | [`payments/v1`](https://pocketone.dev/docs/contracts/payments/v1) | What a payment processor does for an app (checkout, portal, subscriptions, refunds, webhooks), one interface for Stripe, Paddle, Creem and the rest. | creem, paddle, stripe |  | billing | @benallfree |
 | [`remote/v1`](https://pocketone.dev/docs/contracts/remote/v1) | Remote control of an app: whoami, status, restart, logs. The base every client starts from. | docker, remotes (default) | deploy |  | @benallfree |
-| [`restore/v1`](https://pocketone.dev/docs/contracts/restore/v1) | Put an app's data back as it was at a moment: from continuous history, or the latest backup before it. | backups (default), pitr |  |  | @benallfree |
 | [`robotstxt/v1`](https://pocketone.dev/docs/contracts/robotstxt/v1) | The app's /robots.txt, built from rules any extension or pb_hooks file adds, plus the app's private paths and whether it may be indexed at all. | robots-txt (default) |  | mcp, pages, sitemap-xml | @benallfree |
 | [`runtime/v1`](https://pocketone.dev/docs/contracts/runtime/v1) | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
-| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | access, billing, bulkmail, creem, llm, llms-txt, mailrelay, paddle, pitr, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
+| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | access, billing, bulkmail, creem, litestream, llm, llms-txt, mailrelay, paddle, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
 | [`sitemapxml/v1`](https://pocketone.dev/docs/contracts/sitemapxml/v1) | The app's /sitemap.xml, built from URL sources any extension or pb_hooks file adds. | sitemap-xml (default) |  | pages | @benallfree |
 | [`templates/v1`](https://pocketone.dev/docs/contracts/templates/v1) | An extension's own pages as Go templates a project can eject and edit. | templates |  | oauth-server | @benallfree |
 | [`tls/v1`](https://pocketone.dev/docs/contracts/tls/v1) | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |

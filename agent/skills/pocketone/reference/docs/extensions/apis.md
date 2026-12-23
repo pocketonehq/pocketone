@@ -68,6 +68,15 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | `POST /api/_c/kv/v1/set` | Stores a JSON value under a name, replacing any value it had. | `kv` | `name` (string), `value` (json) |
 | `POST /api/_c/kv/v1/delete` | Removes a value. | `kv` | `name` (string) |
 
+## litestream/v1
+
+[Contract page](https://pocketone.dev/docs/contracts/litestream/v1). Answered by [Litestream](https://pocketone.dev/docs/extensions/litestream) in the standard set.
+
+| Endpoint | What it does | Token scope | Input |
+|---|---|---|---|
+| `GET /api/_c/litestream/v1` | Says how far back the database can be restored, where its history is kept and how big it is, and how the last restore went. | `litestream` |  |
+| `POST /api/_c/litestream/v1/restore` | Puts the database back as it was at the given moment, which has to be inside the recorded history. | `litestream` | `at` (time) |
+
 ## llm.align/v1
 
 [Contract page](https://pocketone.dev/docs/contracts/llm.align/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm) in the standard set.
@@ -246,15 +255,6 @@ Its own API under `/api/_c/oauth/v1/`: see [oauth/v1](https://pocketone.dev/docs
 | `GET /api/_c/remote/v1/status` | Reports whether the app is running, its versions, uptime and mode. | `remote` |  |
 | `POST /api/_c/remote/v1/restart` | Restarts the app; requests in flight finish first. | `remote` |  |
 | `GET /api/_c/remote/v1/logs` | Streams the app's log: the last entries, then new ones as they're written. (stream) | `remote` | `n` (int) |
-
-## restore/v1
-
-[Contract page](https://pocketone.dev/docs/contracts/restore/v1). Answered by [PITR](https://pocketone.dev/docs/extensions/pitr) in the standard set.
-
-| Endpoint | What it does | Token scope | Input |
-|---|---|---|---|
-| `GET /api/_c/restore/v1` | Says what the app's data can be restored to: a window of time (continuous history) or a list of moments (backups), and whether a restore is running. | `restore` |  |
-| `POST /api/_c/restore/v1/restore` | Puts the app's data back as it was at the given moment, from the latest point at or before it. | `restore` | `at` (time) |
 
 ## settings/v1
 

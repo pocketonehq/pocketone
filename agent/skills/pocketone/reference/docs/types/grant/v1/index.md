@@ -6,7 +6,7 @@ which resource it's bound to and which OAuth client it was issued to. The app's 
 gets one back, and a multisite host checks tokens its instances issued. Those are three contracts, so the grant and
 its scope rules live here.
 
-Scopes are contract scopes (`restore`, `restore:read`), optionally narrowed to a value (`instances=abc123`). The
+Scopes are contract scopes (`deploy`, `deploy:read`), optionally narrowed to a value (`instances=abc123`). The
 functions here are the only place those rules are written down, so every contract and extension reads scope lists the
 same way.
 

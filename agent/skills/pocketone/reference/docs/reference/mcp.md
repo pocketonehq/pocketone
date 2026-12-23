@@ -55,6 +55,15 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | `kv_set` | Stores a JSON value under a name, replacing any value it had. |  | `kv` | `name` (string), `value` (json) |
 | `kv_delete` | Removes a value. |  | `kv` | `name` (string) |
 
+## litestream/v1
+
+[Contract page](https://pocketone.dev/docs/contracts/litestream/v1). Answered by [Litestream](https://pocketone.dev/docs/extensions/litestream) in the standard set.
+
+| Tool | What it does | Reads only | Token scope | Arguments |
+|---|---|---|---|---|
+| `litestream_status` | Says how far back the database can be restored, where its history is kept and how big it is, and how the last restore went. | yes | `litestream` |  |
+| `litestream_restore` | Puts the database back as it was at the given moment, which has to be inside the recorded history. |  | `litestream` | `at` (time) |
+
 ## llm.align/v1
 
 [Contract page](https://pocketone.dev/docs/contracts/llm.align/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm) in the standard set.
@@ -216,15 +225,6 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | `remote_status` | Reports whether the app is running, its versions, uptime and mode. | yes | `remote` |  |
 | `remote_restart` | Restarts the app; requests in flight finish first. |  | `remote` |  |
 | `remote_logs` | Streams the app's log: the last entries, then new ones as they're written. | yes | `remote` | `n` (int) |
-
-## restore/v1
-
-[Contract page](https://pocketone.dev/docs/contracts/restore/v1). Answered by [PITR](https://pocketone.dev/docs/extensions/pitr) in the standard set.
-
-| Tool | What it does | Reads only | Token scope | Arguments |
-|---|---|---|---|---|
-| `restore_points` | Says what the app's data can be restored to: a window of time (continuous history) or a list of moments (backups), and whether a restore is running. | yes | `restore` |  |
-| `restore_restore_to` | Puts the app's data back as it was at the given moment, from the latest point at or before it. |  | `restore` | `at` (time) |
 
 ## settings/v1
 

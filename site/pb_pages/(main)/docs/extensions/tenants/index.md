@@ -39,7 +39,7 @@ It is planned to work with these extensions:
 - **Mothership:** adds an `owner` to instances and an accounts table through the mothership's schema hooks, and adds
   owner-derived values (superusers, blocked status, extension settings) to what edges receive through its feed hooks.
 - **Settings for other extensions:** written into each instance's `extensions:` block, e.g. an owner's trusted IPs for the
-  [firewall](/docs/extensions/firewall) or a plan's retention for [pitr](/docs/extensions/pitr). Those extensions don't know
+  [firewall](/docs/extensions/firewall) or a plan's retention for [Litestream](/docs/extensions/litestream). Those extensions don't know
   tenants exist.
 - **Deploy:** supplies the tenant-token backend for the [deploy](/docs/extensions/deploy) API.
 - **Billing:** a billing provider hook; [tenant-billing-ls](/docs/extensions/tenant-billing-ls) is the Lemon Squeezy one.

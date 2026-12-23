@@ -9,7 +9,7 @@ source: "ext/settings/README.md"
 
 Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
-One API for the settings an app's admins change for its extensions: PITR's S3 bucket, Bulk Mail's sending settings,
+One API for the settings an app's admins change for its extensions: Litestream's S3 bucket, Bulk Mail's sending settings,
 and any extension that registers a section. The dashboard screens, the CLI and agents all use it.
 
 [Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
@@ -19,7 +19,7 @@ and any extension that registers a section. The dashboard screens, the CLI and a
 Settings is built into `pocketone` and **on by default**; there's nothing to install. In your own Go build:
 
 ```go
-extkit.Setup(app, []extkit.Extension{settings.New(), pitr.New(pitr.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{settings.New(), litestream.New(litestream.Config{})}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/settings`.
@@ -34,7 +34,7 @@ It provides the [settings/v1](/docs/contracts/settings/v1) contract (superusers 
 
 ```bash
 curl -H "Authorization: $TOKEN" https://app.example.com/api/_c/settings/v1                      # which extensions
-curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/settings/v1/get?extension=pitr" # one extension's
+curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/settings/v1/get?extension=litestream" # one extension's
 ```
 
 Agents get the same through MCP (`settings_list`, `settings_get`, `settings_save`, `settings_test`).
@@ -56,7 +56,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Extension | How they fit |
 |---|---|
-| [PITR](/docs/extensions/pitr) | Its S3 destination is a section. |
+| [Litestream](/docs/extensions/litestream) | Its S3 destination is a section. |
 | [Bulk Mail](/docs/extensions/bulkmail) | Its sending settings are a section. |
 | [Contracts](/docs/contracts#all-contracts) | settings/v1 is the contract; a host could provide it instead. |
 

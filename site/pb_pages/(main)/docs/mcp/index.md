@@ -38,7 +38,7 @@ apply as they would to any request.
   `pb_create_record`, …), files and auth for everyone; collections, settings, logs, crons, SQL and backups for
   superusers. SQL (`pb_run_sql`) goes straight to
   the database, past API rules and hooks.
-- **Admin tasks** each feature adds, such as `restore_points` and `restore_restore_to` to
+- **Admin tasks** each feature adds, such as `litestream_status` and `litestream_restore` to
   [undo a mistake](/docs/restore), or `remote_status` and `remote_logs` to check on the app. The
   [MCP reference](/docs/reference/mcp) lists them all.
 - **Your app's own tools**, from `pb_hooks` (below).

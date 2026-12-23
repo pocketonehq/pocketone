@@ -316,6 +316,52 @@ pocketone link <url> [token]
 
 From [Remotes](/docs/extensions/remotes).
 
+## pocketone litestream
+
+Point-in-time restore of the database
+
+From [Litestream](/docs/extensions/litestream).
+
+Every `pocketone litestream` command takes these.
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dev` | bool | – | enable dev mode, aka. printing logs and sql statements to the console |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--encryptionEnv` | string | – | the env variable whose value of 32 characters will be used as encryption key for the app settings (default none) |
+| `--hooksDir` | string | – | the directory with the JS app hooks |
+| `--hooksPool` | int | `15` | only with `--jsvm` goja: the JS runtimes kept ready for hooks |
+| `--jsvm` | string | `quickjs` | the JS engine: quickjs (PocketOne's) or goja (PocketBase's own, for pure PocketBase compatibility) |
+| `--migrationsDir` | string | – | the directory with the user defined migrations |
+| `--queryTimeout` | int | `30` | the default SELECT queries timeout in seconds |
+
+### pocketone litestream restore
+
+Restore the database as it was at --at, into --to, or in place on the next start
+
+```
+pocketone litestream restore
+```
+
+With --to, writes the database as it was at --at into that file (any time, also on a fresh machine with the same bucket config). Without --to, stages the restore in place; run it while the server is stopped: the swap happens on the next start.
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--at` | string | – | time to restore to (RFC 3339) |
+| `--to` | string | – | write into this file instead of restoring in place |
+
+From [Litestream](/docs/extensions/litestream).
+
+### pocketone litestream status
+
+Show the restorable window and history size
+
+```
+pocketone litestream status
+```
+
+From [Litestream](/docs/extensions/litestream).
+
 ## pocketone login
 
 Signs in to a remote and saves the login
@@ -478,52 +524,6 @@ pocketone pages starters
 ```
 
 From [Pages](/docs/extensions/pages).
-
-## pocketone pitr
-
-Point-in-time restore of the database
-
-From [PITR](/docs/extensions/pitr).
-
-Every `pocketone pitr` command takes these.
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--dev` | bool | – | enable dev mode, aka. printing logs and sql statements to the console |
-| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
-| `--encryptionEnv` | string | – | the env variable whose value of 32 characters will be used as encryption key for the app settings (default none) |
-| `--hooksDir` | string | – | the directory with the JS app hooks |
-| `--hooksPool` | int | `15` | only with `--jsvm` goja: the JS runtimes kept ready for hooks |
-| `--jsvm` | string | `quickjs` | the JS engine: quickjs (PocketOne's) or goja (PocketBase's own, for pure PocketBase compatibility) |
-| `--migrationsDir` | string | – | the directory with the user defined migrations |
-| `--queryTimeout` | int | `30` | the default SELECT queries timeout in seconds |
-
-### pocketone pitr restore
-
-Restore the database as it was at --at, into --to, or in place on the next start
-
-```
-pocketone pitr restore
-```
-
-With --to, writes the database as it was at --at into that file (any time, also on a fresh machine with the same bucket config). Without --to, stages the restore in place; run it while the server is stopped: the swap happens on the next start.
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--at` | string | – | time to restore to (RFC 3339) |
-| `--to` | string | – | write into this file instead of restoring in place |
-
-From [PITR](/docs/extensions/pitr).
-
-### pocketone pitr status
-
-Show the restorable window and history size
-
-```
-pocketone pitr status
-```
-
-From [PITR](/docs/extensions/pitr).
 
 ## pocketone pull
 
@@ -935,6 +935,48 @@ pocketone remote list
 Aliases: `ls`
 
 From [Remotes](/docs/extensions/remotes).
+
+### pocketone remote litestream
+
+Calls litestream/v1 on a remote
+
+### pocketone remote litestream restore
+
+Puts the database back as it was at the given moment, which has to be inside the recorded history (litestream/v1)
+
+```
+pocketone remote litestream restore
+```
+
+Puts the database back as it was at the given moment, which has to be inside the recorded history. The app restarts to apply it. The database it replaces is kept until the next restore, and the history carries on, so restoring to just before a restore puts back what it replaced. Uploaded files aren't touched.
+
+Calls POST /api/\_c/litestream/v1/restore on the remote (token scope: litestream).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--at` | string | – | a time: RFC 3339 ("2026-11-10T15:00:00Z"), local ("2026-11-10 15:00"), or relative to now ("-2h") |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+
+From [litestream/v1](/docs/contracts/litestream/v1) (generated).
+
+### pocketone remote litestream status
+
+Says how far back the database can be restored, where its history is kept and how big it is, and how the last restore went (litestream/v1)
+
+```
+pocketone remote litestream status
+```
+
+Says how far back the database can be restored, where its history is kept and how big it is, and how the last restore went.
+
+Calls GET /api/\_c/litestream/v1/ on the remote (token scope: litestream or litestream:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+
+From [litestream/v1](/docs/contracts/litestream/v1) (generated).
 
 ### pocketone remote llm
 
@@ -2371,48 +2413,6 @@ Calls POST /api/\_c/remote/v1/restart on the remote (token scope: remote).
 
 From [remote/v1](/docs/contracts/remote/v1) (generated).
 
-### pocketone remote restore
-
-Calls restore/v1 on a remote
-
-### pocketone remote restore points
-
-Says what the app's data can be restored to: a window of time (continuous history) or a list of moments (backups), and whether a restore is running (restore/v1)
-
-```
-pocketone remote restore points
-```
-
-Says what the app's data can be restored to: a window of time (continuous history) or a list of moments (backups), and whether a restore is running.
-
-Calls GET /api/\_c/restore/v1/ on the remote (token scope: restore or restore:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [restore/v1](/docs/contracts/restore/v1) (generated).
-
-### pocketone remote restore to
-
-Puts the app's data back as it was at the given moment, from the latest point at or before it (restore/v1)
-
-```
-pocketone remote restore to
-```
-
-Puts the app's data back as it was at the given moment, from the latest point at or before it. The app restarts to apply it; its current data is kept aside until the next restore.
-
-Calls POST /api/\_c/restore/v1/restore on the remote (token scope: restore).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--at` | string | – | a time: RFC 3339 ("2026-11-10T15:00:00Z"), local ("2026-11-10 15:00"), or relative to now ("-2h") |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [restore/v1](/docs/contracts/restore/v1) (generated).
-
 ### pocketone remote rm
 
 Removes a remote (its saved login stays; see logout)
@@ -2596,11 +2596,11 @@ pocketone serve [domain(s)]
 | `--https` | string | – | TCP address to listen for the HTTPS server (if domain args are specified - default to 0.0.0.0:443, otherwise - default to empty string, aka. no TLS) The incoming HTTP traffic also will be auto redirected to the HTTPS version |
 | `--indexFallback` | bool | `true` | fallback the request to index.html on missing static path, e.g. when pretty urls are used with SPA |
 | `--jsvm` | string | `quickjs` | the JS engine: quickjs (PocketOne's) or goja (PocketBase's own, for pure PocketBase compatibility) |
+| `--litestream` | bool | `true` | point-in-time restore: replicate data.db into pb\_data/litestream/ while serving |
+| `--litestreamRetention` | duration | `72h0m0s` | how far back a point-in-time restore can go |
 | `--migrationsDir` | string | – | the directory with the user defined migrations |
 | `--origins` | stringSlice | `[*]` | CORS allowed domain origins list |
 | `--pagesDir` | string | – | the directory with the app's pages (default pb\_pages next to pb\_data); served when it exists |
-| `--pitr` | bool | `true` | point-in-time restore: replicate data.db into pb\_data/litestream/ while serving |
-| `--pitrRetention` | duration | `72h0m0s` | how far back a point-in-time restore can go |
 | `--publicDir` | string | `<the binary's folder>/pb_public` | the directory to serve static files |
 | `--queryTimeout` | int | `30` | the default SELECT queries timeout in seconds |
 | `--s3Redirect` | bool | `true` | answer file downloads with a short-lived signed redirect to the bucket when S3 file storage is on |

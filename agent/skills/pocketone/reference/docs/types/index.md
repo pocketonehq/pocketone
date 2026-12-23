@@ -9,8 +9,8 @@ them. The [types catalogue](https://pocketone.dev/docs/types#all-types) lists ev
 
 ## The two kinds of package
 
-Most types belong to one contract and live in its package, next to the interface: `restore/v1`'s inputs and results
-are in `ext/contracts/restore/v1`. Some types are used by more than one contract. The instance record is what
+Most types belong to one contract and live in its package, next to the interface: `deploy/v1`'s inputs and results
+are in `ext/contracts/deploy/v1`. Some types are used by more than one contract. The instance record is what
 `instance.source/v1` serves, and also what `runtime/v1`, `gate/v1` and the `instance.watch`, `lookup` and `resolve`
 contracts take. Shared types like that live in a **types package**, apart from every contract.
 
@@ -20,7 +20,7 @@ contracts take. Shared types like that live in a **types package**, apart from e
 | Where | `ext/contracts/<id path>/vN/` | `ext/contracts/types/<name>/vN/` |
 | Provided, required, chosen | Yes | Never: there's nothing to provide |
 | May import | Types packages, never another contract | Other types packages, never a contract |
-| Versioned | `restore/v2` beside `restore/v1` | `types/grant/v2` beside `types/grant/v1` |
+| Versioned | `deploy/v2` beside `deploy/v1` | `types/grant/v2` beside `types/grant/v1` |
 | Go package | Last part, then the version: `llm.search/v1` is `searchv1` | All parts, then `types`, then the version: `types/llm/call/v1` is `llmcalltypesv1` |
 
 ## Why they're separate

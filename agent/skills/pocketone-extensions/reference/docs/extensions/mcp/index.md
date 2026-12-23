@@ -15,7 +15,7 @@ speaks Streamable HTTP) can work with your app. No sidecar process.
   settings, logs, crons, SQL, backups). An app that only uses the stock API needs nothing else.
 - **Your own endpoints get tools the same way:** write the REST endpoint, then the tool wrapper (`$mcp.addEndpoint`
   in `pb_hooks`, or `AddEndpoint` from Go).
-- **Every contract the app provides is there too.** Its operations are tools (`restore_points`,
+- **Every contract the app provides is there too.** Its operations are tools (`litestream_status`,
   `bulkmail_start`, `remote_status`, ...), with input schemas from the contract's types, called through the contract
   so its superuser check, scopes and hooks apply. MCP provides the [mcp/v1](https://pocketone.dev/docs/contracts/mcp/v1) contract:
   another MCP server can replace this one, and serves the same contract tools.

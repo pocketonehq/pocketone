@@ -79,7 +79,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 |---|---|
 | [Settings](/docs/extensions/settings) | Its on/off and schedule are a settings/v1 section, in the dashboard, the CLI and for agents. |
 | [Multisite](/docs/extensions/multisite) | A host may compact its instances itself: when it provides [vacuum/v1](/docs/contracts/vacuum/v1) for them, Vacuum steps aside in each instance: the Vacuum section shows the host's status, read-only, with no setting. |
-| [PITR](/docs/extensions/pitr) | A compacted database is a new file to Litestream, so the next replication starts a fresh generation. |
+| [Litestream](/docs/extensions/litestream) | A compacted database is a new file to Litestream, so the next replication starts a fresh generation. |
 
 ### Building on Vacuum
 

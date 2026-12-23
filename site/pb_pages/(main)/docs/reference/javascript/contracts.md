@@ -144,6 +144,39 @@ refuse.
 |---|---|---|
 | `handler` | `(e: contracts.CallEvent<contracts.bulkmail.v1.SendInput>) => void` |  |
 
+### onLitestreamStatus()
+
+```ts
+onLitestreamStatus(handler: (e: contracts.CallEvent<{}>) => void): void
+```
+
+Status says how far back the database can be restored, where its history is kept and how big it is, and how the
+last restore went.
+
+Runs on every status call to litestream/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+refuse.
+
+| Parameter | Type | |
+|---|---|---|
+| `handler` | `(e: contracts.CallEvent<{}>) => void` |  |
+
+### onLitestreamRestore()
+
+```ts
+onLitestreamRestore(handler: (e: contracts.CallEvent<contracts.litestream.v1.RestoreInput>) => void): void
+```
+
+Restore puts the database back as it was at the given moment, which has to be inside the recorded history. The
+app restarts to apply it. The database it replaces is kept until the next restore, and the history carries on, so
+restoring to just before a restore puts back what it replaced. Uploaded files aren't touched.
+
+Runs on every restore call to litestream/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+refuse.
+
+| Parameter | Type | |
+|---|---|---|
+| `handler` | `(e: contracts.CallEvent<contracts.litestream.v1.RestoreInput>) => void` |  |
+
 ### onLlmAlignAlign()
 
 ```ts
@@ -1203,38 +1236,6 @@ refuse.
 |---|---|---|
 | `handler` | `(e: contracts.CallEvent<contracts.remote.v1.LogsInput>) => void` |  |
 
-### onRestorePoints()
-
-```ts
-onRestorePoints(handler: (e: contracts.CallEvent<{}>) => void): void
-```
-
-Points says what the app's data can be restored to: a window of time (continuous history) or a list of
-moments (backups), and whether a restore is running.
-
-Runs on every points call to restore/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
-refuse.
-
-| Parameter | Type | |
-|---|---|---|
-| `handler` | `(e: contracts.CallEvent<{}>) => void` |  |
-
-### onRestoreRestoreTo()
-
-```ts
-onRestoreRestoreTo(handler: (e: contracts.CallEvent<contracts.restore.v1.RestoreInput>) => void): void
-```
-
-RestoreTo puts the app's data back as it was at the given moment, from the latest point at or before it. The
-app restarts to apply it; its current data is kept aside until the next restore.
-
-Runs on every restore_to call to restore/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
-refuse.
-
-| Parameter | Type | |
-|---|---|---|
-| `handler` | `(e: contracts.CallEvent<contracts.restore.v1.RestoreInput>) => void` |  |
-
 ### onSettingsList()
 
 ```ts
@@ -1391,6 +1392,14 @@ SendInput sends a mail template.
 | `key` | `string` | once-only key, such as the id of the record the mail is about |
 | `vars` | `Record<string, any>` | merged over the mail template's default vars |
 | `hold` | `string` | how long to wait before sending, such as "10m" (default: none) |
+
+### contracts.litestream.v1.RestoreInput
+
+RestoreInput is the moment to restore to.
+
+| Member | Type | |
+|---|---|---|
+| `at` | `any` |  |
 
 ### contracts.llm.align.v1.AlignInput
 
@@ -2090,14 +2099,6 @@ LogsInput picks how much history a log stream starts with.
 | Member | Type | |
 |---|---|---|
 | `n` | `number` | entries to replay first (default 100, at most 1000) |
-
-### contracts.restore.v1.RestoreInput
-
-RestoreInput is the moment to restore to.
-
-| Member | Type | |
-|---|---|---|
-| `at` | `any` |  |
 
 ### contracts.settings.v1.Ref
 

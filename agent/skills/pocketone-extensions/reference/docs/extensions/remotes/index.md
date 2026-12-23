@@ -198,7 +198,7 @@ only that instance).
 - **Commands.** `remotes.Commands()` returns the `remote`, `login`, `logout` and `link` commands, for a binary that
   isn't a `*pocketbase.PocketBase`. The rest of `remote` is generated: every operation of every contract the binary
   links is a `remote ...` command ([cli.commands/v1](https://pocketone.dev/docs/contracts/cli.commands/v1)), such as `remote status`,
-  `remote restart`, `remote restore to --at -2h`.
+  `remote restart`, `remote litestream restore --at -2h`.
 - **Login.** `remotes.BrowserLogin` is the sign-in `login` tries first (`remoteclient.OAuthLogin`; tests replace it).
 
 ## Example

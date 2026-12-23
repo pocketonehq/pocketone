@@ -61,6 +61,10 @@ module.exports = {
     "path": "/docs/kv",
     "nav": false
   },
+  "litestream": {
+    "path": "/docs/restore",
+    "nav": false
+  },
   "llm": {
     "path": "/docs/ai",
     "nav": true
@@ -96,10 +100,6 @@ module.exports = {
   "pages": {
     "path": "/docs/pages",
     "nav": true
-  },
-  "pitr": {
-    "path": "/docs/restore",
-    "nav": false
   },
   "pocketone": {
     "path": "/docs/examples",

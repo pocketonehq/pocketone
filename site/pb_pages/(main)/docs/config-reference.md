@@ -66,16 +66,6 @@ Automatic HTTPS certificates (ACME): auto, email, CA, domains, DNS-01, certifica
 
 Owned by [Auto TLS](/docs/extensions/autotls).
 
-#### `backups:`
-
-Turns the backups extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.backups`.
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
-
-Owned by [Standard Set](/docs/extensions/standard).
-
 #### `bulkmail:`
 
 Bulk mail: the campaign footer. Mail → Settings overrides it.
@@ -220,6 +210,18 @@ Instance data on this host: how often disk use is measured and last-request time
 
 Owned by [Stats](/docs/extensions/stats).
 
+#### `litestream:`
+
+Point-in-time restore: on by default, retention, snapshot interval. The --litestream and --litestreamRetention flags win.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. The --litestream flag wins. |
+| `retention` | duration |  | How far back a restore can go. Default 72h. The --litestreamRetention flag wins. |
+| `snapshot_interval` | duration |  | How often a full copy is taken. Default 24h. Shorter: faster restores, more storage. |
+
+Owned by [Litestream](/docs/extensions/litestream).
+
 #### `llm:`
 
 Cloud models for $llm (the llm.* contracts); providers and keys are set in Settings → LLM.
@@ -314,18 +316,6 @@ Turns the pages extension off on a single app (`enabled: false`). On a multisite
 | `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
 
 Owned by [Standard Set](/docs/extensions/standard).
-
-#### `pitr:`
-
-Point-in-time restore: on by default, retention, snapshot interval. The --pitr and --pitrRetention flags win.
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool |  | On unless false. The --pitr flag wins. |
-| `retention` | duration |  | How far back a restore can go. Default 72h. The --pitrRetention flag wins. |
-| `snapshot_interval` | duration |  | How often a full copy is taken. Default 24h. Shorter: faster restores, more storage. |
-
-Owned by [PITR](/docs/extensions/pitr).
 
 #### `pocker:`
 
@@ -459,7 +449,7 @@ Owned by [Standard Set](/docs/extensions/standard).
 
 #### `storage:`
 
-A default S3 bucket for apps without their own (on a multisite host, one folder per instance): backends and mounts for uploads, backups, PITR history.
+A default S3 bucket for apps without their own (on a multisite host, one folder per instance): backends and mounts for uploads, backups, Litestream history.
 
 | Key | Type | Default | Description |
 |---|---|---|---|

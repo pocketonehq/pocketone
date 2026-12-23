@@ -4,7 +4,7 @@
 Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 A default bucket for instances that have no S3 of their own. You name your S3-compatible backends once, then mount
-each kind of file on one: record uploads, backup zips, PITR history, or any extension's own kind. Every instance gets
+each kind of file on one: record uploads, backup zips, Litestream history, or any extension's own kind. Every instance gets
 its own folder in the bucket and can't reach anything outside it. The credentials never reach the instance.
 
 [Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
@@ -37,7 +37,7 @@ storage:
   mounts:                          # filesystem kind -> backend
     storage:    r2-eu              # record uploads
     backups:    b2-cold            # backup zips
-    litestream: r2-eu              # PITR history (ext/pitr)
+    litestream: r2-eu              # Litestream history (ext/litestream)
   # enabled: false                 # off for every instance
 ```
 
@@ -61,7 +61,7 @@ The old shape (`bucket:` with `uploads:` / `backups:`) still works, with a warni
 
 #### `storage:`
 
-A default S3 bucket for apps without their own (on a multisite host, one folder per instance): backends and mounts for uploads, backups, PITR history.
+A default S3 bucket for apps without their own (on a multisite host, one folder per instance): backends and mounts for uploads, backups, Litestream history.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -98,13 +98,13 @@ It applies to instances created with the extension on. Files already on an insta
 | Extension | How they fit |
 |---|---|
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance the set reaches gets the extension. An isolate (Pocker) gets the root `instances/<id>/`. |
-| [PITR](https://pocketone.dev/docs/extensions/pitr) | Mount `litestream` and every instance without its own bucket keeps its history there. An instance's own PITR bucket still wins. |
+| [Litestream](https://pocketone.dev/docs/extensions/litestream) | Mount `litestream` and every instance without its own bucket keeps its history there. An instance's own Litestream bucket still wins. |
 | [S3 Redirect](https://pocketone.dev/docs/extensions/s3redirect) | Downloads become signed redirects to the bucket. Nothing to wire: the fenced filesystem signs with its prefix, so S3 Redirect treats it like any S3 mount. |
 
 ### Building on S3 Fallback
 
 - **Your own kind.** Any kind an extension asks for through PocketBase's `OnFilesystemCreate` is served when it's mounted.
-  PITR's `litestream` works this way. Uploads and backups step aside when the app turned on its own S3; for other
+  Litestream's `litestream` works this way. Uploads and backups step aside when the app turned on its own S3; for other
   kinds, the extension asking checks its own app setting first.
 - **Go API.** `Bind(app, root)` serves an app's filesystems from the mounts under `root` (`""` for an app that has
   the process to itself, `instances/<id>/` for an isolate, as under Pocker). `FS(root, kind)` returns the same

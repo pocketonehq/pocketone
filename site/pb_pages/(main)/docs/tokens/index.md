@@ -86,7 +86,7 @@ empty for every value.
 - **No scopes:** everything its owner can do.
 - **With scopes:** only the requests its scopes cover. Anything else gets `403`.
 - **Which scopes:** the ones features add (`deploy`, and one for each admin feature, often with a `:read`
-  version, such as `restore` and `restore:read`), plus your own. Some, like `deploy`, only superusers can hold. The
+  version, such as `litestream` and `litestream:read`), plus your own. Some, like `deploy`, only superusers can hold. The
   [CLI reference](/docs/reference/cli) and [MCP reference](/docs/reference/mcp) name the scope each operation needs.
 - **Expiry:** never, unless you set one. Tokens from a [sign-in](/docs/oauth) last 30 days, and the client renews
   them; AI agents' tokens never expire. Expired tokens are deleted once a day.

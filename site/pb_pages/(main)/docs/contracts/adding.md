@@ -23,8 +23,10 @@ In this order of preference:
    commands through [`cli.commands/v1`](/docs/contracts/cli.commands/v1); give it a dashboard screen (`Contract.UI`). If the
    promise itself has to change, add `vN+1` beside `vN`, reviewed with the contract's owners. A published `vN` never
    changes what it promises.
-3. **Add a new contract only when none fits.** Keep it small and name it for what it does (`restore/v1`), never for
-   your extension. A new optional ability next to an existing contract is a small companion contract
+3. **Add a new contract only when none fits.** Keep it small and name it for what it does (`mail.fallback/v1`), not
+   for your extension. When only one technology does the job and its name is what people call it
+   (`litestream/v1`, `vacuum/v1`), that name is the contract's. If a second provider is plausible,
+   name the job. A new optional ability next to an existing contract is a small companion contract
    (`mail.suppression/v1` beside `bulkmail/v1`), not a second copy of the contract with changes. In the commit message,
    name the contracts you checked and say why none fits.
 
@@ -158,7 +160,7 @@ After changing a contract interface, run `go generate ./...` in `ext/contracts`,
 ## A dashboard screen
 
 A contract can bring its own dashboard screen (`Contract.UI(name, fsys)`): it shows on every app that provides the
-contract, whichever extension does, and calls only the contract's API. restore/v1's "Restore to a moment" works this
+contract, whichever extension does, and calls only the contract's API. settings/v1's pages under Settings → Extensions work this
 way.
 
 ## Next

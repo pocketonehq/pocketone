@@ -115,7 +115,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 | `newWriter()` | <code>(fileKey: string, opts: <a href="/docs/reference/javascript/pocketbase/blob#blobwriteroptions">blob.WriterOptions</a>): (<a href="/docs/reference/javascript/pocketbase/blob#blobwriter">blob.Writer</a>)</code> | `newWriter()` returns a new blob.Writer instance allowing direct file create from an io.Reader value. |
 | `delete()` | <code>(fileKey: string): void</code> | `delete()` deletes stored file at fileKey location. |
 | `deletePrefix()` | <code>(prefix: string): Array&lt;Error&gt;</code> | `deletePrefix()` deletes everything starting with the specified prefix. |
-| `isEmptyDir()` | <code>(dir: string): boolean</code> | Checks if the provided dir prefix doesn't have any files. |
+| `isEmptyDir()` | <code>(dirPrefix: string): boolean</code> | Checks if the provided dir prefix doesn't have any files. |
 | `serve()` | <code>(res: <a href="/docs/reference/javascript/pocketbase/http#httpresponsewriter">http.ResponseWriter</a>, req: <a href="/docs/reference/javascript/pocketbase/http#httprequest">http.Request</a>, fileKey: string, name: string): void</code> | `serve()` serves the file at fileKey location to an HTTP response. |
 | `createThumb()` | <code>(originalKey: string, thumbKey: string, thumbSize: string): void</code> | `createThumb()` creates a new thumb image for the file at originalKey location. The new thumb file is stored at thumbKey location. |
 

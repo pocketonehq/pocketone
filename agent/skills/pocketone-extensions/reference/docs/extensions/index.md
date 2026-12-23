@@ -61,13 +61,13 @@ When two extensions provide the same contract, `providers:` in `pocketone.yaml` 
 
 ```yaml
 providers:
-  restore/v1: backups
+  vacuum/v1: my-vacuum
 ```
 
 At startup, PocketOne resolves every contract and prints who provides it:
 
 ```
-standard: restore/v1 ← pitr
+standard: litestream/v1 ← litestream
 standard: bulkmail off: needs mail.fallback/v1, which nothing provides
 ```
 
@@ -99,14 +99,14 @@ An app's own JS takes part in contracts too:
   // pb_hooks/contracts.pb.ts
   onContracts((e) => {
     e.provide("mail.fallback/v1", { send(m) { /* deliver it some other way */ } }) // a contract open to JS
-    e.require("restore/v1")       // the start fails (dev mode: warns) when nothing provides it
+    e.require("deploy/v1")        // the start fails (dev mode: warns) when nothing provides it
     e.worksWith("api-tokens/v1")  // shown in the startup lines
     e.next()
   })
   ```
 
   It runs once after `pb_hooks` load, before bootstrap, and the startup lines show it (`pb_hooks: provides
-  mail.fallback/v1; requires restore/v1`). Methods run on pooled runtimes like any hook handler, so they can't use the
+  mail.fallback/v1; requires deploy/v1`). Methods run on pooled runtimes like any hook handler, so they can't use the
   file's local variables. A Go extension that requires a contract only JS provides is resolved before the JS runs:
   name `pb_hooks` under `providers:` for it in `pocketone.yaml`. `types.d.ts` checks the object `e.provide` gets
   against the contract (`contracts.Providers`).
@@ -125,7 +125,6 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [Amazon SES](https://pocketone.dev/docs/extensions/ses) | Amazon SES bounces and complaints, received through SNS and raised as mail feedback events. |
 | [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Long-lived API tokens with scopes. |
 | [Auto TLS](https://pocketone.dev/docs/extensions/autotls) | Certificates on demand and wildcards through ACME. |
-| [Backups](https://pocketone.dev/docs/extensions/backups) | Restore an app to a moment from its own backups: the latest one before it. On by default. |
 | [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Campaigns to your app's own users, with audiences from a collection, a view or SQL. |
 | [Cache](https://pocketone.dev/docs/extensions/cache) | Cache buckets for every app in the process from one shared store: bytes or Go values, a budget per bucket, LRU/MRU/FIFO/LIFO eviction, TTLs, a cold disk tier that keeps identical values once. |
 | [Check](https://pocketone.dev/docs/extensions/check) | pocketone check lists what to change before an app runs on PocketOne and the newest PocketBase. |
@@ -134,6 +133,7 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [Desktop](https://pocketone.dev/docs/extensions/desktop) | Build your PocketOne app into a native desktop app for macOS, Windows and Linux, one executable each, from any machine. |
 | [JSVM](https://pocketone.dev/docs/extensions/jsvm) | PocketOne's JS engine: one QuickJS VM per app, real globals, async handlers, hard limits. |
 | [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Named JSON values for an app's settings and state, with no collection or migration. On by default. |
+| [Litestream](https://pocketone.dev/docs/extensions/litestream) | Point-in-time restore of your database, to any second of the last 72 hours. On by default. |
 | [LLM](https://pocketone.dev/docs/extensions/llm) | Cloud models for your app: text, pictures, speech, transcription, alignment, music, video and embeddings from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API. |
 | [LLM Chat](https://pocketone.dev/docs/extensions/llm-chat) | Stored conversations with a language model: $llm.chat.open(id).sendAsync(text), with history and summaries. |
 | [LLM Search](https://pocketone.dev/docs/extensions/llm-search) | RAG and hybrid search: knowledge bases (buckets) of files, folders, zips, web pages, Git repositories and collections; $llm.search, and enrich to ground $llm calls in them. |
@@ -141,7 +141,6 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | An MCP endpoint at /mcp so agents can manage your app and call its tools. |
 | [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) | An OAuth 2.1 authorization server, so the CLI and MCP clients can sign in and get API tokens. |
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Server-rendered pages from a pb_pages folder. |
-| [PITR](https://pocketone.dev/docs/extensions/pitr) | Point-in-time restore of your database with Litestream. On by default. |
 | [Remotes](https://pocketone.dev/docs/extensions/remotes) | Named remotes and saved logins for the pocketone command. |
 | [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | A generated /robots.txt that keeps crawlers out of the admin, private paths and staging apps, with rules from Settings, extensions and pb_hooks. |
 | [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback) | A default bucket for uploads and backups when an instance has no S3 of its own. |

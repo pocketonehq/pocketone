@@ -7,7 +7,7 @@ source: "ext/contracts/settings/v1/README.md"
 
 # settings/v1
 
-The settings an app's own superusers change for its extensions (PITR's S3 bucket, Bulk Mail's sending limits), behind
+The settings an app's own superusers change for its extensions (Litestream's S3 bucket, Bulk Mail's sending limits), behind
 one API: list them, read one, save one, test one without saving. Each extension keeps its settings its own way and
 registers a section; the provider serves them all. Settings an operator sets for a whole host stay in
 `pocketone.yaml`.
@@ -19,9 +19,9 @@ A wire contract ([settings.go](https://github.com/pocketonehq/pocketone/blob/mai
 | Operation | HTTP | Token scope |
 |---|---|---|
 | List | `GET /api/_c/settings/v1` | `settings:read` |
-| Get | `GET /api/_c/settings/v1/get?extension=pitr` | `settings:read` |
-| Save | `POST /api/_c/settings/v1/save` with `{"extension": "pitr", "values": {...}}` | `settings` |
-| Test | `POST /api/_c/settings/v1/test` with `{"extension": "pitr", "values": {...}}` | `settings` |
+| Get | `GET /api/_c/settings/v1/get?extension=litestream` | `settings:read` |
+| Save | `POST /api/_c/settings/v1/save` with `{"extension": "litestream", "values": {...}}` | `settings` |
+| Test | `POST /api/_c/settings/v1/test` with `{"extension": "litestream", "values": {...}}` | `settings` |
 
 Each extension's `values` are its own shape (see its README). Secrets come back empty with a flag that they're set;
 saving an empty secret keeps the saved one. `Test` answers `{"ok": false, "message": ...}` when the settings don't
@@ -39,7 +39,8 @@ and declares `WorksWith: extkit.IDs("settings/v1")`.
 [Admin settings](/docs/writing-an-extension#admin-settings) in the extension guide walks through a complete one.
 
 Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret`, `bool`, `number`, `select`, `url` or
-`readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. `Group` puts it on another
+`readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. A field with `ShowIf`, the
+key of a `bool` field, shows only while that one is on; `TestIf` on the `Info` does the same for Test. `Group` puts it on another
 extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it gets its
 own page, listed by its `Title` under **Extensions** in the Settings sidebar. A section without fields brings its own UI.
 
@@ -123,11 +124,11 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | [billing](/docs/extensions/billing) | works with |
 | [bulkmail](/docs/extensions/bulkmail) | works with |
 | [creem](/docs/extensions/creem) | works with |
+| [litestream](/docs/extensions/litestream) | works with |
 | [llm](/docs/extensions/llm) | works with |
 | [llms-txt](/docs/extensions/llms-txt) | works with |
 | [mailrelay](/docs/extensions/mailrelay) | works with |
 | [paddle](/docs/extensions/paddle) | works with |
-| [pitr](/docs/extensions/pitr) | works with |
 | [robots-txt](/docs/extensions/robots-txt) | works with |
 | [ses](/docs/extensions/ses) | works with |
 | [sitemap-xml](/docs/extensions/sitemap-xml) | works with |
@@ -339,6 +340,7 @@ type Field struct {
 	Placeholder string   `json:"placeholder,omitempty"`
 	Options     []Option `json:"options,omitempty"` // FieldSelect
 	Required    bool     `json:"required,omitempty"`
+	ShowIf      string   `json:"showIf,omitempty"` // the Key of a FieldBool: shown while that one is on; hidden values are kept
 }
 ```
 
@@ -364,6 +366,9 @@ type Info struct {
 	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
 	// Each field's Key is a top-level key of Values. A section without fields needs its own UI.
 	Fields []Field `json:"fields,omitempty"`
+
+	// TestIf is the Key of a FieldBool: the form offers Test while that one is on. Empty: always.
+	TestIf string `json:"testIf,omitempty"`
 }
 ```
 

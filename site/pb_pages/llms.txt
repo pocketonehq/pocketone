@@ -65,8 +65,8 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Run on a Linux server](https://pocketone.dev/docs/guides/linux-server): Install PocketOne on a Linux server as a .deb, .rpm or .apk package, run it as a systemd service with its own HTTPS or behind a proxy, deploy your app, upgrade and uninstall.
 - [Move checks](https://pocketone.dev/docs/move-checks): What each pocketone check finding means and how to fix it, before an app runs on PocketOne and the newest PocketBase.
 - [Desktop apps](https://pocketone.dev/docs/desktop): Turn your PocketOne app into a native desktop app for macOS, Windows and Linux: the same folder you serve, one executable per platform, built from any machine with Docker.
-- [Many apps on one server](https://pocketone.dev/docs/isolates): Run hundreds of PocketBase apps as isolates inside one pocketone process, routed by hostname. Each starts on its first request in tens of milliseconds, costs a few MB, and is sandboxed from the others.
 - [Backups and restore](https://pocketone.dev/docs/restore): Put your app's data back as it was at any moment in the last few days, from the dashboard, your terminal or an agent.
+- [Many apps on one server](https://pocketone.dev/docs/isolates): Run hundreds of PocketBase apps as isolates inside one pocketone process, routed by hostname. Each starts on its first request in tens of milliseconds, costs a few MB, and is sandboxed from the others.
 
 ## How-to guides
 
@@ -138,6 +138,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [instance.tokens/v1](https://pocketone.dev/docs/contracts/instance.tokens/v1): A multisite host checks an API token one of its instances issued, to accept it on the routes it answers.
 - [instance.watch/v1](https://pocketone.dev/docs/contracts/instance.watch/v1): An edge follows a control plane lazily: one stream, hostnames watched as requests name them.
 - [kv/v1](https://pocketone.dev/docs/contracts/kv/v1): An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params.
+- [litestream/v1](https://pocketone.dev/docs/contracts/litestream/v1): The recorded history of an app's database: how far back it goes, and restoring the database to a moment in it.
 - [llm.align/v1](https://pocketone.dev/docs/contracts/llm.align/v1): Forced alignment: audio and the exact words spoken in it in, the time of every line and word out.
 - [llm.chat/v1](https://pocketone.dev/docs/contracts/llm.chat/v1): Stored conversations with a language model: start a chat, send to it, read its history, find and forget chats by the app's own meta.
 - [llm.embed/v1](https://pocketone.dev/docs/contracts/llm.embed/v1): Turn texts into vectors for search by meaning: texts in, one vector each out.
@@ -158,7 +159,6 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [oauth/v1](https://pocketone.dev/docs/contracts/oauth/v1): The app's OAuth 2.1 authorization server, so the CLI and MCP clients can sign in.
 - [payments/v1](https://pocketone.dev/docs/contracts/payments/v1): What a payment processor does for an app (checkout, portal, subscriptions, refunds, webhooks), one interface for Stripe, Paddle, Creem and the rest.
 - [remote/v1](https://pocketone.dev/docs/contracts/remote/v1): Remote control of an app: whoami, status, restart, logs. The base every client starts from.
-- [restore/v1](https://pocketone.dev/docs/contracts/restore/v1): Put an app's data back as it was at a moment: from continuous history, or the latest backup before it.
 - [robotstxt/v1](https://pocketone.dev/docs/contracts/robotstxt/v1): The app's /robots.txt, built from rules any extension or pb_hooks file adds, plus the app's private paths and whether it may be indexed at all.
 - [runtime/v1](https://pocketone.dev/docs/contracts/runtime/v1): What runs a multisite host's instances (as isolates, in containers): one per host.
 - [settings/v1](https://pocketone.dev/docs/contracts/settings/v1): The settings an app's admins change for its extensions, one API for all of them.
@@ -186,7 +186,6 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Amazon SES](https://pocketone.dev/docs/extensions/ses): Amazon SES bounces and complaints, received through SNS and raised as mail feedback events.
 - [API Tokens](https://pocketone.dev/docs/extensions/api-tokens): Long-lived API tokens with scopes.
 - [Auto TLS](https://pocketone.dev/docs/extensions/autotls): Certificates on demand and wildcards through ACME.
-- [Backups](https://pocketone.dev/docs/extensions/backups): Restore an app to a moment from its own backups: the latest one before it. On by default.
 - [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail): Campaigns to your app's own users, with audiences from a collection, a view or SQL.
 - [Cache](https://pocketone.dev/docs/extensions/cache): Cache buckets for every app in the process from one shared store: bytes or Go values, a budget per bucket, LRU/MRU/FIFO/LIFO eviction, TTLs, a cold disk tier that keeps identical values once.
 - [Check](https://pocketone.dev/docs/extensions/check): pocketone check lists what to change before an app runs on PocketOne and the newest PocketBase.
@@ -196,6 +195,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [JSVM](https://pocketone.dev/docs/extensions/jsvm): PocketOne's JS engine: one QuickJS VM per app, real globals, async handlers, hard limits.
 - [JSVM: JavaScript API examples](https://pocketone.dev/docs/extensions/jsvm/reference-examples): JSVM: JavaScript API examples
 - [Key-Value Store](https://pocketone.dev/docs/extensions/kv): Named JSON values for an app's settings and state, with no collection or migration. On by default.
+- [Litestream](https://pocketone.dev/docs/extensions/litestream): Point-in-time restore of your database, to any second of the last 72 hours. On by default.
 - [LLM](https://pocketone.dev/docs/extensions/llm): Cloud models for your app: text, pictures, speech, transcription, alignment, music, video and embeddings from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API.
 - [LLM Chat](https://pocketone.dev/docs/extensions/llm-chat): Stored conversations with a language model: $llm.chat.open(id).sendAsync(text), with history and summaries.
 - [LLM Search](https://pocketone.dev/docs/extensions/llm-search): RAG and hybrid search: knowledge bases (buckets) of files, folders, zips, web pages, Git repositories and collections; $llm.search, and enrich to ground $llm calls in them.
@@ -204,7 +204,6 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server): An OAuth 2.1 authorization server, so the CLI and MCP clients can sign in and get API tokens.
 - [Pages](https://pocketone.dev/docs/extensions/pages): Server-rendered pages from a pb_pages folder.
 - [Pages: Pages specification](https://pocketone.dev/docs/extensions/pages/spec): Pages: Pages specification
-- [PITR](https://pocketone.dev/docs/extensions/pitr): Point-in-time restore of your database with Litestream. On by default.
 - [Remotes](https://pocketone.dev/docs/extensions/remotes): Named remotes and saved logins for the pocketone command.
 - [robots.txt](https://pocketone.dev/docs/extensions/robots-txt): A generated /robots.txt that keeps crawlers out of the admin, private paths and staging apps, with rules from Settings, extensions and pb_hooks.
 - [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback): A default bucket for uploads and backups when an instance has no S3 of its own.

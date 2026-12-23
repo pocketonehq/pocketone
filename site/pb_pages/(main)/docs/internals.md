@@ -12,7 +12,7 @@ PocketOne is PocketBase plus extensions. Everything PocketOne adds to PocketBase
 | Piece | Its job | Where | More |
 |---|---|---|---|
 | **Extension** | Does the work: one feature, such as restore, deploys, API tokens or AI models | `ext/<name>/` | [Extensions](/docs/extensions) |
-| **Contract** | Says what can be asked and what comes back, with a name and a version, such as `restore/v1` | `ext/contracts/<id>/vN/` | [How contracts work](/docs/contracts) |
+| **Contract** | Says what can be asked and what comes back, with a name and a version, such as `remote/v1` | `ext/contracts/<id>/vN/` | [How contracts work](/docs/contracts) |
 | **Types package** | Holds the data several contracts pass around, such as an instance record or what an API token grants | `ext/contracts/types/<name>/vN/` | [How types work](/docs/types) |
 
 Extensions provide and call contracts. A contract imports types packages for the data it shares with other
@@ -41,8 +41,8 @@ extension, so Remotes can be replaced without changing Deploy.
 
 ### Providers
 
-A contract defines the operations, inputs and results, not how they're carried out. PITR, Backups and a host's disk
-snapshots can each provide `restore/v1`, and the dashboard, the CLI, MCP agents and `pb_hooks` call `restore/v1`
+A contract defines the operations, inputs and results, not how they're carried out. The Remotes extension and a
+multisite host can each provide `remote/v1`, and the dashboard, the CLI, MCP agents and `pb_hooks` call `remote/v1`
 the same way whichever one provides it. A default provider steps aside when another extension provides the contract.
 When two extensions could provide it, `providers:` in `pocketone.yaml` picks one.
 
@@ -74,7 +74,7 @@ contract, when a types package is misplaced or misnamed, and when an extension d
 
 ### Versions
 
-Contracts and types packages carry their major version in their path: `restore/v1`, `types/grant/v1`. After the
+Contracts and types packages carry their major version in their path: `remote/v1`, `types/grant/v1`. After the
 first stable release, a change to what a contract promises is a new `v2` beside `v1`, so code written against `v1`
 keeps working. During alpha, `v1` still changes in place, with an upgrading note in the changelog.
 
@@ -92,7 +92,7 @@ keeps working. During alpha, `v1` still changes in place, with an upgrading note
 ## Where to go next
 
 - [Extensions](/docs/extensions): kinds of extension, turning them on and off, and what each is made of.
-- [Contracts](/docs/contracts): how contracts work, with `restore/v1` as the example.
+- [Contracts](/docs/contracts): how contracts work, with `remote/v1` as the example.
 - [How types work](/docs/types): where shared data lives, how it's named, and how it changes.
 - [Adding an extension](/docs/writing-an-extension), [Adding a contract](/docs/contracts/adding) and
   [Adding a type](/docs/types/adding): building your own.

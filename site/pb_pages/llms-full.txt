@@ -60,7 +60,7 @@ request in tens of milliseconds, costs about 3 MB while it runs, and is sandboxe
 ### Point-in-time restore, on by default
 
 Your database is replicated with Litestream, so you can restore it to any moment from **Settings → Backups** or with
-`pocketone pitr restore`. Turn it off with `--pitr=false`.
+`pocketone litestream restore`. Turn it off with `--litestream=false`.
 
 ### Mail you can see in dev mode
 
@@ -80,7 +80,7 @@ the file, PocketOne behaves like stock PocketBase. `pocketone config` lists ever
   watch it.
 - `pocketone upgrade`: move to the latest release, keeping the old executable.
 - `pocketone remote …`: every operation of every contract an app offers is a command, such as
-  `pocketone remote restore to --at -2h`. The same operations are REST endpoints and MCP tools.
+  `pocketone remote litestream restore --at -2h`. The same operations are REST endpoints and MCP tools.
   [Remote CLI](https://pocketone.dev/docs/remote) explains it, and the [CLI reference](https://pocketone.dev/docs/reference/cli) lists every command.
 
 ### Agents and API tokens
@@ -91,7 +91,7 @@ the file, PocketOne behaves like stock PocketBase. `pocketone config` lists ever
 
 ### Extensions that fit together
 
-PocketOne's extensions meet through contracts: named, versioned promises like `restore/v1` that any extension can
+PocketOne's extensions meet through contracts: named, versioned promises like `remote/v1` that any extension can
 keep. The dashboard, the `pocketone` command, agents and your `pb_hooks` call the contract, so you can swap the
 extension behind it without changing anything else. [Contracts](https://pocketone.dev/docs/contracts) explains it.
 Data that several contracts pass around, such as an instance record or what an API token grants, lives in versioned
@@ -1817,7 +1817,7 @@ empty for every value.
 - **No scopes:** everything its owner can do.
 - **With scopes:** only the requests its scopes cover. Anything else gets `403`.
 - **Which scopes:** the ones features add (`deploy`, and one for each admin feature, often with a `:read`
-  version, such as `restore` and `restore:read`), plus your own. Some, like `deploy`, only superusers can hold. The
+  version, such as `litestream` and `litestream:read`), plus your own. Some, like `deploy`, only superusers can hold. The
   [CLI reference](https://pocketone.dev/docs/reference/cli) and [MCP reference](https://pocketone.dev/docs/reference/mcp) name the scope each operation needs.
 - **Expiry:** never, unless you set one. Tokens from a [sign-in](https://pocketone.dev/docs/oauth) last 30 days, and the client renews
   them; AI agents' tokens never expire. Expired tokens are deleted once a day.
@@ -3796,7 +3796,7 @@ apply as they would to any request.
   `pb_create_record`, …), files and auth for everyone; collections, settings, logs, crons, SQL and backups for
   superusers. SQL (`pb_run_sql`) goes straight to
   the database, past API rules and hooks.
-- **Admin tasks** each feature adds, such as `restore_points` and `restore_restore_to` to
+- **Admin tasks** each feature adds, such as `litestream_status` and `litestream_restore` to
   [undo a mistake](https://pocketone.dev/docs/restore), or `remote_status` and `remote_logs` to check on the app. The
   [MCP reference](https://pocketone.dev/docs/reference/mcp) lists them all.
 - **Your app's own tools**, from `pb_hooks` (below).
@@ -4075,7 +4075,7 @@ Each top-level key is a section owned by one extension. For example, keep three 
 give the app's JS more room:
 
 ```yaml
-pitr:
+litestream:
   retention: 72h
 app:
   js_limits:
@@ -4097,18 +4097,18 @@ The [pocketone.yaml reference](https://pocketone.dev/docs/config-reference) list
 ## 5. Choose which extension does a job
 
 Extensions offer their abilities through [contracts](https://pocketone.dev/docs/how-pocketone-fits-together). When more than one
-extension can do the same job, `providers` picks one. Both PITR and Backups can restore your data. PITR is used when
-it's on, but you can choose Backups:
+extension can do the same job, `providers` picks one. For example, a custom build may add an
+extension that compacts databases its own way, next to the standard Vacuum:
 
 ```yaml
 providers:
-  restore/v1: backups
+  vacuum/v1: my-vacuum
 ```
 
 The startup lines show the choice:
 
 ```
-INFO standard: restore/v1 ← backups (providers:)
+INFO standard: vacuum/v1 ← my-vacuum (providers:)
 ```
 
 ## The whole file
@@ -4123,10 +4123,8 @@ app:
   js_limits:
     memory: 128MiB
     task_time: 10s
-pitr:
+litestream:
   retention: 72h
-providers:
-  restore/v1: backups
 ```
 
 ## Next
@@ -4296,17 +4294,16 @@ Sign in to an app once, then run its commands:
 pocketone remote add prod https://myapp.example.com --default
 pocketone login prod
 pocketone remote whoami        # who you are there, your token's scopes, and the contracts the app offers
-pocketone remote restore points
-pocketone remote restore to --at -2h
+pocketone remote litestream status
+pocketone remote litestream restore --at -2h
 ```
 
-`remote restore to` calls [restore/v1](https://pocketone.dev/docs/contracts/restore/v1) on the app. On an app with
-[PITR](https://pocketone.dev/docs/extensions/pitr), you get the data as it was two hours ago, to the second. On an app with
-[Backups](https://pocketone.dev/docs/extensions/backups) only, you get the latest backup before that. The command is the same either way.
+`remote litestream restore` calls [litestream/v1](https://pocketone.dev/docs/contracts/litestream/v1) on the app, which puts its database
+back as it was two hours ago ([Point-in-time restore](https://pocketone.dev/docs/restore)).
 
 How a command is named and read:
 
-- **Name:** `remote`, the contract's name, then the operation. restore/v1's `restore_to` is `remote restore to`,
+- **Name:** `remote`, the contract's name, then the operation. litestream/v1's `restore` is `remote litestream restore`,
   mail.suppression/v1's `check` is `remote mail suppression check`, remote/v1's `status` is `remote status`.
 - **Flags:** one per field of the operation's input: `--at`, `--email`, `--campaign`.
   - Times take RFC 3339 (`2026-11-10T15:00:00Z`), a local time (`2026-11-10 15:00`) or a duration from now (`-2h`).
@@ -4316,7 +4313,7 @@ How a command is named and read:
   give override its fields.
 - **Which app:** `--remote` (`-r`) takes a remote's name or a URL. Without it you get the project's default remote.
 - **Output:** JSON, so you can pipe it to `jq`. A stream (`remote logs`) prints one JSON line per entry until Ctrl-C.
-- **Errors:** if the app doesn't offer the contract, the command says so ("this remote doesn't offer restore/v1").
+- **Errors:** if the app doesn't offer the contract, the command says so ("this remote doesn't offer litestream/v1").
 
 In CI, set `P1_TOKEN` to an [API token](https://pocketone.dev/docs/extensions/api-tokens) instead of
 signing in. [Remotes](https://pocketone.dev/docs/extensions/remotes) covers remotes and saved logins.
@@ -4326,7 +4323,7 @@ signing in. [Remotes](https://pocketone.dev/docs/extensions/remotes) covers remo
 Every operation is an endpoint under `/api/_c/<contract>/`:
 
 ```bash
-curl -X POST https://myapp.example.com/api/_c/restore/v1/restore \
+curl -X POST https://myapp.example.com/api/_c/litestream/v1/restore \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"at": "2026-11-10T15:00:00Z"}'
 ```
@@ -4336,17 +4333,17 @@ curl -X POST https://myapp.example.com/api/_c/restore/v1/restore \
 ## From an agent: MCP
 
 An app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extensions/mcp)). Each operation is a tool named after its contract and
-operation (`restore_points`, `restore_restore_to`, `remote_status`). Add `https://myapp.example.com/mcp` to an MCP client
+operation (`litestream_status`, `litestream_restore`, `remote_status`). Add `https://myapp.example.com/mcp` to an MCP client
 and sign in.
 
 ## The same checks every way
 
 The command, the endpoint and the tool all call the contract, so each passes the same checks:
 
-- **Token scope:** each operation needs a token scope (`restore`, `restore:read`). An API token carries only the
+- **Token scope:** each operation needs a token scope (`litestream`, `litestream:read`). An API token carries only the
   scopes it was given. A superuser's own sign-in passes all of them.
 - **Superuser:** only superusers may call an operation, unless it's public.
-- **Hooks:** the same hooks run, in Go and in `pb_hooks` (`onRestoreRestoreTo`).
+- **Hooks:** the same hooks run, in Go and in `pb_hooks` (`onLitestreamRestore`).
 
 ## Every command, endpoint and tool
 
@@ -4931,6 +4928,101 @@ quite fit. Being worked out:
 
 ---
 
+Source: https://pocketone.dev/docs/restore
+
+# Point-in-time restore
+
+Deleted the wrong records, ran a bad migration, or let a script loose on production? Pick a moment from before it
+happened, and your app's database goes back to how it was then.
+
+This is on for every PocketOne app. You don't need to set anything up.
+
+## How far back you can go
+
+PocketOne records every change to your database as it happens and keeps **the last 72 hours**. You can restore to any
+second inside that window.
+
+For an older moment, restore one of your PocketBase backups on **Settings → Backups** instead. Turn on automatic backups
+there if you want to go back further than the history does.
+
+## Restore from the dashboard
+
+1. Sign in to the dashboard as a superuser and open **Settings → Extensions → Litestream**.
+2. **Restore the database** shows how far back you can go.
+3. Under **Restore to**, pick the date and time to go back to, then click **Restore**.
+
+The app keeps serving while it rebuilds the old data, then restarts with it. That takes a few seconds for most apps.
+
+## Go back to before a restore
+
+Changes keep being recorded after a restore, so if you picked the wrong time, restore again. The page shows when the
+last restore ran. Click **Use the time just before it** to fill in that time, then click **Restore**. Anything changed
+since the first restore is replaced too.
+
+## What's covered
+
+- **Restored:** your database: records, collections, rules, settings and superusers.
+- **Not restored:** uploaded files, `pb_hooks`, `pb_public` and the logs. Keep those in your PocketBase backups, or in
+  your own source control.
+
+Restoring a PocketBase backup replaces uploaded files too. The history survives it, so you can put the database back to
+just before you restored the backup, but not the uploads it replaced.
+
+Only superusers can see or run a restore.
+
+## From your terminal
+
+Sign in to your app once ([Remote CLI](https://pocketone.dev/docs/remote)), then:
+
+```bash
+pocketone remote litestream status             # how far back you can go
+pocketone remote litestream restore --at -2h   # back to two hours ago
+```
+
+`--at` takes a duration from now (`-2h`, `-30m`), a local time (`2026-11-10 15:00`) or an RFC 3339 time
+(`2026-11-10T15:00:00Z`).
+
+On the machine that runs the app, you can also work from its files directly. Pull a copy of the old database to look
+through without touching the live one, or restore in place while the server is stopped (it's swapped in at the next
+start):
+
+```bash
+pocketone litestream restore --at 2026-11-10T15:00:00Z --to /tmp/then.db   # a copy, safe any time
+pocketone litestream restore --at 2026-11-10T15:00:00Z                     # in place, server stopped
+```
+
+## From an agent
+
+An agent connected to your app over [MCP](https://pocketone.dev/docs/reference/mcp) has two tools: `litestream_status` to see how far back
+it can go, and `litestream_restore` to restore. It needs a token with the `litestream` scope, and only a superuser can grant
+one.
+
+## Keep history somewhere safer
+
+By default, history is kept on the same disk as your database. That protects you from mistakes, but not from losing
+the disk. To keep it in your own S3-compatible bucket, open **Settings → Extensions → Litestream**, turn on **Keep
+the history in my own S3 bucket**, fill in the bucket details, click **Test**, then **Save**.
+
+## Change how far back it goes, or turn it off
+
+In `pocketone.yaml`:
+
+```yaml
+litestream:
+  retention: 168h   # keep a week instead of 72 hours
+  # enabled: false  # stop recording
+```
+
+A longer window uses more storage. Every key is in the [pocketone.yaml reference](https://pocketone.dev/docs/config-reference).
+
+## How it works
+
+- [Litestream](https://pocketone.dev/docs/extensions/litestream) records the history and restores from it.
+- The dashboard, the command and the MCP tools all call its contract, [litestream/v1](https://pocketone.dev/docs/contracts/litestream/v1).
+
+
+---
+
 Source: https://pocketone.dev/docs/isolates
 
 # PocketBase isolates: hundreds of apps in one process
@@ -5035,100 +5127,6 @@ version it asks for. One host can run both.
 - [Pocker](https://pocketone.dev/docs/extensions/pocker) is the runtime that runs apps as isolates in the host's process.
 - [Sandbox](https://pocketone.dev/docs/extensions/sandbox) confines each isolate's JS, SQL and outbound network.
 - [Docker](https://pocketone.dev/docs/extensions/docker) is the container runtime, for apps that need it.
-
-
----
-
-Source: https://pocketone.dev/docs/restore
-
-# Point-in-time restore
-
-Deleted the wrong records, ran a bad migration, or let a script loose on production? Pick a moment from before it
-happened, and your app's data goes back to how it was then.
-
-This is on for every PocketOne app. You don't need to set anything up.
-
-## How far back you can go
-
-PocketOne records every change to your database as it happens and keeps **the last 72 hours**. You can restore to any
-second inside that window.
-
-If history recording is turned off, the app restores from your PocketBase backups instead: the latest backup made at or
-before the moment you pick. The steps below are the same either way. The app tells you which point it used.
-
-## Restore from the dashboard
-
-1. Sign in to the dashboard as a superuser and open **Settings → Backups**.
-2. Find **Restore to a moment**. It shows how far back you can go.
-3. Under **Restore to**, pick the date and time to go back to, then click **Restore**.
-
-The app keeps serving while it rebuilds the old data, then restarts with it. That takes a few seconds for most apps.
-
-## Changed your mind? Undo the restore
-
-The data you replaced is kept, and changes keep being recorded after a restore. So after a restore, the section shows
-when you restored and to what time, with an **Undo this restore** button. Click it to put things back as they were
-just before you restored.
-
-## What's covered
-
-- **Restored:** your database: records, collections, rules, settings and superusers.
-- **Not restored:** uploaded files, `pb_hooks`, `pb_public` and the logs. Keep those in your PocketBase backups, or in
-  your own source control.
-
-Only superusers can see or run a restore.
-
-## From your terminal
-
-Sign in to your app once ([Remote CLI](https://pocketone.dev/docs/remote)), then:
-
-```bash
-pocketone remote restore points        # how far back you can go
-pocketone remote restore to --at -2h   # back to two hours ago
-```
-
-`--at` takes a duration from now (`-2h`, `-30m`), a local time (`2026-11-10 15:00`) or an RFC 3339 time
-(`2026-11-10T15:00:00Z`).
-
-On the machine that runs the app, you can also work from its files directly. Pull a copy of the old database to look
-through without touching the live one, or restore in place while the server is stopped (it's swapped in at the next
-start):
-
-```bash
-pocketone pitr restore --at 2026-11-10T15:00:00Z --to /tmp/then.db   # a copy, safe any time
-pocketone pitr restore --at 2026-11-10T15:00:00Z                     # in place, server stopped
-```
-
-## From an agent
-
-An agent connected to your app over [MCP](https://pocketone.dev/docs/reference/mcp) has two tools: `restore_points` to see how far back it
-can go, and `restore_restore_to` to restore. It needs a token with the `restore` scope, and only a superuser can grant
-one.
-
-## Keep history somewhere safer
-
-By default, history is kept on the same disk as your database. That protects you from mistakes, but not from losing
-the disk. To keep it in your own S3-compatible bucket, open **Settings → Backups → Point-in-time restore**, tick **Store
-the history in my own S3 bucket**, fill in the bucket details, click **Test connection**, then **Save**.
-
-## Change how far back it goes, or turn it off
-
-In `pocketone.yaml`:
-
-```yaml
-pitr:
-  retention: 168h   # keep a week instead of 72 hours
-  # enabled: false  # stop recording; restores then use your backups
-```
-
-A longer window uses more storage. Every key is in the [pocketone.yaml reference](https://pocketone.dev/docs/config-reference).
-
-## How it works
-
-- [PITR](https://pocketone.dev/docs/extensions/pitr) records the history with Litestream and restores to any second.
-- [Backups](https://pocketone.dev/docs/extensions/backups) restores from PocketBase's own backups when PITR is off.
-- Both answer the same [restore/v1](https://pocketone.dev/docs/contracts/restore/v1) contract, which is why the dashboard, the command and
-  the MCP tools don't care which one is on.
 
 
 ---
@@ -6324,6 +6322,52 @@ pocketone link <url> [token]
 
 From [Remotes](https://pocketone.dev/docs/extensions/remotes).
 
+## pocketone litestream
+
+Point-in-time restore of the database
+
+From [Litestream](https://pocketone.dev/docs/extensions/litestream).
+
+Every `pocketone litestream` command takes these.
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--dev` | bool | – | enable dev mode, aka. printing logs and sql statements to the console |
+| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
+| `--encryptionEnv` | string | – | the env variable whose value of 32 characters will be used as encryption key for the app settings (default none) |
+| `--hooksDir` | string | – | the directory with the JS app hooks |
+| `--hooksPool` | int | `15` | only with `--jsvm` goja: the JS runtimes kept ready for hooks |
+| `--jsvm` | string | `quickjs` | the JS engine: quickjs (PocketOne's) or goja (PocketBase's own, for pure PocketBase compatibility) |
+| `--migrationsDir` | string | – | the directory with the user defined migrations |
+| `--queryTimeout` | int | `30` | the default SELECT queries timeout in seconds |
+
+### pocketone litestream restore
+
+Restore the database as it was at --at, into --to, or in place on the next start
+
+```
+pocketone litestream restore
+```
+
+With --to, writes the database as it was at --at into that file (any time, also on a fresh machine with the same bucket config). Without --to, stages the restore in place; run it while the server is stopped: the swap happens on the next start.
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--at` | string | – | time to restore to (RFC 3339) |
+| `--to` | string | – | write into this file instead of restoring in place |
+
+From [Litestream](https://pocketone.dev/docs/extensions/litestream).
+
+### pocketone litestream status
+
+Show the restorable window and history size
+
+```
+pocketone litestream status
+```
+
+From [Litestream](https://pocketone.dev/docs/extensions/litestream).
+
 ## pocketone login
 
 Signs in to a remote and saves the login
@@ -6486,52 +6530,6 @@ pocketone pages starters
 ```
 
 From [Pages](https://pocketone.dev/docs/extensions/pages).
-
-## pocketone pitr
-
-Point-in-time restore of the database
-
-From [PITR](https://pocketone.dev/docs/extensions/pitr).
-
-Every `pocketone pitr` command takes these.
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--dev` | bool | – | enable dev mode, aka. printing logs and sql statements to the console |
-| `--dir` | string | `<the binary's folder>/pb_data` | the PocketBase data directory |
-| `--encryptionEnv` | string | – | the env variable whose value of 32 characters will be used as encryption key for the app settings (default none) |
-| `--hooksDir` | string | – | the directory with the JS app hooks |
-| `--hooksPool` | int | `15` | only with `--jsvm` goja: the JS runtimes kept ready for hooks |
-| `--jsvm` | string | `quickjs` | the JS engine: quickjs (PocketOne's) or goja (PocketBase's own, for pure PocketBase compatibility) |
-| `--migrationsDir` | string | – | the directory with the user defined migrations |
-| `--queryTimeout` | int | `30` | the default SELECT queries timeout in seconds |
-
-### pocketone pitr restore
-
-Restore the database as it was at --at, into --to, or in place on the next start
-
-```
-pocketone pitr restore
-```
-
-With --to, writes the database as it was at --at into that file (any time, also on a fresh machine with the same bucket config). Without --to, stages the restore in place; run it while the server is stopped: the swap happens on the next start.
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--at` | string | – | time to restore to (RFC 3339) |
-| `--to` | string | – | write into this file instead of restoring in place |
-
-From [PITR](https://pocketone.dev/docs/extensions/pitr).
-
-### pocketone pitr status
-
-Show the restorable window and history size
-
-```
-pocketone pitr status
-```
-
-From [PITR](https://pocketone.dev/docs/extensions/pitr).
 
 ## pocketone pull
 
@@ -6943,6 +6941,48 @@ pocketone remote list
 Aliases: `ls`
 
 From [Remotes](https://pocketone.dev/docs/extensions/remotes).
+
+### pocketone remote litestream
+
+Calls litestream/v1 on a remote
+
+### pocketone remote litestream restore
+
+Puts the database back as it was at the given moment, which has to be inside the recorded history (litestream/v1)
+
+```
+pocketone remote litestream restore
+```
+
+Puts the database back as it was at the given moment, which has to be inside the recorded history. The app restarts to apply it. The database it replaces is kept until the next restore, and the history carries on, so restoring to just before a restore puts back what it replaced. Uploaded files aren't touched.
+
+Calls POST /api/\_c/litestream/v1/restore on the remote (token scope: litestream).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--at` | string | – | a time: RFC 3339 ("2026-11-10T15:00:00Z"), local ("2026-11-10 15:00"), or relative to now ("-2h") |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+
+From [litestream/v1](https://pocketone.dev/docs/contracts/litestream/v1) (generated).
+
+### pocketone remote litestream status
+
+Says how far back the database can be restored, where its history is kept and how big it is, and how the last restore went (litestream/v1)
+
+```
+pocketone remote litestream status
+```
+
+Says how far back the database can be restored, where its history is kept and how big it is, and how the last restore went.
+
+Calls GET /api/\_c/litestream/v1/ on the remote (token scope: litestream or litestream:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+
+From [litestream/v1](https://pocketone.dev/docs/contracts/litestream/v1) (generated).
 
 ### pocketone remote llm
 
@@ -8379,48 +8419,6 @@ Calls POST /api/\_c/remote/v1/restart on the remote (token scope: remote).
 
 From [remote/v1](https://pocketone.dev/docs/contracts/remote/v1) (generated).
 
-### pocketone remote restore
-
-Calls restore/v1 on a remote
-
-### pocketone remote restore points
-
-Says what the app's data can be restored to: a window of time (continuous history) or a list of moments (backups), and whether a restore is running (restore/v1)
-
-```
-pocketone remote restore points
-```
-
-Says what the app's data can be restored to: a window of time (continuous history) or a list of moments (backups), and whether a restore is running.
-
-Calls GET /api/\_c/restore/v1/ on the remote (token scope: restore or restore:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [restore/v1](https://pocketone.dev/docs/contracts/restore/v1) (generated).
-
-### pocketone remote restore to
-
-Puts the app's data back as it was at the given moment, from the latest point at or before it (restore/v1)
-
-```
-pocketone remote restore to
-```
-
-Puts the app's data back as it was at the given moment, from the latest point at or before it. The app restarts to apply it; its current data is kept aside until the next restore.
-
-Calls POST /api/\_c/restore/v1/restore on the remote (token scope: restore).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--at` | string | – | a time: RFC 3339 ("2026-11-10T15:00:00Z"), local ("2026-11-10 15:00"), or relative to now ("-2h") |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [restore/v1](https://pocketone.dev/docs/contracts/restore/v1) (generated).
-
 ### pocketone remote rm
 
 Removes a remote (its saved login stays; see logout)
@@ -8604,11 +8602,11 @@ pocketone serve [domain(s)]
 | `--https` | string | – | TCP address to listen for the HTTPS server (if domain args are specified - default to 0.0.0.0:443, otherwise - default to empty string, aka. no TLS) The incoming HTTP traffic also will be auto redirected to the HTTPS version |
 | `--indexFallback` | bool | `true` | fallback the request to index.html on missing static path, e.g. when pretty urls are used with SPA |
 | `--jsvm` | string | `quickjs` | the JS engine: quickjs (PocketOne's) or goja (PocketBase's own, for pure PocketBase compatibility) |
+| `--litestream` | bool | `true` | point-in-time restore: replicate data.db into pb\_data/litestream/ while serving |
+| `--litestreamRetention` | duration | `72h0m0s` | how far back a point-in-time restore can go |
 | `--migrationsDir` | string | – | the directory with the user defined migrations |
 | `--origins` | stringSlice | `[*]` | CORS allowed domain origins list |
 | `--pagesDir` | string | – | the directory with the app's pages (default pb\_pages next to pb\_data); served when it exists |
-| `--pitr` | bool | `true` | point-in-time restore: replicate data.db into pb\_data/litestream/ while serving |
-| `--pitrRetention` | duration | `72h0m0s` | how far back a point-in-time restore can go |
 | `--publicDir` | string | `<the binary's folder>/pb_public` | the directory to serve static files |
 | `--queryTimeout` | int | `30` | the default SELECT queries timeout in seconds |
 | `--s3Redirect` | bool | `true` | answer file downloads with a short-lived signed redirect to the bucket when S3 file storage is on |
@@ -8902,6 +8900,15 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | `kv_set` | Stores a JSON value under a name, replacing any value it had. |  | `kv` | `name` (string), `value` (json) |
 | `kv_delete` | Removes a value. |  | `kv` | `name` (string) |
 
+## litestream/v1
+
+[Contract page](https://pocketone.dev/docs/contracts/litestream/v1). Answered by [Litestream](https://pocketone.dev/docs/extensions/litestream) in the standard set.
+
+| Tool | What it does | Reads only | Token scope | Arguments |
+|---|---|---|---|---|
+| `litestream_status` | Says how far back the database can be restored, where its history is kept and how big it is, and how the last restore went. | yes | `litestream` |  |
+| `litestream_restore` | Puts the database back as it was at the given moment, which has to be inside the recorded history. |  | `litestream` | `at` (time) |
+
 ## llm.align/v1
 
 [Contract page](https://pocketone.dev/docs/contracts/llm.align/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm) in the standard set.
@@ -9064,15 +9071,6 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | `remote_restart` | Restarts the app; requests in flight finish first. |  | `remote` |  |
 | `remote_logs` | Streams the app's log: the last entries, then new ones as they're written. | yes | `remote` | `n` (int) |
 
-## restore/v1
-
-[Contract page](https://pocketone.dev/docs/contracts/restore/v1). Answered by [PITR](https://pocketone.dev/docs/extensions/pitr) in the standard set.
-
-| Tool | What it does | Reads only | Token scope | Arguments |
-|---|---|---|---|---|
-| `restore_points` | Says what the app's data can be restored to: a window of time (continuous history) or a list of moments (backups), and whether a restore is running. | yes | `restore` |  |
-| `restore_restore_to` | Puts the app's data back as it was at the given moment, from the latest point at or before it. |  | `restore` | `at` (time) |
-
 ## settings/v1
 
 [Contract page](https://pocketone.dev/docs/contracts/settings/v1). Answered by [Settings](https://pocketone.dev/docs/extensions/settings) in the standard set.
@@ -9158,16 +9156,6 @@ Automatic HTTPS certificates (ACME): auto, email, CA, domains, DNS-01, certifica
 | `dns.api_token_env` | string |  | Or: the environment variable holding the token. Default CF_API_TOKEN. Flag: --autotlsDNSTokenEnv. |
 
 Owned by [Auto TLS](https://pocketone.dev/docs/extensions/autotls).
-
-#### `backups:`
-
-Turns the backups extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.backups`.
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
-
-Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
 
 #### `bulkmail:`
 
@@ -9313,6 +9301,18 @@ Instance data on this host: how often disk use is measured and last-request time
 
 Owned by [Stats](https://pocketone.dev/docs/extensions/stats).
 
+#### `litestream:`
+
+Point-in-time restore: on by default, retention, snapshot interval. The --litestream and --litestreamRetention flags win.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. The --litestream flag wins. |
+| `retention` | duration |  | How far back a restore can go. Default 72h. The --litestreamRetention flag wins. |
+| `snapshot_interval` | duration |  | How often a full copy is taken. Default 24h. Shorter: faster restores, more storage. |
+
+Owned by [Litestream](https://pocketone.dev/docs/extensions/litestream).
+
 #### `llm:`
 
 Cloud models for $llm (the llm.* contracts); providers and keys are set in Settings → LLM.
@@ -9407,18 +9407,6 @@ Turns the pages extension off on a single app (`enabled: false`). On a multisite
 | `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
 
 Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
-
-#### `pitr:`
-
-Point-in-time restore: on by default, retention, snapshot interval. The --pitr and --pitrRetention flags win.
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool |  | On unless false. The --pitr flag wins. |
-| `retention` | duration |  | How far back a restore can go. Default 72h. The --pitrRetention flag wins. |
-| `snapshot_interval` | duration |  | How often a full copy is taken. Default 24h. Shorter: faster restores, more storage. |
-
-Owned by [PITR](https://pocketone.dev/docs/extensions/pitr).
 
 #### `pocker:`
 
@@ -9552,7 +9540,7 @@ Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
 
 #### `storage:`
 
-A default S3 bucket for apps without their own (on a multisite host, one folder per instance): backends and mounts for uploads, backups, PITR history.
+A default S3 bucket for apps without their own (on a multisite host, one folder per instance): backends and mounts for uploads, backups, Litestream history.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -9624,7 +9612,7 @@ PocketOne is PocketBase plus extensions. Everything PocketOne adds to PocketBase
 | Piece | Its job | Where | More |
 |---|---|---|---|
 | **Extension** | Does the work: one feature, such as restore, deploys, API tokens or AI models | `ext/<name>/` | [Extensions](https://pocketone.dev/docs/extensions) |
-| **Contract** | Says what can be asked and what comes back, with a name and a version, such as `restore/v1` | `ext/contracts/<id>/vN/` | [How contracts work](https://pocketone.dev/docs/contracts) |
+| **Contract** | Says what can be asked and what comes back, with a name and a version, such as `remote/v1` | `ext/contracts/<id>/vN/` | [How contracts work](https://pocketone.dev/docs/contracts) |
 | **Types package** | Holds the data several contracts pass around, such as an instance record or what an API token grants | `ext/contracts/types/<name>/vN/` | [How types work](https://pocketone.dev/docs/types) |
 
 Extensions provide and call contracts. A contract imports types packages for the data it shares with other
@@ -9653,8 +9641,8 @@ extension, so Remotes can be replaced without changing Deploy.
 
 ### Providers
 
-A contract defines the operations, inputs and results, not how they're carried out. PITR, Backups and a host's disk
-snapshots can each provide `restore/v1`, and the dashboard, the CLI, MCP agents and `pb_hooks` call `restore/v1`
+A contract defines the operations, inputs and results, not how they're carried out. The Remotes extension and a
+multisite host can each provide `remote/v1`, and the dashboard, the CLI, MCP agents and `pb_hooks` call `remote/v1`
 the same way whichever one provides it. A default provider steps aside when another extension provides the contract.
 When two extensions could provide it, `providers:` in `pocketone.yaml` picks one.
 
@@ -9686,7 +9674,7 @@ contract, when a types package is misplaced or misnamed, and when an extension d
 
 ### Versions
 
-Contracts and types packages carry their major version in their path: `restore/v1`, `types/grant/v1`. After the
+Contracts and types packages carry their major version in their path: `remote/v1`, `types/grant/v1`. After the
 first stable release, a change to what a contract promises is a new `v2` beside `v1`, so code written against `v1`
 keeps working. During alpha, `v1` still changes in place, with an upgrading note in the changelog.
 
@@ -9704,7 +9692,7 @@ keeps working. During alpha, `v1` still changes in place, with an upgrading note
 ## Where to go next
 
 - [Extensions](https://pocketone.dev/docs/extensions): kinds of extension, turning them on and off, and what each is made of.
-- [Contracts](https://pocketone.dev/docs/contracts): how contracts work, with `restore/v1` as the example.
+- [Contracts](https://pocketone.dev/docs/contracts): how contracts work, with `remote/v1` as the example.
 - [How types work](https://pocketone.dev/docs/types): where shared data lives, how it's named, and how it changes.
 - [Adding an extension](https://pocketone.dev/docs/writing-an-extension), [Adding a contract](https://pocketone.dev/docs/contracts/adding) and
   [Adding a type](https://pocketone.dev/docs/types/adding): building your own.
@@ -9776,13 +9764,13 @@ When two extensions provide the same contract, `providers:` in `pocketone.yaml` 
 
 ```yaml
 providers:
-  restore/v1: backups
+  vacuum/v1: my-vacuum
 ```
 
 At startup, PocketOne resolves every contract and prints who provides it:
 
 ```
-standard: restore/v1 ← pitr
+standard: litestream/v1 ← litestream
 standard: bulkmail off: needs mail.fallback/v1, which nothing provides
 ```
 
@@ -9814,14 +9802,14 @@ An app's own JS takes part in contracts too:
   // pb_hooks/contracts.pb.ts
   onContracts((e) => {
     e.provide("mail.fallback/v1", { send(m) { /* deliver it some other way */ } }) // a contract open to JS
-    e.require("restore/v1")       // the start fails (dev mode: warns) when nothing provides it
+    e.require("deploy/v1")        // the start fails (dev mode: warns) when nothing provides it
     e.worksWith("api-tokens/v1")  // shown in the startup lines
     e.next()
   })
   ```
 
   It runs once after `pb_hooks` load, before bootstrap, and the startup lines show it (`pb_hooks: provides
-  mail.fallback/v1; requires restore/v1`). Methods run on pooled runtimes like any hook handler, so they can't use the
+  mail.fallback/v1; requires deploy/v1`). Methods run on pooled runtimes like any hook handler, so they can't use the
   file's local variables. A Go extension that requires a contract only JS provides is resolved before the JS runs:
   name `pb_hooks` under `providers:` for it in `pocketone.yaml`. `types.d.ts` checks the object `e.provide` gets
   against the contract (`contracts.Providers`).
@@ -9840,7 +9828,6 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [Amazon SES](https://pocketone.dev/docs/extensions/ses) | Amazon SES bounces and complaints, received through SNS and raised as mail feedback events. |
 | [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Long-lived API tokens with scopes. |
 | [Auto TLS](https://pocketone.dev/docs/extensions/autotls) | Certificates on demand and wildcards through ACME. |
-| [Backups](https://pocketone.dev/docs/extensions/backups) | Restore an app to a moment from its own backups: the latest one before it. On by default. |
 | [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Campaigns to your app's own users, with audiences from a collection, a view or SQL. |
 | [Cache](https://pocketone.dev/docs/extensions/cache) | Cache buckets for every app in the process from one shared store: bytes or Go values, a budget per bucket, LRU/MRU/FIFO/LIFO eviction, TTLs, a cold disk tier that keeps identical values once. |
 | [Check](https://pocketone.dev/docs/extensions/check) | pocketone check lists what to change before an app runs on PocketOne and the newest PocketBase. |
@@ -9849,6 +9836,7 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [Desktop](https://pocketone.dev/docs/extensions/desktop) | Build your PocketOne app into a native desktop app for macOS, Windows and Linux, one executable each, from any machine. |
 | [JSVM](https://pocketone.dev/docs/extensions/jsvm) | PocketOne's JS engine: one QuickJS VM per app, real globals, async handlers, hard limits. |
 | [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Named JSON values for an app's settings and state, with no collection or migration. On by default. |
+| [Litestream](https://pocketone.dev/docs/extensions/litestream) | Point-in-time restore of your database, to any second of the last 72 hours. On by default. |
 | [LLM](https://pocketone.dev/docs/extensions/llm) | Cloud models for your app: text, pictures, speech, transcription, alignment, music, video and embeddings from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API. |
 | [LLM Chat](https://pocketone.dev/docs/extensions/llm-chat) | Stored conversations with a language model: $llm.chat.open(id).sendAsync(text), with history and summaries. |
 | [LLM Search](https://pocketone.dev/docs/extensions/llm-search) | RAG and hybrid search: knowledge bases (buckets) of files, folders, zips, web pages, Git repositories and collections; $llm.search, and enrich to ground $llm calls in them. |
@@ -9856,7 +9844,6 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | An MCP endpoint at /mcp so agents can manage your app and call its tools. |
 | [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) | An OAuth 2.1 authorization server, so the CLI and MCP clients can sign in and get API tokens. |
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Server-rendered pages from a pb_pages folder. |
-| [PITR](https://pocketone.dev/docs/extensions/pitr) | Point-in-time restore of your database with Litestream. On by default. |
 | [Remotes](https://pocketone.dev/docs/extensions/remotes) | Named remotes and saved logins for the pocketone command. |
 | [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | A generated /robots.txt that keeps crawlers out of the admin, private paths and staging apps, with rules from Settings, extensions and pb_hooks. |
 | [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback) | A default bucket for uploads and backups when an instance has no S3 of its own. |
@@ -9940,8 +9927,8 @@ too much about each other is how they meet: through **contracts**.
 
 ## The idea
 
-A contract is a promise with a name and a version. `restore/v1` promises one thing: *put this app's data back as it
-was at a moment*. It says what you can ask and what you get back. It says nothing about how.
+A contract is a promise with a name and a version. `remote/v1` promises one thing: *control this app from
+afar*. It says what you can ask and what you get back. It says nothing about how.
 
 An extension that keeps the promise **provides** the contract. Everything else talks to the contract, never to the
 extension behind it: the dashboard, the `pocketone` command, an AI agent over MCP, your `pb_hooks`, and other
@@ -9951,30 +9938,30 @@ That's the whole rule: **every API an extension offers is a contract.** Extensio
 exception is an extension's own dashboard screens, which may call its unpublished routes under
 `/api/_ext/<extension>/`: superusers only, with no promise to anyone else, changing whenever the screens do.
 
-## An example: restore/v1
+## An example: remote/v1
 
-Every PocketOne app can restore its data to a moment. Who does the work depends on the app:
+Every PocketOne app can be checked on and restarted from afar. Who does the work depends on where the app runs:
 
-| Provider | How close it gets |
+| Provider | How it does it |
 |---|---|
-| [PITR](https://pocketone.dev/docs/extensions/pitr) | Any second in the last three days, from continuous history. |
-| [Backups](https://pocketone.dev/docs/extensions/backups), the default | The latest backup made at or before the moment. It steps aside when PITR is on. |
-| A multisite host | It could restore an instance from the host's own disk snapshots. |
+| [Remotes](https://pocketone.dev/docs/extensions/remotes), the default | The app answers for itself. |
+| [Docker](https://pocketone.dev/docs/extensions/docker), on a multisite host | The host answers for the instance and restarts its container, so it works for a stock PocketBase image with no PocketOne extensions in it. |
 
 Asking looks the same whoever answers:
 
 ```bash
-pocketone remote restore to --at -2h                                   # the command line
-curl -X POST https://app.example.com/api/_c/restore/v1/restore \
-  -H "Authorization: $TOKEN" -d '{"at": "2026-11-10T15:00:00Z"}'      # HTTP
+pocketone remote restart                                               # the command line
+curl -X POST https://app.example.com/api/_c/remote/v1/restart \
+  -H "Authorization: $TOKEN"                                           # HTTP
 ```
 
-An agent asked to "restore my app to yesterday at 3pm" calls the same operation as an MCP tool. Settings → Backups
-shows the contract's own "Restore to a moment" screen. The answer always says which point the data came from: exactly
-3pm with PITR, or the 2:00 backup without it.
+An agent asked to "restart my app" calls the same operation as an MCP tool.
 
-If something better than PITR comes along tomorrow, it provides `restore/v1`, and nothing that restores apps has to
-change.
+If something better comes along tomorrow, it provides `remote/v1`, and nothing that restarts apps has to change.
+
+Some contracts have one provider and will likely keep it. [litestream/v1](https://pocketone.dev/docs/contracts/litestream/v1) is
+what Litestream does, so it has Litestream's name. It's a contract for the other reasons below: one surface, the same
+checks on every path, and hooks.
 
 ## Why it matters
 
@@ -9997,23 +9984,24 @@ change.
 
 ## What one interface gives you
 
-Write the interface, run `go generate`, and a contract like `restore/v1` gets all of this:
+Write the interface, run `go generate`, and a contract like `remote/v1` gets all of this:
 
-| Surface | `restore/v1` |
+| Surface | `remote/v1` |
 |---|---|
-| HTTP API | `GET /api/_c/restore/v1`, `POST /api/_c/restore/v1/restore` |
-| Command line | `pocketone remote restore points`, `pocketone remote restore to --at -2h` |
-| MCP tools | `restore_points`, `restore_restore_to` |
-| Hooks | `restorev1.OnRestoreTo(app, ...)` in Go, `onRestoreRestoreTo(...)` in `pb_hooks` |
-| Client | `restorev1.NewClient(url, token, nil).RestoreTo(...)` |
-| Dashboard | "Restore to a moment" on Settings → Backups, shown for any provider |
+| HTTP API | `GET /api/_c/remote/v1/status`, `POST /api/_c/remote/v1/restart` |
+| Command line | `pocketone remote status`, `pocketone remote restart` |
+| MCP tools | `remote_status`, `remote_restart` |
+| Hooks | `remotev1.OnRestart(app, ...)` in Go, `onRemoteRestart(...)` in `pb_hooks` |
+| Client | `remotev1.NewClient(url, token, nil).Restart(...)` |
+
+A contract can also bring a dashboard screen that works for any provider, as `settings/v1` does.
 
 ## Who provides what
 
 When an app starts, PocketOne settles every contract and says what it decided:
 
 ```
-standard: restore/v1 ← pitr (default backups stepped aside)
+standard: litestream/v1 ← litestream
 standard: mail.fallback/v1 ← mailtrap
 standard: deploy/v1 ← deploy (default)
 ```
@@ -10025,7 +10013,7 @@ standard: deploy/v1 ← deploy (default)
 
   ```yaml
   providers:
-    restore/v1: pitr
+    vacuum/v1: my-vacuum
   ```
 
 - **Chains.** Some contracts take several providers in order. Mail with SMTP off goes through `mail.fallback/v1`'s
@@ -10039,7 +10027,7 @@ standard: deploy/v1 ← deploy (default)
 ## Operations, and what stays in Go
 
 Every contract is a Go interface other extensions call in the same process. Each method the contract marks as an
-**operation** is also an HTTP endpoint, a command, an MCP tool and a hook, as above (`restore/v1`, `remote/v1`).
+**operation** is also an HTTP endpoint, a command, an MCP tool and a hook, as above (`remote/v1`, `deploy/v1`).
 Methods that aren't operations stay in Go: middleware, TLS settings, the chain mail goes through when SMTP is off
 (`mail.fallback/v1`). One contract can have both: `mail.feedback/v1`'s providers raise their reports as Go events, and
 its `status` operation tells any client whether bounces come back.
@@ -10051,8 +10039,8 @@ its `status` operation tells any client whether bounces come back.
 
 ## Versions
 
-A contract's id carries its major version only: `restore/v1`. Within `v1` the promise doesn't change. Changing it
-means a `restore/v2` beside `v1`, so whatever relies on `v1` keeps working. A new optional ability is usually a new,
+A contract's id carries its major version only: `remote/v1`. Within `v1` the promise doesn't change. Changing it
+means a `remote/v2` beside `v1`, so whatever relies on `v1` keeps working. A new optional ability is usually a new,
 small contract rather than a change to an old one.
 
 While PocketOne is in alpha, `v1` contracts and types packages still change in place: a rename, a removed field or a
@@ -10117,6 +10105,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`instance.tokens/v1`](https://pocketone.dev/docs/contracts/instance.tokens/v1) | A multisite host checks an API token one of its instances issued, to accept it on the routes it answers. | pocker |  |  | @benallfree |
 | [`instance.watch/v1`](https://pocketone.dev/docs/contracts/instance.watch/v1) | An edge follows a control plane lazily: one stream, hostnames watched as requests name them. | mothership |  |  | @benallfree |
 | [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | access, billing, bulkmail, creem, llm, llm-search, llms-txt, oauth-server, paddle, robots-txt, ses, sitemap-xml, stripe | @benallfree |
+| [`litestream/v1`](https://pocketone.dev/docs/contracts/litestream/v1) | The recorded history of an app's database: how far back it goes, and restoring the database to a moment in it. | litestream |  |  | @benallfree |
 | [`llm.align/v1`](https://pocketone.dev/docs/contracts/llm.align/v1) | Forced alignment: audio and the exact words spoken in it in, the time of every line and word out. | llm |  |  | @benallfree |
 | [`llm.chat/v1`](https://pocketone.dev/docs/contracts/llm.chat/v1) | Stored conversations with a language model: start a chat, send to it, read its history, find and forget chats by the app's own meta. | llm-chat |  |  | @benallfree |
 | [`llm.embed/v1`](https://pocketone.dev/docs/contracts/llm.embed/v1) | Turn texts into vectors for search by meaning: texts in, one vector each out. | llm |  | llm-search | @benallfree |
@@ -10137,10 +10126,9 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`oauth/v1`](https://pocketone.dev/docs/contracts/oauth/v1) | The app's OAuth 2.1 authorization server, so the CLI and MCP clients can sign in. | oauth-server |  | mcp | @benallfree |
 | [`payments/v1`](https://pocketone.dev/docs/contracts/payments/v1) | What a payment processor does for an app (checkout, portal, subscriptions, refunds, webhooks), one interface for Stripe, Paddle, Creem and the rest. | creem, paddle, stripe |  | billing | @benallfree |
 | [`remote/v1`](https://pocketone.dev/docs/contracts/remote/v1) | Remote control of an app: whoami, status, restart, logs. The base every client starts from. | docker, remotes (default) | deploy |  | @benallfree |
-| [`restore/v1`](https://pocketone.dev/docs/contracts/restore/v1) | Put an app's data back as it was at a moment: from continuous history, or the latest backup before it. | backups (default), pitr |  |  | @benallfree |
 | [`robotstxt/v1`](https://pocketone.dev/docs/contracts/robotstxt/v1) | The app's /robots.txt, built from rules any extension or pb_hooks file adds, plus the app's private paths and whether it may be indexed at all. | robots-txt (default) |  | mcp, pages, sitemap-xml | @benallfree |
 | [`runtime/v1`](https://pocketone.dev/docs/contracts/runtime/v1) | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
-| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | access, billing, bulkmail, creem, llm, llms-txt, mailrelay, paddle, pitr, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
+| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | access, billing, bulkmail, creem, litestream, llm, llms-txt, mailrelay, paddle, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
 | [`sitemapxml/v1`](https://pocketone.dev/docs/contracts/sitemapxml/v1) | The app's /sitemap.xml, built from URL sources any extension or pb_hooks file adds. | sitemap-xml (default) |  | pages | @benallfree |
 | [`templates/v1`](https://pocketone.dev/docs/contracts/templates/v1) | An extension's own pages as Go templates a project can eject and edit. | templates |  | oauth-server | @benallfree |
 | [`tls/v1`](https://pocketone.dev/docs/contracts/tls/v1) | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |
@@ -10194,8 +10182,8 @@ them. The [types catalogue](https://pocketone.dev/docs/types#all-types) lists ev
 
 ## The two kinds of package
 
-Most types belong to one contract and live in its package, next to the interface: `restore/v1`'s inputs and results
-are in `ext/contracts/restore/v1`. Some types are used by more than one contract. The instance record is what
+Most types belong to one contract and live in its package, next to the interface: `deploy/v1`'s inputs and results
+are in `ext/contracts/deploy/v1`. Some types are used by more than one contract. The instance record is what
 `instance.source/v1` serves, and also what `runtime/v1`, `gate/v1` and the `instance.watch`, `lookup` and `resolve`
 contracts take. Shared types like that live in a **types package**, apart from every contract.
 
@@ -10205,7 +10193,7 @@ contracts take. Shared types like that live in a **types package**, apart from e
 | Where | `ext/contracts/<id path>/vN/` | `ext/contracts/types/<name>/vN/` |
 | Provided, required, chosen | Yes | Never: there's nothing to provide |
 | May import | Types packages, never another contract | Other types packages, never a contract |
-| Versioned | `restore/v2` beside `restore/v1` | `types/grant/v2` beside `types/grant/v1` |
+| Versioned | `deploy/v2` beside `deploy/v1` | `types/grant/v2` beside `types/grant/v1` |
 | Go package | Last part, then the version: `llm.search/v1` is `searchv1` | All parts, then `types`, then the version: `types/llm/call/v1` is `llmcalltypesv1` |
 
 ## Why they're separate
@@ -11081,8 +11069,10 @@ In this order of preference:
    commands through [`cli.commands/v1`](https://pocketone.dev/docs/contracts/cli.commands/v1); give it a dashboard screen (`Contract.UI`). If the
    promise itself has to change, add `vN+1` beside `vN`, reviewed with the contract's owners. A published `vN` never
    changes what it promises.
-3. **Add a new contract only when none fits.** Keep it small and name it for what it does (`restore/v1`), never for
-   your extension. A new optional ability next to an existing contract is a small companion contract
+3. **Add a new contract only when none fits.** Keep it small and name it for what it does (`mail.fallback/v1`), not
+   for your extension. When only one technology does the job and its name is what people call it
+   (`litestream/v1`, `vacuum/v1`), that name is the contract's. If a second provider is plausible,
+   name the job. A new optional ability next to an existing contract is a small companion contract
    (`mail.suppression/v1` beside `bulkmail/v1`), not a second copy of the contract with changes. In the commit message,
    name the contracts you checked and say why none fits.
 
@@ -11216,7 +11206,7 @@ After changing a contract interface, run `go generate ./...` in `ext/contracts`,
 ## A dashboard screen
 
 A contract can bring its own dashboard screen (`Contract.UI(name, fsys)`): it shows on every app that provides the
-contract, whichever extension does, and calls only the contract's API. restore/v1's "Restore to a moment" works this
+contract, whichever extension does, and calls only the contract's API. settings/v1's pages under Settings → Extensions work this
 way.
 
 ## Next
@@ -14358,7 +14348,7 @@ Source: https://pocketone.dev/docs/contracts/cli.commands/v1
 # cli.commands/v1
 
 The `pocketone` command tree. Every operation of every wire contract linked into the binary is a command under
-`remote`, with no code: `pocketone remote restore to --at -2h` calls restore/v1's `RestoreTo` on the project's
+`remote`, with no code: `pocketone remote litestream restore --at -2h` calls litestream/v1's `Restore` on the project's
 remote. An extension replaces one of those commands by providing the same path, or adds commands of its own. One
 provider per path; when two extensions provide the same path, `pocketone.yaml` picks one.
 
@@ -14368,8 +14358,8 @@ A keyed contract (by command path), in the developer's `pocketone` process ([com
 
 The generated commands, for any contract:
 
-- **Path:** `remote`, the contract id's words, then the operation: restore/v1's `restore_to` is
-  `remote restore to`, mail.suppression/v1's `check` is `remote mail suppression check`, remote/v1's `status` is
+- **Path:** `remote`, the contract id's words, then the operation: litestream/v1's `restore` is
+  `remote litestream restore`, mail.suppression/v1's `check` is `remote mail suppression check`, remote/v1's `status` is
   `remote status` (`clicmdv1.PathOf`).
 - **Flags:** one per field of the operation's input (`--at`, `--email`, `--campaign`), plus `--json` for the
   whole input (`@file`, `-` for stdin) and `--remote` (a remote's name or a URL; default: the project's default
@@ -14379,7 +14369,7 @@ The generated commands, for any contract:
 - **Not commands:** public operations that take or return a raw body (an unsubscribe page, a mail provider's
   webhook); they're for browsers and services.
 
-A remote that doesn't offer the contract answers "this remote doesn't offer restore/v1".
+A remote that doesn't offer the contract answers "this remote doesn't offer litestream/v1".
 
 ## Provide
 
@@ -14462,7 +14452,7 @@ Mount adds app's commands to root: every provided cli.commands/v1 command (repla
 func PathOf(id extkit.ContractID, op string) string
 ```
 
-PathOf is the command path of a contract operation: \`remote\`, the contract id's words (without a leading "remote"), then the operation, with the last id word dropped from its front: restore/v1's restore\_to is "remote restore to", remote/v1's status is "remote status", mail.suppression/v1's check is "remote mail suppression check".
+PathOf is the command path of a contract operation: \`remote\`, the contract id's words (without a leading "remote"), then the operation, with the last id word dropped from its front: litestream/v1's restore is "remote litestream restore", remote/v1's status is "remote status", mail.suppression/v1's check is "remote mail suppression check".
 
 ### Types
 
@@ -14472,7 +14462,7 @@ PathOf is the command path of a contract operation: \`remote\`, the contract id'
 
 ```go
 type Command struct {
-	Path  string // the words after the binary's name: "remote restore to"
+	Path  string // the words after the binary's name: "remote litestream restore"
 	Use   string // its arguments as help shows them ("<name> <url>"); "" for none
 	Short string
 	Long  string
@@ -14501,7 +14491,7 @@ Generated is a command for every operation people call of every wire contract li
 
 ```go
 type CommandRef struct {
-	Path     string    `json:"path"` // the words after the binary's name: "remote restore to"
+	Path     string    `json:"path"` // the words after the binary's name: "remote litestream restore"
 	Use      string    `json:"use"`  // the arguments as help shows them
 	Short    string    `json:"short,omitempty"`
 	Long     string    `json:"long,omitempty"`
@@ -16866,6 +16856,296 @@ type Store interface {
 ```
 
 Store reads and changes the app's key-value store.
+
+## License
+
+MIT
+
+
+---
+
+Source: https://pocketone.dev/docs/contracts/litestream/v1
+
+# litestream/v1
+
+The history [Litestream](https://pocketone.dev/docs/extensions/litestream) records of an app's database: how far back it goes, where it's
+kept, and putting the database back as it was at any second in it. The app restarts to apply a restore; the database
+it replaces is kept until the next one. Uploaded files aren't part of it.
+
+A wire contract ([litestream.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/litestream/v1/litestream.go)).
+
+## Use
+
+| Operation | HTTP | Token scope |
+|---|---|---|
+| Status: how far back, where, how big, the last restore | `GET /api/_c/litestream/v1` | `litestream:read` |
+| Restore the database to a moment | `POST /api/_c/litestream/v1/restore` with `{"at": "<RFC 3339 time>"}` | `litestream` |
+
+`Restore` answers `422 no_history` for a moment from before the history starts (the message says when that is) and
+`409 busy` while another restore runs. Only superusers may call either.
+
+- **Dashboard:** Settings → Extensions → Litestream.
+- **CLI:** `pocketone remote litestream status`, `pocketone remote litestream restore --at -2h`.
+- **Go:** `litestreamv1.Contract.Must(app).Restore(ctx, auth, litestreamv1.RestoreInput{At: t})`, or
+  `litestreamv1.NewClient(url, token, http)` from outside.
+- **Hooks:** `litestreamv1.OnRestore(app, fn)` in Go, `onLitestreamRestore` in `pb_hooks`: refuse or log a restore.
+- **MCP:** `litestream_status` and `litestream_restore`.
+
+## Provide
+
+Implement `litestreamv1.Litestream` and provide it in your extension's `Register`. Refuse a moment the history doesn't
+reach with `ErrNoHistory`, and restart the app to apply a restore.
+
+## Commands and APIs
+
+Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](https://pocketone.dev/docs/remote), or the full [CLI](https://pocketone.dev/docs/reference/cli), [Extension APIs](https://pocketone.dev/docs/extensions/apis) and [MCP](https://pocketone.dev/docs/reference/mcp) references.
+
+### status
+
+Says how far back the database can be restored, where its history is kept and how big it is, and how the last restore went.
+
+| | |
+|---|---|
+| REST | `GET /api/_c/litestream/v1` |
+| CLI | `pocketone remote litestream status` |
+| MCP | `litestream_status` |
+| Token scope | `litestream` |
+
+### restore
+
+Puts the database back as it was at the given moment, which has to be inside the recorded history. The app restarts to apply it. The database it replaces is kept until the next restore, and the history carries on, so restoring to just before a restore puts back what it replaced. Uploaded files aren't touched.
+
+| | |
+|---|---|
+| REST | `POST /api/_c/litestream/v1/restore` |
+| CLI | `pocketone remote litestream restore --at <time>` |
+| MCP | `litestream_restore` |
+| Token scope | `litestream` |
+
+| Input field | Flag | Type |
+|---|---|---|
+| `at` | `--at` | time |
+
+## Extensions
+
+<!-- contracts:index (generated by `go run ./.github/extensions contracts` from each extension's Contracts(); don't edit) -->
+
+| Extension | |
+|---|---|
+| [litestream](https://pocketone.dev/docs/extensions/litestream) | provides |
+
+<!-- /contracts:index -->
+
+## Go API
+
+```go
+import litestreamv1 "pocketone.dev/ext/contracts/litestream/v1"
+```
+
+Every exported name in [`ext/contracts/litestream/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/litestream/v1), with its doc comment.
+
+### Constants
+
+<a id="go-destinations3"></a><a id="go-destinationstorage"></a><a id="go-destinationlocal"></a>
+
+```go
+const (
+	DestinationS3      = "s3"      // the app's own bucket
+	DestinationStorage = "storage" // the server's storage
+	DestinationLocal   = "local"   // the server's disk, in pb_data
+)
+```
+
+Where the history is kept.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Litestream]("litestream/v1", extkit.One).JS(extkit.JSHooks, nil).JSTypes(jsTypes)
+```
+
+Contract is litestream/v1.
+
+<a id="go-errbusy"></a>
+
+```go
+var ErrBusy = &extkit.Error{Code: "busy", Message: "a restore is already running", Status: 409}
+```
+
+ErrBusy: a restore is already running.
+
+<a id="go-errnohistory"></a>
+
+```go
+var ErrNoHistory = &extkit.Error{Code: "no_history", Message: "the recorded history doesn't reach back to that moment", Status: 422}
+```
+
+ErrNoHistory: the recorded history doesn't reach back to the moment asked for.
+
+<a id="go-w"></a>
+
+```go
+var W = extkit.NewWire(…)
+```
+
+W is litestream/v1's operations: routes at /api/\_c/litestream/v1/\<op>, action hooks, MCP tools and the client.
+
+### Functions
+
+<a id="go-onrestore"></a>
+
+#### OnRestore
+
+```go
+func OnRestore(owner any, fn func(e *extkit.CallEvent, in *RestoreInput) error)
+```
+
+OnRestore binds fn to restore calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-onstatus"></a>
+
+#### OnStatus
+
+```go
+func OnStatus(owner any, fn func(e *extkit.CallEvent) error)
+```
+
+OnStatus binds fn to status calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse.
+
+### Types
+
+<a id="go-client"></a>
+
+#### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is litestream/v1's operations over HTTP, for the CLI and other apps. It implements Litestream; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+<a id="go-newclient"></a>
+
+#### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls litestream/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+<a id="go-clientrestore"></a>
+
+#### Client.Restore
+
+```go
+func (c *Client) Restore(ctx context.Context, _ extkit.Auth, in RestoreInput) (RestoreResult, error)
+```
+
+<a id="go-clientstatus"></a>
+
+#### Client.Status
+
+```go
+func (c *Client) Status(ctx context.Context, _ extkit.Auth) (Status, error)
+```
+
+<a id="go-litestream"></a>
+
+#### Litestream
+
+```go
+type Litestream interface {
+	// Status says how far back the database can be restored, where its history is kept and how big it is, and how the
+	// last restore went.
+	//
+	//op: GET /
+	Status(ctx context.Context, a extkit.Auth) (Status, error)
+
+	// Restore puts the database back as it was at the given moment, which has to be inside the recorded history. The
+	// app restarts to apply it. The database it replaces is kept until the next restore, and the history carries on, so
+	// restoring to just before a restore puts back what it replaced. Uploaded files aren't touched.
+	//
+	//op: POST restore
+	Restore(ctx context.Context, a extkit.Auth, in RestoreInput) (RestoreResult, error)
+}
+```
+
+Litestream is an app's recorded database history.
+
+<a id="go-restoreinput"></a>
+
+#### RestoreInput
+
+```go
+type RestoreInput struct {
+	At time.Time `json:"at"`
+}
+```
+
+RestoreInput is the moment to restore to.
+
+<a id="go-restoreresult"></a>
+
+#### RestoreResult
+
+```go
+type RestoreResult struct {
+	Restoring bool   `json:"restoring"`
+	Message   string `json:"message"`
+}
+```
+
+RestoreResult says a restore was accepted.
+
+<a id="go-restored"></a>
+
+#### Restored
+
+```go
+type Restored struct {
+	At    time.Time `json:"at"`              // the moment the database was put back to
+	Done  time.Time `json:"done"`            // when; restoring to just before this puts back what it replaced
+	Error string    `json:"error,omitempty"` // why it failed; the database wasn't changed
+}
+```
+
+Restored is a finished restore.
+
+<a id="go-status"></a>
+
+#### Status
+
+```go
+type Status struct {
+	Window      *Window   `json:"window,omitempty"` // none until the first change is recorded
+	Retention   string    `json:"retention"`        // how far back the history goes, e.g. "72h0m0s"
+	Destination string    `json:"destination"`      // DestinationS3, DestinationStorage or DestinationLocal
+	Label       string    `json:"label,omitempty"`  // the bucket or folder, for display
+	Size        int64     `json:"size"`             // bytes of history
+	Restoring   bool      `json:"restoring"`
+	Last        *Restored `json:"last,omitempty"` // the last restore, if any
+}
+```
+
+Status is the state of an app's history.
+
+<a id="go-window"></a>
+
+#### Window
+
+```go
+type Window struct {
+	Earliest time.Time `json:"earliest"`
+	Latest   time.Time `json:"latest"`
+}
+```
+
+Window is a span of time any moment of which can be restored.
 
 ## License
 
@@ -23232,7 +23512,7 @@ in the protocol, and OAuth tokens are bound to the resource URL.
 What every provider serves the same way, the contract owns:
 
 - **The routes:** `/mcp`, and its protected resource metadata at `/.well-known/oauth-protected-resource/mcp`.
-- **The tools:** every wire contract the app provides, one tool per operation (`restore_points`, `bulkmail_start`,
+- **The tools:** every wire contract the app provides, one tool per operation (`litestream_status`, `bulkmail_start`,
   ...), with an input schema from the operation's types and called through the contract, so the same superuser
   check, scopes and hooks apply as over HTTP; and tools extensions add with `AddTool`.
 
@@ -24678,320 +24958,6 @@ MIT
 
 ---
 
-Source: https://pocketone.dev/docs/contracts/restore/v1
-
-# restore/v1
-
-Put an app's data back as it was at a moment. You ask for a moment ("Tuesday 15:00"); the app restores the closest
-point it has at or before it and tells you which one it used. Providers differ only in how close they get:
-
-- [pitr](https://pocketone.dev/docs/extensions/pitr) keeps continuous history: any second inside its window.
-- [backups](https://pocketone.dev/docs/extensions/backups), the default, uses PocketBase's own backups (local or S3): the latest backup
-  made at or before the moment. It steps aside when pitr is on for the app.
-
-The app restarts to apply a restore; its data from before the restore is kept until the next one.
-
-A wire contract ([restore.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/restore/v1/restore.go)); a multisite host may provide it for its instances (from host-level
-snapshots).
-
-## Use
-
-| Operation | HTTP | Token scope |
-|---|---|---|
-| Points: what can be restored | `GET /api/_c/restore/v1` | `restore:read` |
-| RestoreTo a moment | `POST /api/_c/restore/v1/restore` with `{"at": "<RFC 3339 time>"}` | `restore` |
-
-`Points` answers with the provider's name and either a `window` (`kind: "continuous"`) or a list of `snapshots`
-(`kind: "snapshots"`, newest first), whether a restore is running, and the last restore. `RestoreTo` answers with
-the `point` it restores from; `422 no_point` when there's nothing at or before the moment, `409 busy` while another
-restore runs. Only superusers may call either.
-
-- **Dashboard:** Settings → Backups gets a "Restore to a moment" section from this contract ([ui/main.js](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/restore/v1/ui/main.js)),
-  whichever extension provides it: a time picker over pitr's window, or one that says which backup a moment uses.
-- **Go:** `restorev1.Contract.Must(app).RestoreTo(ctx, auth, restorev1.RestoreInput{At: t})`, or
-  `restorev1.NewClient(url, token, http)` from outside.
-- **Hooks:** `restorev1.OnRestoreTo(app, fn)` in Go, `onRestoreRestoreTo` in `pb_hooks`: refuse or log a restore.
-- **MCP:** `restore_points` and `restore_restore_to`.
-
-## Provide
-
-Implement `restorev1.Restorer` and provide it in your extension's `Register` (`ProvideDefault` if a better
-provider should replace yours). Report the point you'll actually restore from, and restart the app to apply it.
-
-## Commands and APIs
-
-Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](https://pocketone.dev/docs/remote), or the full [CLI](https://pocketone.dev/docs/reference/cli), [Extension APIs](https://pocketone.dev/docs/extensions/apis) and [MCP](https://pocketone.dev/docs/reference/mcp) references.
-
-### points
-
-Says what the app's data can be restored to: a window of time (continuous history) or a list of moments (backups), and whether a restore is running.
-
-| | |
-|---|---|
-| REST | `GET /api/_c/restore/v1` |
-| CLI | `pocketone remote restore points` |
-| MCP | `restore_points` |
-| Token scope | `restore` |
-
-### restore_to
-
-Puts the app's data back as it was at the given moment, from the latest point at or before it. The app restarts to apply it; its current data is kept aside until the next restore.
-
-| | |
-|---|---|
-| REST | `POST /api/_c/restore/v1/restore` |
-| CLI | `pocketone remote restore to --at <time>` |
-| MCP | `restore_restore_to` |
-| Token scope | `restore` |
-
-| Input field | Flag | Type |
-|---|---|---|
-| `at` | `--at` | time |
-
-## Extensions
-
-<!-- contracts:index (generated by `go run ./.github/extensions contracts` from each extension's Contracts(); don't edit) -->
-
-| Extension | |
-|---|---|
-| [pitr](https://pocketone.dev/docs/extensions/pitr) | provides |
-| [backups](https://pocketone.dev/docs/extensions/backups) | provides (default) |
-
-<!-- /contracts:index -->
-
-## Go API
-
-```go
-import restorev1 "pocketone.dev/ext/contracts/restore/v1"
-```
-
-Every exported name in [`ext/contracts/restore/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/restore/v1), with its doc comment.
-
-### Constants
-
-<a id="go-continuous"></a><a id="go-snapshots"></a>
-
-```go
-const (
-	Continuous = "continuous" // any moment inside Window
-	Snapshots  = "snapshots"  // only the moments in Snapshots
-)
-```
-
-Kinds of points.
-
-### Variables
-
-<a id="go-contract"></a>
-
-```go
-var Contract = extkit.NewContract[Restorer]("restore/v1", extkit.One).HostProvidable().JS(extkit.JSHooks, nil).JSTypes(jsTypes)
-```
-
-Contract is restore/v1.
-
-<a id="go-errbusy"></a>
-
-```go
-var ErrBusy = &extkit.Error{Code: "busy", Message: "a restore is already running", Status: 409}
-```
-
-ErrBusy: a restore is already running.
-
-<a id="go-errnopoint"></a>
-
-```go
-var ErrNoPoint = &extkit.Error{Code: "no_point", Message: "nothing to restore from at or before that moment", Status: 422}
-```
-
-ErrNoPoint: nothing to restore from at or before the moment asked for.
-
-<a id="go-w"></a>
-
-```go
-var W = extkit.NewWire(…)
-```
-
-W is restore/v1's operations: routes at /api/\_c/restore/v1/\<op>, action hooks, MCP tools and the client.
-
-### Functions
-
-<a id="go-onpoints"></a>
-
-#### OnPoints
-
-```go
-func OnPoints(owner any, fn func(e *extkit.CallEvent) error)
-```
-
-OnPoints binds fn to points calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse.
-
-<a id="go-onrestoreto"></a>
-
-#### OnRestoreTo
-
-```go
-func OnRestoreTo(owner any, fn func(e *extkit.CallEvent, in *RestoreInput) error)
-```
-
-OnRestoreTo binds fn to restore\_to calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
-
-### Types
-
-<a id="go-client"></a>
-
-#### Client
-
-```go
-type Client struct {
-	// contains filtered or unexported fields
-}
-```
-
-Client is restore/v1's operations over HTTP, for the CLI and other apps. It implements Restorer; the token it was made with is the credential, so the extkit.Auth argument is ignored.
-
-<a id="go-newclient"></a>
-
-#### NewClient
-
-```go
-func NewClient(baseURL, token string, hc *http.Client) *Client
-```
-
-NewClient calls restore/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
-
-<a id="go-clientpoints"></a>
-
-#### Client.Points
-
-```go
-func (c *Client) Points(ctx context.Context, _ extkit.Auth) (Points, error)
-```
-
-<a id="go-clientrestoreto"></a>
-
-#### Client.RestoreTo
-
-```go
-func (c *Client) RestoreTo(ctx context.Context, _ extkit.Auth, in RestoreInput) (RestoreResult, error)
-```
-
-<a id="go-points"></a>
-
-#### Points
-
-```go
-type Points struct {
-	Provider  string     `json:"provider"` // who answers: "pitr", "backups", a host
-	Kind      string     `json:"kind"`     // Continuous or Snapshots
-	Window    *Window    `json:"window,omitempty"`
-	Snapshots []Snapshot `json:"snapshots,omitempty"` // newest first
-	Restoring bool       `json:"restoring"`
-	Last      *Restored  `json:"last,omitempty"` // the last restore, if any
-	// Details are the provider's own facts (pitr: where the history is kept and how big it is), for display only.
-	Details map[string]any `json:"details,omitempty"`
-}
-```
-
-Points is what the app can be restored to.
-
-<a id="go-restoreinput"></a>
-
-#### RestoreInput
-
-```go
-type RestoreInput struct {
-	At time.Time `json:"at"`
-}
-```
-
-RestoreInput is the moment to restore to.
-
-<a id="go-restoreresult"></a>
-
-#### RestoreResult
-
-```go
-type RestoreResult struct {
-	Restoring bool      `json:"restoring"`
-	Point     time.Time `json:"point"` // the point it restores from: At itself (continuous) or the latest snapshot before it
-	Name      string    `json:"name,omitempty"`
-	Message   string    `json:"message"`
-}
-```
-
-RestoreResult says what a restore will use.
-
-<a id="go-restored"></a>
-
-#### Restored
-
-```go
-type Restored struct {
-	Asked time.Time `json:"asked"` // the moment asked for
-	Point time.Time `json:"point"` // the point the data came from
-	Done  time.Time `json:"done"`
-}
-```
-
-Restored is a finished restore.
-
-<a id="go-restorer"></a>
-
-#### Restorer
-
-```go
-type Restorer interface {
-	// Points says what the app's data can be restored to: a window of time (continuous history) or a list of
-	// moments (backups), and whether a restore is running.
-	//
-	//op: GET /
-	Points(ctx context.Context, a extkit.Auth) (Points, error)
-
-	// RestoreTo puts the app's data back as it was at the given moment, from the latest point at or before it. The
-	// app restarts to apply it; its current data is kept aside until the next restore.
-	//
-	//op: POST restore
-	RestoreTo(ctx context.Context, a extkit.Auth, in RestoreInput) (RestoreResult, error)
-}
-```
-
-Restorer puts an app's data back as it was at a moment.
-
-<a id="go-snapshot"></a>
-
-#### Snapshot
-
-```go
-type Snapshot struct {
-	At   time.Time `json:"at"`
-	Name string    `json:"name"` // the provider's name for it (a backup file)
-	Size int64     `json:"size,omitempty"`
-}
-```
-
-Snapshot is one moment that can be restored.
-
-<a id="go-window"></a>
-
-#### Window
-
-```go
-type Window struct {
-	Earliest time.Time `json:"earliest"`
-	Latest   time.Time `json:"latest"`
-}
-```
-
-Window is a span of time any moment of which can be restored.
-
-## License
-
-MIT
-
-
----
-
 Source: https://pocketone.dev/docs/contracts/robotstxt/v1
 
 # robotstxt/v1
@@ -25437,7 +25403,7 @@ Source: https://pocketone.dev/docs/contracts/settings/v1
 
 # settings/v1
 
-The settings an app's own superusers change for its extensions (PITR's S3 bucket, Bulk Mail's sending limits), behind
+The settings an app's own superusers change for its extensions (Litestream's S3 bucket, Bulk Mail's sending limits), behind
 one API: list them, read one, save one, test one without saving. Each extension keeps its settings its own way and
 registers a section; the provider serves them all. Settings an operator sets for a whole host stay in
 `pocketone.yaml`.
@@ -25449,9 +25415,9 @@ A wire contract ([settings.go](https://github.com/pocketonehq/pocketone/blob/mai
 | Operation | HTTP | Token scope |
 |---|---|---|
 | List | `GET /api/_c/settings/v1` | `settings:read` |
-| Get | `GET /api/_c/settings/v1/get?extension=pitr` | `settings:read` |
-| Save | `POST /api/_c/settings/v1/save` with `{"extension": "pitr", "values": {...}}` | `settings` |
-| Test | `POST /api/_c/settings/v1/test` with `{"extension": "pitr", "values": {...}}` | `settings` |
+| Get | `GET /api/_c/settings/v1/get?extension=litestream` | `settings:read` |
+| Save | `POST /api/_c/settings/v1/save` with `{"extension": "litestream", "values": {...}}` | `settings` |
+| Test | `POST /api/_c/settings/v1/test` with `{"extension": "litestream", "values": {...}}` | `settings` |
 
 Each extension's `values` are its own shape (see its README). Secrets come back empty with a flag that they're set;
 saving an empty secret keeps the saved one. `Test` answers `{"ok": false, "message": ...}` when the settings don't
@@ -25469,7 +25435,8 @@ and declares `WorksWith: extkit.IDs("settings/v1")`.
 [Admin settings](https://pocketone.dev/docs/writing-an-extension#admin-settings) in the extension guide walks through a complete one.
 
 Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret`, `bool`, `number`, `select`, `url` or
-`readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. `Group` puts it on another
+`readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. A field with `ShowIf`, the
+key of a `bool` field, shows only while that one is on; `TestIf` on the `Info` does the same for Test. `Group` puts it on another
 extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it gets its
 own page, listed by its `Title` under **Extensions** in the Settings sidebar. A section without fields brings its own UI.
 
@@ -25553,11 +25520,11 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | [billing](https://pocketone.dev/docs/extensions/billing) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
 | [creem](https://pocketone.dev/docs/extensions/creem) | works with |
+| [litestream](https://pocketone.dev/docs/extensions/litestream) | works with |
 | [llm](https://pocketone.dev/docs/extensions/llm) | works with |
 | [llms-txt](https://pocketone.dev/docs/extensions/llms-txt) | works with |
 | [mailrelay](https://pocketone.dev/docs/extensions/mailrelay) | works with |
 | [paddle](https://pocketone.dev/docs/extensions/paddle) | works with |
-| [pitr](https://pocketone.dev/docs/extensions/pitr) | works with |
 | [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | works with |
 | [ses](https://pocketone.dev/docs/extensions/ses) | works with |
 | [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | works with |
@@ -25769,6 +25736,7 @@ type Field struct {
 	Placeholder string   `json:"placeholder,omitempty"`
 	Options     []Option `json:"options,omitempty"` // FieldSelect
 	Required    bool     `json:"required,omitempty"`
+	ShowIf      string   `json:"showIf,omitempty"` // the Key of a FieldBool: shown while that one is on; hidden values are kept
 }
 ```
 
@@ -25794,6 +25762,9 @@ type Info struct {
 	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
 	// Each field's Key is a top-level key of Values. A section without fields needs its own UI.
 	Fields []Field `json:"fields,omitempty"`
+
+	// TestIf is the Key of a FieldBool: the form offers Test while that one is on. Empty: always.
+	TestIf string `json:"testIf,omitempty"`
 }
 ```
 
@@ -26925,7 +26896,7 @@ func (p *Extension) BindJS(app core.App, rt js.Runtime) { /* rt.Set("$hello", ..
 func (p *Extension) TypeScript() string { return `declare var $hello: { greet(name: string): string };` }
 ```
 
-- **Every app has the [standard set](https://pocketone.dev/docs/extensions/standard)** (tokens, mcp, pitr, deploy and the rest). Add yours
+- **Every app has the [standard set](https://pocketone.dev/docs/extensions/standard)** (tokens, mcp, litestream, deploy and the rest). Add yours
   to it: `set.Add(myextension.New(...))`. On a standalone app, build the app with `set.NewApp(...)`, or build it
   yourself and call `set.Register(app, jsvm.Config{...})`. The stock binary does the second: `pocketbase.NewWithConfig`,
   then `set.Register` ([`examples/pocketone`](https://github.com/pocketonehq/pocketone/blob/main/examples/pocketone/binary/binary.go)). Without the set:
@@ -27078,8 +27049,8 @@ standard: bulkmail off: needs mail.fallback/v1, which nothing provides
   entry per provider.
 - **From pb_hooks:** an app's own JS can provide and require contracts too (`onContracts`), so your extension may
   find its contract provided by JS: [From JavaScript](https://pocketone.dev/docs/extensions#from-javascript).
-- **CLI:** every contract operation is a `pocketone remote ...` command with no code (`remote restore to
-  --at -2h`), flags from its input. Provide [cli.commands/v1](../ext/contracts/cli/commands/v1/README.md) to replace
+- **CLI:** every contract operation is a `pocketone remote ...` command with no code (`remote
+  litestream restore --at -2h`), flags from its input. Provide [cli.commands/v1](../ext/contracts/cli/commands/v1/README.md) to replace
   one with your own, or to add one (`remote rehash`).
 - **No imports between extensions.** An extension imports `extkit` and contract packages, never another extension's
   module (tests and examples may). What it needs from another goes in the contract package: api-tokens/v1 has
@@ -27348,7 +27319,8 @@ What each part does:
 
 - **`Info`** describes the page. Each field's `Key` is a key of the JSON that `Get` returns and `Save` receives. The
   field types, and what each does, are in [the contract's README](https://pocketone.dev/docs/contracts/settings/v1#provide) and
-  [settings.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/settings/v1/settings.go). `Info` is called when you register, before the database is
+  [settings.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/settings/v1/settings.go). A field that only matters while a switch is on names that
+  switch in `ShowIf` (Litestream's S3 fields do). `Info` is called when you register, before the database is
   open, and again each time the settings are listed, so fields may depend on the app's data once
   `app.IsBootstrapped()`.
 - **Storage** is yours. Use the [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) helpers, which need no collection or
@@ -27495,7 +27467,7 @@ h.InstanceRoutes = append(h.InstanceRoutes, func(next http.Handler) http.Handler
 runtime-only hooks are pocker's `Starter`, `SetupApp`, `OnStart`, `OnEvent` and `Manager`
 ([POCKER.md](https://pocketone.dev/docs/extensions/pocker/pocker#extensions)).
 
-App extensions that only need settings shared by every instance (mailrelay, s3-fallback, pitr) read their own
+App extensions that only need settings shared by every instance (mailrelay, s3-fallback, litestream) read their own
 `pocketone.yaml` section on first use and stay app extensions: they work on any host and on a single app.
 
 ## Rules on a multisite host
@@ -27658,7 +27630,7 @@ ext/<name>/
     ```
 
     - `path:` is where the whole folder goes: `index.md` is `/docs/bulk-mail`, and `docs/guides/x.md` is
-      `/docs/bulk-mail/guides/x`. Name it for what the reader does (`/docs/restore`, not `/docs/pitr`), in lowercase
+      `/docs/bulk-mail/guides/x`. Name it for what the reader does (`/docs/restore`, not `/docs/litestream`), in lowercase
       words and dashes. It can't take a page the site already has, another extension's pages, or the parts of `/docs`
       the site keeps for itself (`/docs/extensions`, `/docs/contracts`, `/docs/reference`, `/docs/rest`,
       `/docs/features`, `/docs/guides`). It may sit inside another extension's path when it belongs there
@@ -27686,7 +27658,7 @@ ext/<name>/
   - Pages are templates: EJS runs in `.md` files as in any PocketOne app, so a code sample writes `<%%` for a
     literal `<%`. Partials go in `docs/_private/`; the site's own (`browser`, for one) are found too.
   - Link the way GitHub does, relative to the file (`ctx/req.md`, `../routing.md`, `../README.md`, another extension's
-    `../../pitr/docs/index.md`, `shot.png` beside the page); the site turns them into site URLs, so they follow a
+    `../../litestream/docs/index.md`, `shot.png` beside the page); the site turns them into site URLs, so they follow a
     changed `path:`, and a link to a file that doesn't exist fails the build. Link the site's own pages by URL
     (`/docs/hooks`).
   - Content only: no `+` files (layouts, `+config.js`, middleware, API routes).
@@ -27705,7 +27677,7 @@ ext/<name>/
     so the two don't become tabs and the README reads as plain Markdown.
 - **Extensions here are MIT.** The README ends with `## License` and the single line `MIT`. An extension under another
   license lives in its author's own repository, not here.
-  [`ext/pitr/README.md`](https://pocketone.dev/docs/extensions/pitr) is the example to follow.
+  [`ext/litestream/README.md`](https://pocketone.dev/docs/extensions/litestream) is the example to follow.
 - **Your pull request touches only your folder** (and, for a new contract, its folder in `ext/contracts`). Don't commit
   generated files: the site pages, nav, search index, `llms.txt` and contract indexes are rebuilt on `main` after your
   change merges ([`.github/regenerate.sh`](https://github.com/pocketonehq/pocketone/blob/main/.github/regenerate.sh)). To preview your page, run
@@ -28157,11 +28129,11 @@ plus remote/v1's whoami (`/api/_c/remote/v1`); anywhere else it gets `403`. Exte
 |---|---|---|---|
 | `deploy` | [Deploy](https://pocketone.dev/docs/extensions/deploy) | Deploy code (hooks, migrations, pages, public files, packages), read files and logs | superusers |
 | `deploy:read` | [Deploy](https://pocketone.dev/docs/extensions/deploy) | Read deployed files and stream logs | superusers |
-| `<name>`, `<name>:read` | each [contract](https://pocketone.dev/docs/contracts#all-contracts) the app provides | That contract's operations under `/api/_c/<id>/`, named for the contract (`remote`, `restore`, `settings`, `mail_suppression`, `cache_clear`, ...); `<name>` covers its reads too, `<name>:read` only the reads ([Access and scopes](https://pocketone.dev/docs/contracts/adding#access-and-scopes)) | per contract |
+| `<name>`, `<name>:read` | each [contract](https://pocketone.dev/docs/contracts#all-contracts) the app provides | That contract's operations under `/api/_c/<id>/`, named for the contract (`remote`, `litestream`, `settings`, `mail_suppression`, `cache_clear`, ...); `<name>` covers its reads too, `<name>:read` only the reads ([Access and scopes](https://pocketone.dev/docs/contracts/adding#access-and-scopes)) | per contract |
 
 Contract scopes are registered when the app serves, so **Settings → API tokens** on the running app lists every
 scope. The `pocketone token` command works offline and doesn't see them: `token scopes` lists only `deploy` and
-`deploy:read`, and `token create --scope restore` fails with `unknown scope "restore"`. Create a token with a
+`deploy:read`, and `token create --scope litestream` fails with `unknown scope "litestream"`. Create a token with a
 contract scope from the dashboard or the [REST API](#rest-api-api-tokensv1).
 
 ### Your own scopes
@@ -28670,115 +28642,6 @@ Auto TLS is built into `pocketone`: [`examples/pocketone/binary/binary.go`](http
   manager stops when the app terminates.
 - TLS 1.2 is the minimum; `h2` and `http/1.1` are offered, and `acme-tls/1` stays on for TLS-ALPN challenges.
 - A wildcard in `domains` covers one level (`*.example.com` covers `a.example.com`, not `a.b.example.com`).
-
-## License
-
-MIT
-
-
----
-
-Source: https://pocketone.dev/docs/extensions/backups
-
-# Backups
-
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
-
-> Walkthrough for app owners: [Point-in-time restore](https://pocketone.dev/docs/restore). This page is the technical reference.
-
-Restore an app to a moment from its own backups. Ask for "Tuesday 15:00" and the app restores the latest backup made
-at or before it, wherever its backups are kept (pb_data/backups or S3). Every app gets this; with
-[PITR](https://pocketone.dev/docs/extensions/pitr) on, PITR answers instead and restores any second in its window.
-
-[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
-
-## Install
-
-Backups is built into `pocketone` and **on by default**; there's nothing to install. In your own Go build:
-
-```go
-extkit.Setup(app, []extkit.Extension{backups.New()}, nil, nil)
-```
-
-The module is `pocketone.dev/ext/backups`.
-
-## Configure
-
-There's nothing to configure: it reads the backups PocketBase already makes (Settings → Backups, including the
-automatic schedule and S3). An app turns it off with `extensions: { backups: { enabled: false } }`.
-
-## Use
-
-It's the default provider of the [restore/v1](https://pocketone.dev/docs/contracts/restore/v1) contract:
-
-```bash
-# what can be restored (superuser token)
-curl -H "Authorization: $TOKEN" https://app.example.com/api/_c/restore/v1
-# restore the latest backup at or before a moment
-curl -X POST -H "Authorization: $TOKEN" -H "Content-Type: application/json" \
-  -d '{"at":"2026-11-10T15:00:00Z"}' https://app.example.com/api/_c/restore/v1/restore
-```
-
-The answer names the backup it restores. The app restarts to apply it, as a restore from Settings → Backups does.
-In the dashboard, Settings → Backups has a "Restore to a moment" section (restore/v1's own screen) that shows which
-backup a moment uses.
-Agents get the same through MCP (`restore_points`, `restore_restore_to`).
-
-## Commands and APIs
-
-Generated from the `pocketone` binary and the contracts this extension provides.
-
-### [restore/v1](https://pocketone.dev/docs/contracts/restore/v1)
-
-| Operation | CLI | REST | MCP |
-|---|---|---|---|
-| [points](https://pocketone.dev/docs/contracts/restore/v1#points) | `pocketone remote restore points` | `GET /api/_c/restore/v1` | `restore_points` |
-| [restore_to](https://pocketone.dev/docs/contracts/restore/v1#restore_to) | `pocketone remote restore to --at <time>` | `POST /api/_c/restore/v1/restore` | `restore_restore_to` |
-
-## Integrations
-
-| Extension | How they fit |
-|---|---|
-| [PITR](https://pocketone.dev/docs/extensions/pitr) | Also provides restore/v1, at any second rather than at backup times; when it's on for an app, Backups steps aside. |
-| [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback) | Backups kept on the host's storage are listed and restored the same way. |
-| [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | restore/v1 is the contract; any extension or host can provide it instead. |
-
-## Example
-
-```go
-// Command example is a PocketBase app whose restore/v1 comes from its backups: create a backup in the dashboard
-// (Settings → Backups), then `curl -H "Authorization: <superuser token>" http://127.0.0.1:8090/api/_c/restore/v1`
-// lists it, and POST /api/_c/restore/v1/restore with {"at": "<RFC 3339 time>"} restores the latest backup before it.
-//
-// Logins (ext/devusers, local testing only): dashboard admin@example.com / password.
-package main
-
-import (
-	"log"
-
-	"ganigeorgiev.com/pocketbase/pocketbase"
-	"pocketone.dev/ext/backups"
-	"pocketone.dev/ext/devusers"
-	"pocketone.dev/ext/extkit"
-)
-
-func main() {
-	app := pocketbase.New()
-	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	if _, err := extkit.Setup(app, []extkit.Extension{backups.New()}, nil, nil); err != nil {
-		log.Fatal(err)
-	}
-	if err := app.Start(); err != nil {
-		log.Fatal(err)
-	}
-}
-```
-
-## How it works
-
-`Points` lists the backups filesystem (`app.NewBackupsFilesystem()`), newest first, by each file's time. `RestoreTo`
-picks the newest backup at or before the moment and runs PocketBase's own `RestoreBackup`, which swaps pb_data and
-restarts the app.
 
 ## License
 
@@ -29747,7 +29610,7 @@ shows the full wiring: every `app` key as a flag default, and the `server` keys 
 
 Each top-level key is one section, owned by the extension that uses it. This package owns three:
 
-- `app`: your app, as every command that opens it reads it (`serve`, `migrate`, `superuser`, `pitr`, `token`,
+- `app`: your app, as every command that opens it reads it (`serve`, `migrate`, `superuser`, `litestream`, `token`,
   `oauth`, `template`): `dir`, `dev`, `encryption_env`, `query_timeout`, `jsvm`, `hooks_dir`, `hooks_pool`,
   `migrations_dir`, the defaults of those commands' flags of the same name, plus `env_allow`.
 - `server`: what `serve` reads. `http`, `https` and `origins` are the defaults for `serve --http`, `--https` and
@@ -29769,11 +29632,11 @@ app:
     memory: 128MiB
     task_time: 10s
     await_time: 30m
-pitr:
+litestream:
   retention: 168h
 ```
 
-Other extensions' sections (such as `pitr` above) are described on their own pages. `pocketone config` lists every
+Other extensions' sections (such as `litestream` above) are described on their own pages. `pocketone config` lists every
 section your binary knows.
 
 ### Flags win
@@ -29881,7 +29744,7 @@ The app won't start, and says why, when the file has:
 - a value that doesn't fit its key (for example text where a number goes);
 - a `$VAR` that is set in neither the `.env` nor the environment.
 
-An empty section (`pitr:` with nothing after it) is allowed and means all defaults.
+An empty section (`litestream:` with nothing after it) is allowed and means all defaults.
 
 ## Commands and APIs
 
@@ -29902,7 +29765,7 @@ What it adds to the `pocketone` binary ([CLI reference](https://pocketone.dev/do
 
 | Extension | How they fit |
 |---|---|
-| Every extension with a section | Each extension declares its own section; its values become that extension's defaults or flag defaults. [PITR](https://pocketone.dev/docs/extensions/pitr), [S3 Redirect](https://pocketone.dev/docs/extensions/s3redirect) and [Auto TLS](https://pocketone.dev/docs/extensions/autotls) are examples. |
+| Every extension with a section | Each extension declares its own section; its values become that extension's defaults or flag defaults. [Litestream](https://pocketone.dev/docs/extensions/litestream), [S3 Redirect](https://pocketone.dev/docs/extensions/s3redirect) and [Auto TLS](https://pocketone.dev/docs/extensions/autotls) are examples. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Add a `multisite` section and `pocketone serve` runs many instances instead of one app, on one runtime: [Docker](https://pocketone.dev/docs/extensions/docker) with a `docker` section, else [Pocker](https://pocketone.dev/docs/extensions/pocker). The `app` section and `env_allow` don't apply then; each instance has its own folder under its runtime's root. |
 
 ### The server section with many instances
@@ -31377,6 +31240,264 @@ MIT
 
 ---
 
+Source: https://pocketone.dev/docs/extensions/litestream
+
+# Litestream
+
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
+
+> Walkthrough for app owners: [Point-in-time restore](https://pocketone.dev/docs/restore). This page is the technical reference.
+
+Point-in-time restore: your database as it was at any moment in the last few days, restored from the dashboard.
+History is recorded with [Litestream](https://litestream.io), next to your data or in an S3-compatible bucket.
+
+[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
+
+## Install
+
+Litestream is built into `pocketone` and **on by default**. Every app it serves starts recording history the first time it
+serves; there's nothing to install.
+
+To run without it:
+
+```bash
+pocketone serve --litestream=false
+```
+
+In your own Go build, open the app with `litestream.DBConnect` and register it before the app starts:
+
+```go
+app := pocketbase.NewWithConfig(pocketbase.Config{DBConnect: litestream.DBConnect})
+litestream.MustRegister(app, litestream.Config{})
+app.Start()
+```
+
+`litestream.DBConnect` is PocketBase's own connection settings plus `_txlock=immediate`. Litestream writes to `data.db` on its
+own connection, and with PocketBase's default (deferred) transactions, a transaction that reads and then writes fails
+with `database is locked (517)` after a ~7.4 s stall whenever Litestream commits in between. With `BEGIN IMMEDIATE`
+a transaction takes the write lock first and waits for Litestream instead. Apps built with `ext/standard` and Pocker
+instances already open their databases this way.
+
+## Configure
+
+### On, off and how far back
+
+Set it in `pocketone.yaml`:
+
+```yaml
+litestream:
+  enabled: true          # false turns it off
+  retention: 72h         # how far back a restore can go
+  snapshot_interval: 24h # how often a full copy is taken
+```
+
+Or with flags, which win over the file:
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--litestream` | `true` | Record history while serving. `--litestream=false` turns it off. |
+| `--litestreamRetention` | `72h` | How far back a restore can go. |
+
+A shorter `snapshot_interval` makes restores faster and uses more storage.
+
+### Where the history is stored
+
+By default the history is kept next to your database, in `pb_data/litestream/`. That protects you from mistakes in
+your data, but not from losing the disk. To keep it somewhere else, use your own S3-compatible bucket:
+
+1. Open **Settings → Extensions → Litestream** in the dashboard.
+2. Turn on **Keep the history in my own S3 bucket** and fill in the endpoint, bucket, region, access key and secret.
+   Turn on **Force path-style addressing** for MinIO and similar servers. The prefix defaults to `litestream`.
+3. Click **Test** to check that the bucket accepts a write, then **Save**.
+
+From then on the history is recorded in the bucket, starting with a fresh copy, so restores go back to the moment you
+saved. The secret is never shown again after saving. If the app runs with an encryption key (`--encryptionEnv`), the secret
+is stored encrypted.
+
+### pocketone.yaml reference
+
+#### `litestream:`
+
+Point-in-time restore: on by default, retention, snapshot interval. The --litestream and --litestreamRetention flags win.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. The --litestream flag wins. |
+| `retention` | duration |  | How far back a restore can go. Default 72h. The --litestreamRetention flag wins. |
+| `snapshot_interval` | duration |  | How often a full copy is taken. Default 24h. Shorter: faster restores, more storage. |
+
+## Use
+
+### What's covered
+
+Your database: records, collections, settings and superusers. **Not** uploaded files, `pb_hooks`, `pb_public` or the
+logs database. Use PocketBase's backups for those.
+
+History starts with the first change after Litestream is turned on, and goes back as far as the retention allows (72 hours
+by default).
+
+### Restore from the dashboard
+
+1. Open **Settings → Extensions → Litestream**. It shows how far back you can go and where the history is
+   kept.
+2. Under **Restore to**, pick a date and time, then click **Restore**.
+3. The app keeps serving while the old database is rebuilt, then restarts with it.
+
+Only superusers see this page. A moment from before the history starts is refused: restore a PocketBase backup on
+**Settings → Backups** instead.
+
+### Go back to before a restore
+
+History keeps recording after a restore, so you can restore again, to just before it. The page shows when the last
+restore ran and to what time. **Use the time just before it** fills in the form, then click **Restore**. That's an
+ordinary restore: changes made since the first one are replaced too. The button is there while the history still
+reaches that time.
+
+The database the last restore replaced is also kept, in `pb_data/litestream/before-restore.db`.
+
+### From the command line
+
+```bash
+pocketone litestream status
+pocketone litestream restore --at 2026-11-11T14:05:00Z --to /tmp/then.db   # a copy, any time
+pocketone litestream restore --at 2026-11-11T14:05:00Z                     # in place
+```
+
+`--at` takes an RFC 3339 time. With `--to`, you get a copy of the database as it was, to inspect or pull records
+from; the app keeps running. Without `--to`, run it while the server is stopped (it refuses while a server has the
+data folder open): the restore is swapped in when the server next starts. Only the process that opened the data
+folder first swaps a restore in (it holds `pb_data/litestream/owner.lock`), so other commands run beside a server
+leave the database alone. A staged restore is dropped, not swapped in, if the database was written more than five minutes after it
+was staged (the page's last restore says so): applying it then would lose those writes.
+
+### What it costs
+
+About 176 KiB of memory per serving app, and the storage for your history. Replication runs only while the app is
+serving, never during CLI commands.
+
+## Commands and APIs
+
+Generated from the `pocketone` binary and the contracts this extension provides.
+
+### Commands
+
+What it adds to the `pocketone` binary ([CLI reference](https://pocketone.dev/docs/reference/cli)):
+
+| Command | |
+|---|---|
+| [`pocketone litestream restore`](https://pocketone.dev/docs/reference/cli#pocketone-litestream-restore) | Restore the database as it was at --at, into --to, or in place on the next start |
+| [`pocketone litestream status`](https://pocketone.dev/docs/reference/cli#pocketone-litestream-status) | Show the restorable window and history size |
+
+### [litestream/v1](https://pocketone.dev/docs/contracts/litestream/v1)
+
+| Operation | CLI | REST | MCP |
+|---|---|---|---|
+| [status](https://pocketone.dev/docs/contracts/litestream/v1#status) | `pocketone remote litestream status` | `GET /api/_c/litestream/v1` | `litestream_status` |
+| [restore](https://pocketone.dev/docs/contracts/litestream/v1#restore) | `pocketone remote litestream restore --at <time>` | `POST /api/_c/litestream/v1/restore` | `litestream_restore` |
+
+## Integrations
+
+### Works with
+
+| Extension | How they fit |
+|---|---|
+| [Multisite](https://pocketone.dev/docs/extensions/multisite) | Litestream is in the standard set, so every instance that runs PocketOne has it, and a restore restarts only that instance. With an isolate runtime ([Pocker](https://pocketone.dev/docs/extensions/pocker)), the `litestream` section sets the defaults for all of them, each instance can override `enabled` and `retention` (below), and sleeping instances cost nothing. |
+| [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback) | Mount `litestream` on a backend and every app without its own bucket keeps its history there, under its own prefix. An app's own bucket (Settings → Extensions → Litestream) still wins. |
+| [Multitenant](https://pocketone.dev/docs/extensions/tenants) (planned) | Sets each instance's `enabled` and `retention` from its plan, for example a plan without Litestream. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Gives Litestream its page under Settings → Extensions. Without it, use the command, the API or an agent. |
+| PocketBase backups | `pb_data/litestream/` is left out of backup zips, and restoring a zip doesn't wipe it. |
+
+### Per-instance settings (pocker)
+
+Each instance can override `enabled` and `retention` in its `extensions.litestream` settings, from `instances.yaml` or a
+provider:
+
+```yaml
+instances:
+  - id: abc
+    extensions: { litestream: { retention: 168h } }
+  - id: free-plan-app
+    extensions: { litestream: { enabled: false } }
+```
+
+Each instance's history goes to `instances/<id>/litestream/` in the shared bucket, or its own `pb_data/litestream/`.
+A bucket in an instance's settings is refused, so credentials never sit in instance data.
+
+### Building on Litestream
+
+- **Store history somewhere else.** Litestream asks PocketBase for a filesystem of kind `litestream` (`litestream.Kind`) through
+  `OnFilesystemCreate`. Answer it and the history goes to your filesystem; S3 Fallback works this way.
+- **Set it per instance.** Write `extensions.litestream.enabled` and `extensions.litestream.retention` into an instance's settings;
+  Litestream reads them when the instance starts. Multitenant will work this way.
+- **Go API.** `(*litestream.Extension).Status(ctx, app)` returns the restorable window, size, destination and last restore;
+  `Restore(ctx, app, at)` restores an app to a time.
+- **litestream/v1.** Litestream provides the [litestream/v1](https://pocketone.dev/docs/contracts/litestream/v1) contract
+  (superusers): `GET /api/_c/litestream/v1` for the window, size, destination and last restore,
+  `POST /api/_c/litestream/v1/restore` with `{"at": "<RFC 3339 time>"}` to restore. From a terminal:
+  `pocketone remote litestream status` and `pocketone remote litestream restore --at -2h`.
+
+## Example
+
+[`example/main.go`](https://github.com/pocketonehq/pocketone/blob/main/ext/litestream/example/main.go) runs one app with point-in-time restore on, keeping three days. Run it with `go run ./example serve` from this folder.
+
+```go
+// Command example runs one PocketOne app with point-in-time restore: Litestream copies data.db continuously into
+// pb_data/litestream/, and the commands below work on it. Register ext/settings too for the dashboard page.
+//
+//	go run ./example serve
+//	go run ./example litestream status
+//	go run ./example litestream restore --at 2026-11-11T14:05:00Z --to /tmp/then.db
+//
+// Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
+package main
+
+import (
+	"log"
+	"time"
+
+	"ganigeorgiev.com/pocketbase/pocketbase"
+	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/litestream"
+)
+
+func main() {
+	app := pocketbase.NewWithConfig(pocketbase.Config{DBConnect: litestream.DBConnect}) // transactions take the write lock at BEGIN
+	devusers.Register(app)                                                              // local testing: superuser admin@example.com and user user@example.com, password "password"
+
+	litestream.MustRegister(app, litestream.Config{
+		Retention: 72 * time.Hour, // on by default; Enabled: false turns it off
+		// Bucket: &litestream.Bucket{Endpoint: "...", Bucket: "...", Region: "auto", AccessKey: "...", Secret: "...", Label: "EU"},
+	})
+
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## How it works
+
+- Go module `pocketone.dev/ext/litestream`, Litestream v0.5.18 (pinned).
+  [`example/main.go`](https://github.com/pocketonehq/pocketone/blob/main/ext/litestream/example/main.go) runs one app with local history.
+- Litestream continuously copies `data.db` to its destination: the app's own bucket (its Litestream settings), else a
+  filesystem of kind `litestream` (an `OnFilesystemCreate` handler, such as S3 Fallback), else `pb_data/litestream/`.
+  Buckets go through PocketBase's own S3 client, not the AWS SDK. Each LTX file's timestamp is kept in object
+  metadata, so restoring to a time doesn't depend on upload times.
+- Replication runs only while the app serves (`OnServe`), never for CLI commands. On terminate it's flushed and
+  detached, so under pocker a sleeping instance costs nothing.
+- A restore is built into a side file while the app keeps serving, then swapped in by `app.Restart()`. The replaced
+  database is kept as `pb_data/litestream/before-restore.db`. The swap is marked in `pending.json` before its first
+  rename, so a crash mid-swap is finished on the next start without deleting that copy.
+- Apps with different retention get separate Litestream stores, since Litestream applies retention per store.
+- Cost per serving app: about 176 KiB of memory, 4 goroutines, 5 file descriptors. Binary: about +4 MiB.
+
+## License
+
+MIT
+
+
+---
+
 Source: https://pocketone.dev/docs/extensions/llm
 
 # LLM
@@ -32298,7 +32419,7 @@ speaks Streamable HTTP) can work with your app. No sidecar process.
   settings, logs, crons, SQL, backups). An app that only uses the stock API needs nothing else.
 - **Your own endpoints get tools the same way:** write the REST endpoint, then the tool wrapper (`$mcp.addEndpoint`
   in `pb_hooks`, or `AddEndpoint` from Go).
-- **Every contract the app provides is there too.** Its operations are tools (`restore_points`,
+- **Every contract the app provides is there too.** Its operations are tools (`litestream_status`,
   `bulkmail_start`, `remote_status`, ...), with input schemas from the contract's types, called through the contract
   so its superuser check, scopes and hooks apply. MCP provides the [mcp/v1](https://pocketone.dev/docs/contracts/mcp/v1) contract:
   another MCP server can replace this one, and serves the same contract tools.
@@ -34032,260 +34153,6 @@ inside `ext/pages` (`starters/`).
 
 ---
 
-Source: https://pocketone.dev/docs/extensions/pitr
-
-# PITR
-
-Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
-
-> Walkthrough for app owners: [Point-in-time restore](https://pocketone.dev/docs/restore). This page is the technical reference.
-
-Point-in-time restore: your database as it was at any moment in the last few days, restored from the dashboard.
-History is recorded with [Litestream](https://litestream.io), next to your data or in an S3-compatible bucket.
-
-[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
-
-## Install
-
-PITR is built into `pocketone` and **on by default**. Every app it serves starts recording history the first time it
-serves; there's nothing to install.
-
-To run without it:
-
-```bash
-pocketone serve --pitr=false
-```
-
-In your own Go build, open the app with `pitr.DBConnect` and register it before the app starts:
-
-```go
-app := pocketbase.NewWithConfig(pocketbase.Config{DBConnect: pitr.DBConnect})
-pitr.MustRegister(app, pitr.Config{})
-app.Start()
-```
-
-`pitr.DBConnect` is PocketBase's own connection settings plus `_txlock=immediate`. Litestream writes to `data.db` on its
-own connection, and with PocketBase's default (deferred) transactions, a transaction that reads and then writes fails
-with `database is locked (517)` after a ~7.4 s stall whenever Litestream commits in between. With `BEGIN IMMEDIATE`
-a transaction takes the write lock first and waits for Litestream instead. Apps built with `ext/standard` and Pocker
-instances already open their databases this way.
-
-## Configure
-
-### On, off and how far back
-
-Set it in `pocketone.yaml`:
-
-```yaml
-pitr:
-  enabled: true          # false turns it off
-  retention: 72h         # how far back a restore can go
-  snapshot_interval: 24h # how often a full copy is taken
-```
-
-Or with flags, which win over the file:
-
-| Flag | Default | What it does |
-|---|---|---|
-| `--pitr` | `true` | Record history while serving. `--pitr=false` turns it off. |
-| `--pitrRetention` | `72h` | How far back a restore can go. |
-
-A shorter `snapshot_interval` makes restores faster and uses more storage.
-
-### Where the history is stored
-
-By default the history is kept next to your database, in `pb_data/litestream/`. That protects you from mistakes in
-your data, but not from losing the disk. To keep it somewhere else, use your own S3-compatible bucket:
-
-1. Open **Settings → Backups** in the dashboard and find **Point-in-time restore**.
-2. Tick **Store the history in my own S3 bucket** and fill in the endpoint, bucket, region, access key and secret.
-   Tick **Force path-style addressing** for MinIO and similar servers. The prefix defaults to `litestream`.
-3. Click **Test connection** to check that the bucket accepts a write, then **Save**.
-
-From then on the history is recorded in the bucket, starting with a fresh copy, so restores go back to the moment you
-saved. The secret is never shown again after saving. If the app runs with an encryption key (`--encryptionEnv`), the secret
-is stored encrypted.
-
-### pocketone.yaml reference
-
-#### `pitr:`
-
-Point-in-time restore: on by default, retention, snapshot interval. The --pitr and --pitrRetention flags win.
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool |  | On unless false. The --pitr flag wins. |
-| `retention` | duration |  | How far back a restore can go. Default 72h. The --pitrRetention flag wins. |
-| `snapshot_interval` | duration |  | How often a full copy is taken. Default 24h. Shorter: faster restores, more storage. |
-
-## Use
-
-### What's covered
-
-Your database: records, collections, settings and superusers. **Not** uploaded files, `pb_hooks`, `pb_public` or the
-logs database. Use PocketBase's backups for those.
-
-History starts with the first change after PITR is turned on, and goes back as far as the retention allows (72 hours
-by default).
-
-### Restore from the dashboard
-
-1. Open **Settings → Backups**. **Restore to a moment** (the [restore/v1](https://pocketone.dev/docs/contracts/restore/v1)
-   contract's section) shows how far back you can go; **Point-in-time restore** shows how big the history is and where
-   it's stored.
-2. Under **Restore to**, pick a date and time, then click **Restore**.
-3. The app keeps serving while the old database is rebuilt, then restarts with it.
-
-Only superusers see this section.
-
-### Undo a restore
-
-The database you replaced is kept in `pb_data/litestream/before-restore.db`, and history keeps recording, so a restore
-can be undone. After a restore, the section shows when you restored and to what time, with an **Undo this restore**
-button.
-
-### From the command line
-
-```bash
-pocketone pitr status
-pocketone pitr restore --at 2026-11-11T14:05:00Z --to /tmp/then.db   # a copy, any time
-pocketone pitr restore --at 2026-11-11T14:05:00Z                     # in place
-```
-
-`--at` takes an RFC 3339 time. With `--to`, you get a copy of the database as it was, to inspect or pull records
-from; the app keeps running. Without `--to`, run it while the server is stopped (it refuses while a server has the
-data folder open): the restore is swapped in when the server next starts. Only the process that opened the data
-folder first swaps a restore in (it holds `pb_data/litestream/owner.lock`), so other commands run beside a server
-leave the database alone. A staged restore is dropped, not swapped in, if the database was written more than five minutes after it
-was staged (the section's last restore says so): applying it then would lose those writes.
-
-### What it costs
-
-About 176 KiB of memory per serving app, and the storage for your history. Replication runs only while the app is
-serving, never during CLI commands.
-
-## Commands and APIs
-
-Generated from the `pocketone` binary and the contracts this extension provides.
-
-### Commands
-
-What it adds to the `pocketone` binary ([CLI reference](https://pocketone.dev/docs/reference/cli)):
-
-| Command | |
-|---|---|
-| [`pocketone pitr restore`](https://pocketone.dev/docs/reference/cli#pocketone-pitr-restore) | Restore the database as it was at --at, into --to, or in place on the next start |
-| [`pocketone pitr status`](https://pocketone.dev/docs/reference/cli#pocketone-pitr-status) | Show the restorable window and history size |
-
-### [restore/v1](https://pocketone.dev/docs/contracts/restore/v1)
-
-| Operation | CLI | REST | MCP |
-|---|---|---|---|
-| [points](https://pocketone.dev/docs/contracts/restore/v1#points) | `pocketone remote restore points` | `GET /api/_c/restore/v1` | `restore_points` |
-| [restore_to](https://pocketone.dev/docs/contracts/restore/v1#restore_to) | `pocketone remote restore to --at <time>` | `POST /api/_c/restore/v1/restore` | `restore_restore_to` |
-
-## Integrations
-
-### Works with
-
-| Extension | How they fit |
-|---|---|
-| [Multisite](https://pocketone.dev/docs/extensions/multisite) | PITR is in the standard set, so every instance that runs PocketOne has it, and a restore restarts only that instance. With an isolate runtime ([Pocker](https://pocketone.dev/docs/extensions/pocker)), the `pitr` section sets the defaults for all of them, each instance can override `enabled` and `retention` (below), and sleeping instances cost nothing. |
-| [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback) | Mount `litestream` on a backend and every app without its own bucket keeps its history there, under its own prefix. An app's own bucket (Settings → Backups) still wins. |
-| [Multitenant](https://pocketone.dev/docs/extensions/tenants) (planned) | Sets each instance's `enabled` and `retention` from its plan, for example a plan without PITR. |
-| PocketBase backups | `pb_data/litestream/` is left out of backup zips, and restoring a zip doesn't wipe it. |
-
-### Per-instance settings (pocker)
-
-Each instance can override `enabled` and `retention` in its `extensions.pitr` settings, from `instances.yaml` or a
-provider:
-
-```yaml
-instances:
-  - id: abc
-    extensions: { pitr: { retention: 168h } }
-  - id: free-plan-app
-    extensions: { pitr: { enabled: false } }
-```
-
-Each instance's history goes to `instances/<id>/litestream/` in the shared bucket, or its own `pb_data/litestream/`.
-A bucket in an instance's settings is refused, so credentials never sit in instance data.
-
-### Building on PITR
-
-- **Store history somewhere else.** PITR asks PocketBase for a filesystem of kind `litestream` (`pitr.Kind`) through
-  `OnFilesystemCreate`. Answer it and the history goes to your filesystem; S3 Fallback works this way.
-- **Set it per instance.** Write `extensions.pitr.enabled` and `extensions.pitr.retention` into an instance's settings;
-  PITR reads them when the instance starts. Multitenant will work this way.
-- **Go API.** `(*pitr.Extension).Status(ctx, app)` returns the restorable window, size, destination and last restore;
-  `Restore(ctx, app, at)` restores an app to a time.
-- **restore/v1.** PITR provides the [restore/v1](https://pocketone.dev/docs/contracts/restore/v1) contract (superusers):
-  `GET /api/_c/restore/v1` for the window, size, destination and last restore, `POST /api/_c/restore/v1/restore`
-  with `{"at": "<RFC 3339 time>"}` to restore. Without PITR the same calls restore the latest backup before the
-  moment ([Backups](https://pocketone.dev/docs/extensions/backups)), so clients and agents don't care which is on.
-
-## Example
-
-[`example/main.go`](https://github.com/pocketonehq/pocketone/blob/main/ext/pitr/example/main.go) runs one app with point-in-time restore on, keeping three days. Run it with `go run ./example serve` from this folder.
-
-```go
-// Command example runs one PocketOne app with point-in-time restore: Litestream copies data.db continuously into
-// pb_data/litestream/, and Settings → Backups gets a "Point-in-time restore" section.
-//
-//	go run ./example serve
-//	go run ./example pitr status
-//	go run ./example pitr restore --at 2026-11-11T14:05:00Z --to /tmp/then.db
-//
-// Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
-package main
-
-import (
-	"log"
-	"time"
-
-	"ganigeorgiev.com/pocketbase/pocketbase"
-	"pocketone.dev/ext/devusers"
-	"pocketone.dev/ext/pitr"
-)
-
-func main() {
-	app := pocketbase.NewWithConfig(pocketbase.Config{DBConnect: pitr.DBConnect}) // transactions take the write lock at BEGIN
-	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-
-	pitr.MustRegister(app, pitr.Config{
-		Retention: 72 * time.Hour, // on by default; Enabled: false turns it off
-		// Bucket: &pitr.Bucket{Endpoint: "...", Bucket: "...", Region: "auto", AccessKey: "...", Secret: "...", Label: "EU"},
-	})
-
-	if err := app.Start(); err != nil {
-		log.Fatal(err)
-	}
-}
-```
-
-## How it works
-
-- Go module `pocketone.dev/ext/pitr`, Litestream v0.5.18 (pinned).
-  [`example/main.go`](https://github.com/pocketonehq/pocketone/blob/main/ext/pitr/example/main.go) runs one app with local history.
-- Litestream continuously copies `data.db` to its destination: the app's own bucket (its PITR settings), else a
-  filesystem of kind `litestream` (an `OnFilesystemCreate` handler, such as S3 Fallback), else `pb_data/litestream/`.
-  Buckets go through PocketBase's own S3 client, not the AWS SDK. Each LTX file's timestamp is kept in object
-  metadata, so restoring to a time doesn't depend on upload times.
-- Replication runs only while the app serves (`OnServe`), never for CLI commands. On terminate it's flushed and
-  detached, so under pocker a sleeping instance costs nothing.
-- A restore is built into a side file while the app keeps serving, then swapped in by `app.Restart()`. The replaced
-  database is kept as `pb_data/litestream/before-restore.db`. The swap is marked in `pending.json` before its first
-  rename, so a crash mid-swap is finished on the next start without deleting that copy.
-- Apps with different retention get separate Litestream stores, since Litestream applies retention per store.
-- Cost per serving app: about 176 KiB of memory, 4 goroutines, 5 file descriptors. Binary: about +4 MiB.
-
-## License
-
-MIT
-
-
----
-
 Source: https://pocketone.dev/docs/extensions/remotes
 
 # Remotes
@@ -34487,7 +34354,7 @@ only that instance).
 - **Commands.** `remotes.Commands()` returns the `remote`, `login`, `logout` and `link` commands, for a binary that
   isn't a `*pocketbase.PocketBase`. The rest of `remote` is generated: every operation of every contract the binary
   links is a `remote ...` command ([cli.commands/v1](https://pocketone.dev/docs/contracts/cli.commands/v1)), such as `remote status`,
-  `remote restart`, `remote restore to --at -2h`.
+  `remote restart`, `remote litestream restore --at -2h`.
 - **Login.** `remotes.BrowserLogin` is the sign-in `login` tries first (`remoteclient.OAuthLogin`; tests replace it).
 
 ## Example
@@ -34779,7 +34646,7 @@ Source: https://pocketone.dev/docs/extensions/s3-fallback
 Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 A default bucket for instances that have no S3 of their own. You name your S3-compatible backends once, then mount
-each kind of file on one: record uploads, backup zips, PITR history, or any extension's own kind. Every instance gets
+each kind of file on one: record uploads, backup zips, Litestream history, or any extension's own kind. Every instance gets
 its own folder in the bucket and can't reach anything outside it. The credentials never reach the instance.
 
 [Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
@@ -34812,7 +34679,7 @@ storage:
   mounts:                          # filesystem kind -> backend
     storage:    r2-eu              # record uploads
     backups:    b2-cold            # backup zips
-    litestream: r2-eu              # PITR history (ext/pitr)
+    litestream: r2-eu              # Litestream history (ext/litestream)
   # enabled: false                 # off for every instance
 ```
 
@@ -34836,7 +34703,7 @@ The old shape (`bucket:` with `uploads:` / `backups:`) still works, with a warni
 
 #### `storage:`
 
-A default S3 bucket for apps without their own (on a multisite host, one folder per instance): backends and mounts for uploads, backups, PITR history.
+A default S3 bucket for apps without their own (on a multisite host, one folder per instance): backends and mounts for uploads, backups, Litestream history.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -34873,13 +34740,13 @@ It applies to instances created with the extension on. Files already on an insta
 | Extension | How they fit |
 |---|---|
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance the set reaches gets the extension. An isolate (Pocker) gets the root `instances/<id>/`. |
-| [PITR](https://pocketone.dev/docs/extensions/pitr) | Mount `litestream` and every instance without its own bucket keeps its history there. An instance's own PITR bucket still wins. |
+| [Litestream](https://pocketone.dev/docs/extensions/litestream) | Mount `litestream` and every instance without its own bucket keeps its history there. An instance's own Litestream bucket still wins. |
 | [S3 Redirect](https://pocketone.dev/docs/extensions/s3redirect) | Downloads become signed redirects to the bucket. Nothing to wire: the fenced filesystem signs with its prefix, so S3 Redirect treats it like any S3 mount. |
 
 ### Building on S3 Fallback
 
 - **Your own kind.** Any kind an extension asks for through PocketBase's `OnFilesystemCreate` is served when it's mounted.
-  PITR's `litestream` works this way. Uploads and backups step aside when the app turned on its own S3; for other
+  Litestream's `litestream` works this way. Uploads and backups step aside when the app turned on its own S3; for other
   kinds, the extension asking checks its own app setting first.
 - **Go API.** `Bind(app, root)` serves an app's filesystems from the mounts under `root` (`""` for an app that has
   the process to itself, `instances/<id>/` for an isolate, as under Pocker). `FS(root, kind)` returns the same
@@ -35132,7 +34999,7 @@ Source: https://pocketone.dev/docs/extensions/settings
 
 Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
-One API for the settings an app's admins change for its extensions: PITR's S3 bucket, Bulk Mail's sending settings,
+One API for the settings an app's admins change for its extensions: Litestream's S3 bucket, Bulk Mail's sending settings,
 and any extension that registers a section. The dashboard screens, the CLI and agents all use it.
 
 [Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
@@ -35142,7 +35009,7 @@ and any extension that registers a section. The dashboard screens, the CLI and a
 Settings is built into `pocketone` and **on by default**; there's nothing to install. In your own Go build:
 
 ```go
-extkit.Setup(app, []extkit.Extension{settings.New(), pitr.New(pitr.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{settings.New(), litestream.New(litestream.Config{})}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/settings`.
@@ -35157,7 +35024,7 @@ It provides the [settings/v1](https://pocketone.dev/docs/contracts/settings/v1) 
 
 ```bash
 curl -H "Authorization: $TOKEN" https://app.example.com/api/_c/settings/v1                      # which extensions
-curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/settings/v1/get?extension=pitr" # one extension's
+curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/settings/v1/get?extension=litestream" # one extension's
 ```
 
 Agents get the same through MCP (`settings_list`, `settings_get`, `settings_save`, `settings_test`).
@@ -35179,7 +35046,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Extension | How they fit |
 |---|---|
-| [PITR](https://pocketone.dev/docs/extensions/pitr) | Its S3 destination is a section. |
+| [Litestream](https://pocketone.dev/docs/extensions/litestream) | Its S3 destination is a section. |
 | [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Its sending settings are a section. |
 | [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | settings/v1 is the contract; a host could provide it instead. |
 
@@ -35585,7 +35452,7 @@ header stay until they expire.
 | Extension | How they fit |
 |---|---|
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance gets it with the standard set; turn it off for one with `extensions.uicache.enabled: false`. |
-| Extensions with dashboard screens ([Tokens](https://pocketone.dev/docs/extensions/api-tokens), [PITR](https://pocketone.dev/docs/extensions/pitr), [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail), ...) | Their `main.js` reaches the browser through `/_/extensions.js`, so an updated screen shows on the next load. |
+| Extensions with dashboard screens ([Tokens](https://pocketone.dev/docs/extensions/api-tokens), [Litestream](https://pocketone.dev/docs/extensions/litestream), [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail), ...) | Their `main.js` reaches the browser through `/_/extensions.js`, so an updated screen shows on the next load. |
 
 An extension that serves other files from `/_/extensions/<name>/` gets the five-minute policy. To cache one longer,
 put a content hash in its name and set its own `Cache-Control` in a middleware that runs before UI Cache's
@@ -35843,7 +35710,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 |---|---|
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Its on/off and schedule are a settings/v1 section, in the dashboard, the CLI and for agents. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | A host may compact its instances itself: when it provides [vacuum/v1](https://pocketone.dev/docs/contracts/vacuum/v1) for them, Vacuum steps aside in each instance: the Vacuum section shows the host's status, read-only, with no setting. |
-| [PITR](https://pocketone.dev/docs/extensions/pitr) | A compacted database is a new file to Litestream, so the next replication starts a fresh generation. |
+| [Litestream](https://pocketone.dev/docs/extensions/litestream) | A compacted database is a new file to Litestream, so the next replication starts a fresh generation. |
 
 ### Building on Vacuum
 
@@ -37449,7 +37316,7 @@ is the stock binary's version), or run a `pocker.Server` on its own as [the exam
 h, err := multisite.FromConfig(multisite.Options{Resolve: cfg.ResolvePath, Extensions: []multisite.Extension{
 	&pocker.Provider{
 		Resolve:  cfg.ResolvePath,
-		Standard: standard.New(), // every instance gets the standard set (tokens, mcp, pitr, ...)
+		Standard: standard.New(), // every instance gets the standard set (tokens, mcp, litestream, ...)
 		Extensions: []pocker.Extension{
 			myextension.New(), // your own PocketOne extensions, on every instance too
 		},
@@ -37577,7 +37444,7 @@ failure is written there too.
 | [Mailtrap](https://pocketone.dev/docs/extensions/mailtrap) | In the stock binary: dev instances with SMTP off send mail to a local inbox. |
 | [Edge](https://pocketone.dev/docs/extensions/edge) | Instances another edge runs are forwarded there instead of started here. |
 | [Stats](https://pocketone.dev/docs/extensions/stats) | Measures disk use and last request for each instance under `root`. |
-| PocketOne extensions | In your own build, any extension such as [PITR](https://pocketone.dev/docs/extensions/pitr), [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback) or [Mail Relay](https://pocketone.dev/docs/extensions/mailrelay) runs on every instance, and an instance's `extensions.<name>` settings override the extension's defaults. `enabled: false` turns it off for that instance. |
+| PocketOne extensions | In your own build, any extension such as [Litestream](https://pocketone.dev/docs/extensions/litestream), [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback) or [Mail Relay](https://pocketone.dev/docs/extensions/mailrelay) runs on every instance, and an instance's `extensions.<name>` settings override the extension's defaults. `enabled: false` turns it off for that instance. |
 
 ### Building on Pocker
 
@@ -37619,7 +37486,7 @@ failure is written there too.
   checked against `inst.Private`.
 - **Manager.** `OnStart` hands host code the `Manager`: `WithInstanceStopped(ctx, id, fn)` changes an instance's files
   while it's stopped (deploys, restores), `StartInstance`, `Running`, `InstanceDir`, `LogInstance`.
-- **Restarts.** `app.Restart()` (a backup restore, PITR) restarts only that instance.
+- **Restarts.** `app.Restart()` (a backup restore, Litestream) restarts only that instance.
 
 ## Example
 
@@ -37859,7 +37726,7 @@ any of:
 
 | Interface | Used for |
 |---|---|
-| `extkit.Extension` | a PocketOne extension, registered on every instance's app before it bootstraps (`Register(app, cfg)`) with the instance's `extensions.<name>` settings, its id in `extkit.AppID(app)`; e.g. [mailtrap](https://pocketone.dev/docs/extensions/mailtrap), [mailrelay](https://pocketone.dev/docs/extensions/mailrelay), [storage](https://pocketone.dev/docs/extensions/s3-fallback). Members of the standard set ([pitr](https://pocketone.dev/docs/extensions/pitr), [tokens](https://pocketone.dev/docs/extensions/api-tokens), [s3redirect](https://pocketone.dev/docs/extensions/s3redirect), [bulkmail](https://pocketone.dev/docs/extensions/bulkmail), ...) come from `Standard`; listing one here is an error. `enabled: false` skips it for that instance. A change to an instance's `extensions:` settings restarts its app on its next request. The same value works on a standalone app. |
+| `extkit.Extension` | a PocketOne extension, registered on every instance's app before it bootstraps (`Register(app, cfg)`) with the instance's `extensions.<name>` settings, its id in `extkit.AppID(app)`; e.g. [mailtrap](https://pocketone.dev/docs/extensions/mailtrap), [mailrelay](https://pocketone.dev/docs/extensions/mailrelay), [storage](https://pocketone.dev/docs/extensions/s3-fallback). Members of the standard set ([pitr](https://github.com/pocketonehq/pocketone/blob/main/ext/pitr/README.md), [tokens](https://pocketone.dev/docs/extensions/api-tokens), [s3redirect](https://pocketone.dev/docs/extensions/s3redirect), [bulkmail](https://pocketone.dev/docs/extensions/bulkmail), ...) come from `Standard`; listing one here is an error. `enabled: false` skips it for that instance. A change to an instance's `extensions:` settings restarts its app on its next request. The same value works on a standalone app. |
 | `multisite.Extension` | a host extension (`RegisterHost`): it provides host contracts (gate/v1, tls/v1, http.wrap/v1, ...) as on any runtime ([docs/extensions.md](https://pocketone.dev/docs/writing-an-extension#host-extensions)) |
 | `Starter` | background work that needs pocker's Manager |
 | `AppIniter` | host code that needs the whole `Instance` when setting up its app (`InitApp(inst, app)`); runs on every start, including restarts. Extensions use `extkit.Extension` instead, so they run on a standalone app too and pass the [conformance test](https://github.com/pocketonehq/pocketone/blob/main/ext/extkit/conformance/conformance.go). |
@@ -39198,7 +39065,7 @@ It is planned to work with these extensions:
 - **Mothership:** adds an `owner` to instances and an accounts table through the mothership's schema hooks, and adds
   owner-derived values (superusers, blocked status, extension settings) to what edges receive through its feed hooks.
 - **Settings for other extensions:** written into each instance's `extensions:` block, e.g. an owner's trusted IPs for the
-  [firewall](https://pocketone.dev/docs/extensions/firewall) or a plan's retention for [pitr](https://pocketone.dev/docs/extensions/pitr). Those extensions don't know
+  [firewall](https://pocketone.dev/docs/extensions/firewall) or a plan's retention for [Litestream](https://pocketone.dev/docs/extensions/litestream). Those extensions don't know
   tenants exist.
 - **Deploy:** supplies the tenant-token backend for the [deploy](https://pocketone.dev/docs/extensions/deploy) API.
 - **Billing:** a billing provider hook; [tenant-billing-ls](https://pocketone.dev/docs/extensions/tenant-billing-ls) is the Lemon Squeezy one.
@@ -39751,7 +39618,7 @@ Source: https://pocketone.dev/docs/extensions/standard
 Version 0.1.4 · Owners: [@benallfree](https://github.com/benallfree)
 
 The extensions every PocketOne app has: access (who holds which contract scopes), settings, page templates, a cache, API tokens, the OAuth server, remotes (remote/v1), MCP,
-a generated /llms.txt, /robots.txt and /sitemap.xml, Pages, an S3 fallback bucket and S3 redirects, point-in-time restore, backups, bulk mail, deploy, WASM modules called from pb_hooks, dashboard cache headers (UI Cache), and a key-value store ($kv). Every
+a generated /llms.txt, /robots.txt and /sitemap.xml, Pages, an S3 fallback bucket and S3 redirects, point-in-time restore, bulk mail, deploy, WASM modules called from pb_hooks, dashboard cache headers (UI Cache), and a key-value store ($kv). Every
 app uses it, standalone or an instance on a multisite host, so an app never misses one because its host forgot to
 list it. Members can be reconfigured or turned off per app, never removed.
 
@@ -39794,12 +39661,12 @@ fields they cover.
 
 ## Configure
 
-- **Reconfigure a member:** replace it, e.g. `set.PITR = pitr.New(pitr.Config{Retention: 7 * 24 * time.Hour})`. A
+- **Reconfigure a member:** replace it, e.g. `set.Litestream = litestream.New(litestream.Config{Retention: 7 * 24 * time.Hour})`. A
   member set to nil is an error.
 - **Turn one off:** on a single app, `enabled: false` in its `pocketone.yaml` section (`api-tokens: {enabled: false}`);
   for every instance under Pocker, in its `pocker: isolate_config:` section, and for one instance, in its
   `extensions.<name>`. Extensions that require it turn off too, and
-  say why. cache, storage (s3-fallback), s3redirect and pitr read `enabled` in their own sections: off, they stay registered and do nothing.
+  say why. cache, storage (s3-fallback), s3redirect and litestream read `enabled` in their own sections: off, they stay registered and do nothing.
 - **Keep one off in code:** a binary whose own code does what a member does sets `set.Switches`, which `Register`
   reads each member's `enabled` from (nil: `standard.ConfiguredSwitches`, the `pocketone.yaml` sections). Wrap it:
   `if name == "bulkmail" { return extkit.Config{{"enabled": false}} }; return standard.ConfiguredSwitches(name)`.
@@ -39812,14 +39679,6 @@ fields they cover.
 #### `api-tokens:`
 
 Turns the api-tokens extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.api-tokens`.
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
-
-#### `backups:`
-
-Turns the backups extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.backups`.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -39954,7 +39813,7 @@ Turns the wasm extension off on a single app (`enabled: false`). On a multisite 
 Each app logs what it got when it starts:
 
 ```
-standard: on: access, settings, templates, cache, api-tokens, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, pitr, backups, bulkmail, ses, deploy, wasm, uicache, kv, llm, llm-chat
+standard: on: access, settings, templates, cache, api-tokens, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, litestream, bulkmail, ses, deploy, wasm, uicache, kv, llm, llm-chat
 standard: api-tokens/v1 ← api-tokens
 ```
 
@@ -40000,15 +39859,15 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/litestream"
 	"pocketone.dev/ext/mailtrap"
-	"pocketone.dev/ext/pitr"
 	"pocketone.dev/ext/standard"
 )
 
 func main() {
 	set := standard.New()
-	set.PITR = pitr.New(pitr.Config{Retention: 7 * 24 * time.Hour}) // reconfigure a member
-	set.Add(mailtrap.New())                                         // add your own
+	set.Litestream = litestream.New(litestream.Config{Retention: 7 * 24 * time.Hour}) // reconfigure a member
+	set.Add(mailtrap.New())                                                           // add your own
 
 	app := set.NewApp(pocketbase.Config{}, jsvm.Config{HooksDir: "pb_hooks"})
 	if err := app.Start(); err != nil {
@@ -43253,6 +43112,39 @@ refuse.
 |---|---|---|
 | `handler` | `(e: contracts.CallEvent<contracts.bulkmail.v1.SendInput>) => void` |  |
 
+### onLitestreamStatus()
+
+```ts
+onLitestreamStatus(handler: (e: contracts.CallEvent<{}>) => void): void
+```
+
+Status says how far back the database can be restored, where its history is kept and how big it is, and how the
+last restore went.
+
+Runs on every status call to litestream/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+refuse.
+
+| Parameter | Type | |
+|---|---|---|
+| `handler` | `(e: contracts.CallEvent<{}>) => void` |  |
+
+### onLitestreamRestore()
+
+```ts
+onLitestreamRestore(handler: (e: contracts.CallEvent<contracts.litestream.v1.RestoreInput>) => void): void
+```
+
+Restore puts the database back as it was at the given moment, which has to be inside the recorded history. The
+app restarts to apply it. The database it replaces is kept until the next restore, and the history carries on, so
+restoring to just before a restore puts back what it replaced. Uploaded files aren't touched.
+
+Runs on every restore call to litestream/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+refuse.
+
+| Parameter | Type | |
+|---|---|---|
+| `handler` | `(e: contracts.CallEvent<contracts.litestream.v1.RestoreInput>) => void` |  |
+
 ### onLlmAlignAlign()
 
 ```ts
@@ -44312,38 +44204,6 @@ refuse.
 |---|---|---|
 | `handler` | `(e: contracts.CallEvent<contracts.remote.v1.LogsInput>) => void` |  |
 
-### onRestorePoints()
-
-```ts
-onRestorePoints(handler: (e: contracts.CallEvent<{}>) => void): void
-```
-
-Points says what the app's data can be restored to: a window of time (continuous history) or a list of
-moments (backups), and whether a restore is running.
-
-Runs on every points call to restore/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
-refuse.
-
-| Parameter | Type | |
-|---|---|---|
-| `handler` | `(e: contracts.CallEvent<{}>) => void` |  |
-
-### onRestoreRestoreTo()
-
-```ts
-onRestoreRestoreTo(handler: (e: contracts.CallEvent<contracts.restore.v1.RestoreInput>) => void): void
-```
-
-RestoreTo puts the app's data back as it was at the given moment, from the latest point at or before it. The
-app restarts to apply it; its current data is kept aside until the next restore.
-
-Runs on every restore_to call to restore/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
-refuse.
-
-| Parameter | Type | |
-|---|---|---|
-| `handler` | `(e: contracts.CallEvent<contracts.restore.v1.RestoreInput>) => void` |  |
-
 ### onSettingsList()
 
 ```ts
@@ -44500,6 +44360,14 @@ SendInput sends a mail template.
 | `key` | `string` | once-only key, such as the id of the record the mail is about |
 | `vars` | `Record<string, any>` | merged over the mail template's default vars |
 | `hold` | `string` | how long to wait before sending, such as "10m" (default: none) |
+
+### contracts.litestream.v1.RestoreInput
+
+RestoreInput is the moment to restore to.
+
+| Member | Type | |
+|---|---|---|
+| `at` | `any` |  |
 
 ### contracts.llm.align.v1.AlignInput
 
@@ -45199,14 +45067,6 @@ LogsInput picks how much history a log stream starts with.
 | Member | Type | |
 |---|---|---|
 | `n` | `number` | entries to replay first (default 100, at most 1000) |
-
-### contracts.restore.v1.RestoreInput
-
-RestoreInput is the moment to restore to.
-
-| Member | Type | |
-|---|---|---|
-| `at` | `any` |  |
 
 ### contracts.settings.v1.Ref
 
@@ -51302,7 +51162,7 @@ which resource it's bound to and which OAuth client it was issued to. The app's 
 gets one back, and a multisite host checks tokens its instances issued. Those are three contracts, so the grant and
 its scope rules live here.
 
-Scopes are contract scopes (`restore`, `restore:read`), optionally narrowed to a value (`instances=abc123`). The
+Scopes are contract scopes (`deploy`, `deploy:read`), optionally narrowed to a value (`instances=abc123`). The
 functions here are the only place those rules are written down, so every contract and extension reads scope lists the
 same way.
 
@@ -53840,6 +53700,15 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | `POST /api/_c/kv/v1/set` | Stores a JSON value under a name, replacing any value it had. | `kv` | `name` (string), `value` (json) |
 | `POST /api/_c/kv/v1/delete` | Removes a value. | `kv` | `name` (string) |
 
+## litestream/v1
+
+[Contract page](https://pocketone.dev/docs/contracts/litestream/v1). Answered by [Litestream](https://pocketone.dev/docs/extensions/litestream) in the standard set.
+
+| Endpoint | What it does | Token scope | Input |
+|---|---|---|---|
+| `GET /api/_c/litestream/v1` | Says how far back the database can be restored, where its history is kept and how big it is, and how the last restore went. | `litestream` |  |
+| `POST /api/_c/litestream/v1/restore` | Puts the database back as it was at the given moment, which has to be inside the recorded history. | `litestream` | `at` (time) |
+
 ## llm.align/v1
 
 [Contract page](https://pocketone.dev/docs/contracts/llm.align/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm) in the standard set.
@@ -54018,15 +53887,6 @@ Its own API under `/api/_c/oauth/v1/`: see [oauth/v1](https://pocketone.dev/docs
 | `GET /api/_c/remote/v1/status` | Reports whether the app is running, its versions, uptime and mode. | `remote` |  |
 | `POST /api/_c/remote/v1/restart` | Restarts the app; requests in flight finish first. | `remote` |  |
 | `GET /api/_c/remote/v1/logs` | Streams the app's log: the last entries, then new ones as they're written. (stream) | `remote` | `n` (int) |
-
-## restore/v1
-
-[Contract page](https://pocketone.dev/docs/contracts/restore/v1). Answered by [PITR](https://pocketone.dev/docs/extensions/pitr) in the standard set.
-
-| Endpoint | What it does | Token scope | Input |
-|---|---|---|---|
-| `GET /api/_c/restore/v1` | Says what the app's data can be restored to: a window of time (continuous history) or a list of moments (backups), and whether a restore is running. | `restore` |  |
-| `POST /api/_c/restore/v1/restore` | Puts the app's data back as it was at the given moment, from the latest point at or before it. | `restore` | `at` (time) |
 
 ## settings/v1
 
