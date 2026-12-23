@@ -323,7 +323,7 @@ There are two things to compare here: how fast each one gets through a single jo
   </div>
   <div class="bar-group"><span>WASM from QuickJS</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 4.4%"></span><span>7.8 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 2.6%"></span><span>4.7 ms</span></div>
     </div>
   </div>
   <div class="bar-group"><span>Go from QuickJS</span>
@@ -351,7 +351,7 @@ The second job is the heavy JSON route from above, also one request at a time. I
   </div>
   <div class="bar-group"><span>WASM from QuickJS</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 58.9%"></span><span>5.3 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 35.6%"></span><span>3.2 ms</span></div>
     </div>
   </div>
   <div class="bar-group"><span>Go from QuickJS</span>
@@ -361,7 +361,7 @@ The second job is the heavy JSON route from above, also one request at a time. I
   </div>
 </figure>
 
-That helps QuickJS stay close to Go and ahead of WASM. The WASM module has to bring its own JSON code, and it starts from scratch on every call.
+That helps QuickJS stay close to Go and ahead of WASM. The WASM module has to bring its own JSON code.
 
 **Many jobs at once.** Here 50 clients each ask for a count of the prime numbers below 60,000. The requests have nothing to do with each other, so they can all run at the same time if there are cores for them:
 
@@ -379,7 +379,7 @@ That helps QuickJS stay close to Go and ahead of WASM. The WASM module has to br
   </div>
   <div class="bar-group"><span>WASM from QuickJS</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 13.4%"></span><span>1,110</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 20.6%"></span><span>1,710</span></div>
     </div>
   </div>
   <div class="bar-group"><span>Go from QuickJS</span>
@@ -397,7 +397,7 @@ What you notice every day is the code. Helpers at the top of the file, a shared 
 
 **Use Go when a hook spends its time computing.** You write the slow part as an [extension](/docs/writing-an-extension), give it a name your hooks can call, and compile it into your build. Your other hooks keep running while it works. If it's something other people could use, [send it in](/docs/writing-an-extension#contributing-an-extension) and it can become part of PocketOne.
 
-**Use WASM when you don't want to build your own PocketOne**, or when the code you need already exists in something like C or Rust. You put the compiled [module](/docs/wasm) in `pb_hooks` and call it with `$wasm.run.async()`. Your other hooks keep running here too. Each call starts the module from scratch, so it's a better fit for work that takes a while than for lots of tiny calls. It helps most when the work is in your own code. If the hook spends its time in something like `JSON.parse`, plain JavaScript can be faster, as the JSON chart shows.
+**Use WASM when you don't want to build your own PocketOne**, or when the code you need already exists in something like C or Rust. You put the compiled [module](/docs/wasm) in `pb_hooks` and call it with `$wasm.run.async()`. Your other hooks keep running here too. A module loads on its first call and stays loaded, but every call runs it with new, empty memory. It can't remember anything from the last call, and one request's data can't end up in another's. It helps most when the work is in your own code. If the hook spends its time in something like `JSON.parse`, plain JavaScript can be faster, as the JSON chart shows.
 
 **Use goja if you want PocketBase's own engine**, or if many of your hooks compute at the same time and you want to keep that work in JavaScript. A single hook takes longer on goja, but it can run one on every core. `--jsvm=goja` switches to it. WASM modules and functions from extensions aren't available in goja hooks.
 
