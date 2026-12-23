@@ -266,7 +266,7 @@ These are requests per second with 50 clients. Each route has its own scale, so 
   </div>
 </figure>
 
-goja is well ahead once the waiting is gone, and most of that is cores. With a single client, where the extra cores hardly help, they're level on the small reply and close on the query:
+goja is well ahead when a lot of hooks are computing at the same time, because it can spread them over all the cores. QuickJS runs them on one. With a single client there's only one hook to run at a time, and most of the gap goes away:
 
 <figure class="bar-chart">
   <figcaption>
@@ -293,7 +293,7 @@ goja is well ahead once the waiting is gone, and most of that is cores. With a s
   </div>
 </figure>
 
-goja still does the heavy JSON work about twice as fast. QuickJS is written in C, and PocketOne uses a version translated to Go so that builds don't need a C compiler. The translation makes it slower at pure computing.
+The heavy JSON work is the exception. goja is still about twice as fast there, even one request at a time. QuickJS is written in C, and PocketOne uses a version translated to Go so that builds don't need a C compiler. The translation makes it slower at pure computing.
 
 The first time I ran these, QuickJS did 14,100 small replies a second and 8,000 queries. I profiled it to see why, and about a third of the time on a small request went to one line of the new engine. It needs to know which goroutine it's running on, and it was asking Go to write out a whole stack trace to find that out. Now it reads the number directly. The saves with 10,000 clients went from 5.9 seconds to 3.7.
 
