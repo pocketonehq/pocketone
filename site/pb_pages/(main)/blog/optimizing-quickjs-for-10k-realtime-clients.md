@@ -228,10 +228,39 @@ The pool helps when a lot of hooks are computing at the same time, because goja 
 
 ### QuickJS and goja speed
 
-These are requests per second with 50 clients. Each route has its own scale, so compare the bars within a route. QuickJS here is the new engine:
+I timed the two engines in two ways. With one request at a time, only one hook is running, so you see how fast the engine itself is. With 50 at once, you also see how well it spreads the work over the cores. Both charts show requests per second, and longer bars are better. Each route has its own scale, so compare the bars within a route. QuickJS here is the new engine.
 
 <figure class="bar-chart">
   <figcaption>
+    One request at a time
+    <span class="bar-key size">QuickJS</span>
+    <span class="bar-key later">goja</span>
+  </figcaption>
+  <div class="bar-group"><span>Database query</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 59.2%"></span><span>6,000</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>7,100</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>Small JSON reply</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 66.8%"></span><span>12,500</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>13,100</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>Heavy JSON work</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>430</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 26.0%"></span><span>160</span></div>
+    </div>
+  </div>
+</figure>
+
+Small replies are about even, because almost all of that time is spent on the HTTP request and not in the hook. goja is about 20% ahead on database queries. It's written in Go, so a hook can use the records Go returns directly. QuickJS keeps its own memory, so calls and results have to be converted on the way in and out. On the heavy JSON work, nearly all the time is spent inside the engine, and QuickJS is more than twice as fast.
+
+<figure class="bar-chart">
+  <figcaption>
+    50 requests at once
     <span class="bar-key size">QuickJS</span>
     <span class="bar-key later">goja</span>
   </figcaption>
@@ -261,34 +290,7 @@ These are requests per second with 50 clients. Each route has its own scale, so 
   </div>
 </figure>
 
-With 50 clients goja answers about twice as many database queries and small replies, because it can spread the hooks over all the cores and QuickJS runs them on one. On the heavy JSON route it's about 30% ahead, even with all those cores. With a single client there's only one hook to run at a time, so the extra cores don't help much:
-
-<figure class="bar-chart">
-  <figcaption>
-    <span class="bar-key size">QuickJS</span>
-    <span class="bar-key later">goja</span>
-  </figcaption>
-  <div class="bar-group"><span>Database query</span>
-    <div>
-      <div class="bar-line size"><span class="bar" style="--w: 59.2%"></span><span>6,000</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>7,100</span></div>
-    </div>
-  </div>
-  <div class="bar-group"><span>Small JSON reply</span>
-    <div>
-      <div class="bar-line size"><span class="bar" style="--w: 66.8%"></span><span>12,500</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>13,100</span></div>
-    </div>
-  </div>
-  <div class="bar-group"><span>Heavy JSON work</span>
-    <div>
-      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>430</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 26.0%"></span><span>160</span></div>
-    </div>
-  </div>
-</figure>
-
-Small replies are about even, because almost all of that time is spent on the HTTP request and not in the hook. goja is about 20% ahead on database queries. It's written in Go, so a hook can use the records Go returns directly. QuickJS keeps its own memory, so calls and results have to be converted on the way in and out. On the heavy JSON work, nearly all the time is spent in JavaScript, and QuickJS is more than twice as fast.
+With 50 requests at once, goja answers about twice as many database queries and small replies, because it can run hooks on all the cores and QuickJS runs them on one. It also passes QuickJS on the heavy JSON work, by about 30%, even though QuickJS is more than twice as fast at a single request.
 
 I also found something slow in the new engine while I was measuring. It needs to know which goroutine it's running on, and it was asking Go to write out a whole stack trace to find that out. That took about a third of the time on a small request. Now it reads the number directly.
 
@@ -303,34 +305,68 @@ There are four ways to run your code in PocketOne. Your hooks run on QuickJS, or
 | Computing at once | One hook | One per core | 8 calls, or what you set | One per core |
 | Can use your app's data | Yes | Yes | Only what the hook gives it | Yes |
 
-I gave all four the same two jobs. The first is the heavy JSON route from the charts above. The second counts the prime numbers below 60,000, which is nothing but loops and arithmetic. The WASM modules are written in Zig. I ran every route under load before I started timing, so the WASM modules were already compiled and nothing here includes a first call. These are requests per second with 50 clients:
+There are two things to compare here: how fast each one gets through a single job, and how many jobs it can do at the same time. I tested them separately. The WASM modules are written in Zig, and I ran every route under load before I started timing, so nothing here includes a first call.
+
+**A single job.** This one works out the last six digits of the one millionth Fibonacci number. Every step needs the two numbers before it, so the work can't be split up and extra cores don't help. I sent one request at a time:
 
 <figure class="bar-chart">
-  <figcaption>Heavy JSON work</figcaption>
+  <figcaption>One large Fibonacci number, milliseconds (shorter is faster)</figcaption>
   <div class="bar-group"><span>QuickJS</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 11.7%"></span><span>450</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 28.6%"></span><span>51 ms</span></div>
     </div>
   </div>
   <div class="bar-group"><span>goja</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 14.9%"></span><span>575</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>125 ms</span></div>
     </div>
   </div>
   <div class="bar-group"><span>WASM from QuickJS</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 10.6%"></span><span>410</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 4.4%"></span><span>7.8 ms</span></div>
     </div>
   </div>
   <div class="bar-group"><span>Go from QuickJS</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>2,700</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 1.8%"></span><span>3.3 ms</span></div>
     </div>
   </div>
 </figure>
 
+QuickJS is more than twice as fast as goja here. WASM and Go are compiled to machine code, so they're much faster than both.
+
+The second job is the heavy JSON route from above, also one request at a time. It builds a list of 2,000 items in JavaScript, then runs it through `JSON.stringify` and `JSON.parse`. On QuickJS those two take about 60% of the time, and they're compiled C code inside the engine:
+
 <figure class="bar-chart">
-  <figcaption>Counting primes</figcaption>
+  <figcaption>One round of heavy JSON work, milliseconds (shorter is faster)</figcaption>
+  <div class="bar-group"><span>QuickJS</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 26.7%"></span><span>2.4 ms</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>goja</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>6.3 ms</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>WASM from QuickJS</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 58.9%"></span><span>5.3 ms</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>Go from QuickJS</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 20.0%"></span><span>1.8 ms</span></div>
+    </div>
+  </div>
+</figure>
+
+That helps QuickJS stay close to Go and ahead of WASM. The WASM module has to bring its own JSON code, and it starts from scratch on every call.
+
+**Many jobs at once.** Here 50 clients each ask for a count of the prime numbers below 60,000. The requests have nothing to do with each other, so they can all run at the same time if there are cores for them:
+
+<figure class="bar-chart">
+  <figcaption>Counting primes for 50 clients at once, requests per second (longer is faster)</figcaption>
   <div class="bar-group"><span>QuickJS</span>
     <div>
       <div class="bar-line size"><span class="bar" style="--w: 0.2%"></span><span>16</span></div>
@@ -343,19 +379,17 @@ I gave all four the same two jobs. The first is the heavy JSON route from the ch
   </div>
   <div class="bar-group"><span>WASM from QuickJS</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 2.6%"></span><span>220</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 13.4%"></span><span>1,110</span></div>
     </div>
   </div>
   <div class="bar-group"><span>Go from QuickJS</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>5,900</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>5,800</span></div>
     </div>
   </div>
 </figure>
 
-Go is the fastest at both. It's compiled ahead of time and uses all the cores.
-
-WASM is about 13 times as fast as QuickJS at counting primes, but it's a little slower on the JSON. `JSON.parse` and `JSON.stringify` are built into QuickJS and already compiled, so there wasn't much for WASM to speed up. PocketOne also keeps checking a module's time limit while it runs, and that slows down code with a lot of short loops. With one client, where WASM can't run several calls at once, the JSON route did 60 requests a second in WASM and 430 in QuickJS.
+goja gets ahead of QuickJS because it runs on all the cores and QuickJS runs one hook at a time. With a single client QuickJS does the same 16 a second and goja does 7. WASM and Go also use more than one core, and each count takes them much less time.
 
 **Start with QuickJS.** Running hooks in parallel helps when they're all busy computing. Most hooks aren't. They check a field, save a record, call another service and wait for the answer. While they wait, one VM can serve everybody else, and that's how Node gets by with one thread. Saves don't gain much from parallel JavaScript either, because SQLite does one write at a time. And more than 12,000 database requests a second is already a lot for one app.
 
@@ -363,15 +397,15 @@ What you notice every day is the code. Helpers at the top of the file, a shared 
 
 **Use Go when a hook spends its time computing.** You write the slow part as an [extension](/docs/writing-an-extension), give it a name your hooks can call, and compile it into your build. Your other hooks keep running while it works. If it's something other people could use, [send it in](/docs/writing-an-extension#contributing-an-extension) and it can become part of PocketOne.
 
-**Use WASM when you don't want to build your own PocketOne**, or when the code you need already exists in something like C or Rust. You put the compiled [module](/docs/wasm) in `pb_hooks` and call it with `$wasm.run.async()`. Your other hooks keep running here too. Each call starts the module from scratch, so it's a better fit for work that takes a while than for lots of tiny calls. Try your own code both ways first, because as the JSON route shows, it isn't always faster.
+**Use WASM when you don't want to build your own PocketOne**, or when the code you need already exists in something like C or Rust. You put the compiled [module](/docs/wasm) in `pb_hooks` and call it with `$wasm.run.async()`. Your other hooks keep running here too. Each call starts the module from scratch, so it's a better fit for work that takes a while than for lots of tiny calls. It helps most when the work is in your own code. If the hook spends its time in something like `JSON.parse`, plain JavaScript can be faster, as the JSON chart shows.
 
-**Use goja if you want PocketBase's own engine**, or if you have a lot of parallel computing to do and want to keep it in JavaScript. `--jsvm=goja` switches to it. WASM modules and functions from extensions aren't available in goja hooks.
+**Use goja if you want PocketBase's own engine**, or if many of your hooks compute at the same time and you want to keep that work in JavaScript. A single hook takes longer on goja, but it can run one on every core. `--jsvm=goja` switches to it. WASM modules and functions from extensions aren't available in goja hooks.
 
 ### Tips for writing hooks
 
 - **Globals can change while you wait.** Other hooks run in the meantime, so read a shared value again after a call that waits.
 - **A long computation in JavaScript still holds up the app's other hooks.** If a hook spends two seconds in a loop, every other hook waits those two seconds, because it never calls anything that lets them run.
 
-All of this was on one M1 Max laptop, with the clients and the server on the same machine, so treat the numbers as a comparison and not as what your server will do. Other programs were running too, which slows some runs down, so for the QuickJS and goja charts I ran each route more than 35 times on both engines and used the third fastest run. For the WASM routes and the prime counting it's the third fastest of 11 runs. The 100 ms route is the average of four runs.
+All of this was on one M1 Max laptop, with the clients and the server on the same machine, so treat the numbers as a comparison and not as what your server will do. Other programs were running too, which slows some runs down, so for the QuickJS and goja charts I ran each route more than 35 times on both engines and used the third fastest run. For the charts with all four options it's the third fastest of at least 9 runs. The 100 ms route is the average of four runs.
 
 It ships in the next PocketOne alpha. There's more about writing hooks this way in [QuickJS hooks](/docs/quickjs#middleware-and-realtime-connections).
