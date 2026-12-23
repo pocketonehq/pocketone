@@ -25768,8 +25768,8 @@ type Info struct {
 	ReadOnly    bool   `json:"readOnly"` // shown, not changed here (a host sets them)
 
 	// Group is where the dashboard shows the section: another extension's page that renders its group ("billing"
-	// shows payment processors' sections on the Billing page), "mail" for under the form on Settings → Mail settings, or ""
-	// for a page of its own, listed under Extensions in the Settings sidebar.
+	// shows payment processors' sections on the Billing page), or "" for a page of its own, listed under Extensions in
+	// the Settings sidebar. Never a PocketBase page: use a [Notice] there.
 	Group string `json:"group,omitempty"`
 
 	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
@@ -27389,9 +27389,10 @@ To fix one value and leave the others editable, give that field the type `FieldR
 
 ### On another page
 
-Set `Group` in `Info` to show the section on an existing page instead of its own: `"mail"` puts it under the form on
-**Settings → Mail settings**, `"billing"` on **Billing → Settings**. An extension's own page shows a group's
-sections with `window.pocketone.settings.mount("<group>")`.
+When your extension only plugs into another extension's feature, set `Group` in `Info` to show the section on that
+extension's page instead of its own: `"billing"` puts a payment processor on **Billing → Settings**. An extension's own
+page shows a group's sections with `window.pocketone.settings.mount("<group>")`. No group puts a form on a PocketBase
+page.
 
 ### A line on a PocketBase page
 
@@ -27440,7 +27441,27 @@ API from your page.
 
 ## Admin screens: `UIExtensions`
 
-For settings, start with [Admin settings](#admin-settings): most need no JavaScript.
+### Where it goes
+
+Take the first that fits:
+
+1. **Part of another extension's feature** (a payment processor for Billing): a section
+   [on that extension's page](#on-another-page).
+2. **A setting, or something an admin does rarely:** your extension's page under **Settings → Extensions**
+   ([Admin settings](#admin-settings)). Most need no JavaScript.
+3. **A place people work and come back to** (campaigns, invoices): a page of its own with a link in the header, as
+   below. Its settings are still a section, as in 2.
+4. Otherwise, leave it out of the dashboard.
+
+As well as any of these, an extension that changes what **Settings → Mail settings** does, or needs setting up because
+of what's set there, can show [one line on it](#a-line-on-a-pocketbase-page).
+
+Don't add anything else to a PocketBase page: no forms, setup steps or lists, and no changes to its controls or styles.
+Admins then know which screens are PocketBase's and where to find an extension's. `go run ./.github/extensions check`
+fails when a script in `ext/` names a PocketBase screen's `mount:` or `unmount:` event, or selects one by its `data-pb`
+attribute.
+
+### Adding a page
 
 The dashboard loads extensions before it starts its router:
 - Each extension is a named file system served at `/_/extensions/<name>/`.
@@ -27467,16 +27488,8 @@ app.routes.superuserOnly("#/hello", async () => {
     );
 });
 app.store.headerLinks.push({ href: "#/hello", icon: "ri-emotion-happy-line", label: "Hello" });
-
-// add to an existing screen: screens marked with pbEvent fire mount:<name> with their element
-document.addEventListener("mount:pageBackupsSettings", (e) => {
-    e.detail.prepend(t.p({ className: "txt-hint" }, "Hello from an extension."));
-});
 ```
 
-- **More hooks:** `app.store.settingsNavGroups` adds entries to the Settings sidebar. Search `pbEvent:` in
-  [`ui/src`](https://github.com/pocketonehq/pocketone/tree/main/ui/src) for every screen you can add to (Backups exposes `pageBackupsSettings`, `backupsList`,
-  `backupsSettingsForm`, `backupCreateModal` and `backupRestoreModal`).
 - **No build step:** plain JS works. Bundle with Vite if you prefer.
 - **Experimental upstream:** this UI extension API is undocumented and can change between PocketBase releases
   (`ui/README.md`). Keep `main.js` small, and test it after each upstream update.
