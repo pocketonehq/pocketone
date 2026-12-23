@@ -214,7 +214,7 @@ func (vm *VM) jsPlain(v any) (JSValue, error) {
 	}
 	cs := C.CString(string(b))
 	defer C.free(cs)
-	r := C.avm_parse_json(vm.ctx, cs, uint64(len(b)))
+	r := vm.parseJSONC(cs, uint64(len(b)), cGoFile)
 	if C.avm_is_exception(r) != 0 {
 		return C.avm_undefined(), vm.exception()
 	}

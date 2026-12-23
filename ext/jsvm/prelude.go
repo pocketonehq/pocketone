@@ -190,6 +190,7 @@ func (vm *VM) installPrelude() error {
 	vm.objProto = C.avm_dup(vm.ctx, objP) // kept for setCtor: each constructor's prototype inherits it
 	C.avm_set_protos(vm.a, objP, fnP)     // takes ownership
 	vm.installTimers()
+	vm.installJSON()
 	return nil
 }
 
@@ -370,7 +371,7 @@ func nativeJSON(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 	}
 	cs := C.CString(string(b))
 	defer C.free(cs)
-	return C.avm_parse_json(vm.ctx, cs, uint64(len(b)))
+	return vm.parseJSONC(cs, uint64(len(b)), cGoFile)
 }
 
 func nativeString(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {

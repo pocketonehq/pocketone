@@ -180,6 +180,11 @@ func (cshim) JS_NewStringLen(ctx *JSContext, s string) JSValue {
 
 // goString is ToString(v) as a Go string ("" when it throws, with the exception left pending).
 func (cshim) goString(ctx *JSContext, v JSValue) string {
+	if plainOK && valTag(v) == lib.EJS_TAG_STRING {
+		if s, ok := strToGo(valPtr(v)); ok {
+			return s
+		}
+	}
 	pn := ctx.scratch(8)
 	defer ctx.done(8)
 	p := lib.XJS_ToCStringLen2(ctx.tls, ctx.p, pn, v, 0)
@@ -307,15 +312,7 @@ func (cshim) JS_ToFloat64(ctx *JSContext, out *float64, v JSValue) int32 {
 	return r
 }
 
-func (cshim) JS_JSONStringify(ctx *JSContext, v, replacer, space JSValue) JSValue {
-	return lib.XJS_JSONStringify(ctx.tls, ctx.p, v, replacer, space)
-}
-
 var cGoFile = mustCString("<go>")
-
-func (cshim) avm_parse_json(ctx *JSContext, buf uintptr, n uint64) JSValue {
-	return lib.XJS_ParseJSON(ctx.tls, ctx.p, buf, lib.Tsize_t(n), cGoFile)
-}
 
 // ---- exceptions ----
 
@@ -686,6 +683,11 @@ func interruptHandler(tls *libc.TLS, rt, opaque uintptr) int32 {
 
 // atomName is a property name as a Go string; ok is false for a symbol.
 func atomName(tls *libc.TLS, ctx uintptr, atom uint32) (string, bool) {
+	if plainOK {
+		if s, ok, done := atomToGo(ctx, atom); done {
+			return s, ok
+		}
+	}
 	k := lib.XJS_AtomToValue(tls, ctx, atom)
 	defer lib.XFreeValue(tls, ctx, k)
 	if valTag(k) == lib.EJS_TAG_SYMBOL {

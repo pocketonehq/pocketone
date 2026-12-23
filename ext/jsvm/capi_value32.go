@@ -41,3 +41,10 @@ func valTag(v JSValue) int32 {
 
 // valPtr is the pointer a pointer-tagged value (object, module, ...) carries.
 func valPtr(v JSValue) uintptr { return uintptr(uint32(uint64(v))) }
+
+// valInt and valFloat are the payload of a JS_TAG_INT (or JS_TAG_BOOL) and a JS_TAG_FLOAT64 value.
+func valInt(v JSValue) int32     { return int32(uint32(uint64(v))) }
+func valFloat(v JSValue) float64 { return math.Float64frombits(uint64(v) + floatAddend<<32) }
+
+// mkptr is a value with tag that points at p; it doesn't take a reference.
+func mkptr(tag int32, p uintptr) JSValue { return mkval(tag, uint64(p)) }

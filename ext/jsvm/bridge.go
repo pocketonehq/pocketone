@@ -289,6 +289,18 @@ func (vm *VM) fromJS(v JSValue, t reflect.Type) (reflect.Value, error) {
 		}
 		return convertPrim(reflect.ValueOf(s), t)
 	case C.JS_TAG_OBJECT:
+		if plainOK && (t == anyType || t == anyMapType) {
+			if out, ok := vm.plainToGo(v, 0); ok {
+				if t == anyType {
+					r := reflect.New(t).Elem()
+					r.Set(reflect.ValueOf(out))
+					return r, nil
+				}
+				if m, ok := out.(map[string]any); ok {
+					return reflect.ValueOf(m), nil
+				}
+			}
+		}
 		if t.Kind() == reflect.Func && C.avm_is_function(vm.ctx, v) != 0 {
 			return vm.makeFunc(v, t), nil
 		}
@@ -304,7 +316,7 @@ func (vm *VM) fromJS(v JSValue, t reflect.Type) (reflect.Value, error) {
 			return vm.objectToStruct(v, t)
 		}
 		// structs and anything else: through JSON, like goja's export + PocketBase's own unmarshal
-		js := C.JS_JSONStringify(vm.ctx, v, C.avm_undefined(), C.avm_undefined())
+		js := vm.stringify(v, C.avm_undefined(), C.avm_undefined())
 		if C.avm_is_exception(js) != 0 {
 			return reflect.Value{}, vm.exception()
 		}
@@ -319,7 +331,10 @@ func (vm *VM) fromJS(v JSValue, t reflect.Type) (reflect.Value, error) {
 	return reflect.Zero(t), nil
 }
 
-var anyType = reflect.TypeOf((*any)(nil)).Elem()
+var (
+	anyType    = reflect.TypeOf((*any)(nil)).Elem()
+	anyMapType = reflect.TypeOf(map[string]any{})
+)
 
 func convertPrim(v reflect.Value, t reflect.Type) (reflect.Value, error) {
 	if v.Type().AssignableTo(t) {

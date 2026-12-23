@@ -123,6 +123,9 @@ type VM struct {
 	// Hider, when set, hides Go members from JS (an extension's js.Hider, e.g. the sandbox's).
 	Hider js.Hider
 
+	origParse *jsRef // QuickJS's own JSON.parse, for a call with a reviver
+	jsonBuf   []byte // JSON.stringify's buffer, kept between calls while small
+
 	sliceProto JSValue               // prototype of Go slices: Array methods
 	objProto   JSValue               // prototype of Go objects (toJSON, toString, ...); constructors' prototypes inherit it
 	mods       *moduleState          // require() and import resolution (set by bindNode)
@@ -279,6 +282,7 @@ func (vm *VM) loop(setup func(*VM) error, ready chan error) {
 	vm.loopID.Store(curGoroutineID())
 	vm.engine.Store(vm.a)
 	vm.ctx = vm.a.ctx
+	vm.checkLayout()
 	err := vm.installPrelude()
 	if err == nil && setup != nil {
 		err = vm.guard(func() error { return setup(vm) })
