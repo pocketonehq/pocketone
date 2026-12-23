@@ -298,7 +298,13 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 			return impl.Processors(ctx, a)
 		},
 	},
-)
+).Allows(map[string]string{
+	"billing":            "See purchases and manage subscriptions: cancel, resume, open the payment processor's customer portal, and change the plan or quantity, which can change what the customer pays",
+	"billing:read":       "See subscriptions and purchases, and what they include",
+	"billing:refunds":    "Refund purchases",
+	"billing:admin":      "Give and end items by hand, and update purchases from the payment processor",
+	"billing:admin:read": "List the payment processors and check their prices",
+})
 
 // guardBilling is the outermost layer: every operation call, from any surface, passes the scope check and the
 // action hooks.

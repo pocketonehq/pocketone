@@ -23,6 +23,8 @@ import (
 //
 //contract:id llm.chat/v1
 //contract:js hooks
+//contract:allows Ask questions in everyone's AI chats, which costs money on the app's keys, and read, change and delete them
+//contract:allows:read Read everyone's AI chats
 type Chats interface {
 	// New starts a chat and returns it; its id is how the app finds it again.
 	//

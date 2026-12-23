@@ -151,11 +151,13 @@ routerAdd('GET', '/api/notes/{id}', (e) => {
 ### From the dashboard
 
 1. Open **Settings → Extensions → API tokens**. Only superusers see this screen.
-2. Fill in a **Name**. Optionally set **Expires in (days)**, and tick any **Scopes** (none means full rights). A
-   scope that takes values shows a box when ticked: leave it empty for every value, or list some, comma-separated.
-3. By default the token is yours. To make one for another account, fill in **Owner collection** (default
-   `_superusers`) and **Owner (id or email)**.
-4. Click **Create token**. Copy the token now: it's shown only once and never stored.
+2. Click **New token** and fill in a **Name**. Optionally set **Expires in days**.
+3. By default the token is yours. To make one for another account, choose the **Owner's collection** and fill in
+   **Owner** (an email or id).
+4. Under **What can it do?**, choose the access it needs. Each row says what it allows, and most offer **Read only** or
+   **Full access**. A scope that takes values shows a box when chosen: leave it empty for every value, or list some,
+   separated by commas. For a token without limits, turn on **Full rights**.
+5. Click **Create token**. Copy the token now: it's shown only once and never stored.
 
 The list shows each token's name, its first characters, owner, scopes, expiry and when it was last used (time and IP).
 Tokens issued by [the OAuth server](../oauth-server/README.md) carry an `oauth: <client id>` label. Click **Revoke** and

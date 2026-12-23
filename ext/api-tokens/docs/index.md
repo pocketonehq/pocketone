@@ -18,11 +18,12 @@ before.
 ## Create a token in the dashboard
 
 1. Sign in to the dashboard as a superuser and open **Settings → Extensions → API tokens**.
-2. Fill in a **Name**, so you can recognize the token later.
-3. Optionally set **Expires in (days)**. Leave it empty and the token never expires.
-4. Tick the **Scopes** the token needs. Tick none and it gets its owner's full rights.
-5. The token is yours by default. To make one for another account, fill in **Owner collection** and
-   **Owner (id or email)**.
+2. Click **New token** and fill in a **Name**, so you can recognize the token later.
+3. Optionally set **Expires in days**. Leave it empty and the token never expires.
+4. The token is yours by default. To make one for another account, choose the **Owner's collection** and fill in
+   **Owner** (an email or id).
+5. Under **What can it do?**, choose the access it needs. Each row says what it allows, and most offer **Read only** or
+   **Full access**. To give it everything its owner can do, turn on **Full rights** instead.
 6. Click **Create token**, then copy it. It's shown only once and never stored.
 
 Send it with each request:

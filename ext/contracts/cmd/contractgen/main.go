@@ -23,6 +23,9 @@
 //	contract:key <Method>             keyed: the method returning each value's key (not an operation)
 //	contract:perm <namespace>         the namespace of its operations' token scopes (default: the id's name, dots and
 //	                                  dashes as "_": mail.suppression/v1 is mail_suppression); name one to share it
+//	contract:allows[:<group>][:read] <text>
+//	                                  what a token scope allows, for the person granting it; required for each scope
+//	                                  its operations have (a scope whose operations only read needs no :read text)
 //	contract:host                     a multisite host may provide it for its instances (one provider, with operations)
 //	contract:js closed|hooks|open     what an app's pb_hooks may do with it (default closed)
 //
@@ -96,14 +99,18 @@ type contract struct {
 	Fanout      bool   // operations on a contract with many providers: one entry per provider
 	Cardinality string // One, Many, Keyed
 	Key         string
-	NS          string // wire: the namespace of its token scopes
-	OwnerOf     bool   // wire: declares OwnerOf, for its owned= ops
+	NS          string      // wire: the namespace of its token scopes
+	Allows      []scopeText // wire: what each token scope allows
+	OwnerOf     bool        // wire: declares OwnerOf, for its owned= ops
 	Host        bool
 	JS          string // JSClosed, JSHooks, JSOpen
 	Methods     []method
 	NeedsJSON   bool
 	Imports     []string // extra imports the method types need ("ganigeorgiev.com/pocketbase/pocketbase/tools/mailer")
 }
+
+// scopeText is what one token scope allows, in words.
+type scopeText struct{ Scope, Text string }
 
 func main() {
 	dir := "."
@@ -351,8 +358,69 @@ func build(pkg, iface string, d map[string]string, it *ast.InterfaceType) (*cont
 	if c.JS == "JSHooks" && !c.Wire {
 		return nil, fmt.Errorf("contract:js hooks needs operations: methods without //op: have no action hooks")
 	}
+	if err := allows(c, d); err != nil {
+		return nil, err
+	}
 	c.NeedsJSON = c.Wire || c.JS == "JSOpen"
 	return c, nil
+}
+
+// allows fills c.Allows from the //contract:allows directives: one text for each token scope the operations have.
+func allows(c *contract, d map[string]string) error {
+	reads, writes := map[string]bool{}, map[string]bool{} // by group: "" or ":<perm>"
+	for _, m := range c.Methods {
+		if !m.IsOp || m.Public {
+			continue
+		}
+		group := ""
+		if m.Perm != "" {
+			group = ":" + m.Perm
+		}
+		if m.Read || m.HTTPMethod == "GET" {
+			reads[group] = true
+		} else {
+			writes[group] = true
+		}
+	}
+	used := map[string]bool{}
+	add := func(suffix, from string) error {
+		key := "allows" + from
+		if d[key] == "" || d[key] == "true" {
+			return fmt.Errorf("say what the token scope %s allows, for the person granting it: //contract:%s <text>", c.NS+suffix, key)
+		}
+		used[key] = true
+		c.Allows = append(c.Allows, scopeText{c.NS + suffix, d[key]})
+		return nil
+	}
+	for _, m := range c.Methods {
+		group := ""
+		if m.Perm != "" {
+			group = ":" + m.Perm
+		}
+		if !reads[group] && !writes[group] {
+			continue // public operations only, or done
+		}
+		if err := add(group, group); err != nil {
+			return err
+		}
+		if reads[group] {
+			from := group + ":read"
+			if !writes[group] && d["allows"+from] == "" {
+				from = group // the scope and its read half allow the same
+			}
+			if err := add(group+":read", from); err != nil {
+				return err
+			}
+		}
+		delete(reads, group)
+		delete(writes, group)
+	}
+	for k := range d {
+		if strings.HasPrefix(k, "allows") && !used[k] {
+			return fmt.Errorf("contract:%s: no operation has a token scope of its own there", k)
+		}
+	}
+	return nil
 }
 
 // splitOp separates a method's doc comment from its `//op: METHOD path ...` line; isOp says whether it has one.
@@ -651,6 +719,11 @@ var W = extkit.NewWire(Contract, "{{.NS}}", func(inner {{.Iface}}, g *extkit.Gua
 	},
 {{- end}}{{end}}
 )
+{{- if .Allows}}.Allows(map[string]string{
+{{- range .Allows}}
+	{{printf "%q" .Scope}}: {{printf "%q" .Text}},
+{{- end}}
+}){{end}}
 
 // guard{{.Iface}} is the outermost layer: every operation call, from any surface, passes the scope check and the
 // action hooks.{{if not .AllOps}} Methods that aren't operations pass straight through.{{end}}

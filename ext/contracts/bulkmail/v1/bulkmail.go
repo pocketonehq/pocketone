@@ -19,6 +19,8 @@ import (
 //
 //contract:id bulkmail/v1
 //contract:js hooks
+//contract:allows Send bulk mail: preview, start, pause, resume and cancel campaigns, and send tests and mail templates to anyone
+//contract:allows:read Preview campaigns and count their recipients, with a few sample addresses
 type BulkMail interface {
 	// Count says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses.
 	//

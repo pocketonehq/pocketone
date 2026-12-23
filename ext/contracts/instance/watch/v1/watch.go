@@ -31,6 +31,8 @@ import (
 // Watcher lets edges follow the instances behind the hostnames they serve.
 //
 //contract:id instance.watch/v1
+//contract:allows Follow every app on a multisite host: hostnames, settings, secrets and encryption keys
+//contract:allows:read Open a multisite host's stream: its servers, and the apps it always keeps running, secrets included
 type Watcher interface {
 	// Stream opens this edge's stream: a hello first, then answers and changes for the hostnames it watches, the
 	// edges list when it changes, and its standing set when that changes.

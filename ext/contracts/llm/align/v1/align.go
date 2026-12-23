@@ -21,6 +21,8 @@ import (
 //contract:id llm.align/v1
 //contract:perm llm
 //contract:js hooks
+//contract:allows Call AI models on the app's keys, which costs money (text, pictures, speech, transcription, music, video, embeddings), and see what every call cost and who made it
+//contract:allows:read List the AI models, fetch finished music and video, and see what every call cost and who made it
 type Align interface {
 	// Align says when each line and word of the text is said in the audio.
 	//

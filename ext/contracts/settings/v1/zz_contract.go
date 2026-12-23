@@ -85,7 +85,10 @@ var W = extkit.NewWire(Contract, "settings", func(inner Settings, g *extkit.Guar
 			return impl.Test(ctx, a, in)
 		},
 	},
-)
+).Allows(map[string]string{
+	"settings":      "Read, test and change the extensions' settings",
+	"settings:read": "Read the extensions' settings; saved secrets stay hidden",
+})
 
 // guardSettings is the outermost layer: every operation call, from any surface, passes the scope check and the
 // action hooks.

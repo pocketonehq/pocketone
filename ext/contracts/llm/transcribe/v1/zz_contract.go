@@ -61,7 +61,10 @@ var W = extkit.NewWire(Contract, "llm", func(inner Transcribe, g *extkit.Guard[T
 			return impl.Models(ctx, a, in)
 		},
 	},
-)
+).Allows(map[string]string{
+	"llm":      "Call AI models on the app's keys, which costs money (text, pictures, speech, transcription, music, video, embeddings), and see what every call cost and who made it",
+	"llm:read": "List the AI models, fetch finished music and video, and see what every call cost and who made it",
+})
 
 // guardTranscribe is the outermost layer: every operation call, from any surface, passes the scope check and the
 // action hooks.

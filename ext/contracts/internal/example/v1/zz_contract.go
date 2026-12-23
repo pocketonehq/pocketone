@@ -55,7 +55,9 @@ var W = extkit.NewWire(Contract, "example", func(inner Deployer, g *extkit.Guard
 			return impl.Upload(ctx, a, in)
 		},
 	},
-)
+).Allows(map[string]string{
+	"example": "List and upload the app's files",
+})
 
 // guardDeployer is the outermost layer: every operation call, from any surface, passes the scope check and the
 // action hooks.

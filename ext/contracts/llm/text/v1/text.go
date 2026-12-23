@@ -20,6 +20,8 @@ import (
 //contract:id llm.text/v1
 //contract:perm llm
 //contract:js hooks
+//contract:allows Call AI models on the app's keys, which costs money (text, pictures, speech, transcription, music, video, embeddings), and see what every call cost and who made it
+//contract:allows:read List the AI models, fetch finished music and video, and see what every call cost and who made it
 type Text interface {
 	// Complete answers a prompt or a conversation.
 	//

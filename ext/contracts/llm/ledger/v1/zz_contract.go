@@ -94,7 +94,12 @@ var W = extkit.NewWire(Contract, "llm", func(inner Ledger, g *extkit.Guard[Ledge
 			return impl.Calls(ctx, a, in)
 		},
 	},
-)
+).Allows(map[string]string{
+	"llm:usage":      "See AI usage, and what's left of its limits",
+	"llm:usage:read": "See AI usage, and what's left of its limits",
+	"llm":            "Call AI models on the app's keys, which costs money (text, pictures, speech, transcription, music, video, embeddings), and see what every call cost and who made it",
+	"llm:read":       "List the AI models, fetch finished music and video, and see what every call cost and who made it",
+})
 
 // guardLedger is the outermost layer: every operation call, from any surface, passes the scope check and the
 // action hooks.

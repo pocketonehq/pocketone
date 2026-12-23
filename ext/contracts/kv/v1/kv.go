@@ -29,6 +29,8 @@ import (
 // Store reads and changes the app's key-value store.
 //
 //contract:id kv/v1
+//contract:allows Read, change and delete values in the app's key-value store, except private ones
+//contract:allows:read Read values in the app's key-value store, except private ones
 type Store interface {
 	// List returns the values whose names start with prefix (all of them when it's empty), sorted by name. Private names
 	// (starting with _) are left out.

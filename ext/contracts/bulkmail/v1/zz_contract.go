@@ -152,7 +152,10 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner BulkMail, g *extkit.Guar
 			return impl.Send(ctx, a, in)
 		},
 	},
-)
+).Allows(map[string]string{
+	"bulkmail":      "Send bulk mail: preview, start, pause, resume and cancel campaigns, and send tests and mail templates to anyone",
+	"bulkmail:read": "Preview campaigns and count their recipients, with a few sample addresses",
+})
 
 // guardBulkMail is the outermost layer: every operation call, from any surface, passes the scope check and the
 // action hooks.

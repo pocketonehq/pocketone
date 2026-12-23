@@ -39,7 +39,9 @@ var W = extkit.NewWire(Contract, "cache_clear", func(inner Clearer, g *extkit.Gu
 			return impl.Clear(ctx, a, in)
 		},
 	},
-)
+).Allows(map[string]string{
+	"cache_clear": "Empty the app's caches",
+})
 
 // guardClearer is the outermost layer: every operation call, from any surface, passes the scope check and the
 // action hooks.

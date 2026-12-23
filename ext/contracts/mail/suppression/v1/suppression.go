@@ -20,6 +20,8 @@ import (
 //
 //contract:id mail.suppression/v1
 //contract:js hooks
+//contract:allows Add, check and remove addresses that bulk mail skips; removing one lets mail go again to someone who unsubscribed, bounced or complained
+//contract:allows:read Check whether bulk mail skips an address, and why
 type List interface {
 	// Check says whether an address is suppressed, and why.
 	//

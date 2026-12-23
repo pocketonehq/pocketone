@@ -23,6 +23,7 @@ import (
 //
 //contract:id mail.feedback/v1
 //contract:cardinality many
+//contract:allows See whether the app's mail provider reports bounces and complaints
 type Source interface {
 	// Name is the provider's label, the [Event.Source] of the events it raises ("ses").
 	Name(ctx context.Context) (string, error)

@@ -18,6 +18,8 @@ import (
 //contract:id llm.speech/v1
 //contract:perm llm
 //contract:js hooks
+//contract:allows Call AI models on the app's keys, which costs money (text, pictures, speech, transcription, music, video, embeddings), and see what every call cost and who made it
+//contract:allows:read List the AI models, fetch finished music and video, and see what every call cost and who made it
 type Speech interface {
 	// Speak reads the text aloud and returns the audio.
 	//

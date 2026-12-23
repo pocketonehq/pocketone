@@ -17,6 +17,7 @@ import (
 // Verifier checks an app's API tokens for another server.
 //
 //contract:id api-tokens.verify/v1
+//contract:allows Check any API token: who it acts as and what it may do
 type Verifier interface {
 	// Verify checks an API token and says who it acts as and what it may do (its scopes, with their values). A token
 	// that isn't valid is an answer (Valid false), not an error, so callers can tell a refused token from an outage.

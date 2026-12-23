@@ -84,7 +84,10 @@ var W = extkit.NewWire(Contract, "kv", func(inner Store, g *extkit.Guard[Store])
 			return nil, impl.Delete(ctx, a, in)
 		},
 	},
-)
+).Allows(map[string]string{
+	"kv":      "Read, change and delete values in the app's key-value store, except private ones",
+	"kv:read": "Read values in the app's key-value store, except private ones",
+})
 
 // guardStore is the outermost layer: every operation call, from any surface, passes the scope check and the
 // action hooks.

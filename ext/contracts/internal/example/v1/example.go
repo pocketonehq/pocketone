@@ -15,6 +15,7 @@ import (
 //contract:id example/v1
 //contract:host
 //contract:js hooks
+//contract:allows List and upload the app's files
 type Deployer interface {
 	// Manifest lists the files currently deployed to the app, with sizes and hashes.
 	//

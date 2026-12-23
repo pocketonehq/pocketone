@@ -18,6 +18,8 @@ import (
 //contract:id remote/v1
 //contract:host
 //contract:js hooks
+//contract:allows Restart the app, and see its status and logs
+//contract:allows:read See the app's status and logs
 type Remote interface {
 	// Whoami says who the credential is, the app's name and URL, and the contracts it offers.
 	//

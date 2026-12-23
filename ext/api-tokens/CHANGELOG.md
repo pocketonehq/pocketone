@@ -14,6 +14,9 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Changed
 
+- Creating a token in the dashboard shows a list of what it can do, one row per area with an explanation and a choice, usually **No access**, **Read only** or **Full access**, instead of a block of checkboxes. The form opens from **New token**.
+- A token with full rights is now a choice of its own in that form (**Full rights**). Before, choosing no scopes gave it, which was easy to do by accident; now the form asks you to choose. The API and the `token` command still give full rights when no scope is named.
+- Scopes say what they allow in plain words ("Restart the app, and see its status and logs"), here and on the OAuth consent page. Before, most only named their contract.
 - The OAuth server moved out to its own extension, [oauth-server](../oauth-server/README.md), with its own switch
   (`oauth-server: {enabled: false}`). API Tokens no longer provides oauth/v1; it provides the new api-tokens.issue/v1,
   through which oauth-server issues and revokes its access tokens (revoking one still ends its refresh token, however

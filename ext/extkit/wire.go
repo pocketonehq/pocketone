@@ -178,6 +178,8 @@ type Wire[T any] struct {
 	NS  string // the namespace of its token scopes: the contract id's name ("mail_suppression"), or one contracts share
 	Ops []Op[T]
 
+	allows map[string]string // scope → what it allows, for people ([Wire.Allows])
+
 	mu    sync.Mutex
 	hooks map[any]map[string]*hook.Hook[*CallEvent] // owner (core.App or host *Scope) → op → hook
 }
@@ -214,6 +216,13 @@ func NewWire[T any](c *Contract[T], ns string, guarded func(inner T, g *Guard[T]
 		names[i] = op.Name
 	}
 	bindJSHooks(c.id, names, w.On)
+	return w
+}
+
+// Allows says what each of the contract's token scopes allows, by scope name, in words for the person granting it: the
+// API tokens screen and the OAuth consent page show them. contractgen writes the call from //contract:allows lines.
+func (w *Wire[T]) Allows(texts map[string]string) *Wire[T] {
+	w.allows = texts
 	return w
 }
 
@@ -464,6 +473,9 @@ func (w *Wire[T]) scopes() []WireScope {
 	byName := map[string]*WireScope{}
 	var order []string
 	add := func(name, desc, path string) {
+		if text := w.allows[name]; text != "" {
+			desc = text
+		}
 		sc := byName[name]
 		if sc == nil {
 			sc = &WireScope{Name: name, Description: desc}

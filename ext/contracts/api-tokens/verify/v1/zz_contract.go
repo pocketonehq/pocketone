@@ -40,7 +40,9 @@ var W = extkit.NewWire(Contract, "api_tokens_verify", func(inner Verifier, g *ex
 			return impl.Verify(ctx, a, in)
 		},
 	},
-)
+).Allows(map[string]string{
+	"api_tokens_verify": "Check any API token: who it acts as and what it may do",
+})
 
 // guardVerifier is the outermost layer: every operation call, from any surface, passes the scope check and the
 // action hooks.
