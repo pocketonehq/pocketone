@@ -109,15 +109,30 @@ Then I saved ten messages at the same time. That's 100,000 events, and the enric
   </div>
 </figure>
 
-goja runs hooks in a pool of VMs, and each connection waiting in a hook holds one of them. QuickJS has one VM, and each waiting hook costs it a small stack.
-
 `.async` is a PocketOne addition, so on goja the middleware used a plain `e.next()`. I ran that version on QuickJS too. It took the same 5.9 seconds and a bit more memory, 1.4 GB.
 
 Six seconds is still a long time to wait for a chat message, so I wouldn't put 10,000 people in one room with an enrich hook. With 1,000 clients the slowest save took 0.6 seconds.
 
-### Where goja is faster
+### One VM or many
 
-goja is quicker at running JavaScript when there's no waiting involved. These are requests per second with 50 clients:
+The two engines take different approaches, and that explains most of these numbers.
+
+**goja keeps a pool of VMs.** Every hook call gets a VM to itself and keeps it until the call is done, waiting included. There are 15 ready by default, and when they're all busy it makes another one. Each VM has its own copy of your globals. Hooks can compute at the same time on different cores, and a hook that waits holds on to a whole VM while it does.
+
+**QuickJS has one VM per app.** Hooks take turns on it, the way requests do in Node. Only one runs JavaScript at any moment, and when it waits for something, the next one goes. All your hooks see the same globals, and a waiting hook costs a small stack.
+
+| | QuickJS | goja |
+| --- | --- | --- |
+| VMs | One per app | A pool, more when it's busy |
+| While a hook waits | Other hooks use the VM | The hook keeps its VM |
+| Hooks computing at once | One | As many as you have cores |
+| Globals | Shared by all hooks | One copy per VM |
+
+So holding 10,000 open connections suits QuickJS, and heavy computing in JavaScript suits goja.
+
+### When hooks compute
+
+These are requests per second with 50 clients:
 
 | Route | QuickJS before | QuickJS now | goja |
 | --- | ---: | ---: | ---: |
@@ -126,7 +141,7 @@ goja is quicker at running JavaScript when there's no waiting involved. These ar
 | Small JSON reply | 5,600 | 14,100 | 77,900 |
 | Heavy JSON work | 80 | 81 | 408 |
 
-Most of that is cores. QuickJS runs one piece of JavaScript at a time, the same way Node does, and goja spreads the work over several VMs and cores. With a single client, where the extra cores hardly help, the two are closer:
+goja is well ahead once the waiting is gone, and most of that is cores. With a single client, where the extra cores hardly help, the two are closer:
 
 | Route | QuickJS now | goja |
 | --- | ---: | ---: |
@@ -134,13 +149,21 @@ Most of that is cores. QuickJS runs one piece of JavaScript at a time, the same 
 | Small JSON reply | 8,000 | 13,200 |
 | Heavy JSON work | 78 | 160 |
 
-If your hooks do a lot of computing, goja may suit you better, and `--jsvm=goja` switches to it. QuickJS is the default because it gives you `async`, `import`, TypeScript, globals shared between hooks, and a memory limit per app.
+### Which one to use
+
+I think QuickJS is the better fit for most apps. Hooks mostly check something, save a record, call another service and wait for the answer, and that's the kind of work Node's approach is good at. You also get `async`, `import`, TypeScript, shared globals and a memory limit per app. It's the default in PocketOne.
+
+If your hooks do a lot of computing at the same time, goja may suit you better, and `--jsvm=goja` switches to it.
+
+But if JavaScript is where your app is spending its time, I'd look at moving that piece to Go before switching engines. In PocketOne that's an [extension](/docs/writing-an-extension). You write the slow part in Go, give it a name your hooks can call, and compile it into your build. It runs on all your cores, and your other hooks keep running while it works. I tried it with the heavy JSON route from the table, by moving the work into a Go function and calling that from a QuickJS hook. It answered about 900 requests a second, where goja did 408 and QuickJS did 81.
+
+If it's something other people could use, [send it in](/docs/writing-an-extension#contributing-an-extension) and it can become part of PocketOne.
 
 ### What to know
 
 - **Use `await e.next.async()` in a middleware that wraps realtime.** It takes less of the app's memory limit. With the default 64 MB limit, a plain `e.next()` got to about 2,600 clients, and the async one held all 10,000. For the plain run above I raised the limit to 512 MB.
 - **Globals can change while you wait.** Other hooks run in the meantime, so read a shared value again after a call that waits.
-- **A long computation still holds up the app's other hooks.** Only waiting steps aside.
+- **A long computation in JavaScript still holds up the app's other hooks.** Only waiting steps aside.
 
 All of this was on one M1 Max laptop, with the clients and the server on the same machine, so treat the numbers as a comparison and not as what your server will do.
 
