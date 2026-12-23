@@ -153,7 +153,7 @@ campaigns.
   CSV** to download what the tab shows. Each topic's count on **Topics** opens its list.
 - **Bounces and complaints:** your mail provider reports them; permanent bounces and complaints are suppressed and
   credited to the campaign that sent the message. For Amazon SES, set it up and send a test bounce on **Settings →
-  Mail settings** ([Amazon SES](/docs/ses)).
+  Extensions → Amazon SES** ([Amazon SES](/docs/ses)).
 - **Campaigns wait for bounce reporting.** Until a bounce has come back from your provider, campaigns don't send (test
   sends do): **Mail → Settings** says why, with a link to the setup. If your mail server can't report bounces, tick
   **Send without bounce reporting** there; addresses that bounce or complain then keep getting mail, which can get

@@ -22,7 +22,8 @@ A standard extension: every PocketOne app has it, and it stays idle until the ap
 
 ## Configure
 
-**Settings → Mail settings → Amazon SES** (settings/v1):
+**Settings → Extensions → Amazon SES** (settings/v1). The SMTP server itself is set on
+**Settings → Mail settings**; while it's SES's, a line there says whether bounce reporting works and links to this page.
 
 | Setting | |
 |---|---|
@@ -84,7 +85,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 | Extension | How they fit |
 |---|---|
 | [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Turns permanent bounces and complaints into suppressions, credited to the campaign that sent the message, and sends campaigns only once SES's reporting is verified. |
-| [Settings](https://pocketone.dev/docs/extensions/settings) | The settings are a section on Settings → Mail settings. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | The settings are a page of their own, Settings → Extensions → Amazon SES. |
 | [KV](https://pocketone.dev/docs/extensions/kv) | The settings are stored in the key-value store. |
 
 ## Example
@@ -95,7 +96,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Settings → Mail settings → Amazon SES shows the SNS endpoint to
+// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Amazon SES shows the SNS endpoint to
 // subscribe (it has to be reachable from AWS: a tunnel, or set API URL). Add Bulk Mail (ext/bulkmail) to turn the
 // events into suppressions.
 //

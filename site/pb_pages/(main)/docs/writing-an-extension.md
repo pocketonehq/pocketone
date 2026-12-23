@@ -502,6 +502,28 @@ Set `Group` in `Info` to show the section on an existing page instead of its own
 **Settings → Mail settings**, `"billing"` on **Billing → Settings**. An extension's own page shows a group's
 sections with `window.pocketone.settings.mount("<group>")`.
 
+### A line on a PocketBase page
+
+Keep forms and setup steps on your own page. When your extension changes what **Settings → Mail settings** does, or
+needs setting up because of what's set there, it can show one line under that page's form, with a link to your page
+if the section has one. Give the section a `Notices` method:
+
+```go
+// Notices implements settingsv1.Noticer.
+func (s section) Notices(ctx context.Context) ([]settingsv1.Notice, error) {
+	if s.app.Settings().SMTP.Enabled {
+		return nil, nil // nothing to say
+	}
+	return []settingsv1.Notice{{Page: settingsv1.PageMail, Text: "While SMTP is off, this app's mail is sent by the host."}}, nil
+}
+```
+
+The text is plain, a sentence or two. The dashboard adds the puzzle icon, your section's title and the link, and asks
+again after the page is saved. [Amazon SES](https://github.com/pocketonehq/pocketone/blob/main/ext/ses/settings.go) and [Mail Relay](https://github.com/pocketonehq/pocketone/blob/main/ext/mailrelay/settings.go) do this.
+
+When only the host can change what your extension does, as with Mail Relay, leave out `Fields`: the section gets no page
+in the instance's dashboard, and the line has no link.
+
 ### More than fields
 
 To add to the form, such as a status line, listen for `mount:settingsSection:<extension>` in a dashboard script and

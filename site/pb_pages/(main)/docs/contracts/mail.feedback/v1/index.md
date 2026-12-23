@@ -18,7 +18,7 @@ each:
 
 ```json
 {"providers": [{"provider": "ses", "result": {"carries": true, "verified": "2026-12-05T21:04:11Z",
-  "lastReport": "2026-12-05T21:04:11Z", "summary": "Amazon SES · verified Dec 5, 2026 21:04 UTC", "setupUrl": "#/settings/mail"}}]}
+  "lastReport": "2026-12-05T21:04:11Z", "summary": "Amazon SES · verified Dec 5, 2026 21:04 UTC", "setupUrl": "#/settings/extensions/ses"}}]}
 ```
 
 The events (`Raise`, `OnEvent`) and `Name` are Go only.
@@ -263,7 +263,7 @@ type Status struct {
 	LastReport time.Time `json:"lastReport,omitzero"`
 	// Summary is one line for a dashboard ("Amazon SES · subscription confirmed · verified Dec 5").
 	Summary string `json:"summary"`
-	// SetupURL is the dashboard page where it's set up and tested ("#/settings/mail").
+	// SetupURL is the dashboard page where it's set up and tested ("#/settings/extensions/ses").
 	SetupURL string `json:"setupUrl"`
 }
 ```

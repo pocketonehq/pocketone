@@ -48,8 +48,13 @@ To show more than fields, such as when something last ran, add a script to the d
 `mount:settingsSection:<extension>` and appends to the section's element (`e.detail`). The element fires `saved` after
 each save. A section without a `Save` method is read-only: the form shows its values and says the host sets them.
 
+A section that is also a `settingsv1.Noticer` can put one line on a PocketBase settings page, with its title and, if
+it has one, a link to its own page. Return a notice only while the extension changes what that page does, or needs setting up because of what's
+set there: Amazon SES returns one while the app's SMTP server is SES's. The one page so far is `settingsv1.PageMail`
+(Settings → Mail settings). List returns the notices with each section.
+
 **A provider of the API** (ext/settings by default) implements `settingsv1.Settings` over
-`settingsv1.Sections(app)`.
+`settingsv1.Sections(app)`, and fills each `Info`'s `Testable`, `ReadOnly` and `Notices` from what the section implements.
 
 ## Commands and APIs
 
@@ -163,6 +168,14 @@ const (
 ```
 
 Field types.
+
+<a id="go-pagemail"></a>
+
+```go
+const PageMail = "mail"
+```
+
+PageMail is Settings → Mail settings.
 
 ### Variables
 
@@ -369,6 +382,9 @@ type Info struct {
 
 	// TestIf is the Key of a FieldBool: the form offers Test while that one is on. Empty: always.
 	TestIf string `json:"testIf,omitempty"`
+
+	// Notices are what the section says on PocketBase's own pages now. The provider fills them from [Noticer].
+	Notices []Notice `json:"notices,omitempty"`
 }
 ```
 
@@ -385,6 +401,31 @@ type List struct {
 ```
 
 List is the extensions with settings.
+
+<a id="go-notice"></a>
+
+#### Notice
+
+```go
+type Notice struct {
+	Page string `json:"page"` // PageMail
+	Text string `json:"text"` // plain text, a sentence or two
+}
+```
+
+Notice is one line on a PocketBase settings page. The dashboard shows it under the page's form, with the section's Title and, when the section has a page of its own, a link to it.
+
+<a id="go-noticer"></a>
+
+#### Noticer
+
+```go
+type Noticer interface {
+	Notices(ctx context.Context) ([]Notice, error)
+}
+```
+
+Noticer is a Section with something to say on a PocketBase page: its extension changes what that page does, or needs setting up because of what's set there. Return only what holds now; nothing when neither does. The notice links to the section's own page (Fields and no Group). A section the admins can't change needs no page, and so no Fields.
 
 <a id="go-option"></a>
 

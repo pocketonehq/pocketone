@@ -3431,7 +3431,7 @@ campaigns.
   CSV** to download what the tab shows. Each topic's count on **Topics** opens its list.
 - **Bounces and complaints:** your mail provider reports them; permanent bounces and complaints are suppressed and
   credited to the campaign that sent the message. For Amazon SES, set it up and send a test bounce on **Settings →
-  Mail settings** ([Amazon SES](https://pocketone.dev/docs/ses)).
+  Extensions → Amazon SES** ([Amazon SES](https://pocketone.dev/docs/ses)).
 - **Campaigns wait for bounce reporting.** Until a bounce has come back from your provider, campaigns don't send (test
   sends do): **Mail → Settings** says why, with a link to the setup. If your mail server can't report bounces, tick
   **Send without bounce reporting** there; addresses that bounce or complain then keep getting mail, which can get
@@ -3496,8 +3496,8 @@ through SES's SMTP server, set on **Settings → Mail settings** ([Setting up em
 
 ## Where the settings are
 
-Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **Mail settings** in the sidebar. The
-**Amazon SES** section is below the mail server form.
+Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **Amazon SES** in the sidebar, under
+**Extensions**. When your mail server is SES's, **Mail settings** links to it too.
 
 | Setting | What it does |
 |---|---|
@@ -22787,7 +22787,7 @@ each:
 
 ```json
 {"providers": [{"provider": "ses", "result": {"carries": true, "verified": "2026-12-05T21:04:11Z",
-  "lastReport": "2026-12-05T21:04:11Z", "summary": "Amazon SES · verified Dec 5, 2026 21:04 UTC", "setupUrl": "#/settings/mail"}}]}
+  "lastReport": "2026-12-05T21:04:11Z", "summary": "Amazon SES · verified Dec 5, 2026 21:04 UTC", "setupUrl": "#/settings/extensions/ses"}}]}
 ```
 
 The events (`Raise`, `OnEvent`) and `Name` are Go only.
@@ -23032,7 +23032,7 @@ type Status struct {
 	LastReport time.Time `json:"lastReport,omitzero"`
 	// Summary is one line for a dashboard ("Amazon SES · subscription confirmed · verified Dec 5").
 	Summary string `json:"summary"`
-	// SetupURL is the dashboard page where it's set up and tested ("#/settings/mail").
+	// SetupURL is the dashboard page where it's set up and tested ("#/settings/extensions/ses").
 	SetupURL string `json:"setupUrl"`
 }
 ```
@@ -25444,8 +25444,13 @@ To show more than fields, such as when something last ran, add a script to the d
 `mount:settingsSection:<extension>` and appends to the section's element (`e.detail`). The element fires `saved` after
 each save. A section without a `Save` method is read-only: the form shows its values and says the host sets them.
 
+A section that is also a `settingsv1.Noticer` can put one line on a PocketBase settings page, with its title and, if
+it has one, a link to its own page. Return a notice only while the extension changes what that page does, or needs setting up because of what's
+set there: Amazon SES returns one while the app's SMTP server is SES's. The one page so far is `settingsv1.PageMail`
+(Settings → Mail settings). List returns the notices with each section.
+
 **A provider of the API** (ext/settings by default) implements `settingsv1.Settings` over
-`settingsv1.Sections(app)`.
+`settingsv1.Sections(app)`, and fills each `Info`'s `Testable`, `ReadOnly` and `Notices` from what the section implements.
 
 ## Commands and APIs
 
@@ -25559,6 +25564,14 @@ const (
 ```
 
 Field types.
+
+<a id="go-pagemail"></a>
+
+```go
+const PageMail = "mail"
+```
+
+PageMail is Settings → Mail settings.
 
 ### Variables
 
@@ -25765,6 +25778,9 @@ type Info struct {
 
 	// TestIf is the Key of a FieldBool: the form offers Test while that one is on. Empty: always.
 	TestIf string `json:"testIf,omitempty"`
+
+	// Notices are what the section says on PocketBase's own pages now. The provider fills them from [Noticer].
+	Notices []Notice `json:"notices,omitempty"`
 }
 ```
 
@@ -25781,6 +25797,31 @@ type List struct {
 ```
 
 List is the extensions with settings.
+
+<a id="go-notice"></a>
+
+#### Notice
+
+```go
+type Notice struct {
+	Page string `json:"page"` // PageMail
+	Text string `json:"text"` // plain text, a sentence or two
+}
+```
+
+Notice is one line on a PocketBase settings page. The dashboard shows it under the page's form, with the section's Title and, when the section has a page of its own, a link to it.
+
+<a id="go-noticer"></a>
+
+#### Noticer
+
+```go
+type Noticer interface {
+	Notices(ctx context.Context) ([]Notice, error)
+}
+```
+
+Noticer is a Section with something to say on a PocketBase page: its extension changes what that page does, or needs setting up because of what's set there. Return only what holds now; nothing when neither does. The notice links to the section's own page (Fields and no Group). A section the admins can't change needs no page, and so no Fields.
 
 <a id="go-option"></a>
 
@@ -27352,6 +27393,28 @@ Set `Group` in `Info` to show the section on an existing page instead of its own
 **Settings → Mail settings**, `"billing"` on **Billing → Settings**. An extension's own page shows a group's
 sections with `window.pocketone.settings.mount("<group>")`.
 
+### A line on a PocketBase page
+
+Keep forms and setup steps on your own page. When your extension changes what **Settings → Mail settings** does, or
+needs setting up because of what's set there, it can show one line under that page's form, with a link to your page
+if the section has one. Give the section a `Notices` method:
+
+```go
+// Notices implements settingsv1.Noticer.
+func (s section) Notices(ctx context.Context) ([]settingsv1.Notice, error) {
+	if s.app.Settings().SMTP.Enabled {
+		return nil, nil // nothing to say
+	}
+	return []settingsv1.Notice{{Page: settingsv1.PageMail, Text: "While SMTP is off, this app's mail is sent by the host."}}, nil
+}
+```
+
+The text is plain, a sentence or two. The dashboard adds the puzzle icon, your section's title and the link, and asks
+again after the page is saved. [Amazon SES](https://github.com/pocketonehq/pocketone/blob/main/ext/ses/settings.go) and [Mail Relay](https://github.com/pocketonehq/pocketone/blob/main/ext/mailrelay/settings.go) do this.
+
+When only the host can change what your extension does, as with Mail Relay, leave out `Fields`: the section gets no page
+in the instance's dashboard, and the line has no link.
+
 ### More than fields
 
 To add to the form, such as a status line, listen for `mount:settingsSection:<extension>` in a dashboard script and
@@ -27950,7 +28013,8 @@ A standard extension: every PocketOne app has it, and it stays idle until the ap
 
 ## Configure
 
-**Settings → Mail settings → Amazon SES** (settings/v1):
+**Settings → Extensions → Amazon SES** (settings/v1). The SMTP server itself is set on
+**Settings → Mail settings**; while it's SES's, a line there says whether bounce reporting works and links to this page.
 
 | Setting | |
 |---|---|
@@ -28012,7 +28076,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 | Extension | How they fit |
 |---|---|
 | [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Turns permanent bounces and complaints into suppressions, credited to the campaign that sent the message, and sends campaigns only once SES's reporting is verified. |
-| [Settings](https://pocketone.dev/docs/extensions/settings) | The settings are a section on Settings → Mail settings. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | The settings are a page of their own, Settings → Extensions → Amazon SES. |
 | [KV](https://pocketone.dev/docs/extensions/kv) | The settings are stored in the key-value store. |
 
 ## Example
@@ -28023,7 +28087,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Settings → Mail settings → Amazon SES shows the SNS endpoint to
+// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Amazon SES shows the SNS endpoint to
 // subscribe (it has to be reachable from AWS: a tunnel, or set API URL). Add Bulk Mail (ext/bulkmail) to turn the
 // events into suppressions.
 //
@@ -28736,8 +28800,8 @@ own settings are on **Mail → Settings**, the last link in the Mail sidebar:
 - **Bounce reporting**: a line saying whether bounces and complaints reach the app, from each
   [mail.feedback/v1](https://pocketone.dev/docs/contracts/mail.feedback/v1) provider's `Status`, with a link to where it's set up.
   Campaigns that aren't transactional wait (Start, mail template sends, Resume, and mid-send, which pauses) until a provider that
-  carries the app's mail has verified its reports arrive: [Amazon SES](https://pocketone.dev/docs/extensions/ses) by a test bounce on Settings
-  → Mail settings. Test sends don't wait. In dev mode with SMTP off (the mail trap) nothing waits.
+  carries the app's mail has verified its reports arrive: [Amazon SES](https://pocketone.dev/docs/extensions/ses) by a test bounce on
+  Settings → Extensions → Amazon SES. Test sends don't wait. In dev mode with SMTP off (the mail trap) nothing waits.
 - **Send without bounce reporting**: off by default. On, campaigns send without it, for a mail server that doesn't
   report bounces; addresses that bounce or complain keep getting mail.
 
@@ -38485,9 +38549,9 @@ Limits set in Go win over this section. Each instance can override it (see [Per-
 
 Once it's in, there's nothing to run. Each instance's mail is relayed whenever its SMTP is off.
 
-- **Settings → Mail settings** in an instance's dashboard shows its superusers the relay: the address it sends as, its limits
-  and how many messages it sent today. When sending is off for the instance, it says so and points to the SMTP
-  settings.
+- **Settings → Mail settings** in an instance's dashboard has one line while SMTP is off: the host sends the app's mail,
+  the address it's sent as and the daily limit. When sending is off for the instance, it says so and to turn on SMTP.
+  There is no settings page, because only the host can change the relay.
 - **The app's log** (Admin > Logs, which Pocker copies to the instance's own log) gets one line per message, with
   masked addresses: `mailrelay: sent from=blog@… to=a***@x.org`. Refusals and upstream failures are warnings.
 - **A refused message** returns an error to whoever triggered the mail, such as a password-reset request: sending
