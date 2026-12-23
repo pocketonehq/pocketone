@@ -1,8 +1,7 @@
 // Settings forms for the settings/v1 contract (PocketOne ext/contracts/settings/v1), served at
 // /_/extensions/settings/main.js. A section whose Info has Fields needs no JS of its own: this renders it, with Save
-// and Test, on the page of its Group (another extension's page calls window.pocketone.settings.mount(group); the
-// "mail" group is under the form on Settings → Mail settings) or, with no group, on its own page in the sidebar's
-// Extensions group (#/settings/extensions/<extension>). An extension that wants more on its section than fields listens
+// and Test, on the page of its Group (another extension's page calls window.pocketone.settings.mount(group)) or,
+// with no group, on its own page in the sidebar's Extensions group (#/settings/extensions/<extension>). An extension that wants more on its section than fields listens
 // for "mount:settingsSection:<extension>" and appends to the element (e.detail), which fires "saved" after each save.
 // A section's notices show as lines under the form of the PocketBase page they name.
 // Plain dashboard components (t, store, app.pb).
@@ -136,8 +135,10 @@
         return root;
     }
 
-    // inGroup are a group's sections with a form, in list order
-    const inGroup = (sections, group) => sections.filter((s) => (s.group || "") === (group || "") && s.fields?.length);
+    // inGroup are a group's sections with a form, in list order. "mail" used to mean under the form on Settings → Mail
+    // settings; those sections get a page of their own.
+    const groupOf = (s) => (s.group === "mail" ? "" : s.group || "");
+    const inGroup = (sections, group) => sections.filter((s) => groupOf(s) === (group || "") && s.fields?.length);
 
     // mount renders every section of a group (in list order) into an element the caller places on its page
     function mount(group) {
@@ -181,11 +182,11 @@
                 ...(n.href ? [" ", t.a({ href: n.href }, `${n.title} settings`)] : []))));
     }
 
-    // Settings → Mail settings: the notices, then the "mail" group, under the app's own mail form
+    // Settings → Mail settings: the notices, under the app's own mail form
     document.addEventListener("mount:mailSettingsForm", (e) => {
         const mailForm = e.detail;
-        mailForm.parentElement?.querySelector(":scope > .pocketone-settings-mail")?.remove();
-        mailForm.after(t.div({ className: "pocketone-settings-mail" }, notices("mail"), mount("mail")));
+        mailForm.parentElement?.querySelector(":scope > .pocketone-notices")?.remove();
+        mailForm.after(notices("mail"));
     });
 
     // extensionLinks puts the group after System. The list is for superusers, so it waits for the sign-in.

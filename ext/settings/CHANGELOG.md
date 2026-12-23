@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Upgrading
+
+- If your extension's section sets `Group: "mail"`, remove it. The section gets its own page under **Settings → Extensions**. To say something on Settings → Mail settings, give the section a `Notices` method. `window.pocketone.settings.mount("mail")` no longer shows anything.
+
 ### Added
 
 - An extension can add to its section in the dashboard, beyond its fields: `mount:settingsSection:<extension>` fires with the section's element, which fires `saved` after each save.
@@ -16,6 +20,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - Each extension's settings have their own page in the dashboard, listed by name under **Extensions** in the Settings sidebar. Before, every form was on one Settings → Extensions page; its address now opens the first extension's page.
 - Settings only the host can change say "Only the host can change these."
+- The `mail` group is gone: a section that still names it gets a page of its own under **Extensions** instead of a form on Settings → Mail settings.
 
 ### Fixed
 

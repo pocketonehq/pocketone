@@ -13,8 +13,3 @@ app.routes.superuserOnly("#/hello", async () => {
 });
 
 app.store.headerLinks.push({ href: "#/hello", icon: "ri-emotion-happy-line", label: "Hello" });
-
-// add to an existing screen: every screen marked with pbEvent fires mount:<name> with its element
-document.addEventListener("mount:pageBackupsSettings", (e) => {
-    e.detail.prepend(t.p({ className: "txt-hint" }, "Hello from an extension on the Backups screen."));
-});

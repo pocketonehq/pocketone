@@ -156,6 +156,8 @@ func (e *Extension) Register(app core.App, cfg extkit.Config) error {
   input. One extension value serves many apps on a multisite host.
 - **A JS API** for `pb_hooks`: `BindJS(app, rt)` sets globals, and a `TypeScript()` method declares their types.
 - **Admin screens** that aren't a settings form: append `core.UIExtension{Name, FS}` to `se.UIExtensions` in `OnServe`.
+  Never add to PocketBase's own screens; a `Notices` method on the section puts one line on Settings → Mail settings.
+  The guide's [Where it goes](reference/docs/writing-an-extension.md#where-it-goes) says which place fits.
 - **MCP tools** are named `<name>_<verb>_<noun>` (`pb_` is reserved).
 - **Host extensions** (gates, TLS, middleware, runtimes, instance sources) are `multisite.Extension`s with `Name()`
   and `RegisterHost(h)`.
