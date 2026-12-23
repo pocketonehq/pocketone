@@ -335,7 +335,7 @@ There are two things to compare here: how fast each one gets through a single jo
 
 QuickJS is more than twice as fast as goja here. WASM and Go are compiled to machine code, so they're much faster than both.
 
-The second job is the heavy JSON route from above, also one request at a time. It builds a list of 2,000 items in JavaScript, then runs it through `JSON.stringify` and `JSON.parse`. On QuickJS those two take about 60% of the time, and they're compiled C code inside the engine:
+The second job is the heavy JSON route from above, also one request at a time. It builds a list of 2,000 items in JavaScript, then runs it through `JSON.stringify` and `JSON.parse`. On QuickJS those two take about 60% of the time, and PocketOne runs them in Go instead of in the engine:
 
 <figure class="bar-chart">
   <figcaption>One round of heavy JSON work, milliseconds (shorter is faster)</figcaption>
@@ -361,7 +361,7 @@ The second job is the heavy JSON route from above, also one request at a time. I
   </div>
 </figure>
 
-That helps QuickJS stay close to Go and ahead of WASM. The WASM module has to bring its own JSON code.
+That keeps QuickJS close to Go and ahead of WASM. The WASM module has to bring its own JSON code.
 
 **Many jobs at once.** Here 50 clients each ask for a count of the prime numbers below 60,000. The requests have nothing to do with each other, so they can all run at the same time if there are cores for them:
 
