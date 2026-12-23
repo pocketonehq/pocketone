@@ -218,9 +218,9 @@ These are requests per second with 50 clients. Each route has its own scale, so 
   </div>
   <div class="bar-group"><span>Heavy JSON work</span>
     <div>
-      <div class="bar-line before"><span class="bar" style="--w: 13.7%"></span><span>80</span></div>
-      <div class="bar-line size"><span class="bar" style="--w: 13.9%"></span><span>81</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>408</span></div>
+      <div class="bar-line before"><span class="bar" style="--w: 10.6%"></span><span>80</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 11.1%"></span><span>84</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>529</span></div>
     </div>
   </div>
 </figure>
@@ -254,15 +254,30 @@ goja is well ahead once the waiting is gone, and most of that is cores. With a s
 
 ### Which engine to use
 
-goja wins the charts above, and I'd still pick QuickJS for almost any app.
+goja is faster in most of those charts, and I'd still pick QuickJS for almost any app.
 
 Running hooks in parallel helps when they're all busy computing. Most hooks aren't. They check a field, save a record, call another service and wait for the answer. While they wait, one VM can serve everybody else, and that's how Node gets by with one thread. Saves don't gain much from parallel JavaScript either, because SQLite does one write at a time. And 8,000 database requests a second is already a lot for one app.
 
 What you notice every day is the code. Helpers at the top of the file, a shared cache, `import`, TypeScript and `await` come up in every project. That matters more to me than raw concurrency.
 
-If your hooks really do spend their time computing, that's usually a sign the work belongs in Go. In PocketOne that's an [extension](/docs/writing-an-extension). You write the slow part in Go, give it a name your hooks can call, and compile it into your build. It runs on all your cores, and your other hooks keep running while it works. I tried it with the heavy JSON route from the charts, by moving the work into a Go function and calling that from a QuickJS hook. It answered about 900 requests a second, where goja did 408 and QuickJS did 81.
+If your hooks really do spend their time computing, that's usually a sign the work belongs in Go. In PocketOne that's an [extension](/docs/writing-an-extension). You write the slow part in Go, give it a name your hooks can call, and compile it into your build. It runs on all your cores, and your other hooks keep running while it works. I tried it with the heavy JSON route from the charts. I moved the work into a Go function and called that from a QuickJS hook. These are requests per second with 50 clients:
 
-If it's something other people could use, [send it in](/docs/writing-an-extension#contributing-an-extension) and it can become part of PocketOne.
+<figure class="bar-chart">
+  <figcaption>
+    <span class="bar-key size">JavaScript on QuickJS</span>
+    <span class="bar-key later">JavaScript on goja</span>
+    <span class="bar-key first">Go, called from QuickJS</span>
+  </figcaption>
+  <div class="bar-group"><span>Heavy JSON work</span>
+    <div>
+      <div class="bar-line size"><span class="bar" style="--w: 2.5%"></span><span>84</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 15.4%"></span><span>529</span></div>
+      <div class="bar-line first"><span class="bar" style="--w: 70.0%"></span><span>2,400</span></div>
+    </div>
+  </div>
+</figure>
+
+If your extension is something other people could use, [send it in](/docs/writing-an-extension#contributing-an-extension) and it can become part of PocketOne.
 
 goja is still included. `--jsvm=goja` switches to it if you want PocketBase's own engine, or if you have a lot of parallel computing to do and don't want to write Go.
 
