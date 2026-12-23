@@ -2,13 +2,18 @@
 // pocketone.dev/site/sync), served from the GitHub repo. `go get` asks for https://pocketone.dev/<import path>?go-get=1
 // and reads the go-import meta tag, which maps the prefix pocketone.dev to the repo; each module's go.mod sits in the
 // folder named by the rest of its path. Paths with no page reach here through +404.ejs, so every import path answers.
-// See https://go.dev/ref/mod#vcs-find.
-const REPO = 'https://github.com/pocketonehq/pocketone'
+// pocketone.dev/quickjs is a module in a repo of its own. See https://go.dev/ref/mod#vcs-find.
+const REPOS = {
+  'pocketone.dev': 'https://github.com/pocketonehq/pocketone',
+  'pocketone.dev/quickjs': 'https://github.com/pocketonehq/quickjs',
+}
 
 module.exports = (ctx, next) => {
   if (ctx.req.query('go-get') !== '1') return next()
-  const meta = `pocketone.dev git ${REPO}`
-  const source = `pocketone.dev ${REPO} ${REPO}/tree/main{/dir} ${REPO}/blob/main{/dir}/{file}#L{line}`
+  const root = /^\/quickjs(\/|$)/.test(ctx.req.url.pathname) ? 'pocketone.dev/quickjs' : 'pocketone.dev'
+  const repo = REPOS[root]
+  const meta = `${root} git ${repo}`
+  const source = `${root} ${repo} ${repo}/tree/main{/dir} ${repo}/blob/main{/dir}/{file}#L{line}`
   return ctx.res.html(
     `<!doctype html><html><head>` +
       `<meta name="go-import" content="${meta}">` +
