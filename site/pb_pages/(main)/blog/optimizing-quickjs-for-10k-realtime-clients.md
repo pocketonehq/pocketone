@@ -160,15 +160,15 @@ Then I saved ten messages at the same time. That's 100,000 events, and the enric
   </div>
   <div class="bar-group"><span>Slowest of ten saves</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 32%"></span><span>5.9 s</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 20%"></span><span>3.7 s</span></div>
       <div class="bar-line later"><span class="bar" style="--w: 70%"></span><span>12.9 s</span></div>
     </div>
   </div>
 </figure>
 
-`.async` is a PocketOne addition, so on goja the middleware used a plain `e.next()`. I ran that version on QuickJS too. It took the same 5.9 seconds and a bit more memory, 1.4 GB.
+`.async` is a PocketOne addition, so on goja the middleware used a plain `e.next()`. I ran that version on QuickJS too. It took the same 3.7 seconds and a bit more memory, 1.4 GB.
 
-Six seconds is still a long time to wait for a chat message, so I wouldn't put 10,000 people in one room with an enrich hook. With 1,000 clients the slowest save took 0.6 seconds.
+Nearly four seconds is still a long time to wait for a chat message, so I wouldn't put 10,000 people in one room with an enrich hook. With 1,000 clients the slowest save took 0.4 seconds.
 
 ### How QuickJS and goja differ
 
@@ -198,22 +198,22 @@ These are requests per second with 50 clients. Each route has its own scale, so 
   <div class="bar-group"><span>Waits 100 ms</span>
     <div>
       <div class="bar-line before"><span class="bar" style="--w: 3.3%"></span><span>23</span></div>
-      <div class="bar-line size"><span class="bar" style="--w: 69.3%"></span><span>483</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>488</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 67.3%"></span><span>473</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>492</span></div>
     </div>
   </div>
   <div class="bar-group"><span>Database query</span>
     <div>
-      <div class="bar-line before"><span class="bar" style="--w: 13.9%"></span><span>5,400</span></div>
-      <div class="bar-line size"><span class="bar" style="--w: 20.6%"></span><span>8,000</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>27,200</span></div>
+      <div class="bar-line before"><span class="bar" style="--w: 10.8%"></span><span>5,400</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 29.7%"></span><span>14,800</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>34,900</span></div>
     </div>
   </div>
   <div class="bar-group"><span>Small JSON reply</span>
     <div>
-      <div class="bar-line before"><span class="bar" style="--w: 5.0%"></span><span>5,600</span></div>
-      <div class="bar-line size"><span class="bar" style="--w: 12.7%"></span><span>14,100</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>77,900</span></div>
+      <div class="bar-line before"><span class="bar" style="--w: 4.9%"></span><span>5,600</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 31.5%"></span><span>35,800</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>79,500</span></div>
     </div>
   </div>
   <div class="bar-group"><span>Heavy JSON work</span>
@@ -225,7 +225,7 @@ These are requests per second with 50 clients. Each route has its own scale, so 
   </div>
 </figure>
 
-goja is well ahead once the waiting is gone, and most of that is cores. With a single client, where the extra cores hardly help, the two are closer:
+goja is well ahead once the waiting is gone, and most of that is cores. With a single client, where the extra cores hardly help, they're level on the small reply and close on the query:
 
 <figure class="bar-chart">
   <figcaption>
@@ -234,29 +234,33 @@ goja is well ahead once the waiting is gone, and most of that is cores. With a s
   </figcaption>
   <div class="bar-group"><span>Database query</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 52.2%"></span><span>4,700</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>6,300</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 59.9%"></span><span>7,100</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>8,300</span></div>
     </div>
   </div>
   <div class="bar-group"><span>Small JSON reply</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 42.4%"></span><span>8,000</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>13,200</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>12,300</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>12,300</span></div>
     </div>
   </div>
   <div class="bar-group"><span>Heavy JSON work</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 34.1%"></span><span>78</span></div>
-      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>160</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 36.3%"></span><span>81</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>156</span></div>
     </div>
   </div>
 </figure>
+
+goja still does the heavy JSON work about twice as fast. QuickJS is written in C, and PocketOne uses a version translated to Go so that builds don't need a C compiler. The translation makes it slower at pure computing.
+
+The first time I ran these, QuickJS did 14,100 small replies a second and 8,000 queries. I profiled it to see why, and about a third of the time on a small request went to one line of the new engine. It needs to know which goroutine it's running on, and it was asking Go to write out a whole stack trace to find that out. Now it reads the number directly. The saves with 10,000 clients went from 5.9 seconds to 3.7.
 
 ### Which engine to use
 
 goja is faster in most of those charts, and I'd still pick QuickJS for almost any app.
 
-Running hooks in parallel helps when they're all busy computing. Most hooks aren't. They check a field, save a record, call another service and wait for the answer. While they wait, one VM can serve everybody else, and that's how Node gets by with one thread. Saves don't gain much from parallel JavaScript either, because SQLite does one write at a time. And 8,000 database requests a second is already a lot for one app.
+Running hooks in parallel helps when they're all busy computing. Most hooks aren't. They check a field, save a record, call another service and wait for the answer. While they wait, one VM can serve everybody else, and that's how Node gets by with one thread. Saves don't gain much from parallel JavaScript either, because SQLite does one write at a time. And nearly 15,000 database requests a second is already a lot for one app.
 
 What you notice every day is the code. Helpers at the top of the file, a shared cache, `import`, TypeScript and `await` come up in every project. That matters more to me than raw concurrency.
 
