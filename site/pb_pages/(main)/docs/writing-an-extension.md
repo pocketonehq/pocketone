@@ -663,7 +663,9 @@ remotev1.Contract.ProvideForInstances(h.Scope, myRemote)
 h.InstanceRoutes = append(h.InstanceRoutes, func(next http.Handler) http.Handler {
 	return remotev1.W.HostHandler(h.Scope, multisite.InstanceID, myAuth, next)
 })
-``` Other servers in the fleet are [edge](../ext/edge) (`edge.EdgeSource`, the host's `Forward`), and
+```
+
+Other servers in the fleet are [edge](/docs/extensions/edge) (`edge.EdgeSource`, the host's `Forward`), and
 runtime-only hooks are pocker's `Starter`, `SetupApp`, `OnStart`, `OnEvent` and `Manager`
 ([POCKER.md](/docs/extensions/pocker/pocker#extensions)).
 
