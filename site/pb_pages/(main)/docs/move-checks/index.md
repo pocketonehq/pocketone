@@ -17,6 +17,7 @@ Duplicate. Each finding links to its section below.
 pocketone check                 # the app in this folder
 pocketone check --from 0.22.10  # only what matters coming from PocketBase 0.22.10
 pocketone check --db            # also read pb_data/data.db (read-only; use a copy or a stopped app)
+pocketone check --outgoing      # also list the services the app connects to
 pocketone check --json          # the report as JSON
 ```
 
@@ -298,3 +299,23 @@ if (pb.authStore.token) {
 ```
 
 **Confirm:** sign in, let the token expire or sign out elsewhere, and check that the app recovers.
+
+<a id="outgoing-calls"></a>
+
+## outgoing-calls
+
+**Check. Checked with `--outgoing`, and by hosts when an app moves to another server.**
+
+The app connects to other services, and on another server those calls come from a different IP address. Most services
+don't mind. Some accept calls only from addresses you've given them. The finding lists what `$http.send` and
+`$filesystem.fileFromURL` call in `pb_hooks` and `pb_pages`, and with `--db` the app's mail server, S3 storage and
+backups, and sign-in providers with their own addresses.
+
+1. For each host in the finding, look in that service's settings for an IP allowlist, or ask its support.
+2. If it has one, add the new server's IPv4 address and, if it has one, its IPv6 address: a call can come from either.
+   Keep the old one until you've switched.
+3. For a call whose address is built at run time, look at the code or its environment variables to see where it goes.
+4. Make one call to each of those services from the moved app. These are real calls: use a small payment or a test
+   recipient.
+
+**Confirm:** each service answers the moved app. The finding stays in the list, since the app still makes the calls.

@@ -51,6 +51,7 @@ Reads the app's pb\_hooks, pb\_migrations and pb\_pages (and with --db, pb\_data
 | `--db` | bool | – | also read pb\_data/data.db (read-only; use a copy or a stopped app) |
 | `--from` | string | – | the PocketBase version the app runs on today ("0.22.10"); empty runs every check |
 | `--json` | bool | – | print the report as JSON |
+| `--outgoing` | bool | – | also list the services the app connects to, for a move to a server with another IP address (with `--db`, the ones in its settings too) |
 
 From [Check](https://pocketone.dev/docs/extensions/check).
 

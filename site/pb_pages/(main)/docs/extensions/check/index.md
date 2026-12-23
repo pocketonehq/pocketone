@@ -40,6 +40,7 @@ Nothing to configure: no `pocketone.yaml` section, no environment variables, no 
 |---|---|---|
 | `--from` | `""` | The PocketBase version the app runs on today (`0.22.10`). Checks about versions the app is already past are skipped. Empty runs every check. |
 | `--db` | `false` | Also read `pb_data/data.db`, read-only. Use a copy or a stopped app. |
+| `--outgoing` | `false` | Also list the services the app connects to, for a move to a server with another IP address. With `--db`, the ones in its settings too. |
 | `--json` | `false` | Print the report as JSON. |
 
 ## Use
@@ -79,6 +80,12 @@ The checks:
 | `egress-private` | any | blocks | `$http.send` to this machine (other than the app's own API on port 8090) or to a private network address |
 | `json-1mb` | below 0.28, with `--db` | blocks | JSON fields with no Max size holding values over 1 MB (since 0.28 those records can't be saved) |
 | `auth-header-0.42` | below 0.42 | check | Code reading the `Authorization` header (since 0.42 an unknown or expired token gets 401) |
+| `outgoing-calls` | any, with `--outgoing` | check | The services the app connects to: `$http.send` and `$filesystem.fileFromURL` in `pb_hooks` and `pb_pages`, and with `--db` its mail server, S3 storage and backups, and sign-in providers with their own addresses |
+
+`outgoing-calls` is one finding for the whole app. It names each host and where it's called from. For a call whose
+address is built at run time it gives the file and line, and the environment variable the address comes from when it can
+read that. It never prints paths, query strings, user names, keys or a variable's value. The app's own address, this
+machine and private networks are left out.
 
 The checks look for known patterns in the code as written. URLs built at run time, and code that behaves differently
 on PocketOne's JS engine, show up only when you run the app, so test it too.
@@ -105,7 +112,8 @@ What it adds to the `pocketone` binary ([CLI reference](/docs/reference/cli)):
 
 Nothing integrates with it yet. Hosts can run the same checks in Go:
 
-- **Go API.** `check.Run(ctx, dir, check.Options{From, DB, Checker})` returns a `check.Report`. `Report.Blocking()`
+- **Go API.** `check.Run(ctx, dir, check.Options{From, DB, Outgoing, OwnHosts, Checker})` returns a `check.Report`.
+  `OwnHosts` are names `outgoing-calls` leaves out, with everything under them (a host's own domain). `Report.Blocking()`
   says whether any finding blocks, and `Report.Cap(n)` keeps the first n findings (blocking first) and counts the rest
   per check in `More`.
 

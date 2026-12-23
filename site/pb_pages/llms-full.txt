@@ -4534,6 +4534,7 @@ Duplicate. Each finding links to its section below.
 pocketone check                 # the app in this folder
 pocketone check --from 0.22.10  # only what matters coming from PocketBase 0.22.10
 pocketone check --db            # also read pb_data/data.db (read-only; use a copy or a stopped app)
+pocketone check --outgoing      # also list the services the app connects to
 pocketone check --json          # the report as JSON
 ```
 
@@ -4815,6 +4816,26 @@ if (pb.authStore.token) {
 ```
 
 **Confirm:** sign in, let the token expire or sign out elsewhere, and check that the app recovers.
+
+<a id="outgoing-calls"></a>
+
+## outgoing-calls
+
+**Check. Checked with `--outgoing`, and by hosts when an app moves to another server.**
+
+The app connects to other services, and on another server those calls come from a different IP address. Most services
+don't mind. Some accept calls only from addresses you've given them. The finding lists what `$http.send` and
+`$filesystem.fileFromURL` call in `pb_hooks` and `pb_pages`, and with `--db` the app's mail server, S3 storage and
+backups, and sign-in providers with their own addresses.
+
+1. For each host in the finding, look in that service's settings for an IP allowlist, or ask its support.
+2. If it has one, add the new server's IPv4 address and, if it has one, its IPv6 address: a call can come from either.
+   Keep the old one until you've switched.
+3. For a call whose address is built at run time, look at the code or its environment variables to see where it goes.
+4. Make one call to each of those services from the moved app. These are real calls: use a small payment or a test
+   recipient.
+
+**Confirm:** each service answers the moved app. The finding stays in the list, since the app still makes the calls.
 
 
 ---
@@ -6044,6 +6065,7 @@ Reads the app's pb\_hooks, pb\_migrations and pb\_pages (and with --db, pb\_data
 | `--db` | bool | – | also read pb\_data/data.db (read-only; use a copy or a stopped app) |
 | `--from` | string | – | the PocketBase version the app runs on today ("0.22.10"); empty runs every check |
 | `--json` | bool | – | print the report as JSON |
+| `--outgoing` | bool | – | also list the services the app connects to, for a move to a server with another IP address (with `--db`, the ones in its settings too) |
 
 From [Check](https://pocketone.dev/docs/extensions/check).
 
@@ -29266,6 +29288,7 @@ Nothing to configure: no `pocketone.yaml` section, no environment variables, no 
 |---|---|---|
 | `--from` | `""` | The PocketBase version the app runs on today (`0.22.10`). Checks about versions the app is already past are skipped. Empty runs every check. |
 | `--db` | `false` | Also read `pb_data/data.db`, read-only. Use a copy or a stopped app. |
+| `--outgoing` | `false` | Also list the services the app connects to, for a move to a server with another IP address. With `--db`, the ones in its settings too. |
 | `--json` | `false` | Print the report as JSON. |
 
 ## Use
@@ -29305,6 +29328,12 @@ The checks:
 | `egress-private` | any | blocks | `$http.send` to this machine (other than the app's own API on port 8090) or to a private network address |
 | `json-1mb` | below 0.28, with `--db` | blocks | JSON fields with no Max size holding values over 1 MB (since 0.28 those records can't be saved) |
 | `auth-header-0.42` | below 0.42 | check | Code reading the `Authorization` header (since 0.42 an unknown or expired token gets 401) |
+| `outgoing-calls` | any, with `--outgoing` | check | The services the app connects to: `$http.send` and `$filesystem.fileFromURL` in `pb_hooks` and `pb_pages`, and with `--db` its mail server, S3 storage and backups, and sign-in providers with their own addresses |
+
+`outgoing-calls` is one finding for the whole app. It names each host and where it's called from. For a call whose
+address is built at run time it gives the file and line, and the environment variable the address comes from when it can
+read that. It never prints paths, query strings, user names, keys or a variable's value. The app's own address, this
+machine and private networks are left out.
 
 The checks look for known patterns in the code as written. URLs built at run time, and code that behaves differently
 on PocketOne's JS engine, show up only when you run the app, so test it too.
@@ -29331,7 +29360,8 @@ What it adds to the `pocketone` binary ([CLI reference](https://pocketone.dev/do
 
 Nothing integrates with it yet. Hosts can run the same checks in Go:
 
-- **Go API.** `check.Run(ctx, dir, check.Options{From, DB, Checker})` returns a `check.Report`. `Report.Blocking()`
+- **Go API.** `check.Run(ctx, dir, check.Options{From, DB, Outgoing, OwnHosts, Checker})` returns a `check.Report`.
+  `OwnHosts` are names `outgoing-calls` leaves out, with everything under them (a host's own domain). `Report.Blocking()`
   says whether any finding blocks, and `Report.Cap(n)` keeps the first n findings (blocking first) and counts the rest
   per check in `More`.
 
