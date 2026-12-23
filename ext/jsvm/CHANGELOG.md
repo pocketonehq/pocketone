@@ -20,13 +20,19 @@ Sections named after a PocketOne release are from before extensions had versions
   Plain `e.next()` around a realtime connection, `sleep` and `$http.send` now overlap as `.async` calls do.
 - Time in a hook event's `e.next()` and `e.next.async()` counts toward no time limit, and `e.next.async()` doesn't count
   toward the 256 `.async` calls an app may have in flight.
-- A handler that called `await e.next.async()` runs to its end when the client goes away.
-- A call waiting in Go counts 24 KiB toward the app's memory limit. When that's full, the next call that would wait
-  throws `too many JS calls are waiting`.
+- An async handler that called `e.next()` or `await e.next.async()` runs to its end when the client goes away.
+- A call waiting in Go counts 24 KiB toward the app's memory limit, more when it waits deep inside nested JS functions.
+  When the limit is reached, the next call that would wait throws `too many JS calls are waiting`.
+- Hooks that set each other off (a hook that saves a record of its own collection) stop with `stack overflow` after
+  about 450 levels.
+- Other JS also runs while a hook waits for `$filesystem` (S3 included), `$os.cmd(...).run()` or a mail client's
+  `send()`.
 - For Go code: `VMConfig.PumpSyncCalls`, `MaxPumpDepth`, `Exclusive` and `MaxConcurrent` are gone, and `PBExclusive`
   with them. Remove them from your config; nothing replaces them.
 - For extensions: a Go function set on the runtime that saves records, sends something or waits must be wrapped in
   `js.Blocking` (`rt.Set("x", js.Blocking{Funcs: fn})`), or it holds up the app's other JS until it returns.
+- When the app closes while a call still waits in Go after 5 seconds, none of that call's JS runs any more, `catch` and
+  `finally` included.
 
 ### Fixed
 

@@ -29,13 +29,14 @@ func init() {
 
 var appType = reflect.TypeOf((*core.App)(nil)).Elem()
 
-// PBBlocking marks methods that may do I/O: anything on an app, and DB queries.
+// PBBlocking marks methods that may do I/O: anything on an app, DB queries, files in storage (S3), mail and commands.
 func PBBlocking(recv reflect.Type) bool {
 	if recv.Implements(appType) {
 		return true
 	}
 	n := recv.String()
-	return strings.HasPrefix(n, "*dbx.") || strings.HasPrefix(n, "*forms.")
+	return strings.HasPrefix(n, "*dbx.") || strings.HasPrefix(n, "*forms.") || strings.HasPrefix(n, "*mailer.") ||
+		n == "*filesystem.System" || n == "*exec.Cmd"
 }
 
 // PBShared: the app and its DB handles are alive no matter what JS holds.

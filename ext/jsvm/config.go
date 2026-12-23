@@ -47,7 +47,8 @@ type VMConfig struct {
 	// MemoryLimit caps JS heap + estimated Go memory held through handles, in bytes.
 	MemoryLimit int64
 	// StackSize caps how deep JS calls may nest, in QuickJS stack slots (about one per JS call frame; 0 = 5000).
-	// Deeper recursion throws "InternalError: stack overflow".
+	// Deeper recursion throws "InternalError: stack overflow". A hook run by a Go call that JS waits for (a save, a
+	// transaction) counts from where that JS stands.
 	StackSize int
 	// TaskBudget is the JS time one task (a hook, a request, a promise continuation) may use. Time spent in Go
 	// calls and waiting for async results doesn't count.
@@ -104,6 +105,9 @@ func (c *VMConfig) defaults() {
 	}
 	if c.MaxTimers == 0 {
 		c.MaxTimers = 1024
+	}
+	if c.StackSize == 0 {
+		c.StackSize = defaultStackSlots
 	}
 	if c.MaxAsync == 0 {
 		c.MaxAsync = 256

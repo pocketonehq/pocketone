@@ -37,7 +37,7 @@ type Runtime interface {
 type NativeFunc func(c Call) (any, error)
 
 // Blocking marks a plain Go func, or a map[string]any of them, given to Runtime.Set or Object.Set, that may save, wait
-// or fire hooks. The engine runs it off the VM's goroutine and serves the app's other JS meanwhile: a save that waits
+// or fire hooks. The engine gives up the VM's turn for the call, so the app's other JS runs meanwhile: a save that waits
 // for a transaction whose hook needs the VM would otherwise never finish. The func must not touch the VM (a Runtime, a
 // Value, an Object); it gets and returns Go values.
 type Blocking struct{ Funcs any }

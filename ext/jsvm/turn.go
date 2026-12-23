@@ -24,8 +24,17 @@ import (
 var ErrTooManyWaiting = errors.New("out of memory: too many JS calls are waiting")
 
 // stackBytes is what one waiting JS call is charged against MemoryLimit: how much its goroutine's stack grows for JS,
-// plus its JS stack (about 18 KB measured for a middleware around a realtime connection).
-const stackBytes = 24 << 10
+// plus its JS stack (about 18 KB measured for a middleware around a realtime connection). A call that waits deeper
+// than waitSlots into its JS is charged slotBytes for each further stack slot (about one per JS call frame).
+const (
+	stackBytes = 24 << 10
+	waitSlots  = 4
+	slotBytes  = 8 << 10
+)
+
+// nestSlots is what a waiting call takes from StackSize for the Go code between it and the JS that code calls, on top
+// of its own slots: a hook that saves a record of its own collection stops after some 500 levels.
+const nestSlots = 6
 
 // stack is one JS call in progress, from Go's call into JS until its return.
 type stack struct {
@@ -41,6 +50,16 @@ type stack struct {
 	swaps   int
 	// posts: this stack runs the queued posts (runPosts), until it waits
 	posts bool
+	// broken: a Go panic went through it, so its memory isn't reused
+	broken bool
+
+	// below is the stack that waits on the same goroutine for the Go code that called this one, and outer the slots
+	// those below take. They all grow one Go stack, and Go kills the process when that passes 1 GB, so together they
+	// get one StackSize.
+	below   *stack
+	outer   int
+	slots   int   // in use while it waits
+	charged int64 // against MemoryLimit while it waits
 }
 
 // limits are the clocks that stop the running JS (monotonic ns, 0 for none).
@@ -139,7 +158,10 @@ func (vm *VM) begin(goid uint64) *stack {
 	if goid == 0 {
 		goid = curGoroutineID() // slow (it walks the Go stack), so once per stack
 	}
-	s := &stack{goid: goid}
+	s := &stack{goid: goid, below: vm.waitingOn[goid]}
+	if b := s.below; b != nil {
+		s.outer = b.outer + b.slots + nestSlots
+	}
 	if n := len(vm.spareTLS); n > 0 {
 		s.tls = vm.spareTLS[n-1]
 		vm.spareTLS = vm.spareTLS[:n-1]
@@ -156,17 +178,19 @@ func (vm *VM) mount(s *stack) {
 	vm.loopID.Store(s.goid)
 	vm.top = s
 	vm.a.tls, vm.ctx.tls = s.tls, s.tls
-	vm.runtime().Fcurrent_stack_frame = s.frame
+	rt := vm.runtime()
+	rt.Fcurrent_stack_frame = s.frame
+	rt.Fstack_size = lib.Tuintptr_t(max(vm.cfg.StackSize-s.outer, 1))
 	vm.cur, vm.a.limits = s.owner, s.limits
 }
 
 func (vm *VM) runtime() *lib.TJSRuntime { return (*lib.TJSRuntime)(ptr(vm.a.rt)) }
 
-// end finishes the running stack and gives the turn up. broken: a Go panic went through it, so its memory isn't reused.
-func (vm *VM) end(broken bool) {
+// end finishes the running stack and gives the turn up.
+func (vm *VM) end() {
 	s := vm.top
 	vm.runtime().Fcurrent_stack_frame = 0
-	if !broken && len(vm.spareTLS) < 8 {
+	if !s.broken && len(vm.spareTLS) < 8 {
 		vm.spareTLS = append(vm.spareTLS, s.tls)
 	} else {
 		if vm.a.tls == s.tls { // teardown and the memory limit need one at any time
@@ -211,7 +235,9 @@ func (vm *VM) leave() *stack {
 	rt := vm.runtime()
 	s.owner, s.limits, s.frame = vm.cur, vm.a.limits, rt.Fcurrent_stack_frame
 	rt.Fcurrent_stack_frame = 0
-	vm.charge(stackBytes)
+	s.slots, s.charged = s.tls.StackSlots(), vm.waitCost()
+	vm.waitingOn[s.goid] = s
+	vm.charge(s.charged)
 	vm.waitingStacks++
 	vm.statWaiting.Store(int64(vm.waitingStacks))
 	vm.statMaxWaiting.Store(max(vm.statMaxWaiting.Load(), int64(vm.waitingStacks)))
@@ -225,15 +251,28 @@ func (vm *VM) back(s *stack) {
 	vm.mount(s)
 	vm.waitingStacks--
 	vm.statWaiting.Store(int64(vm.waitingStacks))
-	vm.charge(-stackBytes)
+	vm.charge(-s.charged)
+	if s.below != nil {
+		vm.waitingOn[s.goid] = s.below
+	} else {
+		delete(vm.waitingOn, s.goid)
+	}
 	if s.swaps > 0 {
 		vm.free_(vm.swapApp(s.app))
 		s.app = C.avm_undefined()
 	}
-	if vm.closing.Load() && vm.forced.Load() {
-		C.avm_set_interrupt(vm.a, 1) // Close gave up on this call: unwind it without running its JS
+	if vm.unwinding() {
+		C.avm_set_interrupt(vm.a, 1) // stops JS that Go code runs on the way out; throw stops the call itself
 	}
 }
+
+// waitCost is what the running stack is charged against MemoryLimit when it waits now.
+func (vm *VM) waitCost() int64 {
+	return stackBytes + slotBytes*int64(max(vm.top.tls.StackSlots()-waitSlots, 0))
+}
+
+// unwinding reports that Close gave up on the calls still waiting: they end without running their JS.
+func (vm *VM) unwinding() bool { return vm.closing.Load() && vm.forced.Load() }
 
 // swapApp sets the global $app (taking v) and returns the one it replaces.
 func (vm *VM) swapApp(v JSValue) JSValue {
@@ -262,15 +301,19 @@ func (vm *VM) withApp(app JSValue, f func()) {
 }
 
 // aside runs a Go call that may wait, without the turn. isNext: it is a hook event's next(), whose time (a realtime
-// connection's, say) counts toward no limit.
+// connection's, say) counts toward no limit, and a handler that called it isn't given up when the client leaves.
 func (vm *VM) aside(isNext bool, call func() []reflect.Value) (out []reflect.Value, err error) {
-	if heap := int64(vm.runtime().Fmalloc_ctx.Fmalloc_state.Fmalloc_size); heap+vm.goBytes+stackBytes > vm.cfg.MemoryLimit {
+	if heap := int64(vm.runtime().Fmalloc_ctx.Fmalloc_state.Fmalloc_size); heap+vm.goBytes+vm.waitCost() > vm.cfg.MemoryLimit {
 		if vm.waitingStacks == 0 {
 			return nil, fmt.Errorf("out of memory: no room for a call that waits (the limit is %d bytes)", vm.cfg.MemoryLimit)
 		}
 		return nil, fmt.Errorf("%w (%d waiting; the limit is %d bytes)", ErrTooManyWaiting, vm.waitingStacks, vm.cfg.MemoryLimit)
 	}
 	start := C.avm_now_ns()
+	if o := vm.cur; isNext {
+		o.startNext()
+		defer o.endNext()
+	}
 	s := vm.leave()
 	defer func() {
 		r := recover()
@@ -285,6 +328,9 @@ func (vm *VM) aside(isNext bool, call func() []reflect.Value) (out []reflect.Val
 		}
 		if r != nil {
 			err = fmt.Errorf("%v", r)
+		}
+		if vm.unwinding() {
+			err = ErrClosed
 		}
 	}()
 	return call(), nil
@@ -304,11 +350,10 @@ func (vm *VM) runStack(k *ticket, goid uint64, f func(), wait time.Duration) (in
 
 func (vm *VM) runTop(f func(), wait time.Duration, last bool) (inTime bool) {
 	vm.statTasks.Add(1)
-	broken := true
 	defer func() {
 		inTime = vm.a.caller == 0 || C.avm_now_ns() < vm.a.caller
 		if last {
-			vm.end(broken)
+			vm.end()
 		}
 	}()
 	if wait > 0 {
@@ -319,7 +364,9 @@ func (vm *VM) runTop(f func(), wait time.Duration, last bool) (inTime bool) {
 		vm.runJobs()
 		return nil
 	})
-	if broken = err != nil; !broken {
+	if err != nil {
+		vm.top.broken = true
+	} else {
 		vm.collectIfFull()
 	}
 	return
@@ -351,11 +398,11 @@ func (vm *VM) runPosts(k *ticket) {
 	s.posts = true
 	for n := 0; ; n++ {
 		vm.postMu.Lock()
-		if len(vm.posts) == 0 || n == postBatch {
+		if len(vm.posts) == 0 || n == postBatch || s.broken {
 			vm.posting = false
 			vm.kick(last)
 			vm.postMu.Unlock()
-			vm.end(false)
+			vm.end()
 			return
 		}
 		f := vm.posts[0]
@@ -365,7 +412,7 @@ func (vm *VM) runPosts(k *ticket) {
 		vm.cur = nil
 		vm.runTop(f, 0, false)
 		if !s.posts { // it waited: another goroutine took over the posts
-			vm.end(false)
+			vm.end()
 			return
 		}
 	}

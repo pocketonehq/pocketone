@@ -19,6 +19,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 - **Settings → Extensions → LLM** has a new layout, with a tab each for **Usage**, **Providers**, **Models** and **Limits**. Limits are grouped by who they're for (the whole app, signed-in users, guests). Each limit reads as a sentence, and one on the whole app or all guests together shows how much of it is used. Providers and limits are added and edited in a dialog that saves by itself, so there's no **Save changes** button.
 - The Guests row says when guest calls are off, and **Allow guests** adds the limit that turns them on.
 
+### Fixed
+
+- `$llm.fromRecord` no longer holds up the app's other JS while it reads the file, from S3 for example.
+
 ## 0.1.1 (2026-12-20)
 
 ### Added

@@ -161,7 +161,7 @@ func (vm *VM) setHidden(name string, v JSValue) {
 // namespace exposes a Go map of functions and values as a global object ($dbx, $security, ...).
 func (vm *VM) namespace(name string, members map[string]any) { vm.setGo(name, members) }
 
-// blockingNamespace is namespace for functions that may save, send or fire hooks: they run off the loop.
+// blockingNamespace is namespace for functions that may save, send, download or fire hooks: called without the turn.
 func (vm *VM) blockingNamespace(name string, members map[string]any) {
 	vm.setGo(name, members)
 	g := C.JS_GetGlobalObject(vm.ctx)
@@ -613,7 +613,7 @@ func BindFilesystem(vm *VM) {
 		_ = vm.Do(func() { BindFilesystem(vm) })
 		return
 	}
-	vm.namespace("$filesystem", map[string]any{
+	vm.blockingNamespace("$filesystem", map[string]any{
 		"s3":                filesystem.NewS3,
 		"local":             filesystem.NewLocal,
 		"fileFromPath":      filesystem.NewFileFromPath,

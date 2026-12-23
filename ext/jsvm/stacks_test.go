@@ -214,7 +214,7 @@ func TestCloseWithWaitingCall(t *testing.T) {
 	}
 	res := make(chan error, 1)
 	go func() {
-		res <- vm.Eval(`try { wait() } finally { for (let i = 0; i < 1e5; i++); console.log("ran") }`, "x.js")
+		res <- vm.Eval(`try { wait() } catch (e) { console.log("caught") } finally { console.log("ran") }`, "x.js")
 	}()
 	<-in
 	start := time.Now()

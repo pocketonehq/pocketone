@@ -346,6 +346,17 @@ func (cshim) throwType(ctx *JSContext, s string) JSValue {
 	return lib.XJS_ThrowTypeError(ctx.tls, ctx.p, cPercentS, va)
 }
 
+// throwUncatchable throws an error no catch or finally of the running JS sees.
+func (cshim) throwUncatchable(ctx *JSContext, s string) JSValue {
+	msg := mustCString(s)
+	defer libc.Xfree(ctx.tls, msg)
+	va := libc.NewVaList(msg)
+	defer libc.Xfree(ctx.tls, va)
+	r := lib.XJS_ThrowInternalError(ctx.tls, ctx.p, cPercentS, va)
+	lib.XJS_SetUncatchableException(ctx.tls, ctx.p, 1)
+	return r
+}
+
 // ---- eval, calls, jobs, promises ----
 
 func (cshim) avm_eval(ctx *JSContext, code uintptr, n uint64, file uintptr) JSValue {
@@ -617,16 +628,13 @@ func initClasses() {
 const defaultStackSlots = 5000
 
 // avm_new creates the runtime, context, classes and interrupt handler; with the caller holding the turn.
-// stackSlots is in TLS stack slots (about one per JS call frame); 0 means defaultStackSlots.
+// stackSlots is in TLS stack slots (about one per JS call frame).
 func (cshim) avm_new(id uintptr, memLimit, stackSlots uint64) *AVM {
 	classes.once.Do(initClasses)
 	tls := libc.NewTLS()
 	a := &AVM{tls: tls, id: id, obj_class: classes.obj, fn_class: classes.fn}
 	a.rt = lib.XJS_NewRuntime(tls)
 	lib.XJS_SetRuntimeOpaque(tls, a.rt, id)
-	if stackSlots == 0 {
-		stackSlots = defaultStackSlots
-	}
 	lib.XJS_SetMaxStackSize(tls, a.rt, tsize(stackSlots))
 	if memLimit > 0 {
 		lib.XJS_SetMemoryLimit(tls, a.rt, tsize(memLimit))

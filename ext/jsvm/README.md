@@ -64,13 +64,13 @@ The module is `pocketone.dev/ext/jsvm`.
   whole async handler, awaits included, default 15 min), `WaitTimeout` (a handler's synchronous part, queue wait
   included, default 30 s), `QueueSize` (calls waiting to start, default 1024), `MaxAsync` (`.async` calls in flight,
   default 256; `e.next.async()` doesn't count), `MaxTimers` (timers pending at once, default 1024). Each call waiting
-  in Go counts 24 KiB toward `MemoryLimit`; when it's full, the next call that would wait throws and those already
-  waiting go on. A stretch is the JS between two `await`s, so time spent awaiting an `.async` call counts only toward
+  in Go counts 24 KiB toward `MemoryLimit`, plus 8 KiB for each JS function call it waits inside beyond the first few;
+  when it's full, the next call that would wait throws and those already waiting go on. A stretch is the JS between two `await`s, so time spent awaiting an `.async` call counts only toward
   `AwaitLimit`. Time in a hook event's `next()` or `next.async()` counts toward none of them, since it lasts as long as
   the request does. Past `AwaitLimit`, or when the HTTP request a
   handler serves ends (the client went away), the call fails and the handler stops at its next `await`: async calls it
   started are dropped when they finish and new ones throw. A detached promise outlives its handler. A handler that called
-  `e.next.async()` isn't stopped when the client goes away, so the code after it always runs. A timer belongs to
+  `e.next()` or `e.next.async()` isn't stopped when the client goes away, so the code after it always runs. A timer belongs to
   the call that set it: each run is a task of its own (its own `TaskBudget` and `TaskWall`), it's cleared when that
   call is given up, and for a request also when the request is answered. Timers set at the top of a file run until
   cleared. The `pocketone`
@@ -334,8 +334,10 @@ func main() {
   reachability walk for fresh results of Go calls.
 - QuickJS is [pocketone.dev/quickjs](https://github.com/pocketonehq/quickjs), Bellard's QuickJS translated to Go by
   [modernc.org/libquickjs](https://pkg.go.dev/modernc.org/libquickjs), so there is no cgo. The copy differs only in
-  package names: it carries its own libc, so SQLite keeps the exact libc version it needs. It runs about as fast as goja; deep recursion stops at `VM.StackSize` (QuickJS stack slots,
-  about one per call; default 5000) with "InternalError: stack overflow".
+  package names: it carries its own libc, so SQLite keeps the exact libc version it needs. It runs about as fast as goja; deep
+  recursion stops at `VM.StackSize` (QuickJS stack slots, about one per call; default 5000) with "InternalError: stack
+  overflow". Hooks that run inside one another (a hook that saves a record of its own collection) share that depth and
+  stop after about 450 levels.
 - Benchmarks and the red team (27 attacks against 50 VMs in one process) are in the package's tests
   (`ASYNCVM_BENCH=1`, `ASYNCVM_REDTEAM=1`).
 

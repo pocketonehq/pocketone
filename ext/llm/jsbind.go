@@ -94,14 +94,14 @@ func (*Extension) BindJS(app core.App, rt js.Runtime) {
 	bindHooksJS(app, n) // onCall, onCallDone
 	// fromRecord(record, field): a record's stored file as an LlmFile with its bytes, to send to a model (a voice clip
 	// for speech's reference, audio to transcribe or align). Read through the app's file system, so S3 storage works.
-	_ = n.Set("fromRecord", func(rec *core.Record, field string) (string, error) {
+	_ = n.Set("fromRecord", js.Blocking{Funcs: func(rec *core.Record, field string) (string, error) {
 		f, err := fileFromRecord(app, rec, field)
 		if err != nil {
 			return "", errors.New("$llm.fromRecord: " + err.Error())
 		}
 		b, err := json.Marshal(f)
 		return string(b), err
-	})
+	}})
 	// subject(e): whom a request's calls are for ($llm.for(e)); sets the guest cookie when the request has none
 	// background is what $llm.context() returns when nothing is bound, like an unbound app's Context()
 	_ = n.Set("background", context.Background())

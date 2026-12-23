@@ -15,11 +15,13 @@ import (
 	"strings"
 	"sync"
 
+	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
 	"reflect"
 	"sync/atomic"
 	"time"
 
+	lib "pocketone.dev/quickjs"
 	"pocketone.dev/quickjs/libc"
 )
 
@@ -82,6 +84,7 @@ type VM struct {
 	top           *stack // the JS call running now
 	stacks        int    // JS calls in progress, running or waiting
 	waitingStacks int
+	waitingOn     map[uint64]*stack // by goroutine: the innermost JS call waiting on it
 	spareTLS      []*libc.TLS
 
 	// stats, readable anywhere
@@ -148,14 +151,14 @@ type owner struct {
 	ctx  context.Context
 	stop context.CancelCauseFunc
 
-	// The call's e.next.async() calls: while one runs, AwaitLimit stands still.
+	// The call's e.next() calls, async or not: while one runs, AwaitLimit stands still.
 	nextRunning int
 	nextCalled  bool
 	nextStart   time.Time
 	nextTotal   time.Duration
 }
 
-// startNext and endNext bracket an e.next.async().
+// startNext and endNext bracket an e.next().
 func (o *owner) startNext() {
 	if o == nil {
 		return
@@ -179,7 +182,7 @@ func (o *owner) endNext() {
 	}
 }
 
-// nextTime is how long the call has spent in e.next.async(), and whether it ever called it.
+// nextTime is how long the call has spent in e.next(), and whether it ever called it.
 func (o *owner) nextTime() (d time.Duration, called bool) {
 	if o == nil {
 		return 0, false
@@ -244,10 +247,10 @@ func (o *owner) cause() error {
 // ErrAbandoned: the request a handler served ended (the client went away) before the handler settled.
 var ErrAbandoned = errors.New("jsvm: request abandoned before the handler finished")
 
-// awaitSettled waits, without the turn, for a call's promise: at most AwaitLimit (time in e.next.async() aside), and no
+// awaitSettled waits, without the turn, for a call's promise: at most AwaitLimit (time in e.next() aside), and no
 // longer than ctx (the request it serves; nil for none). Giving up cancels o, which stops the handler at its next
-// await. A handler that called e.next.async() isn't given up when the client leaves: it wraps the request, and the
-// code after its next() (a log line, a cleanup) runs however the request ended, as after a plain e.next().
+// await. A handler that called e.next() isn't given up when the client leaves: it wraps the request, and the
+// code after its next() (a log line, a cleanup) runs however the request ended.
 func (vm *VM) awaitSettled(ch chan settled, o *owner, ctx context.Context) settled {
 	start := time.Now()
 	t := time.NewTimer(vm.cfg.AwaitLimit)
@@ -302,6 +305,7 @@ func New(cfg VMConfig, setup func(vm *VM) error) (*VM, error) {
 		settleTypes: map[uint64]reflect.Type{},
 		refs:        map[*jsRef]struct{}{},
 		timers:      map[int64]*jsTimer{},
+		waitingOn:   map[uint64]*stack{},
 		Log:         func(args ...any) { fmt.Println(args...) },
 	}
 	vm.base, vm.stopBase = context.WithCancelCause(context.Background())
@@ -315,7 +319,8 @@ func New(cfg VMConfig, setup func(vm *VM) error) (*VM, error) {
 	if err == nil && setup != nil {
 		err = vm.guard(func() error { return setup(vm) })
 	}
-	vm.end(err != nil)
+	vm.top.broken = err != nil
+	vm.end()
 	if err != nil {
 		vm.Close()
 		return nil, err
@@ -357,6 +362,7 @@ func (vm *VM) Close() {
 		vm.closing.Store(true)
 		close(vm.quit)
 		go func() {
+			defer extkit.Recover(nil, "jsvm: close")
 			<-vm.turn.queue(first).ready
 			if vm.stacks == 0 {
 				vm.teardown()
@@ -497,6 +503,8 @@ func (vm *VM) waitSettled(ch chan settled) settled {
 		return s
 	case <-timer.C:
 		return settled{err: ErrTimeout}
+	case <-vm.quit: // what would settle it no longer runs
+		return settled{err: ErrClosed}
 	}
 }
 
@@ -581,6 +589,9 @@ func (vm *VM) str(s string) JSValue { return C.JS_NewStringLen(vm.ctx, s) }
 func (vm *VM) goString(v JSValue) string { return C.goString(vm.ctx, v) }
 
 func (vm *VM) throw(err error) JSValue {
+	if vm.unwinding() {
+		return C.throwUncatchable(vm.ctx, ErrClosed.Error())
+	}
 	// A Go error stays reachable from JS as e.value, and comes back to Go unchanged if rethrown.
 	msg := err.Error()
 	ex := C.JS_NewError(vm.ctx)
@@ -601,6 +612,10 @@ func (vm *VM) exception() (err error) {
 	defer func() { vm.noteOutOfMemory(err) }() // last: once what JS threw is freed
 	ex := C.JS_GetException(vm.ctx)
 	defer vm.free_(ex)
+	// Reading a stack overflow's message calls JS functions: leave them room.
+	rt := vm.runtime()
+	defer func(n lib.Tuintptr_t) { rt.Fstack_size = n }(rt.Fstack_size)
+	rt.Fstack_size += 100
 	// Reading an out-of-memory error (its message, stack) allocates: give it 1 MiB above the cap while we do.
 	C.JS_SetMemoryLimit(vm.a, uint64(vm.jsLimit()+1<<20))
 	defer C.JS_SetMemoryLimit(vm.a, uint64(vm.jsLimit()))
