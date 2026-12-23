@@ -25,7 +25,7 @@ A standard extension: every PocketOne app has it, and it stays idle until the ap
 
 ## Configure
 
-**Settings → Mail settings → Amazon SES** (settings/v1):
+**Settings → Extensions → Amazon SES** (settings/v1). The SMTP server itself is set on **Settings → Mail settings**.
 
 | Setting | |
 |---|---|
@@ -71,7 +71,7 @@ includes them. Identity notifications and configuration-set event publishing (`e
 | Extension | How they fit |
 |---|---|
 | [Bulk Mail](../bulkmail/README.md) | Turns permanent bounces and complaints into suppressions, credited to the campaign that sent the message, and sends campaigns only once SES's reporting is verified. |
-| [Settings](../settings/README.md) | The settings are a section on Settings → Mail settings. |
+| [Settings](../settings/README.md) | The settings are a page of their own, Settings → Extensions → Amazon SES. |
 | [KV](../kv/README.md) | The settings are stored in the key-value store. |
 
 ## Example

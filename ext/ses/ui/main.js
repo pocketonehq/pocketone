@@ -1,5 +1,5 @@
-// Amazon SES setup on Settings → Mail settings (PocketOne ext/ses): a checklist that says, step by step, whether this
-// app gets bounces and complaints from SES, ending with a test bounce through SES's mailbox simulator. Steps the app
+// Settings → Extensions → Amazon SES (PocketOne ext/ses): under the section's form, which settings/v1 renders, a
+// checklist that says, step by step, whether this app gets bounces and complaints from SES, ending with a test bounce through SES's mailbox simulator. Steps the app
 // can see tick themselves; the ones in the AWS console are ticked by hand.
 // Served at /_/extensions/ses/main.js. Plain DOM plus the dashboard's app.pb client.
 
@@ -33,8 +33,8 @@
         let setup;
         try {
             setup = await app.pb.send(base + "setup", { requestKey: null });
-        } catch (_) {
-            section.remove(); // no SES on this app, or not a superuser
+        } catch (err) {
+            app.checkApiError(err);
             return;
         }
         if (!section.isConnected) return;
@@ -83,12 +83,10 @@
         if (setup.steps.some((s) => s.state === "waiting")) timer = setTimeout(() => render(section), 4000);
     }
 
-    document.addEventListener("mount:mailSettingsForm", (e) => {
-        const parent = e.detail.parentElement;
-        if (!parent) return;
-        parent.querySelector(":scope > .pocketone-ses-setup")?.remove();
-        const section = el("div", { className: "pocketone-ses-setup m-t-base" });
-        parent.append(section);
+    document.addEventListener("mount:settingsSection:ses", (e) => {
+        const section = el("div", { className: "m-t-base" });
+        e.detail.append(section);
+        e.detail.addEventListener("saved", () => render(section)); // the endpoint may have changed
         render(section);
     });
 })();

@@ -86,8 +86,8 @@ own settings are on **Mail → Settings**, the last link in the Mail sidebar:
 - **Bounce reporting**: a line saying whether bounces and complaints reach the app, from each
   [mail.feedback/v1](../contracts/mail/feedback/v1/README.md) provider's `Status`, with a link to where it's set up.
   Campaigns that aren't transactional wait (Start, mail template sends, Resume, and mid-send, which pauses) until a provider that
-  carries the app's mail has verified its reports arrive: [Amazon SES](../ses/README.md) by a test bounce on Settings
-  → Mail settings. Test sends don't wait. In dev mode with SMTP off (the mail trap) nothing waits.
+  carries the app's mail has verified its reports arrive: [Amazon SES](../ses/README.md) by a test bounce on
+  Settings → Extensions → Amazon SES. Test sends don't wait. In dev mode with SMTP off (the mail trap) nothing waits.
 - **Send without bounce reporting**: off by default. On, campaigns send without it, for a mail server that doesn't
   report bounces; addresses that bounce or complain keep getting mail.
 

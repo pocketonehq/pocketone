@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+- **The bounce reporting link opens the provider's own setup page** (for Amazon SES, Settings → Extensions → Amazon SES), and its text no longer names Settings → Mail settings.
+
 - **The preferences page shows only the reader's topics.** It lists the topics the address has received mail about,
   plus any it unsubscribed from, instead of every topic in the app, so one audience no longer sees another's topics.
   Saving changes only those topics. An address with no topic mail gets just an **Unsubscribe from everything**

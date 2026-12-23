@@ -45,7 +45,7 @@ type Status struct {
 	LastReport time.Time `json:"lastReport,omitzero"`
 	// Summary is one line for a dashboard ("Amazon SES · subscription confirmed · verified Dec 5").
 	Summary string `json:"summary"`
-	// SetupURL is the dashboard page where it's set up and tested ("#/settings/mail").
+	// SetupURL is the dashboard page where it's set up and tested ("#/settings/extensions/ses").
 	SetupURL string `json:"setupUrl"`
 }
 

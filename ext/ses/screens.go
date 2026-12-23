@@ -7,8 +7,8 @@ import (
 	"pocketone.dev/ext/extkit"
 )
 
-// The extension's unpublished API, at /api/_ext/ses/: what the setup checklist on Settings → Mail settings (ui/main.js)
-// calls and nothing else does. It changes with the checklist, with no promise to anyone else. The SNS endpoint is the
+// The extension's unpublished API, at /api/_ext/ses/: what the setup checklist on Settings → Extensions → Amazon SES
+// (ui/main.js) calls and nothing else does. It changes with the checklist, with no promise to anyone else. The SNS endpoint is the
 // mail.feedback.ses/v1 contract; whether reporting works is mail.feedback/v1's Status.
 
 // checklist is the setup checklist and where it stands.

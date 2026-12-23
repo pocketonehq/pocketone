@@ -16,8 +16,8 @@ through SES's SMTP server, set on **Settings → Mail settings** ([Setting up em
 
 ## Where the settings are
 
-Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **Mail settings** in the sidebar. The
-**Amazon SES** section is below the mail server form.
+Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **Amazon SES** in the sidebar, under
+**Extensions**.
 
 | Setting | What it does |
 |---|---|

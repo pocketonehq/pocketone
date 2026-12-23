@@ -20,7 +20,7 @@ func (f fakeSource) Status(context.Context, extkit.Auth) (feedbackv1.Status, err
 }
 
 func TestBounceReportingGate(t *testing.T) {
-	st := &feedbackv1.Status{Summary: "Fake · not verified", SetupURL: "#/settings/mail"}
+	st := &feedbackv1.Status{Summary: "Fake · not verified", SetupURL: "#/settings/extensions/fake"}
 	app, bm := newApp(t, Config{}, func(app *tests.TestApp) { feedbackv1.Contract.Provide(app, fakeSource{st}) })
 	s, _ := bm.Settings()
 	s.SendWithoutReporting = false
@@ -55,7 +55,7 @@ func TestBounceReportingGate(t *testing.T) {
 		t.Fatalf("started unverified: %v", err)
 	}
 	st.Verified = time.Now()
-	if r := bm.Reporting(t.Context()); !r.OK || r.SetupURL != "#/settings/mail" || r.Summary != "Fake · not verified" {
+	if r := bm.Reporting(t.Context()); !r.OK || r.SetupURL != "#/settings/extensions/fake" || r.Summary != "Fake · not verified" {
 		t.Fatalf("reporting: %+v", r)
 	}
 	if _, err := bm.Start(c.Id); err != nil {

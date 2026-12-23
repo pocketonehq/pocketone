@@ -1691,7 +1691,7 @@
             t.div({},
                 t.div({}, lead, " A permanent bounce always stops bulk mail to the address."),
                 t.div({ className: "txt-hint txt-sm" }, r.summary || "",
-                    ...(r.setupUrl ? [". ", t.a({ href: r.setupUrl }, r.ok ? "Settings → Mail settings" : "Set it up in Settings → Mail settings")] : []))));
+                    ...(r.setupUrl ? [". ", t.a({ href: r.setupUrl }, r.ok ? "See its setup" : "Set it up")] : []))));
     }
 
     function bulkmailSettings() {

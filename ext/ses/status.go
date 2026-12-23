@@ -98,7 +98,7 @@ func (s *SES) Status(context.Context) (feedbackv1.Status, error) {
 		return feedbackv1.Status{}, err
 	}
 	out := feedbackv1.Status{Carries: s.carries(), Verified: s.verified(st), LastReport: st.LastReport,
-		SetupURL: "#/settings/mail"}
+		SetupURL: "#/settings/extensions/" + Name}
 	parts := []string{"Amazon SES"}
 	switch {
 	case !out.Carries:
@@ -220,7 +220,7 @@ func (s *SES) Setup() (checklist, error) {
 	case !st.TestSentAt.IsZero():
 		testState, testDetail = "failed", "No bounce came back for the test sent "+day(st.TestSentAt)+
 			". Check that the subscription is confirmed, the topic is the identity's bounce notification topic, "+
-			"the endpoint above is reachable from the internet, and the topic is allowed below (if you limited them)."
+			"the endpoint above is reachable from the internet, and the topic is one of the allowed ones above (if you limited them)."
 	case !verified.IsZero():
 		testState, testDetail = "done", "Bounce reporting works: a report arrived "+day(verified)+"."
 	}
@@ -233,7 +233,7 @@ func (s *SES) Setup() (checklist, error) {
 			}},
 		{ID: "smtp", Title: "Send this app's mail through SES", State: smtpState, Detail: smtpDetail, Body: []string{
 			"In SES → SMTP settings, create SMTP credentials.",
-			"In the form above, turn on SMTP: server email-smtp.<region>.amazonaws.com, port 587, and the SMTP user name and password.",
+			"In Settings → Mail settings, turn on SMTP: server email-smtp.<region>.amazonaws.com, port 587, and the SMTP user name and password.",
 		}},
 		{ID: "notifications", Title: "Send bounces and complaints to an SNS topic", Manual: true,
 			State: notifState, Detail: notifDetail, Body: []string{
@@ -242,10 +242,10 @@ func (s *SES) Setup() (checklist, error) {
 			}},
 		{ID: "subscribe", Title: "Subscribe this app to the topic", State: subState, Detail: subDetail, Body: []string{
 			"In the topic, create a subscription: protocol HTTPS, endpoint " + endpoint,
-			"The app confirms it by itself. The endpoint has to be reachable from the internet; set API URL below if the Application URL doesn't reach this app.",
+			"The app confirms it by itself. The endpoint has to be reachable from the internet; set API URL above if the Application URL doesn't reach this app.",
 		}},
 		{ID: "test", Title: "Send a test bounce", State: testState, Detail: testDetail, Action: "Send test bounce", Body: []string{
-			"Sends a message to SES's bounce simulator (" + simulatorBounce + ") through the form above. Its bounce comes back through SNS like a real one, which proves the whole path. It doesn't count against your sending reputation.",
+			"Sends a message to SES's bounce simulator (" + simulatorBounce + ") through the app's mail server. Its bounce comes back through SNS like a real one, which proves the whole path. It doesn't count against your sending reputation.",
 		}},
 	}
 	out := checklist{Steps: steps, Endpoint: endpoint}

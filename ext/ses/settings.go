@@ -18,7 +18,7 @@ const settingsName = "_ses/settings"
 // endpointPath is mail.feedback.ses/v1's SNS operation.
 const endpointPath = "/api/_c/mail.feedback.ses/v1/sns"
 
-// Settings are the extension's settings, edited on Settings → Mail → Amazon SES.
+// Settings are the extension's settings, edited on Settings → Extensions → Amazon SES.
 type Settings struct {
 	// TopicARNs, when set, limits the endpoint to these SNS topics (comma or space separated).
 	TopicARNs string `json:"topicArns"`
@@ -46,7 +46,6 @@ func (section) Info() settingsv1.Info {
 		Extension:   Name,
 		Title:       "Amazon SES",
 		Description: "Bounces and complaints from Amazon SES. Subscribe the endpoint below to the SNS topic your SES identity sends them to, and turn on Include original headers for the identity's notifications.",
-		Group:       "mail",
 		Fields: []settingsv1.Field{
 			{Key: "endpoint", Label: "SNS endpoint", Type: settingsv1.FieldReadOnly,
 				Help: "An HTTPS subscription to this URL is confirmed automatically. Signatures are verified."},

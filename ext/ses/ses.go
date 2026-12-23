@@ -5,7 +5,7 @@
 //	extkit.Setup(app, []extkit.Extension{settings.New(), bulkmail.New(bulkmail.Config{}), ses.New(ses.Config{})}, nil, nil)
 //
 // Its endpoint is mail.feedback.ses/v1 (POST /api/_c/mail.feedback.ses/v1/sns); its settings (the SNS topics it
-// accepts, the API URL) are a section on Settings → Mail.
+// accepts, the API URL) are on Settings → Extensions → Amazon SES.
 package ses
 
 import (
@@ -55,7 +55,7 @@ func (*Extension) Contracts() extkit.Contracts {
 //go:embed ui
 var uiFiles embed.FS
 
-// UI is the dashboard's SES setup checklist on Settings → Mail settings (main.js).
+// UI is the dashboard's SES setup checklist on Settings → Extensions → Amazon SES (main.js).
 func UI() fs.FS {
 	sub, _ := fs.Sub(uiFiles, "ui")
 	return sub
