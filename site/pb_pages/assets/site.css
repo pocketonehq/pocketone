@@ -1874,7 +1874,8 @@
   }
 }
 
-/* A row of headline numbers in a post (raw HTML): <div class="stat-row"><div><strong>19x</strong><span>label</span></div></div> */
+/* A row of headline numbers in a post (raw HTML): <div class="stat-row"><div><strong>19x</strong><span>label</span></div></div>,
+   with an optional second comparison in <span class="versus"> */
 .prose .stat-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
@@ -1893,8 +1894,16 @@
     color: var(--color-base-content);
   }
   & span {
+    display: block;
     font-size: 0.8125em;
     color: var(--muted);
+  }
+  & .versus {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--line);
+    font-weight: 600;
+    color: var(--color-base-content);
   }
 }
 

@@ -8,9 +8,9 @@ tags: JSVM, performance, QuickJS
 
 PocketOne runs your hooks on QuickJS, and PocketBase runs them on an engine called goja. When I compared the two, QuickJS was slow at heavy JSON. goja did the same work in less than half the time, and I got curious about where the time was going.
 
-So I measured the engine one small piece at a time, fixed what I could, and moved to a newer QuickJS. This is how much faster each one is than before, working on a list of 500 records:
+So I measured the engine one small piece at a time, fixed what I could, and moved to a newer QuickJS. The big numbers are how much faster each one is than before, working on a list of 500 records. The small ones compare it with goja:
 
-<div class="stat-row"><div><strong>19x</strong><span>JSON.stringify</span></div><div><strong>4.2x</strong><span>JSON.parse</span></div><div><strong>6.3x</strong><span>passing a result to Go</span></div><div><strong>1.6 to 2.2x</strong><span>other JavaScript</span></div></div>
+<div class="stat-row"><div><strong>19x</strong><span>JSON.stringify</span><span class="versus">8x goja&rsquo;s speed</span></div><div><strong>4.2x</strong><span>JSON.parse</span><span class="versus">2.3x goja&rsquo;s speed</span></div><div><strong>6.3x</strong><span>passing a result to Go</span><span class="versus">1.9x goja&rsquo;s speed</span></div><div><strong>1.6 to 2.2x</strong><span>other JavaScript</span><span class="versus">1.1 to 3.6x goja&rsquo;s speed</span></div></div>
 
 You don't have to change anything in your hooks to get this.
 
@@ -49,7 +49,84 @@ This is the time for one call with 500 records, so shorter is better:
 
 "Passing a result to Go" is what happens when you hand an object to something like `e.json()`. It has to get from JavaScript to Go, and that used to take longer than parsing the JSON in the first place.
 
-A single small record gains about as much. `JSON.stringify` takes 1 microsecond where it used to take 15.
+A single small record gains about as much. `JSON.stringify` takes 1 microsecond where it used to take 15, and goja takes 7.
+
+### Other JavaScript
+
+The rest of the language got faster too. Each kind of work has its own scale here, so compare the bars within a row. Shorter is better again:
+
+<figure class="bar-chart">
+  <figcaption>
+    <span class="bar-key before">QuickJS before</span>
+    <span class="bar-key size">QuickJS now</span>
+    <span class="bar-key later">goja</span>
+  </figcaption>
+  <div class="bar-group"><span>Function calls</span>
+    <div>
+      <div class="bar-line before"><span class="bar" style="--w: 70.0%"></span><span>8.27 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 32.1%"></span><span>3.79 ms</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 59.5%"></span><span>7.03 ms</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>Create objects</span>
+    <div>
+      <div class="bar-line before"><span class="bar" style="--w: 70.0%"></span><span>1.63 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 35.0%"></span><span>0.82 ms</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 63.2%"></span><span>1.48 ms</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>Read objects</span>
+    <div>
+      <div class="bar-line before"><span class="bar" style="--w: 60.3%"></span><span>0.17 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 29.1%"></span><span>0.08 ms</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>0.20 ms</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>Loop over keys</span>
+    <div>
+      <div class="bar-line before"><span class="bar" style="--w: 47.7%"></span><span>1.89 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 21.3%"></span><span>0.85 ms</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>2.78 ms</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>filter, map, sort</span>
+    <div>
+      <div class="bar-line before"><span class="bar" style="--w: 70.0%"></span><span>0.53 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 33.2%"></span><span>0.25 ms</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 59.7%"></span><span>0.45 ms</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>Build a string</span>
+    <div>
+      <div class="bar-line before"><span class="bar" style="--w: 70.0%"></span><span>2.17 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 35.0%"></span><span>1.09 ms</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 39.3%"></span><span>1.22 ms</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>Split and replace text</span>
+    <div>
+      <div class="bar-line before"><span class="bar" style="--w: 32.1%"></span><span>0.90 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 19.9%"></span><span>0.56 ms</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>1.96 ms</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>Integer loop</span>
+    <div>
+      <div class="bar-line before"><span class="bar" style="--w: 34.7%"></span><span>3.91 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 22.3%"></span><span>2.51 ms</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>7.87 ms</span></div>
+    </div>
+  </div>
+  <div class="bar-group"><span>Decimal loop</span>
+    <div>
+      <div class="bar-line before"><span class="bar" style="--w: 37.5%"></span><span>5.03 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 19.6%"></span><span>2.64 ms</span></div>
+      <div class="bar-line later"><span class="bar" style="--w: 70.0%"></span><span>9.41 ms</span></div>
+    </div>
+  </div>
+</figure>
+
+goja used to be ahead on four of these: function calls, creating objects, `filter`/`map`/`sort`, and building strings. Now QuickJS is ahead on all nine, though building strings is close.
 
 ### Where the time was going
 
