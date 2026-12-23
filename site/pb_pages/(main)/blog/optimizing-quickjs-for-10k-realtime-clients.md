@@ -52,9 +52,9 @@ onRecordCreateRequest((e) => {
 }, "messages")
 ```
 
-It looks like `next()` in Express, but it does something different. In Express, `next()` doesn't wait for the work to finish. The next handler starts a query and returns, and the response goes out later, from a callback or after an `await`. The code after `next()` has usually run by then.
+It looks like `next()` in Express, and it's close. Both run the rest of the chain and then come back to your code. The difference is what happens when something in the chain has to wait. In Express, a handler that waits for a query gives control back right there, so `next()` returns and your code carries on before the query is done. Koa has `await next()` for when you want to wait for it.
 
-In PocketBase, `e.next()` comes back when the save is done. That's useful, because the code after it knows the record is there. But it means your hook sits on that line and waits. `$app.save()` and `$http.send()` work the same way. On goja that only holds up the one hook, because it has a VM to itself. With a single VM, it can hold up everybody.
+In PocketBase, `e.next()` always waits. It comes back when the save is done. That's useful, because the code after it knows the record is there. But it means your hook sits on that line and waits. `$app.save()` and `$http.send()` work the same way. On goja that only holds up the one hook, because it has a VM to itself. With a single VM, it can hold up everybody.
 
 Node has calls like that too. `readFileSync` comes back when the file has been read, and the whole process waits for the disk. Node can serve everyone from one thread because hardly anybody uses those. Nearly everything that waits takes a callback or gives you a promise to `await`, so the function gets off the stack and other code can run.
 
