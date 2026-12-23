@@ -43,6 +43,15 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Fixed
 
+- When two requests need a module that is still loading (its top level runs a query or `sleep`), the second one waits for
+  it. Before, it got the module half loaded, or `require()` of an ES module failed.
+- A CommonJS module that throws while it loads is loaded anew by the next `require()`. Before, that got what the module
+  had exported up to the error.
+- When requests await the same promise and the client of the one that started the work leaves, the others still get the
+  result. Before, the promise never settled, and they failed after `AwaitLimit`. The code after a shared promise also
+  runs as part of its own request, so another request's end no longer stops its timers and `.async` calls.
+- `$app` in a hook that runs in a transaction is still the transaction's after an `await`, in `then()` callbacks and in
+  timers, until the hook is done. Before, it was the app's, so a write there waited for the transaction's own lock.
 - An `onRecordEnrich` hook no longer locks up an app whose create hook calls `e.next()` while realtime clients are
   subscribed (`asyncvm: timed out waiting for JS`, with logins stuck too).
 - A JS number passed where Go takes a string now reads as JS writes it (`88212083`), not as Go's `fmt` does

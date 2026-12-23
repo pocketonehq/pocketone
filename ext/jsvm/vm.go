@@ -103,6 +103,15 @@ type VM struct {
 	gcAfter     time.Time
 	statGCs     atomic.Int64 // collections collectIfFull ran
 
+	// see continuations.go
+	app       *handlerApp            // the running handler's $app, nil for the app's own
+	origins   map[uintptr]origin     // by promise or async generator
+	stopped   map[uintptr]stoppedJob // by the promise they would settle
+	stoppedGC int
+
+	imports  *loading            // the ES module import in progress
+	waitsFor map[uint64]*loading // by goroutine: the module its call waits for
+
 	timers   map[int64]*jsTimer // setTimeout/setInterval, by id
 	timerSeq int64
 
@@ -136,8 +145,8 @@ type VM struct {
 
 // owner is one JS call a Go caller waits for (a request, a hook, a cron job) together with the async work it
 // awaits. The caller cancels it when it stops waiting (AwaitLimit passed, the request abandoned): async Go calls the
-// owner started then never settle their promises (the code after its await never runs) and new ones throw, so the
-// handler stops at its next await instead of running on with nobody waiting for it. A detached promise belongs to
+// owner started are cancelled, and the code after its awaits no longer runs, unless another call
+// waits for what it does (continuations.go). So the handler stops at its next await. A detached promise belongs to
 // the call that started it and runs on after the call returns; only cancelling stops it.
 type owner struct {
 	mu  sync.Mutex
@@ -306,6 +315,7 @@ func New(cfg VMConfig, setup func(vm *VM) error) (*VM, error) {
 		refs:        map[*jsRef]struct{}{},
 		timers:      map[int64]*jsTimer{},
 		waitingOn:   map[uint64]*stack{},
+		waitsFor:    map[uint64]*loading{},
 		Log:         func(args ...any) { fmt.Println(args...) },
 	}
 	vm.base, vm.stopBase = context.WithCancelCause(context.Background())
@@ -315,6 +325,7 @@ func New(cfg VMConfig, setup func(vm *VM) error) (*VM, error) {
 	vm.ctx, vm.baseTLS = vm.a.ctx, vm.a.tls
 	vm.checkLayout()
 	vm.begin(0)
+	vm.hookContinuations()
 	err := vm.installPrelude()
 	if err == nil && setup != nil {
 		err = vm.guard(func() error { return setup(vm) })
@@ -340,6 +351,10 @@ func (vm *VM) teardown() {
 		vm.free_(r.v)
 	}
 	vm.refs = nil
+	for _, o := range vm.origins {
+		vm.release(o.app)
+	}
+	vm.origins, vm.stopped = nil, nil // the finalizers below find nothing left to free
 	C.JS_RunGC(vm.a)
 	C.avm_free(vm.a)
 	vm.a = nil
@@ -394,11 +409,6 @@ func (vm *VM) guard(f func() error) (err error) {
 		}
 	}()
 	return f()
-}
-
-func (vm *VM) runJobs() {
-	for C.avm_run_jobs(vm.a) > 0 {
-	}
 }
 
 // onLoop reports whether the caller is the goroutine that holds the turn.

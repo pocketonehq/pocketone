@@ -361,25 +361,6 @@ func (cshim) avm_call(ctx *JSContext, fn, this JSValue, argc int32, argv *JSValu
 	return r
 }
 
-// avm_run_jobs runs queued promise jobs: how many ran, -1 on a job exception.
-func (cshim) avm_run_jobs(a *AVM) int32 {
-	p := a.ctx.scratch(8)
-	defer a.ctx.done(8)
-	count := int32(0)
-	for {
-		r := lib.XJS_ExecutePendingJob(a.tls, a.rt, p)
-		if r == 0 {
-			return count
-		}
-		if r < 0 {
-			c := *(*uintptr)(ptr(p))
-			lib.XFreeValue(a.tls, c, lib.XJS_GetException(a.tls, c))
-			return -1
-		}
-		count++
-	}
-}
-
 // avm_new_promise returns a promise and writes its resolve and reject functions to funcs[0:2].
 func (cshim) avm_new_promise(ctx *JSContext, funcs *JSValue) JSValue {
 	size := 2 * jsValueSize

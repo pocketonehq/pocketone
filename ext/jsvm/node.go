@@ -23,14 +23,22 @@ const nodeJS = `
 		const m = __resolveModule(dir, String(spec))
 		if (!m) throw new Error("Cannot find module '" + spec + "' from '" + dir + "'")
 		if (m.esm) return __requireESM(m.path)
-		if (cache[m.path]) return cache[m.path].exports
+		for (let c; (c = cache[m.path]); ) {
+			if (c.loaded) return c.exports
+			const again = __waitModule(m.path)
+			if (again === false) return c.exports
+			if (again === undefined && cache[m.path] === c) delete cache[m.path] // it threw: load it anew, as Node does
+		}
 		const mod = { id: m.path, filename: m.path, exports: {}, loaded: false }
 		cache[m.path] = mod
 		if (m.path.endsWith(".json")) {
 			mod.exports = JSON.parse(m.source)
 		} else {
-			const fn = __compileModule(m.path, "(function (exports, require, module, __filename, __dirname) {" + m.source + "\n})")
-			fn.call(mod.exports, mod.exports, makeRequire(m.dir), mod, m.path, m.dir)
+			__runModule(m.path, () => {
+				const fn = __compileModule(m.path, "(function (exports, require, module, __filename, __dirname) {" + m.source + "\n})")
+				fn.call(mod.exports, mod.exports, makeRequire(m.dir), mod, m.path, m.dir)
+				mod.loaded = true
+			})
 		}
 		mod.loaded = true
 		return mod.exports
@@ -68,7 +76,8 @@ type resolvedModule struct {
 // bindNode installs require, process and Buffer. load reads a module file by its path (disk by default, or an
 // extension's js.Moduler source); root is __hooks.
 func bindNode(vm *VM, root string, load func(string) ([]byte, error)) error {
-	vm.mods = &moduleState{root: root, load: load, base: map[string]string{}}
+	vm.mods = &moduleState{root: root, load: load, base: map[string]string{}, loading: map[string]*loading{}, ready: map[string]bool{}}
+	vm.installLoading()
 	vm.setHidden("__resolveModule", vm.nativeValue(func(c *call) (any, error) {
 		dir, spec := c.str(0), c.str(1)
 		found, src, ok := vm.mods.resolve(dir, spec, false)

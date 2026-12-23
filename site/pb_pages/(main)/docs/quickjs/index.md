@@ -128,7 +128,8 @@ curl "http://127.0.0.1:8090/slug/Hello%20World%21"
 
 - `.mjs` files are ES modules; `.js` and `.cjs` files are CommonJS. Both kinds can load each other.
 - `import` and `require()` find files the same way: relative paths first, then packages in `node_modules`.
-- A module loads once per app, so every file that imports it shares the same instance and its state.
+- A module loads once per app, so every file that imports it shares the same instance and its state. If two requests need
+  a new module at the same moment, the second one waits until it's loaded.
 
 ## 4. Write hooks in TypeScript
 
@@ -308,10 +309,11 @@ routerAdd("GET", "/long", async (e) => {
 ```
 
 When a handler passes its await time, or the client goes away (the browser closed the tab, a proxy gave up), the
-request fails and the handler stops at its next `await`: the result of the call it's waiting for is dropped, the code
-after the `await` never runs, and a new `.async` call from it throws. A handler that called `e.next.async()` is the
+request fails and the handler stops at its next `await`: the result of the call it's waiting for is dropped, and the code
+after the `await` never runs. A handler that called `e.next.async()` is the
 exception when the client goes away: it runs to its end, so a middleware's code after the `await` always runs. Work it handed off with no `await` (a detached
-promise) keeps running after the handler returns.
+promise) keeps running after the handler returns. Work that another request also waits for, such as a lookup both share
+through one promise, goes on for that request.
 
 Change the limits in `pocketone.yaml` ([pocketone.yaml](/docs/pocketone-yaml)):
 

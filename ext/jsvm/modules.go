@@ -25,6 +25,10 @@ type moduleState struct {
 	root string                       // the hooks folder: where bare names start looking for node_modules
 	load func(string) ([]byte, error) // reads a file (disk, or an extension's js.Moduler source)
 	base map[string]string            // a hook or migration file's label (pb_hooks/x.pb.mjs) -> folder its imports resolve from
+
+	loading  map[string]*loading // CommonJS modules whose top level is running
+	compiled []string            // ES modules the import in progress compiled
+	ready    map[string]bool     // ES modules whose import is over
 }
 
 func (m *moduleState) read(p string) ([]byte, bool) {
@@ -213,6 +217,7 @@ func (vm *VM) loadModule(path string) (uintptr, error) {
 			}
 		}
 		if m := C.avm_compile_module(vm.ctx, code, path, importMeta(path)); m != 0 {
+			vm.mods.compiled = append(vm.mods.compiled, path)
 			return m, nil
 		}
 		return 0, errThrown
@@ -238,6 +243,7 @@ func (vm *VM) loadModule(path string) (uintptr, error) {
 		src += "export const { " + strings.Join(names, ", ") + " } = __cjs;\n"
 	}
 	if m := C.avm_compile_module(vm.ctx, src, path, nil); m != 0 {
+		vm.mods.compiled = append(vm.mods.compiled, path)
 		return m, nil
 	}
 	return 0, errThrown
@@ -260,7 +266,12 @@ func (vm *VM) evalString(code, file string) (string, error) {
 // for its top-level await (pumping the loop) before returning.
 func (vm *VM) evalModuleHere(code, label, dir string) error {
 	vm.mods.base[label] = dir
-	r := C.avm_eval_module(vm.ctx, code, label, importMeta(filepath.Join(dir, filepath.Base(label))))
+	var r JSValue
+	if err := vm.importing(func() {
+		r = C.avm_eval_module(vm.ctx, code, label, importMeta(filepath.Join(dir, filepath.Base(label))))
+	}); err != nil {
+		return err
+	}
 	if C.avm_is_exception(r) != 0 {
 		return vm.exception()
 	}

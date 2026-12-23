@@ -574,7 +574,7 @@ func TestModuleLoadedByTwoRequests(t *testing.T) {
 				t.Fatalf("afterwards: %d %s", c, after)
 			}
 			if code != 200 || strings.TrimSpace(b) != "2" {
-				t.Skipf("known problem: the second request got %d %s", code, strings.TrimSpace(b))
+				t.Fatalf("the second request got %d %s", code, strings.TrimSpace(b))
 			}
 		})
 	}
@@ -599,7 +599,7 @@ func TestSharedPromiseOutlivesItsRequest(t *testing.T) {
 	waitFor(t, "second request started", started("2"))
 	cancel()
 	if a := <-ch; a.code != 200 || a.body != "v" {
-		t.Skipf("known problem: the second request got %d after AwaitLimit", a.code)
+		t.Fatalf("the second request got %d %s", a.code, a.body)
 	}
 }
 
@@ -617,6 +617,6 @@ func TestAppAfterAwait(t *testing.T) {
 		t.Fatalf("got %v, %v", r, err)
 	}
 	if r.Export() != "true,true,true" {
-		t.Skip("known problem: $app is the app's again after an await")
+		t.Fatal(r.Export())
 	}
 }

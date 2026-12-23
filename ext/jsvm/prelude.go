@@ -232,10 +232,7 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 	if h == 0 || vm.handles[h].kind != kindFn {
 		return C.throwType(vm.ctx, "async: not a Go function")
 	}
-	o := vm.cur
-	if err := o.cause(); err != nil {
-		return vm.throw(err) // the call this code runs for was given up: start nothing new
-	}
+	o := vm.cur // if it was given up just now, the code after the await stops, unless another call waits for it too
 	isNext := vm.handles[h].next
 	if !isNext && vm.asyncInFlight >= vm.cfg.MaxAsync {
 		return vm.throw(fmt.Errorf("too many async Go calls in flight (%d)", vm.cfg.MaxAsync))
@@ -248,13 +245,12 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 		jsArgs[i] = C.avm_array_get(vm.ctx, args[1], uint32(i))
 	}
 	withCtx := ft.NumIn() > 0 && ft.In(0) == contextType
-	var ownerCtx, parent context.Context
+	var parent context.Context
 	fromJS := false // JS passed the parent context
 	var in []reflect.Value
 	var err error
 	if withCtx {
-		ownerCtx = vm.ownerCtx(o)
-		parent = ownerCtx
+		parent = context.Background() // o's is linked below
 		rest := jsArgs
 		if !vm.suppliesCtx(ft, jsArgs) {
 			parent = vm.handles[C.avm_handle_of(vm.a, jsArgs[0])].v.Interface().(context.Context)
@@ -273,20 +269,40 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 	}
 	cancel := func(error) {}
 	var unlink []func() bool
+	unlinkOwner := func() bool { return true }
 	if withCtx {
 		ctx, c := context.WithCancelCause(parent)
 		cancel = c
-		if parent != vm.base {
-			unlink = append(unlink, context.AfterFunc(vm.base, func() { c(context.Cause(vm.base)) }))
-		}
-		if parent != ownerCtx {
-			unlink = append(unlink, context.AfterFunc(ownerCtx, func() { c(context.Cause(ownerCtx)) }))
-		}
+		unlink = append(unlink, context.AfterFunc(vm.base, func() { c(context.Cause(vm.base)) }))
 		in[0] = reflect.ValueOf(ctx)
 	}
 	funcs := make([]JSValue, 2)
 	p := C.avm_new_promise(vm.ctx, &funcs[0])
 	resolve, reject := funcs[0], funcs[1]
+	returned := false
+	// linkOwner cancels the context when o is given up, unless another call waits for the promise: then it's that one's
+	var linkOwner func(o *owner)
+	linkOwner = func(o *owner) {
+		if o == nil {
+			return
+		}
+		ctx := vm.ownerCtx(o)
+		unlinkOwner = context.AfterFunc(ctx, func() {
+			vm.post(func() {
+				if returned {
+					return
+				}
+				if other, wanted := vm.wantedBy(valPtr(p)); wanted {
+					linkOwner(other)
+				} else {
+					cancel(context.Cause(ctx))
+				}
+			})
+		})
+	}
+	if withCtx {
+		linkOwner(o)
+	}
 	if isNext {
 		o.startNext()
 	} else {
@@ -297,7 +313,7 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 	settled := false
 	settle := func(target JSValue, v JSValue) {
 		settled = true
-		vm.cur = o // the continuation (run by runTask's runJobs) and the async calls it starts belong to o
+		vm.cur = o
 		r := C.avm_call(vm.ctx, target, C.avm_undefined(), 1, &v)
 		vm.free_(v)
 		vm.free_(r)
@@ -306,7 +322,7 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 		jsCtx := parent
 		unlink = append(unlink, context.AfterFunc(jsCtx, func() {
 			vm.post(func() {
-				if settled || o.cause() != nil {
+				if settled {
 					return
 				}
 				vm.throw(context.Cause(jsCtx))
@@ -331,6 +347,8 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 		}
 		cancel(nil) // done: frees the context
 		vm.post(func() {
+			returned = true
+			unlinkOwner()
 			if isNext {
 				o.endNext()
 			} else {
@@ -340,9 +358,6 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 			defer vm.free_(reject)
 			if settled {
 				return // JS's context ended first: the promise has rejected
-			}
-			if o.cause() != nil {
-				return // given up: the promise never settles, so the code after the await never runs
 			}
 			vm.cur = o
 			var v JSValue

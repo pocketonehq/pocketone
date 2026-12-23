@@ -112,11 +112,18 @@ func (e errString) Error() string { return string(e) }
 var errType = reflect.TypeOf((*error)(nil)).Elem()
 
 // runHandler calls a JS handler with a Go event and waits for it (and its promise). While the synchronous part
-// runs, $app is the event's app (the transaction's app inside a transaction), as in plugins/jsvm.
+// runs, $app is the event's app (the transaction's app inside a transaction), as in plugins/jsvm. It still is after an
+// await, until the handler is done.
 func (vm *VM) runHandler(h *jsRef, app core.App, args ...any) error {
 	var ch chan settled
 	var imm *settled
 	ctx := requestContext(args) // now: once the handler runs, the event may change under e.next.async()
+	var inHandler *handlerApp
+	defer func() {
+		if inHandler != nil {
+			inHandler.over.Store(true)
+		}
+	}()
 	o := &owner{}
 	on, goid := vm.whereAmI()
 	if on {
@@ -145,7 +152,7 @@ func (vm *VM) runHandler(h *jsRef, app core.App, args ...any) error {
 		}
 		var s settled
 		var wait chan settled
-		vm.withApp(appV, func() { s, wait = vm.callHere(h.v, in, anyType) })
+		inHandler = vm.withApp(appV, func() { s, wait = vm.callHere(h.v, in, anyType) })
 		if wait != nil {
 			ch = wait
 		} else {

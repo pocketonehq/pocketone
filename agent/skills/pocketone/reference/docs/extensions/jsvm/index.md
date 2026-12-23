@@ -66,7 +66,7 @@ The module is `pocketone.dev/ext/jsvm`.
   `AwaitLimit`. Time in a hook event's `next()` or `next.async()` counts toward none of them, since it lasts as long as
   the request does. Past `AwaitLimit`, or when the HTTP request a
   handler serves ends (the client went away), the call fails and the handler stops at its next `await`: async calls it
-  started are dropped when they finish and new ones throw. A detached promise outlives its handler. A handler that called
+  started are cancelled, except for work another request also waits for. A detached promise outlives its handler. A handler that called
   `e.next()` or `e.next.async()` isn't stopped when the client goes away, so the code after it always runs. A timer belongs to
   the call that set it: each run is a task of its own (its own `TaskBudget` and `TaskWall`), it's cleared when that
   call is given up, and for a request also when the request is answered. Timers set at the top of a file run until
@@ -109,8 +109,13 @@ routerAdd("GET", "/post/{slug}", async (e) => {
   ```
 - Globals live as long as the app's VM. A restart or a hooks reload starts a fresh one, so keep durable data in the
   database. A call that runs out of memory fails, and the VM goes on with its globals.
-- After an `await`, other requests may have run: use `e.app`, not the global `$app`, and keep transactions short across
-  `await`s (they hold SQLite's write lock).
+- After an `await`, other requests may have run, but `$app` is still the handler's own (the transaction's, in a
+  transaction), as `e.app` is. Work the handler leaves behind when it returns gets the app's `$app`. Keep transactions
+  short across `await`s (they hold SQLite's write lock).
+- Requests can share a promise (`cache ??= load()`). If the client whose request started the work leaves, the work goes
+  on for the others that wait for it. If none does, it stops at its next `await` and goes on when a later request awaits
+  the promise. A shared promise that waits for a `setTimeout` is the exception: the timer goes with the request that set
+  it, so use `sleep.async()` there.
 - Other requests run while a call waits, with or without `.async`: under load, a plain `sleep(100)` keeps pace with
   `await sleep.async(100)` ([benchmark](https://pocketone.dev/docs/quickjs#how-it-performs)). `.async` takes less memory for each waiting
   call and lets one handler wait for several things at once.
@@ -187,7 +192,8 @@ routerAdd("GET", "/hit", (e) => e.json(200, { hits: bump() }))
   `main`.
 - A module loads once per app, however many files import or require it, so its state is shared by every request.
   Importing a CommonJS module gives its `module.exports` as the default export, its keys as named exports, and the same
-  instance `require()` returns.
+  instance `require()` returns. A request that needs a module another one is still loading waits for it. A CommonJS
+  module that throws while it loads is loaded anew by the next `require()`, as in Node.
 - `require()` of an ES module returns its namespace (the same instance `import` gives), as in Node 22, as long as the
   module has no top-level `await`; for one that does, use `await import("./lib/x.mjs")`.
 
@@ -324,6 +330,8 @@ func main() {
 - Which Go calls give up the turn: PocketBase's own that do I/O (`VM.Blocking`), a hook event's `next()`, and an
   extension's functions wrapped in `js.Blocking`. An extension function that saves records, sends something or waits
   must be wrapped, and must not touch the VM; one left unwrapped holds up the app's other JS until it returns.
+- The code after an `await`, and a `then()` callback, run as part of the call they were written in, whichever call's work
+  settled the promise (`continuations.go`).
 - Go values cross live through two QuickJS classes: `GoObject` (property get/set/has/keys go to Go by reflection, with
   PocketBase's JS names) and `GoFunc` (calls go to Go). Each holds a handle into the VM's table; QuickJS's refcounting
   frees it as soon as JS drops it.

@@ -48,6 +48,7 @@ type stack struct {
 	// rootApp is $app outside any handler; set while a handler of this stack has its own (swaps > 0)
 	rootApp JSValue
 	swaps   int
+	appOf   *handlerApp // whose $app it is
 	// posts: this stack runs the queued posts (runPosts), until it waits
 	posts bool
 	// broken: a Go panic went through it, so its memory isn't reused
@@ -189,7 +190,7 @@ func (vm *VM) mount(s *stack) {
 	rt := vm.runtime()
 	rt.Fcurrent_stack_frame = s.frame
 	rt.Fstack_size = lib.Tuintptr_t(max(vm.cfg.StackSize-s.outer, 1))
-	vm.cur, vm.a.limits = s.owner, s.limits
+	vm.cur, vm.app, vm.a.limits = s.owner, s.appOf, s.limits
 }
 
 func (vm *VM) runtime() *lib.TJSRuntime { return (*lib.TJSRuntime)(ptr(vm.a.rt)) }
@@ -216,7 +217,7 @@ func (vm *VM) end() {
 
 func (vm *VM) unmount() {
 	vm.a.tls, vm.ctx.tls = vm.baseTLS, vm.baseTLS
-	vm.top, vm.cur, vm.a.limits = nil, nil, limits{}
+	vm.top, vm.cur, vm.app, vm.a.limits = nil, nil, nil, limits{}
 	vm.loopID.Store(0)
 }
 
@@ -241,7 +242,7 @@ func (vm *VM) leave() *stack {
 		}()
 	}
 	rt := vm.runtime()
-	s.owner, s.limits, s.frame = vm.cur, vm.a.limits, rt.Fcurrent_stack_frame
+	s.owner, s.appOf, s.limits, s.frame = vm.cur, vm.app, vm.a.limits, rt.Fcurrent_stack_frame
 	rt.Fcurrent_stack_frame = 0
 	s.slots, s.charged = s.tls.StackSlots(), vm.waitCost()
 	vm.waitingOn[s.goid] = s
@@ -293,19 +294,13 @@ func (vm *VM) swapApp(v JSValue) JSValue {
 
 var cApp = mustCString("$app")
 
-// withApp runs f with $app set to app (which it takes).
-func (vm *VM) withApp(app JSValue, f func()) {
-	s := vm.top
-	old := vm.swapApp(app)
-	if s.swaps == 0 {
-		s.rootApp = old
-	}
-	s.swaps++
-	defer func() {
-		s.swaps--
-		vm.free_(vm.swapApp(old))
-	}()
-	f()
+// withApp runs f, a handler, with $app set to app (which it takes), as do the continuations f leaves behind until the
+// returned handlerApp is over.
+func (vm *VM) withApp(app JSValue, f func()) *handlerApp {
+	a := &handlerApp{v: app, refs: 1}
+	defer vm.release(a)
+	vm.inApp(a, f)
+	return a
 }
 
 // aside runs a Go call that may wait, without the turn. isNext: it is a hook event's next(), whose time (a realtime

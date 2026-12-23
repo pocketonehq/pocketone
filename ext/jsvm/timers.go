@@ -22,6 +22,7 @@ type jsTimer struct {
 	args  []JSValue
 	every time.Duration // 0 for setTimeout
 	owner *owner
+	app   *handlerApp
 	t     *time.Timer
 }
 
@@ -84,7 +85,7 @@ func (vm *VM) setTimer(name string, args []JSValue, repeat bool) JSValue {
 	}
 	d = max(d, time.Millisecond)
 
-	t := &jsTimer{fn: C.avm_dup(vm.ctx, args[0]), owner: o}
+	t := &jsTimer{fn: C.avm_dup(vm.ctx, args[0]), owner: o, app: vm.app.hold()}
 	for _, a := range args[min(2, len(args)):] {
 		t.args = append(t.args, C.avm_dup(vm.ctx, a))
 	}
@@ -131,7 +132,8 @@ func (vm *VM) fireTimer(id int64) {
 	if len(args) > 0 {
 		argp = &args[0]
 	}
-	ret := C.avm_call(vm.ctx, fn, C.avm_undefined(), int32(len(args)), argp)
+	var ret JSValue
+	vm.inApp(t.app, func() { ret = C.avm_call(vm.ctx, fn, C.avm_undefined(), int32(len(args)), argp) })
 	vm.free_(fn)
 	for _, a := range args {
 		vm.free_(a)
@@ -158,6 +160,8 @@ func (vm *VM) dropTimer(id int64) {
 }
 
 func (vm *VM) freeTimer(t *jsTimer) {
+	vm.release(t.app)
+	t.app = nil
 	vm.free_(t.fn)
 	for _, a := range t.args {
 		vm.free_(a)
