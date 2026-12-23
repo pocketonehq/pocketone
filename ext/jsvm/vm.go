@@ -104,6 +104,11 @@ type VM struct {
 	statMaxPump atomic.Int64
 	statPumped  atomic.Int64
 
+	// loop only (collectIfFull): JS ran out of memory since the last collection; no collection before gcAfter
+	outOfMemory bool
+	gcAfter     time.Time
+	statGCs     atomic.Int64 // collections collectIfFull ran
+
 	timers   map[int64]*jsTimer // setTimeout/setInterval, by id
 	timerSeq int64
 
@@ -381,6 +386,7 @@ func (vm *VM) runTask(t *task) {
 		return nil
 	})
 	vm.cur = prevOwner
+	vm.collectIfFull()
 	if t.done != nil {
 		close(t.done)
 		vm.drainPosts()
@@ -586,6 +592,7 @@ func (vm *VM) isExclusive(id uint64) bool {
 
 func (vm *VM) newHandle(e entry) (uint32, error) {
 	if vm.goBytes+e.bytes > vm.cfg.MemoryLimit {
+		vm.outOfMemory = true // unreachable JS objects may hold the Go objects: collect after this task
 		return 0, fmt.Errorf("out of memory: Go objects held by JS would exceed %d bytes", vm.cfg.MemoryLimit)
 	}
 	var h uint32
@@ -678,7 +685,8 @@ func (vm *VM) throw(err error) JSValue {
 }
 
 // exception takes the pending JS exception as a Go error.
-func (vm *VM) exception() error {
+func (vm *VM) exception() (err error) {
+	defer func() { vm.noteOutOfMemory(err) }() // last: once what JS threw is freed
 	ex := C.JS_GetException(vm.ctx)
 	defer vm.free_(ex)
 	// Reading an out-of-memory error (its message, stack) allocates: give it 1 MiB above the cap while we do.

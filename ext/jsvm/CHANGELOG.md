@@ -21,6 +21,9 @@ Sections named after a PocketOne release are from before extensions had versions
 - A JS number passed where Go takes a string now reads as JS writes it (`88212083`), not as Go's `fmt` does
   (`8.8212083e+07`). PocketBase's form parsing turns an all-digit form value into a number, so an all-digit password
   or one-time code sent from a form failed to sign in through `ctx.session`.
+- An app's JS works again after a call runs out of memory. When the call had filled the memory with objects that refer to
+  each other, every later hook and route failed with `out of memory` until the app restarted. The engine now frees those
+  objects when a call runs out of memory or leaves the JS memory over three quarters full.
 
 ## 0.2.1 (2026-12-20)
 
