@@ -14,7 +14,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Changed
 
-- Creating a token in the dashboard shows a list of what it can do, one row per area with its name, an explanation and three buttons (**–** no access, **R** read, **W** read and change), instead of a block of checkboxes. The form opens from **New token**.
+- Creating a token in the dashboard shows a list of what it can do, one row per area with its name, an explanation and a choice, usually **No access**, **Read only** or **Full access**, instead of a block of checkboxes. The form opens from **New token**.
 - A token with full rights is now a choice of its own in that form (**Full rights**). Before, choosing no scopes gave it, which was easy to do by accident; now the form asks you to choose. The API and the `token` command still give full rights when no scope is named.
 - A scope can have a `title`, its name for people ("Key-value store" for `kv`), which the token screen shows. `$apiTokens.registerScope` and Go's `Scope` take it.
 - Scopes say what they allow in plain words ("Restart the app, and see its status and logs"), here and on the OAuth consent page. Before, most only named their contract.

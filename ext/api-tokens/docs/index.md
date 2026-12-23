@@ -23,7 +23,7 @@ before.
 4. The token is yours by default. To make one for another account, choose the **Owner's collection** and fill in
    **Owner** (an email or id).
 5. Under **What can it do?**, choose the access it needs. Each row names something in the app and says what the
-   choice allows: **–** for no access, **R** to only read, **W** to read and change. To give it everything its owner can do, turn on **Full rights** instead.
+   choice allows. Most offer **Read only** or **Full access**. To give it everything its owner can do, turn on **Full rights** instead.
 6. Click **Create token**, then copy it. It's shown only once and never stored.
 
 Send it with each request:

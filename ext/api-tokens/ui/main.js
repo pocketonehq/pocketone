@@ -19,7 +19,7 @@
     // reads: whether a scope only reads, by its name or its methods
     const reads = (s) => s.name.endsWith(":read") || (!!s.methods?.length && s.methods.every((m) => m === "GET" || m === "HEAD"));
 
-    // rowsOf groups the scopes into one row per thing they reach, each with the scopes its R and W buttons give: "notes"
+    // rowsOf groups the scopes into one row per thing they reach, each with the scope that only reads (R) and the one that does the rest (W): "notes"
     // and "notes:read" are one row with both, when the first covers the second. Otherwise, or when
     // either takes values ("notes:read" for all beside "notes=abc"), each has its own row and both can be chosen. A
     // pair that reaches the same with the same explanation only reads. Only scopes the owner's collection may hold.
@@ -41,6 +41,8 @@
         }
         return rows.sort((a, b) => a.title.localeCompare(b.title) || a.name.localeCompare(b.name));
     }
+
+    const NONE = "-"; // the "No access" choice
 
     function draw() {
         const data = store({
@@ -118,11 +120,11 @@
             data.saving = false;
         }
 
-        // named: a token's scope by its title, with the letter its button has: "settings:read" is "Extension settings · R"
+        // named: a token's scope by its title: "settings:read" is "Extension settings (read only)"
         function named(held) {
             const [name, value] = held.split(/=(.*)/);
             const s = data.scopes.find((x) => x.name === name);
-            return s?.title ? `${s.title} · ${reads(s) ? "R" : "W"}${value ? ` (only ${value})` : ""}` : held;
+            return s?.title ? s.title + (reads(s) ? " (read only)" : "") + (value ? ": " + value : "") : held;
         }
 
         function revoke(tok) {
@@ -152,27 +154,12 @@
             required: true, options: () => options, value, onchange: (sel) => sel?.[0] && sel[0].value !== value() && onpick(sel[0].value),
         });
 
-        const LEVELS = [
-            { key: "", text: "–", label: "No access" },
-            { key: "R", text: "R", label: "Read", none: "Can't be limited to reading" },
-            { key: "W", text: "W", label: "Read and change", none: "There's nothing to change, only to read" },
-        ];
-
         function scopeRow(row) {
             const level = () => data.form.levels[row.name] || "";
             const scope = () => row[level()];
-            const label = (l) => l.key && !row[l.key] ? l.none : l.key === "W" && !row.R ? "Change" : l.label;
-            const button = (l) => t.button({
-                type: "button",
-                className: () => `btn sm ${l.key && level() === l.key ? "" : "secondary"}`,
-                // no access is the resting state: marked in gray, so the rows with access stand out
-                style: () => `min-width:44px;padding:0 12px;${!l.key && !level() ? "background:var(--surfaceAlt5Color)" : ""}`,
-                disabled: !!l.key && !row[l.key],
-                ariaLabel: `${label(l)}: ${row.title}`,
-                ariaPressed: () => String(level() === l.key),
-                title: label(l),
-                onclick: () => (data.form.levels = { ...data.form.levels, [row.name]: l.key }),
-            }, t.span({ className: "txt" }, l.text));
+            const choices = [{ value: NONE, label: "No access" }];
+            if (row.R) choices.push({ value: "R", label: "Read only" });
+            if (row.W) choices.push({ value: "W", label: row.R ? "Full access" : "Allow" });
             return t.div({ className: () => `list-item ${level() ? "active" : ""}` },
                 t.div({ style: "flex:1;min-width:0" },
                     t.strong({}, row.title),
@@ -184,7 +171,9 @@
                         t.input({ type: "text", placeholder: "Every one. Or list some, separated by commas",
                             value: () => data.form.values[scope()?.name] || "",
                             oninput: (e) => (data.form.values = { ...data.form.values, [scope().name]: e.target.value }) })) : null),
-                t.div({ className: "btns", style: "flex-shrink:0", role: "group", ariaLabel: `Access to ${row.title}` }, ...LEVELS.map(button)));
+                t.div({ className: "field", style: "width:160px;flex-shrink:0", role: "group", ariaLabel: `Access to ${row.title}` },
+                    pick(choices, () => level() || NONE,
+                        (v) => (data.form.levels = { ...data.form.levels, [row.name]: v === NONE ? "" : v }))));
         }
 
         function form() {
@@ -207,7 +196,7 @@
                         t.label({ htmlFor: "pocketone-token-full" }, t.span({ className: "txt" }, "Full rights: everything its owner can do")))),
                 t.div({ className: "col-lg-12", hidden: () => data.form.full },
                     t.p({ className: "m-t-0 m-b-sm" }, t.strong({}, "What can it do?"), " ",
-                        t.span({ className: "txt-hint" }, () => `${chosen().length || "Nothing"} chosen. – is no access, R is read, W is read and change.`)),
+                        t.span({ className: "txt-hint" }, () => `${chosen().length || "Nothing"} chosen. The token can do only what you choose.`)),
                     () => t.div({ className: "list" }, ...rowsOf(data.scopes, data.form.ownerCollection).map(scopeRow))),
                 t.div({ className: "col-lg-12 flex" },
                     t.div({ className: "m-r-auto" }),

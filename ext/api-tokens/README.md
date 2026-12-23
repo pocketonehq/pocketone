@@ -156,7 +156,7 @@ routerAdd('GET', '/api/notes/{id}', (e) => {
 3. By default the token is yours. To make one for another account, choose the **Owner's collection** and fill in
    **Owner** (an email or id).
 4. Under **What can it do?**, choose the access it needs. Each row names something in the app and says what the
-   choice allows: **–** for no access, **R** to only read, **W** to read and change. A scope that takes values shows a box when chosen: leave it empty for every value, or list some,
+   choice allows. Most offer **Read only** or **Full access**. A scope that takes values shows a box when chosen: leave it empty for every value, or list some,
    separated by commas. For a token without limits, turn on **Full rights**.
 5. Click **Create token**. Copy the token now: it's shown only once and never stored.
 
