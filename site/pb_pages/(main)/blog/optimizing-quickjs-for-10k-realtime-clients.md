@@ -8,7 +8,7 @@ tags: JSVM, performance, realtime
 
 This one started with a bug report on Discord. A chat app had a hook on `messages`, an enrich hook on `users`, and a few people connected to realtime. Someone would post a message and the whole app would hang, logins included.
 
-I had a small fix for it, and I didn't like it. It stopped that one hang, but an app could still only have 16 hooks waiting at a time. I come from Node, where one process can hold thousands of open connections and nobody thinks about it. So I threw the small fix out and changed how the engine waits.
+I had a small fix for it, and I didn't like it. It stopped that one hang, but 20 realtime clients behind a JavaScript middleware could still lock up the app. I come from Node, where one process can hold thousands of open connections and nobody thinks about it. So I threw the small fix out and changed how the engine waits.
 
 An app can now hold 10,000 realtime clients behind a JavaScript middleware. I ran that on my laptop, and the server used 1.1 GB of memory.
 
@@ -39,7 +39,11 @@ In the chat app that went in a circle:
 
 The save was waiting for the VM and the VM was waiting for the save. Any login that needed a hook got in line behind them, until it all timed out.
 
-The old engine did have a way around this for calls like `sleep`, `$http.send` and database queries. While one hook waited, it ran the next one on top of it, on the same stack. But a stack only comes apart from the top. A hook at the bottom can't return until every hook above it is done, even when its own answer is ready. It also stopped at 16 deep.
+The old engine did have a way around this for calls like `sleep`, `$http.send` and database queries. While one hook waited, it ran the next one on top of it, on the same stack. But a stack only comes apart from the top. A hook at the bottom can't return until every hook above it is done, even when its own answer is ready.
+
+That's why it had a limit. The stack has a fixed size that all of those hooks share, and each one added on top can keep the ones below it waiting longer. So the engine stopped at 16 deep. After that, the next hook to wait kept the VM to itself until it was done. There's nothing special about 16. A higher number would only have allowed a taller stack with the same problem.
+
+My small fix did the same thing for `e.next()`, so it had the same limit. That's fine for a save that takes a few milliseconds. But a realtime connection is one long request, and a middleware around it sits in `e.next()` for as long as the client stays connected. Sixteen people with the chat open was enough to use up the stack.
 
 ### What changed
 
