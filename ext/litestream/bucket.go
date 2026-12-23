@@ -104,7 +104,13 @@ func (c *bucketClient) WriteLTXFile(ctx context.Context, level int, minTXID, max
 	}
 	ts := time.UnixMilli(hdr.Timestamp).UTC()
 	key := c.key(level, minTXID, maxTXID)
-	w, err := c.fs.NewWriter(key, &blob.WriterOptions{
+	// Closing a blob writer publishes what it was given so far; only canceling its context drops it. The writer takes
+	// the context of its filesystem, so write through a copy (sharing the bucket) that has this write's own.
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	fsys := *c.fs
+	fsys.SetContext(ctx)
+	w, err := fsys.NewWriter(key, &blob.WriterOptions{
 		ContentType: "application/octet-stream",
 		Metadata:    map[string]string{metaTimestamp: ts.Format(time.RFC3339Nano)},
 	})
@@ -113,6 +119,7 @@ func (c *bucketClient) WriteLTXFile(ctx context.Context, level int, minTXID, max
 	}
 	n, err := io.Copy(w, io.MultiReader(&head, rd))
 	if err != nil {
+		cancel()
 		_ = w.Close()
 		return nil, err
 	}
