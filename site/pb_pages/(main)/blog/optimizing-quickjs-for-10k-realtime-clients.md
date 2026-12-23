@@ -1,5 +1,5 @@
 ---
-title: "10,000 realtime clients on one PocketOne app"
+title: "Optimizing QuickJS to support 10k realtime clients in one PocketOne app"
 description: I changed how PocketOne runs your pb_hooks, so a hook that's waiting on something no longer holds up the others. In my test, one app kept 10,000 realtime clients connected using 1.1 GB of memory. I also compared it with goja, the JS engine PocketBase uses.
 date: 2026-12-22
 author: Ben Allfree
