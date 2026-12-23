@@ -126,7 +126,15 @@ goja is quicker at running JavaScript when there's no waiting involved. These ar
 | Small JSON reply | 5,600 | 14,100 | 77,900 |
 | Heavy JSON work | 80 | 81 | 408 |
 
-QuickJS runs one piece of JavaScript at a time, the same way Node does, and goja spreads the work over several VMs and cores. If your hooks do a lot of computing, goja may suit you better, and `--jsvm=goja` switches to it. QuickJS is the default because it gives you `async`, `import`, TypeScript, globals shared between hooks, and a memory limit per app.
+Most of that is cores. QuickJS runs one piece of JavaScript at a time, the same way Node does, and goja spreads the work over several VMs and cores. With a single client, where the extra cores hardly help, the two are closer:
+
+| Route | QuickJS now | goja |
+| --- | ---: | ---: |
+| Database query | 4,700 | 6,300 |
+| Small JSON reply | 8,000 | 13,200 |
+| Heavy JSON work | 78 | 160 |
+
+If your hooks do a lot of computing, goja may suit you better, and `--jsvm=goja` switches to it. QuickJS is the default because it gives you `async`, `import`, TypeScript, globals shared between hooks, and a memory limit per app.
 
 ### What to know
 
