@@ -99,6 +99,12 @@ type Options struct {
 	From string
 	// DB also reads pb_data/data.db (read-only).
 	DB bool
+	// Outgoing also lists the services the app connects to (outgoing-calls), for a move that changes the server's IP
+	// address. With DB, the ones in its mail, storage and sign-in settings too.
+	Outgoing bool
+	// OwnHosts are names outgoing-calls leaves out, with everything under them: the host's own ("example.com" also
+	// covers "app.example.com"). The app's own address, this machine and private networks are always left out.
+	OwnHosts []string
 	// Checker names what ran the check, for the report ("pocketone 0.0.12").
 	Checker string
 }
@@ -181,6 +187,17 @@ func Run(ctx context.Context, dir string, opts Options) (Report, error) {
 			return r, err
 		}
 		out = append(out, j...)
+	}
+	if opts.Outgoing {
+		db := ""
+		if opts.DB {
+			db = filepath.Join(dir, "pb_data", "data.db")
+		}
+		o, err := outgoingCalls(ctx, files, db, opts.OwnHosts)
+		if err != nil {
+			return r, err
+		}
+		out = append(out, o...)
 	}
 	for i := range out {
 		out[i].Doc = DocFor(out[i].ID)

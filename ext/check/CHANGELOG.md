@@ -6,6 +6,14 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Added
+
+- `outgoing-calls`, with `--outgoing`: lists the services the app connects to (hooks and Pages code, and with `--db` its mail, storage and sign-in settings), for a move to a server with another IP address. Off by default. In Go: `Options.Outgoing` and `Options.OwnHosts`.
+
+### Fixed
+
+- `egress-private` names only the host and port of the address it found. It printed the whole URL, query string included.
+
 ## 0.0.1 (2026-12-20)
 
 ### Added

@@ -11,9 +11,10 @@ import (
 // NewCommand returns `check [folder]`. checker names the binary in the report ("pocketone 0.0.12").
 func NewCommand(checker string) *cobra.Command {
 	var (
-		from   string
-		withDB bool
-		asJSON bool
+		from     string
+		withDB   bool
+		outgoing bool
+		asJSON   bool
 	)
 	cmd := &cobra.Command{
 		Use:   "check [folder]",
@@ -29,7 +30,7 @@ func NewCommand(checker string) *cobra.Command {
 			if len(args) == 1 {
 				dir = args[0]
 			}
-			r, err := Run(cmd.Context(), dir, Options{From: from, DB: withDB, Checker: checker})
+			r, err := Run(cmd.Context(), dir, Options{From: from, DB: withDB, Outgoing: outgoing, Checker: checker})
 			if err != nil {
 				return err
 			}
@@ -52,6 +53,7 @@ func NewCommand(checker string) *cobra.Command {
 	}
 	cmd.Flags().StringVar(&from, "from", "", `the PocketBase version the app runs on today ("0.22.10"); empty runs every check`)
 	cmd.Flags().BoolVar(&withDB, "db", false, "also read pb_data/data.db (read-only; use a copy or a stopped app)")
+	cmd.Flags().BoolVar(&outgoing, "outgoing", false, "also list the services the app connects to, for a move to a server with another IP address (with --db, the ones in its settings too)")
 	cmd.Flags().BoolVar(&asJSON, "json", false, "print the report as JSON")
 	return cmd
 }
@@ -64,6 +66,9 @@ func printReport(cmd *cobra.Command, r Report) {
 	}
 	for _, f := range r.Findings {
 		where := f.File
+		if where == "" {
+			where = "the app"
+		}
 		if f.Line > 0 {
 			where = fmt.Sprintf("%s:%d", f.File, f.Line)
 		}

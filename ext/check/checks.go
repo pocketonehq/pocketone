@@ -22,6 +22,7 @@ const (
 	IDEgressPrivate = "egress-private"
 	IDJSON1MB       = "json-1mb"
 	IDAuthHeader042 = "auth-header-0.42"
+	IDOutgoingCalls = "outgoing-calls"
 )
 
 // --- hooks-0.22-api: the PocketBase 0.22 hooks API, rewritten in 0.23 ---
@@ -229,11 +230,11 @@ func egressPrivate(files []file) []Finding {
 			return Finding{} // the app's own API: served in-process
 		case loop:
 			return Finding{ID: IDEgressPrivate, Severity: Blocks,
-				What: m[1] + " is on this machine. On a shared host the app can't reach other services on the machine; only its own API on port 8090 works.",
+				What: u.Host + " is on this machine. On a shared host the app can't reach other services on the machine; only its own API on port 8090 works.",
 				Fix:  "Call that service at a public address."}
 		case ip != nil && (ip.IsPrivate() || ip.IsLinkLocalUnicast()):
 			return Finding{ID: IDEgressPrivate, Severity: Blocks,
-				What: m[1] + " is a private network address. On a shared host the app can't reach private networks.",
+				What: u.Host + " is a private network address. On a shared host the app can't reach private networks.",
 				Fix:  "Call that service at a public address."}
 		}
 		return Finding{}

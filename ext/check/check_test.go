@@ -158,6 +158,19 @@ func TestSandboxAndEgress(t *testing.T) {
 	)
 }
 
+// A finding names the host of a private address, never the rest of the URL.
+func TestEgressPrivateHidesTheURL(t *testing.T) {
+	r := run(t, app(t, map[string]string{
+		"pb_hooks/a.pb.js": "$http.send({ url: 'http://me:PASSWORD@10.0.0.5:9000/x?key=SECRET' })\n$http.send({ url: 'http://localhost:3000/hook/SECRET' })\n",
+	}), Options{})
+	same(t, r, "egress-private pb_hooks/a.pb.js:1", "egress-private pb_hooks/a.pb.js:2")
+	for i, host := range []string{"10.0.0.5:9000 is a private", "localhost:3000 is on this machine"} {
+		if w := r.Findings[i].What; !strings.HasPrefix(w, host) || strings.Contains(w, "SECRET") || strings.Contains(w, "PASSWORD") {
+			t.Errorf("%s", w)
+		}
+	}
+}
+
 func TestAuthHeader(t *testing.T) {
 	dir := app(t, map[string]string{
 		"pb_hooks/auth.pb.js": "routerAdd('GET', '/me', (e) => {\n  const h = e.request.header.get('Authorization')\n  return e.json(200, {})\n})\n",
@@ -285,7 +298,7 @@ func TestGuideHasEveryCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, id := range []string{IDHooks022, IDPocketPages09, IDPocketPages0x, IDSandboxAPI, IDSandboxPath, IDEgressPrivate, IDJSON1MB, IDAuthHeader042} {
+	for _, id := range []string{IDHooks022, IDPocketPages09, IDPocketPages0x, IDSandboxAPI, IDSandboxPath, IDEgressPrivate, IDJSON1MB, IDAuthHeader042, IDOutgoingCalls} {
 		if !strings.Contains(string(b), "\n<a id=\""+id+"\"></a>\n\n## "+id+"\n") {
 			t.Errorf("docs/index.md has no anchored section ## %s", id)
 		}

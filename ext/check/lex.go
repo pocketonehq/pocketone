@@ -4,8 +4,8 @@ import "strings"
 
 // blank writes s as spaces, keeping its line breaks, so offsets and line numbers stay the same.
 func blank(b *strings.Builder, s string) {
-	for _, c := range s {
-		if c == '\n' {
+	for i := 0; i < len(s); i++ { // bytes, not runes: a longer character takes as many spaces
+		if s[i] == '\n' {
 			b.WriteByte('\n')
 		} else {
 			b.WriteByte(' ')
