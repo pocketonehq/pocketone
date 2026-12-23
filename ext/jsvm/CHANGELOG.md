@@ -18,6 +18,8 @@ Sections named after a PocketOne release are from before extensions had versions
 - Each running hook, route or cron job has a JS stack of its own, and other JS runs while it waits in a Go call. Before,
   calls that waited were stacked on one another, at most 16 deep, and each could finish only after the ones above it.
   Plain `e.next()` around a realtime connection, `sleep` and `$http.send` now overlap as `.async` calls do.
+- Other JS runs while a hook waits for a plain `$http.send`, so a hook can also call a route of its own app with it. Before,
+  `$http.send` held up all of the app's other JS, and such a call timed out.
 - Time in a hook event's `e.next()` and `e.next.async()` counts toward no time limit, and `e.next.async()` doesn't count
   toward the 256 `.async` calls an app may have in flight.
 - An async handler that called `e.next()` or `await e.next.async()` runs to its end when the client goes away.

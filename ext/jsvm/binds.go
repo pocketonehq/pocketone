@@ -875,7 +875,7 @@ func BindHTTP(vm *VM) {
 	cs := C.CString("send")
 	C.JS_SetPropertyStr(vm.ctx, nsV, cs, C.avm_new_func(vm.a, uint32(sendH), 0))
 	C.free(cs)
-	vm.setGlobal("$http", nsV)
+	vm.setGlobal("$http", vm.blockingFuncs(nsV))
 }
 
 func (vm *VM) httpClient() *http.Client {

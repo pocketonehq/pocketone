@@ -660,14 +660,9 @@ func interruptHandler(tls *libc.TLS, rt, opaque uintptr) int32 {
 		a.interrupts++
 		return 1
 	}
-	if a.limits != (limits{}) {
-		now := C.avm_now_ns()
-		for _, at := range [...]int64{a.cpu, a.wall, a.caller} {
-			if at != 0 && now > at {
-				a.interrupts++
-				return 1
-			}
-		}
+	if a.limits != (limits{}) && a.passed(C.avm_now_ns()) {
+		a.interrupts++
+		return 1
 	}
 	return 0
 }

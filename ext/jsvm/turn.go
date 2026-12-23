@@ -69,6 +69,14 @@ type limits struct {
 	caller int64 // WaitTimeout: when the Go caller gives up; the same time as wall
 }
 
+// passed reports whether one of them is over.
+func (l *limits) passed(now int64) bool { return l.cpu != 0 && now > l.cpu || l.wallPassed(now) }
+
+// wallPassed is passed for the limits that Go calls count toward.
+func (l *limits) wallPassed(now int64) bool {
+	return l.wall != 0 && now > l.wall || l.caller != 0 && now > l.caller
+}
+
 // ticket is a place in the queue for the turn.
 type ticket struct {
 	ready   chan struct{} // closed when the turn is this ticket's

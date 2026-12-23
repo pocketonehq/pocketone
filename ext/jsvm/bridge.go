@@ -751,11 +751,20 @@ func avmGoCall(ctx *JSContext, h uint32, this JSValue, args []JSValue, ctor bool
 	// Go time doesn't count against the JS budget.
 	start := C.avm_now_ns()
 	defer func() {
+		r := recover()
+		now := C.avm_now_ns()
 		if vm.a.cpu != 0 {
-			vm.a.cpu += C.avm_now_ns() - start
+			vm.a.cpu += now - start
 		}
-		if r := recover(); r != nil {
+		if r != nil {
 			ret = vm.throw(fmt.Errorf("%v", r))
+		}
+		// QuickJS calls the interrupt handler once in thousands of calls and jumps, which JS that mostly waits for Go
+		// takes minutes to reach: look at the limits Go calls count toward here too.
+		if vm.a.wallPassed(now) && !vm.unwinding() {
+			vm.a.interrupts++
+			vm.free_(ret)
+			ret = C.throwUncatchable(vm.ctx, "interrupted")
 		}
 	}()
 	if e.kind == kindNative {
