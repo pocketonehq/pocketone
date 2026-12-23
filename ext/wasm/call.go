@@ -10,7 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/tetratelabs/wazero/sys"
+	"pocketone.dev/wazero/sys"
 )
 
 // Error codes. A module's own errors carry the code it chose (see Error).

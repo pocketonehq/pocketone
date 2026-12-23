@@ -129,7 +129,7 @@ func TestPocker(t *testing.T) {
 		buf := make([]byte, 1<<20)
 		stacks := string(buf[:runtime.Stack(buf, true)])
 		ours := strings.ReplaceAll(stacks, "pocketone/ext/wasm.TestMain(", "") // the test binary's main goroutine
-		if !strings.Contains(stacks, "tetratelabs/wazero") && !strings.Contains(ours, "pocketone/ext/wasm.") {
+		if !strings.Contains(stacks, "pocketone.dev/wazero") && !strings.Contains(ours, "pocketone/ext/wasm.") {
 			break
 		}
 		if time.Now().After(deadline) {

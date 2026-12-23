@@ -6,6 +6,14 @@ section to that version ([Changelogs](../../docs/extensions.md#changelogs)).
 
 ## Unreleased
 
+### Changed
+
+- Modules run faster: checking the time limit used to take most of the time in short loops. In our tests a module that counts primes ran 5 times as many requests, and one that builds JSON 1.5 times as many.
+
+### Fixed
+
+- A module function that keeps calling itself without a loop stops at the time limit. Before, nothing stopped it. One that did so when asked to describe itself kept the app from starting.
+
 ## 0.0.4 (2026-12-03)
 
 ### Added

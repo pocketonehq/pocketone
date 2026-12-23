@@ -200,7 +200,8 @@ try {
 as `{code, message, retryable}` (or `null`), what the module wrote to stderr (up to 64 KB), and how long compiling
 and running took. It's for pages that let a superuser try a module out; other code uses `run` and `call`.
 
-The time limit covers the run; compiling comes before it (below). To stop sooner, give `$wasm` a Go context:
+The time limit covers the run; compiling comes before it (below). A module that never ends stops within a few
+milliseconds of it, whether it loops, calls itself or copies memory. To stop sooner, give `$wasm` a Go context:
 `$wasm.withContext(ctx)` returns a copy of `$wasm` whose calls stop when `ctx` (a `TimeoutContext`, a
 `CancelContext`) ends, whether the module is waiting for room, compiling or running. The call rejects with the
 context's cause. `$wasm.withContext(c).context()` returns `c`; on plain `$wasm` it returns a background context that
@@ -439,7 +440,8 @@ remap the crates' paths to `/cargo`, so a module holds no path of the container 
 
 ## What a module can't do
 
-Modules run in [wazero](https://wazero.io) (pure Go, no cgo), in the app's process, with only the standard WASI
+Modules run in [wazero](https://wazero.io) (pure Go, no cgo; PocketOne uses a copy with a faster time limit check,
+[pocketone.dev/wazero](https://github.com/pocketonehq/wazero)), in the app's process, with only the standard WASI
 functions and nothing behind them:
 
 - **No files:** nothing is mounted, not even `pb_hooks/`. `open` fails.

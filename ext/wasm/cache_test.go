@@ -49,6 +49,10 @@ func TestCompilationCache(t *testing.T) {
 	if n := cacheFiles(t, dir); n != 1 {
 		t.Fatalf("%d files in the cache after the first call, want 1", n)
 	}
+	// The folder is named for the wazero version, so another version never loads this one's machine code.
+	if d, _ := filepath.Glob(filepath.Join(dir, "wazero-v*")); len(d) != 1 {
+		t.Fatalf("no folder named for the wazero version in the cache: %v", d)
+	}
 	second := timed(e, "basic", map[string]string{"text": "x"})
 	t.Logf("first call %s, second %s", first.Round(time.Millisecond), second.Round(time.Millisecond))
 	if second*4 > first {

@@ -43,7 +43,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
-	"github.com/tetratelabs/wazero"
+	"pocketone.dev/wazero"
 )
 
 // Name is the extension's name: its key under an instance's `extensions:` block.

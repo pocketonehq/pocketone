@@ -251,6 +251,40 @@ func TestTimeout(t *testing.T) {
 	}
 }
 
+// TestTimeoutRecursion: a function that keeps calling itself stops at Timeout too, though it has no loop, both when
+// it's called and when the module is asked to describe itself.
+func TestTimeoutRecursion(t *testing.T) {
+	// not parallel: it times calls
+	code := []byte{0, 'a', 's', 'm', 1, 0, 0, 0,
+		1, 8, 2, 0x60, 0, 0, 0x60, 1, 0x7f, 0, // types: (), (i32)
+		3, 3, 2, 0, 1, // two functions
+		7, 10, 1, 6, '_', 's', 't', 'a', 'r', 't', 0, 0, // the first is _start
+		10, 30, 2,
+		6, 0, 0x41, 60, 0x10, 1, 0x0b, // _start: f(60)
+		21, 0, 0x20, 0, 0x04, 0x40, 0x20, 0, 0x41, 1, 0x6b, 0x10, 1, 0x20, 0, 0x41, 1, 0x6b, 0x10, 1, 0x0b, 0x0b} // f(n): if n { f(n-1); f(n-1) }
+	e := newApp(t, wasm.Config{Timeout: 300 * time.Millisecond}, func(_ core.App, dir string) { install(t, dir, "deep", code) })
+	done := make(chan *wasm.Error, 1)
+	start := time.Now()
+	go func() {
+		_, err := call(t, e, "deep", "run", nil)
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		wantCode(t, err, wasm.CodeTimeout)
+		t.Logf("stopped after %s", time.Since(start))
+	case <-time.After(5 * time.Second):
+		t.Fatal("still running after 5 s")
+	}
+	described := make(chan bool, 1)
+	go func() { info(t, e, "deep"); described <- true }()
+	select {
+	case <-described:
+	case <-time.After(5 * time.Second):
+		t.Fatal("still describing itself after 5 s")
+	}
+}
+
 // TestMemoryLimit: a module can't use more memory than MaxCallMemoryMB (32 MB by default): a call that tries fails as
 // crashed.
 func TestMemoryLimit(t *testing.T) {

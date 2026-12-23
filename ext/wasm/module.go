@@ -16,10 +16,10 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"github.com/tetratelabs/wazero"
-	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
-	"github.com/tetratelabs/wazero/sys"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/wazero"
+	"pocketone.dev/wazero/imports/wasi_snapshot_preview1"
+	"pocketone.dev/wazero/sys"
 )
 
 // A module is a WASI program (wasip1), the kind any language with a WASI target builds from a plain main: its input
