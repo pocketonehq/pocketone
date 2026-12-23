@@ -96,10 +96,13 @@ users, on the browser pages). `login` tries, in order:
    and approve, and the command finishes. Over SSH or without a display it shows a code to enter on another device
    instead; `--device` asks for that, and `--no-browser` prints the URL without opening it.
 2. **A superuser's email and password**, when the remote has no OAuth server (stock PocketBase, such as an app a
-   multisite host runs in Docker). The password isn't shown as you type. The login lasts 30 days; changing that
-   superuser's password ends it. A superuser with multi-factor authentication on signs in with a token instead.
+   multisite host runs in Docker, or an app with `oauth-server` off). The password isn't shown as you type. The login
+   lasts 30 days; changing that superuser's password ends it. A superuser with multi-factor authentication on is then
+   asked for a code: PocketBase emails it, which needs one-time passwords (OTP) on for `_superusers` and working mail.
+   Without them, use a token.
 3. **A pasted token** (`pbt_...`, a PocketHost token, or a PocketBase auth token): paste it at the email prompt, or
-   pass `--token <token>` or `--token-stdin`.
+   pass `--token <token>` or `--token-stdin`. For a superuser's own token, open the superuser in the dashboard's
+   `_superusers` collection, choose **Impersonate** and generate one.
 
 A browser login keeps a refresh token and renews itself when it's within a day of expiring.
 

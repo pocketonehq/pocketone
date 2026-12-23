@@ -203,7 +203,8 @@ func loginCommand() *cobra.Command {
 		Use:   "login [remote]",
 		Short: "Signs in to a remote and saves the login",
 		Long: "Signs in to a remote: in the browser when the remote offers OAuth (--device for a code on another device), " +
-			"else with a superuser's email and password (or a pasted API token).",
+			"else with a superuser's email and password (or a pasted API token). A superuser with multi-factor " +
+			"authentication on is also asked for the one-time code the remote emails.",
 		Args: cobra.MaximumNArgs(1), SilenceUsage: true,
 		RunE: func(c *cobra.Command, args []string) error {
 			cl, err := remoteclient.Open(cwd(), first(args))

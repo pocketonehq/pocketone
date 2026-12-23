@@ -66,8 +66,8 @@ type LoginOptions struct {
 	Browser   func(ctx context.Context, c *Client, w *Whoami, opts BrowserLoginOptions) (*LoginResult, error)
 	Device    bool // device code instead of a browser redirect
 	NoBrowser bool // print the sign-in URL instead of opening a browser
-	// Prompt is where the sign-in is asked for when nothing else signed in (a superuser's email, or a pasted token);
-	// nil means there's no terminal to ask in.
+	// Prompt is where the sign-in is asked for when nothing else signed in (a superuser's email and one-time code, or a
+	// pasted token); nil means there's no terminal to ask in.
 	Prompt io.Reader
 	// Password reads a password without echoing it (nil: read a line from Prompt).
 	Password func(prompt string) (string, error)
@@ -77,7 +77,8 @@ type LoginOptions struct {
 
 // Login signs in to the client's remote, saves the login and says who it signed in as: with opts.Token or
 // opts.TokenFrom when given, else in the browser when the remote offers OAuth, else at opts.Prompt with a superuser's
-// email and password ([PasswordLogin]) or a pasted token.
+// email and password ([PasswordLogin]), and the one-time code PocketBase emails when that superuser has multi-factor
+// authentication on, or a pasted token.
 // It's the sign-in behind `login`, `link` and `clone`.
 func Login(ctx context.Context, c *Client, opts LoginOptions) (*LoginResult, error) {
 	out := opts.Out
@@ -163,7 +164,10 @@ func Login(ctx context.Context, c *Client, opts LoginOptions) (*LoginResult, err
 			if rerr != nil {
 				return nil, rerr
 			}
-			res, err = PasswordLogin(ctx, c, line, pw)
+			res, err = passwordLogin(ctx, c, line, pw, func(note string) (string, error) {
+				fmt.Fprintf(out, "%s\nCode (Enter to stop): ", note)
+				return readLine(opts.Prompt)
+			})
 		}
 	}
 	if err != nil {

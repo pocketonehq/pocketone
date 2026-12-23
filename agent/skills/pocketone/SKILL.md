@@ -138,7 +138,7 @@ pocketone logs -n 200
   `pocketone restart`, or `r` in `dev`.
 - `dev` keeps state in `.pocketone/` and puts the remote's side of a conflict in `.pocketone/conflicts/`; list files
   to leave out in `.pocketoneignore`.
-- Login is the browser OAuth grant (`--device` on headless machines), a superuser's email and password when the remote has no OAuth server (stock PocketBase), or an API token.
+- Login is the browser OAuth grant (`--device` on headless machines), a superuser's email and password when the remote has no OAuth server (stock PocketBase, or `oauth-server` off), an API token, or a superuser's own token (dashboard → `_superusers` → the superuser → Impersonate). With MFA on, the password login also asks for a one-time code the app emails; an agent that can't read that email needs a token.
 
 ## pocketone.yaml
 

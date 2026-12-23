@@ -83,8 +83,51 @@ func TestPasswordLoginRefusals(t *testing.T) {
 	}
 	mfa, _ := fakeApp(t, true, true)
 	defer mfa.Close()
-	if _, err := PasswordLogin(t.Context(), testClient(mfa.URL), "admin@example.com", "password"); err == nil || !strings.Contains(err.Error(), "multi-factor") {
-		t.Fatalf("mfa: %v", err)
+	if _, err := PasswordLogin(t.Context(), testClient(mfa.URL), "admin@example.com", "password"); err == nil ||
+		!strings.Contains(err.Error(), "multi-factor") || !strings.Contains(err.Error(), "--token-stdin") {
+		t.Fatalf("mfa with nowhere to ask for the code: %v", err)
+	}
+}
+
+// Answers to the code step that a healthy app doesn't give; ext/remotes tests the rest against a real one.
+func TestCodeLoginFailures(t *testing.T) {
+	for name, tc := range map[string]struct {
+		request, auth string // the answers' bodies
+		status        int    // of the answer that isn't 200
+		want          string
+	}{
+		"no code id":          {request: `{}`, want: "returned no id"},
+		"mfa session expired": {request: `{"otpId":"o1"}`, auth: `{"message":"Invalid or expired MFA session."}`, status: 400, want: "Invalid or expired MFA session. Run the command again"},
+		"not json":            {request: `{"otpId":"o1"}`, auth: `bad gateway`, status: 502, want: "bad gateway. Run the command again"},
+		"no token":            {request: `{"otpId":"o1"}`, auth: `{}`, status: 200, want: "returned no token"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			mux := http.NewServeMux()
+			mux.HandleFunc("POST /api/collections/_superusers/auth-with-password", func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(401)
+				fmt.Fprint(w, `{"mfaId":"m1"}`)
+			})
+			mux.HandleFunc("POST /api/collections/_superusers/request-otp", func(w http.ResponseWriter, r *http.Request) {
+				fmt.Fprint(w, tc.request)
+			})
+			mux.HandleFunc("POST /api/collections/_superusers/auth-with-otp", func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(tc.status)
+				fmt.Fprint(w, tc.auth)
+			})
+			srv := httptest.NewServer(mux)
+			defer srv.Close()
+			asked := 0
+			_, err := passwordLogin(t.Context(), testClient(srv.URL), "admin@example.com", "password", func(string) (string, error) {
+				asked++
+				return "123456", nil
+			})
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("got %v, want %q", err, tc.want)
+			}
+			if asked > 1 {
+				t.Fatalf("asked for %d codes", asked)
+			}
+		})
 	}
 }
 
