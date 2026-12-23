@@ -254,7 +254,7 @@ func BindCore(vm *VM) {
 		if maxBytes == 0 {
 			maxBytes = router.DefaultMaxMemory
 		}
-		bodyBytes, readErr := io.ReadAll(io.LimitReader(r, int64(maxBytes)))
+		bodyBytes, readErr := vm.readAll(r, maxBytes)
 		if readErr != nil {
 			return "", readErr
 		}
@@ -276,7 +276,7 @@ func BindCore(vm *VM) {
 			if maxReaderBytes == 0 {
 				maxReaderBytes = router.DefaultMaxMemory
 			}
-			return io.ReadAll(io.LimitReader(v, int64(maxReaderBytes)))
+			return vm.readAll(v, maxReaderBytes)
 		default:
 			if b, err := cast.ToUint8SliceE(v); err == nil {
 				return b, nil
@@ -296,7 +296,7 @@ func BindCore(vm *VM) {
 			if maxReaderBytes == 0 {
 				maxReaderBytes = router.DefaultMaxMemory
 			}
-			bodyBytes, readErr := io.ReadAll(io.LimitReader(v, int64(maxReaderBytes)))
+			bodyBytes, readErr := vm.readAll(v, maxReaderBytes)
 			if readErr != nil {
 				return "", readErr
 			}

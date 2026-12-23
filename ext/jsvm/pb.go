@@ -2,6 +2,7 @@ package jsvm
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"reflect"
 	"strings"
@@ -46,6 +47,54 @@ func PBShared(t reflect.Type) bool {
 	}
 	n := t.String()
 	return strings.HasPrefix(n, "*dbx.") || strings.HasPrefix(n, "*sql.") || strings.HasPrefix(n, "*sync.") || strings.Contains(n, "context.")
+}
+
+// bodyReaders are the methods of a request event and of its http.Request that read the request's body, which takes as
+// long as the client takes to send it.
+var bodyReaders = map[string]bool{
+	"requestInfo": true, "bindBody": true, "findUploadedFiles": true,
+	"parseForm": true, "parseMultipartForm": true, "formValue": true, "postFormValue": true, "formFile": true,
+}
+
+// readsBody reports whether method key of recv may wait for a client that is still sending its request.
+func readsBody(recv reflect.Value, key string) bool {
+	if key == "read" {
+		_, ok := recv.Interface().(io.Reader)
+		return ok
+	}
+	if !bodyReaders[key] {
+		return false
+	}
+	r, ok := recv.Interface().(*http.Request)
+	if !ok {
+		d := deref(recv)
+		if d.Kind() != reflect.Struct {
+			return false
+		}
+		f := d.FieldByName("Request") // a request event's, embedded in most others
+		if !f.IsValid() || !f.CanInterface() {
+			return false
+		}
+		r, ok = f.Interface().(*http.Request)
+	}
+	return ok && r != nil && r.ContentLength != 0 // no body: nothing to wait for
+}
+
+// readAll reads up to limit bytes of r. Called from JS, it lets other JS run meanwhile, since r may be a request's body
+// or a file; called by an `.async` call, it is on a goroutine of its own, without the turn.
+func (vm *VM) readAll(r io.Reader, limit int) (b []byte, err error) {
+	read := func() []reflect.Value {
+		b, err = io.ReadAll(io.LimitReader(r, int64(limit)))
+		return nil
+	}
+	if !vm.onLoop() {
+		read()
+		return b, err
+	}
+	if _, e := vm.aside(false, read); e != nil {
+		return nil, e
+	}
+	return b, err
 }
 
 type errString string

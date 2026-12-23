@@ -20,6 +20,9 @@ Sections named after a PocketOne release are from before extensions had versions
   Plain `e.next()` around a realtime connection, `sleep` and `$http.send` now overlap as `.async` calls do.
 - Other JS runs while a hook waits for a plain `$http.send`, so a hook can also call a route of its own app with it. Before,
   `$http.send` held up all of the app's other JS, and such a call timed out.
+- Other JS runs while a hook reads the body of a request that is still arriving (`e.requestInfo()`, `e.bindBody()`,
+  `e.findUploadedFiles()`, `toString(e.request.body)`). Before, one client with a slow upload held up all of the app's
+  other JS until it was done.
 - Time in a hook event's `e.next()` and `e.next.async()` counts toward no time limit, and `e.next.async()` doesn't count
   toward the 256 `.async` calls an app may have in flight.
 - An async handler that called `e.next()` or `await e.next.async()` runs to its end when the client goes away.

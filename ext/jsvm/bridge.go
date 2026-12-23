@@ -610,7 +610,7 @@ func avmGoGet(ctx *JSContext, h uint32, key string, out *JSValue) (rc int32) {
 		return 0
 	}
 	nx := isNext(recv.Type(), key)
-	waits := nx || vm.handles[h].blocking || (vm.cfg.Blocking != nil && vm.cfg.Blocking(recv.Type()))
+	waits := nx || readsBody(recv, key) || vm.handles[h].blocking || (vm.cfg.Blocking != nil && vm.cfg.Blocking(recv.Type()))
 	if fn := v; waits && isPlainFunc(&fn) {
 		hh, err := vm.newHandle(entry{v: fn, kind: kindFn, bytes: handleBase, blocking: true, next: nx})
 		if err != nil {
