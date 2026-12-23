@@ -67,19 +67,54 @@ In the chat app that went in a circle:
 
 The save was waiting for the VM and the VM was waiting for the save. Any login that needed a hook got in line behind them, until it all timed out.
 
-The old engine did have a way around this for calls like `sleep`, `$http.send` and database queries. While one hook waited, it ran the next one on top of it, on the same stack. But a stack only comes apart from the top. A hook at the bottom can't return until every hook above it is done, even when its own answer is ready.
+### The old workaround
 
-That's why it had a limit. The stack has a fixed size that all of those hooks share, and each one added on top can keep the ones below it waiting longer. So the engine stopped at 16 deep. After that, the next hook to wait kept the VM to itself until it was done. There's nothing special about 16. A higher number would only have allowed a taller stack with the same problem.
+The old engine had a workaround for this. Some calls were marked as slow, like `sleep`, `$http.send` and database queries. While a hook waited on one of those, the engine started the next hook on top of it.
 
-My small fix did the same thing for `e.next()`, so it had the same limit. That's fine for a save that takes a few milliseconds. But a realtime connection is one long request, and a middleware around it sits in `e.next()` for as long as the client stays connected. Sixteen people with the chat open was enough to use up the stack.
+It kind of worked. JavaScript uses a call stack to remember where it is in your code, and all of those hooks were sharing one stack. So the newest hook had to finish before the one under it could carry on, even if the older one had its answer long ago. With enough requests, everybody ended up waiting for somebody else.
 
-### What changed
+It also had to stop somewhere, because a stack has a fixed size. The limit was 16 hooks. After that, the next one to wait kept the VM to itself until it was done. There's nothing special about 16. A higher number would only have made a taller stack with the same problem.
 
-I wanted the plain, synchronous calls to behave as if they were asynchronous, without anyone having to change their hooks. JavaScript can't do that by itself, so the engine does it underneath.
+`e.next()` wasn't marked as slow, which is why the chat app hung. My small fix was to mark it. That's fine for a save that takes a few milliseconds. But a realtime connection is one long request, and a middleware around it sits in `e.next()` for as long as the client stays connected. Sixteen people with the chat open was enough to use up the stack.
 
-Every running hook now has a stack of its own. When a hook makes a call that waits, the engine leaves that stack as it is, with the half-finished function on it, and switches to another one. When the answer comes back, it switches back and carries on from the same line. Hooks can finish in any order.
+### What replaced it
 
-Your code stays the way it is. The call still looks synchronous, there's still only one piece of JavaScript running at a time, and a plain `e.next()` just works.
+The workaround is gone. Every hook is now a coroutine, which is a function with a stack of its own. It can be paused in the middle of a plain, synchronous call and carry on later from the same line.
+
+Think of a meeting with one microphone. Only the person holding it can talk, just like only one hook can run JavaScript at a time. Now and then somebody has to make a phone call before they can go on.
+
+- **With a plain `e.next()` in the old engine**, they held on to the microphone during the call, and everybody sat there.
+- **With the old workaround**, they lent it to the next person, and had to get it back from that same person. If that person had lent it on too, they waited for the whole chain.
+- **Now** they put the microphone down, make the call, and get back in line when they're done. Everybody keeps their own notes, so they know where they left off.
+
+A hook puts the microphone down when it calls into Go for something that can take a while: the database, the network, files, or `e.next()`. Quick calls, like reading a field from a record, hold on to it. JavaScript has nothing to do while Go works on it, so the VM can go to somebody else:
+
+1. The hook calls `e.next()`. The engine puts its stack to one side and gives the VM to the next hook in line.
+2. Go does the work. The hook is still waiting for it, but it isn't holding the VM.
+3. The answer comes back. The hook gets in line, gets the VM and its own stack back, and carries on.
+
+So the call is still synchronous for your hook. It just isn't synchronous for the VM anymore.
+
+Node can't do this with a synchronous call. It has one stack and an event loop. An `await` takes a function off the stack, and the event loop calls it back when the answer is there. `readFileSync` stays on the stack, so everybody waits.
+
+QuickJS doesn't come with an event loop, and PocketOne didn't need to write one for this. Every request in Go already runs on its own goroutine, and Go is good at having thousands of those waiting around. I let each hook run on the goroutine of its request, and Go does the scheduling.
+
+### When you still need async
+
+You don't need `.async()` to keep your app responsive anymore. A plain call lets other hooks run too. It's still there, and it's useful for two things.
+
+The first is doing several things at once in the same hook. Plain calls run one after the other, and this runs them together:
+
+```js
+const [a, b] = await Promise.all([
+  $http.send.async({ url: "https://example.com/a" }),
+  $http.send.async({ url: "https://example.com/b" }),
+])
+```
+
+The second is holding a lot of long connections. A hook that's paused in a plain call keeps its whole stack, and one that's paused at an `await` takes less memory. With the default 64 MB limit, a middleware with a plain `e.next()` got to about 2,600 realtime clients. With `await e.next.async()` it held all 10,000.
+
+You also still use `await` for anything that gives you a promise, like a timer or an npm package with an async API.
 
 ### Speed when hooks wait
 
@@ -170,7 +205,7 @@ Then I saved ten messages at the same time. That's 100,000 events, and the enric
   </div>
 </figure>
 
-`.async` is a PocketOne addition, so on goja the middleware used a plain `e.next()`. I ran that version on QuickJS too. It took the same 3.7 seconds and a bit more memory, 1.4 GB.
+`.async` is a PocketOne addition, so on goja the middleware used a plain `e.next()`. I ran that version on QuickJS too. It took the same 3.7 seconds and a bit more memory, 1.4 GB, with the app's memory limit raised to 512 MB.
 
 Nearly four seconds is still a long time to wait for a chat message, so I wouldn't put 10,000 people in one room with an enrich hook. With 1,000 clients the slowest save took 0.4 seconds.
 
@@ -291,7 +326,6 @@ goja is still included. `--jsvm=goja` switches to it if you want PocketBase's ow
 
 ### Tips for writing hooks
 
-- **Use `await e.next.async()` in a middleware that wraps realtime.** It takes less of the app's memory limit. With the default 64 MB limit, a plain `e.next()` got to about 2,600 clients, and the async one held all 10,000. For the plain run above I raised the limit to 512 MB.
 - **Globals can change while you wait.** Other hooks run in the meantime, so read a shared value again after a call that waits.
 - **A long computation in JavaScript still holds up the app's other hooks.** Only waiting steps aside.
 
