@@ -46,8 +46,8 @@ To show more than fields, such as when something last ran, add a script to the d
 `mount:settingsSection:<extension>` and appends to the section's element (`e.detail`). The element fires `saved` after
 each save. A section without a `Save` method is read-only: the form shows its values and says the host sets them.
 
-A section that is also a `settingsv1.Noticer` can put one line on a PocketBase settings page, with its title and a link to
-its own page. Return a notice only while the extension changes what that page does, or needs setting up because of what's
+A section that is also a `settingsv1.Noticer` can put one line on a PocketBase settings page, with its title and, if
+it has one, a link to its own page. Return a notice only while the extension changes what that page does, or needs setting up because of what's
 set there: Amazon SES returns one while the app's SMTP server is SES's. The one page so far is `settingsv1.PageMail`
 (Settings → Mail settings). List returns the notices with each section.
 

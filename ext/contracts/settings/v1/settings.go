@@ -74,7 +74,7 @@ type Info struct {
 const PageMail = "mail"
 
 // Notice is one line on a PocketBase settings page. The dashboard shows it under the page's form, with the section's
-// Title and a link to the section's page.
+// Title and, when the section has a page of its own, a link to it.
 type Notice struct {
 	Page string `json:"page"` // PageMail
 	Text string `json:"text"` // plain text, a sentence or two
@@ -165,8 +165,8 @@ type Tester interface {
 }
 
 // Noticer is a Section with something to say on a PocketBase page: its extension changes what that page does, or needs
-// setting up because of what's set there. Return only what holds now; nothing when neither does. The section needs a
-// page of its own (Fields and no Group), which the notice links to.
+// setting up because of what's set there. Return only what holds now; nothing when neither does. The notice
+// links to the section's own page (Fields and no Group). A section the admins can't change needs no page, and so no Fields.
 type Noticer interface {
 	Notices(ctx context.Context) ([]Notice, error)
 }

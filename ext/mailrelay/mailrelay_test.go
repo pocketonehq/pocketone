@@ -248,15 +248,15 @@ func TestMailNotice(t *testing.T) {
 	for _, c := range []struct {
 		inst pocker.Instance
 		want string
-	}{{pocker.Instance{ID: "a"}, "goes through the host"}, {off, "doesn't send mail"}} {
+	}{{pocker.Instance{ID: "a"}, "sent by the host as a@mail.test, up to 200 messages a day"}, {off, "doesn't send mail"}} {
 		_, app, _ := setup(t, Config{}, c.inst)
 		s, _ := settingsv1.SectionOf(app, Name)
 		ns, err := s.(settingsv1.Noticer).Notices(t.Context())
 		if err != nil || len(ns) != 1 || !strings.Contains(ns[0].Text, c.want) {
 			t.Errorf("%s: %+v %v", c.inst.ID, ns, err)
 		}
-		if d := s.Info().Description; !strings.Contains(d, c.want) {
-			t.Errorf("%s: the page says %q", c.inst.ID, d)
+		if len(s.Info().Fields) != 0 {
+			t.Errorf("%s: has a settings page; the relay is the host's", c.inst.ID)
 		}
 		app.Settings().SMTP.Enabled = true
 		if ns, err := s.(settingsv1.Noticer).Notices(t.Context()); err != nil || len(ns) != 0 {

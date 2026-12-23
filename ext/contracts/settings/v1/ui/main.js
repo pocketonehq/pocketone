@@ -121,7 +121,7 @@
                 t.div({ className: "col-lg-12" },
                     t.h6({ className: "m-b-xs" }, info.title),
                     info.description ? t.p({ className: "txt-hint" }, info.description) : null,
-                    info.readOnly ? t.p({ className: "txt-hint" }, "Set by the host; shown here, changed there.") : null),
+                    info.readOnly ? t.p({ className: "txt-hint" }, "Only the host can change these.") : null),
                 ...(info.fields || []).map(field),
                 () => data.result && isOn(info.testIf, data) ? t.div({ className: "col-lg-12" },
                     t.div({ className: `alert ${data.result.ok ? "success" : "danger"}` }, data.result.message || (data.result.ok ? "It works." : "It doesn't work."))) : null,
@@ -159,6 +159,7 @@
     // Settings → Extensions: a sidebar group with a page for each section that has fields and no group
     const EXTENSIONS = "Extensions";
     const hrefOf = (s) => "#/settings/extensions/" + s.extension;
+    const hasPage = (s) => inGroup([s], "").length > 0;
 
     // notices are a PocketBase page's lines from extensions, read again when the page saves the app's settings
     function notices(page) {
@@ -166,7 +167,7 @@
         const load = () =>
             send("")
                 .then((l) => (data.lines = l.sections.flatMap((s) =>
-                    (s.notices || []).filter((n) => n.page === page).map((n) => ({ title: s.title, href: hrefOf(s), text: n.text })))))
+                    (s.notices || []).filter((n) => n.page === page).map((n) => ({ title: s.title, href: hasPage(s) ? hrefOf(s) : "", text: n.text })))))
                 .catch((err) => app.checkApiError(err));
         let watcher;
         return t.div({
@@ -176,8 +177,8 @@
         }, () => data.lines.map((n) =>
             t.p({ className: "txt-hint m-t-base m-b-0" },
                 t.i({ className: "ri-puzzle-line", ariaHidden: true }), " ",
-                t.strong({}, n.title), " · ", n.text, " ",
-                t.a({ href: n.href }, `${n.title} settings`))));
+                t.strong({}, n.title), " · ", n.text,
+                ...(n.href ? [" ", t.a({ href: n.href }, `${n.title} settings`)] : []))));
     }
 
     // Settings → Mail settings: the notices, then the "mail" group, under the app's own mail form

@@ -3,13 +3,13 @@ package mailrelay
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 )
 
-// Status is the relay as one app sees it: its read-only settings/v1 section (`?extension=mailrelay`), on
-// Settings → Extensions → Mail Relay.
+// Status is the relay as one app sees it: its read-only settings/v1 section (`?extension=mailrelay`).
 type Status struct {
 	// Active is true when this instance's mail goes through the relay (SMTP off and sending allowed for it).
 	// Send is false when the instance's `send: false` refuses its mail.
@@ -33,26 +33,12 @@ func (r *appRelay) status(app core.App) Status {
 	}
 }
 
-// relaySection is the relay's settings/v1 section: read-only, the host sets it.
+// relaySection is the relay's settings/v1 section. It has no fields, so no page in the dashboard: the relay is the
+// host's, and an instance's admins have nothing to set.
 type relaySection struct{ r *appRelay }
 
 func (s relaySection) Info() settingsv1.Info {
-	where := "While SMTP is off, this app's mail goes through the host. To use your own mail server instead, turn on SMTP in Settings → Mail settings."
-	if !s.r.limits.send {
-		where = "The host doesn't send mail for this app. To send mail, turn on SMTP in Settings → Mail settings."
-	}
-	return settingsv1.Info{
-		Extension:   Name,
-		Title:       "Mail Relay",
-		Description: where,
-		Fields: []settingsv1.Field{
-			{Key: "send", Label: "Send this app's mail while SMTP is off", Type: settingsv1.FieldBool},
-			{Key: "address", Label: "Sends as", Type: settingsv1.FieldText},
-			{Key: "perMinute", Label: "Messages per minute, at most", Type: settingsv1.FieldNumber},
-			{Key: "daily", Label: "Messages per day, at most", Type: settingsv1.FieldNumber},
-			{Key: "sentToday", Label: "Sent today", Type: settingsv1.FieldNumber},
-		},
-	}
+	return settingsv1.Info{Extension: Name, Title: "Mail Relay", Description: "Where mail goes while SMTP is off; the host sets it."}
 }
 
 // Notices implements settingsv1.Noticer: while SMTP is off, mail doesn't go where PocketBase's page says.
@@ -60,7 +46,8 @@ func (s relaySection) Notices(context.Context) ([]settingsv1.Notice, error) {
 	if s.r.app.Settings().SMTP.Enabled {
 		return nil, nil
 	}
-	text := "While SMTP is off, this app's mail goes through the host."
+	text := fmt.Sprintf("While SMTP is off, this app's mail is sent by the host as %s, up to %d messages a day.",
+		s.r.Address(s.r.id), s.r.limits.daily)
 	if !s.r.limits.send {
 		text = "The host doesn't send mail for this app. Turn on SMTP to send mail."
 	}

@@ -8,4 +8,4 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Changed
 
-- The relay has a read-only page in the dashboard, **Settings → Extensions → Mail Relay**: the address the app sends as, its limits and how many messages it sent today. Settings → Mail settings has one line that links to it, while SMTP is off, instead of the whole note.
+- The relay's note on Settings → Mail settings is one line under the form, with the extension's name: the address the app sends as and its daily limit. It shows only while SMTP is off. The limit per minute and today's count are no longer in the dashboard; `GET /api/_c/settings/v1/get?extension=mailrelay` still returns them.
