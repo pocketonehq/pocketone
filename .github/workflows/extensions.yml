@@ -61,7 +61,7 @@ jobs:
           fi
           # Jobs start in this order and there are more of them than runners, so the longest go first: one that starts
           # last holds up the whole run. Only the order changes; a module not named here follows in its usual place.
-          slowest="ext/wasm ext/pages ext/bulkmail ext/jsvm ext/litestream ext/pocker ext/access ext/mcp ext/standard"
+          slowest="ext/jsvm ext/pages ext/bulkmail ext/litestream ext/pocker ext/access ext/mcp ext/standard"
           mods=$(echo "$mods" | awk -v slowest="$slowest" '
             { left[$0] = 1; all[++n] = $0 }
             END {
@@ -98,8 +98,8 @@ jobs:
             ~/go/pkg/mod
           key: go-race-v3-${{ runner.os }}-${{ github.sha }}
           restore-keys: go-race-v3-${{ runner.os }}-
-      - name: Restore ext/wasm's compiled test modules
-        if: matrix.module == 'ext/wasm'
+      - name: Restore ext/jsvm's compiled WebAssembly test modules
+        if: matrix.module == 'ext/jsvm'
         uses: actions/cache/restore@v4
         with:
           path: ~/.cache/pocketone-wasm-test
@@ -134,7 +134,7 @@ jobs:
         # needs GTK headers the runner doesn't have. Same list as moduleTags in .github/extensions/test.go and go-cache.yml.
         env:
           GOFLAGS: ${{ matrix.module == 'ext/desktop/runtime' && '-tags=purego' || '' }}
-        # P1_WASM_TEST_CACHE: ext/wasm's tests load the modules go-cache.yml compiled, instead of compiling them under -race
+        # P1_WASM_TEST_CACHE: ext/jsvm's WebAssembly tests load the modules go-cache.yml compiled, instead of compiling them under -race
         run: |
           export P1_WASM_TEST_CACHE=$HOME/.cache/pocketone-wasm-test
           go build -o /dev/null ./... && go vet ./... && go test -race -count=1 -timeout 10m ./...

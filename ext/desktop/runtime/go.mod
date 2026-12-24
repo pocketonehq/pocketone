@@ -191,12 +191,9 @@ require (
 	pocketone.dev/ext/sitemap-xml v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/templates v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/uicache v0.0.0-00010101000000-000000000000 // indirect
-	pocketone.dev/ext/wasm v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/quickjs v0.1.0 // indirect
 	pocketone.dev/wazero v0.1.2 // indirect
 )
-
-replace pocketone.dev/ext/wasm => ../../../ext/wasm
 
 replace pocketone.dev/ext/llm => ../../llm
 

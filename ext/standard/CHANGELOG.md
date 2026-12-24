@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Upgrading
+
+- `ext/wasm` is no longer in the set: `set.WASM` and the `wasm` section of `pocketone.yaml` are gone. The steps for an app that uses `$wasm` are in [PocketOne's changelog](../../CHANGELOG.md).
+
 ### Changed
 
 - `Set.Register` and `Set.NewApp` run the app's JS with no time, memory or recursion limits, except those set in `jsvm.Config.VM`: the app is the only one in its process. Isolate hosts keep limits on every app.

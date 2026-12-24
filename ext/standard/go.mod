@@ -38,7 +38,6 @@ require (
 	pocketone.dev/ext/sitemap-xml v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/templates v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/uicache v0.0.0-00010101000000-000000000000
-	pocketone.dev/ext/wasm v0.0.0-00010101000000-000000000000
 )
 
 require (
@@ -186,8 +185,6 @@ replace pocketone.dev/ext/jsvm => ../jsvm
 replace pocketone.dev/ext/templates => ../templates
 
 replace pocketone.dev/ext/cache => ../cache
-
-replace pocketone.dev/ext/wasm => ../wasm
 
 replace pocketone.dev/ext/llm => ../llm
 

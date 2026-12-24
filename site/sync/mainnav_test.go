@@ -34,11 +34,11 @@ func TestMainNavDropsGoneExtensions(t *testing.T) {
 	m := &manifest{
 		Extensions: []*extension{
 			{Name: "llm", Title: "LLM"},
-			{Name: "wasm", Title: "WASM"},
+			{Name: "jsvm", Title: "JSVM"},
 		},
 		trees: []*docsTree{
 			{Dir: "ext/llm", Name: "llm", section: "New in PocketOne", Title: "AI in your app", mount: "/docs/ai"},
-			{Dir: "ext/wasm", Name: "wasm", section: "New in PocketOne", Title: "WASM", mount: "/docs/wasm"},
+			{Dir: "ext/jsvm/wasm", Name: "jsvm", section: "New in PocketOne", Title: "WASM", mount: "/docs/wasm"},
 		},
 	}
 	out, err := mainNav(root, m)

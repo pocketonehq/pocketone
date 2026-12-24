@@ -198,7 +198,7 @@ title: Products
         <div>
           <h3>WASM modules</h3>
           <p>
-            Run code written in Go, Rust, Zig or anything else that compiles to WASM. Put the <code>.pb.wasm</code> file in <code>pb_hooks</code> and call it from a page or a hook. The module gets the input you pass it and can't reach your database, files or network.
+            Run code written in Go, Rust, Zig or anything else that compiles to WASM. PocketOne has <code>WebAssembly</code> and Node's <code>node:wasi</code>. A WASI program gets the input you pass it and can't reach your database, files or network.
           </p>
           <p>
             The Markdown module here keeps raw HTML, so <a href="/docs/wasm/recipes/sanitize-html">sanitize</a> anything your users write.
@@ -207,8 +207,11 @@ title: Products
         </div>
         <div class="window">
           <header>pb_pages/posts/[id].ets</header>
-          <pre><code class="language-ejs">&lt;% const post = await ctx.app.findRecordById.async('posts', params.id)
-const html = await $wasm.run.async('markdown', post.getString('body')) %>
+          <pre><code class="language-ejs">&lt;% const { WASI } = require('node:wasi')
+const { readFileSync } = require('node:fs')
+const markdown = new WebAssembly.Module(readFileSync(`${__hooks}/markdown.pb.wasm`))
+const post = await ctx.app.findRecordById.async('posts', params.id)
+const html = WASI.run(markdown, { args: ['markdown', 'run'], input: post.getString('body'), encoding: 'utf8' }).stdout %>
 &lt;article>&lt;%- html %>&lt;/article></code></pre>
         </div>
       </div>

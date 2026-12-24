@@ -8,13 +8,13 @@
 #
 # For each extension module it runs exactly what a test job compiles: `go build`, `go vet` and the -race test binaries
 # (`go test -race -run '^$'`, which builds and links every test binary but runs no test), with the same build tags.
-# It also fills ext/wasm's test compilation cache (see its step).
+# It also fills the compilation cache of ext/jsvm's WebAssembly tests (see its step).
 # Each run restores the previous cache, so it compiles only what main changed, and saves under a new key (cache keys
 # are immutable); restores pick the newest by prefix. Go only trims entries unused for 5 days, so every push's
 # leftovers piled up (1 GB in November, 8.4 GB a month later) and restoring them took each test job 3 to 7 minutes; the
 # "Drop what this run didn't use" step keeps just what main's current code needs.
 #
-# ext/wasm's compiled test modules are a cache of their own (go-wasm-v1), which only ext/wasm's test job restores.
+# Those compiled test modules are a cache of their own (go-wasm-v1), which only ext/jsvm's test job restores.
 #
 # Bump the version in a key (here and in extensions.yml) to start that cache fresh.
 name: go cache
@@ -77,17 +77,16 @@ jobs:
           if [ ${#failed[@]} -gt 0 ]; then echo "::warning::didn't compile on main: ${failed[*]}"; fi
           echo "failed=${#failed[@]}" >> "$GITHUB_OUTPUT"
           echo "$(date +%T) done"
-      # ext/wasm's tests compile Go modules with wazero, about ten times slower under -race (~4 min a run instead of
-      # ~30 s). wazero's machine code doesn't depend on -race, so one run without it fills the folder its tests share
-      # (P1_WASM_TEST_CACHE, ext/wasm/export_test.go) and the -race runs load the modules from it. It also leaves the
-      # wasip1 builds of its test modules in the build cache. The folder starts empty on every run: nothing ever trims it,
-      # and it had grown to 20 GB of old builds.
-      - name: Fill ext/wasm's test compilation cache
-        working-directory: ext/wasm
+      # ext/jsvm's WASI tests compile Go modules with wazero, about ten times slower under -race. wazero's machine code
+      # doesn't depend on -race, so one run without it fills the folder its tests share (P1_WASM_TEST_CACHE,
+      # ext/jsvm/wasi_examples_test.go) and the -race runs load the modules from it. The folder starts empty on every run:
+      # nothing ever trims it, and it had grown to 20 GB of old builds.
+      - name: Fill the compilation cache of ext/jsvm's WebAssembly tests
+        working-directory: ext/jsvm
         run: |
           echo "$(date +%T) go test (no -race)"
-          P1_WASM_TEST_CACHE=$HOME/.cache/pocketone-wasm-test go test -count=1 . \
-            || echo "::warning::ext/wasm's tests failed on main; its test cache may be partial"
+          P1_WASM_TEST_CACHE=$HOME/.cache/pocketone-wasm-test go test -count=1 -run WASI . \
+            || echo "::warning::ext/jsvm's WASI tests failed on main; their test cache may be partial"
           du -sh ~/.cache/pocketone-wasm-test
           echo "$(date +%T) done"
       # A module that didn't compile used only part of its entries, so then everything stays until the next good run.
@@ -96,7 +95,7 @@ jobs:
         run: |
           find ~/.cache/go-build -type f -path '*-[ad]' ! -newer "$RUNNER_TEMP/run-start" -delete
           du -sh ~/.cache/go-build
-      - name: Save ext/wasm's test compilation cache
+      - name: Save the compilation cache of ext/jsvm's WebAssembly tests
         if: ${{ !cancelled() }}
         uses: actions/cache/save@v4
         with:

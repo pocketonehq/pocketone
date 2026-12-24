@@ -216,7 +216,6 @@ no code yet (version 0.0.0).
 | UI Cache | yes | Dashboard cache headers that let updates through browsers and CDNs. | [uicache](reference/docs/extensions/uicache/index.md) |
 | Upgrade | yes | pocketone upgrade to the latest release, keeping the old executable. | [upgrade](reference/docs/extensions/upgrade/index.md) |
 | Vacuum | yes | Compacts the app's SQLite databases on a schedule. | [vacuum](reference/docs/extensions/vacuum/index.md) |
-| WASM | yes | Go, Rust or Zig WASM modules called from page code and pb_hooks (`$wasm`), each a closed box. | [wasm](reference/docs/extensions/wasm/index.md) |
 | **Run many instances** |  |  |  |
 | Pocker | host | Hundreds of PocketBase instances in one Go process, routed by hostname. | [pocker](reference/docs/extensions/pocker/index.md), [guide](reference/docs/extensions/pocker/pocker.md) |
 | Multisite | host | Many instances behind one listener, routed by hostname, run by one provider. | [multisite](reference/docs/extensions/multisite/index.md) |

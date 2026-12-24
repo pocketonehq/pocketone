@@ -155,7 +155,7 @@ func jsMembers(body []string, prefix string) []jsMember {
 		case t == "" || strings.HasPrefix(t, "//"):
 			continue
 		}
-		// a nested namespace ($wasm.run): its members under its name, like an object-valued member
+		// a nested namespace ($llm.text): its members under its name, like an object-valued member
 		if ns := jsInnerNSRe.FindStringSubmatch(t); ns != nil {
 			inner, end := jsBlock(body, i)
 			out = append(out, jsMember{Sig: prefix + ns[1], Doc: jsDocSummary(doc), Group: true})
@@ -244,7 +244,7 @@ func jsGlobalMembers(ts string) map[string][]jsMember {
 			continue
 		}
 		if ns := jsNSRe.FindStringSubmatch(strings.TrimSpace(lines[i])); ns != nil {
-			// a namespace used as a global ($wasm): its functions and constants
+			// a namespace used as a global ($llm): its functions and constants
 			body, end := jsBlock(lines, i)
 			if ms := jsMembers(body, ns[1]+"."); len(ms) > 0 {
 				out[ns[1]] = append(out[ns[1]], ms...)

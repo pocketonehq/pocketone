@@ -42,7 +42,7 @@ Server started at http://127.0.0.1:8090
 | Folder | What it holds | Backed up | Deployed and synced | Safe to delete |
 |---|---|---|---|---|
 | `pb_data` | the database, uploaded files, logs | yes | never | no: it's your data |
-| `pb_hooks` | your server code: [hooks](/docs/hooks) and [routes](/docs/routes) (`*.pb.ts`), and `*.pb.wasm` modules | as code, in git | yes | no |
+| `pb_hooks` | your server code: [hooks](/docs/hooks) and [routes](/docs/routes) (`*.pb.ts`), and what they load: libraries, workers, WebAssembly | as code, in git | yes | no |
 | `pb_pages` | your site's [pages](/docs/pages) | as code, in git | yes | no |
 | `pb_migrations` | your [migrations](/docs/migrations): collection changes and seed data | as code, in git | yes | no |
 | `pb_public` | static files served as they are (a built single-page app, images) | as code, in git | yes | no |

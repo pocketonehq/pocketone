@@ -95,5 +95,3 @@ replace pocketone.dev/ext/config => ../config
 replace pocketone.dev/ext/contracts => ../contracts
 
 replace pocketone.dev/ext/jsvm => ../jsvm
-
-replace pocketone.dev/ext/wasm => ../wasm

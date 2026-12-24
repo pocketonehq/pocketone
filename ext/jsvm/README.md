@@ -340,8 +340,8 @@ the other arguments and the engine fills in the context, which is cancelled when
 In PocketBase's JS API, a context comes with the object you call: `$app.withContext(ctx)` returns a copy of `$app`
 whose every call uses `ctx`, and `$app.context()` returns it. An extension API that page code can set a time limit on
 or cancel follows the same convention, with `withContext(ctx)` and `context()`, so page code writes
-`$mine.withContext(deadline).completeAsync(...)`. [`$llm`](../llm/README.md) and [`$wasm`](../wasm/README.md) work
-this way:
+`$mine.withContext(deadline).completeAsync(...)`. [`$llm`](../llm/README.md) works this
+way:
 
 ```js
 // Go: n.Set("call", func(ctx context.Context, kind, op, opts string) (string, error) { ... })

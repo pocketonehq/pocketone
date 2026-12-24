@@ -48,7 +48,6 @@ import (
 	sitemapxml "pocketone.dev/ext/sitemap-xml"
 	"pocketone.dev/ext/templates"
 	"pocketone.dev/ext/uicache"
-	"pocketone.dev/ext/wasm"
 )
 
 // Set is the standard members, then the host's extras, registered on every app in that order (contracts reorder them
@@ -73,7 +72,6 @@ type Set struct {
 	BulkMail    *bulkmail.Extension
 	SES         *ses.Extension
 	Deploy      *deploy.Extension
-	WASM        *wasm.Extension
 	LLM         *llm.Extension
 	LLMChat     *llmchat.Extension
 	LLMSearch   *llmsearch.Extension
@@ -115,7 +113,6 @@ func New() *Set {
 		BulkMail:    bulkmail.New(bulkmail.Config{}),
 		SES:         ses.New(ses.Config{}),
 		Deploy:      deploy.NewExtension(deploy.Config{}),
-		WASM:        wasm.New(wasm.Config{}),
 		LLM:         llm.New(),
 		LLMChat:     llmchat.New(),
 		LLMSearch:   llmsearch.New(),
@@ -149,7 +146,7 @@ type member struct {
 func (s *Set) members() []member {
 	m := []member{
 		{"Access", s.Access}, {"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"APIURL", s.APIURL}, {"OAuthServer", s.OAuthServer}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"LLMsTxt", s.LLMsTxt}, {"RobotsTxt", s.RobotsTxt}, {"SitemapXML", s.SitemapXML}, {"Pages", s.Pages},
-		{"S3Fallback", s.S3Fallback}, {"S3Redirect", s.S3Redirect}, {"Litestream", s.Litestream}, {"BulkMail", s.BulkMail}, {"SES", s.SES}, {"Deploy", s.Deploy}, {"WASM", s.WASM}, {"UICache", s.UICache}, {"KV", s.KV}, {"LLM", s.LLM}, {"LLMChat", s.LLMChat}, {"LLMSearch", s.LLMSearch},
+		{"S3Fallback", s.S3Fallback}, {"S3Redirect", s.S3Redirect}, {"Litestream", s.Litestream}, {"BulkMail", s.BulkMail}, {"SES", s.SES}, {"Deploy", s.Deploy}, {"UICache", s.UICache}, {"KV", s.KV}, {"LLM", s.LLM}, {"LLMChat", s.LLMChat}, {"LLMSearch", s.LLMSearch},
 	}
 	for i := range m { // a typed nil pointer in an interface isn't nil
 		if isNil(m[i].ext) {
@@ -198,8 +195,6 @@ func isNil(e extkit.Extension) bool {
 	case *ses.Extension:
 		return v == nil
 	case *deploy.Extension:
-		return v == nil
-	case *wasm.Extension:
 		return v == nil
 	case *llm.Extension:
 		return v == nil
@@ -340,7 +335,7 @@ func (s *Set) Register(app core.App, jsCfg jsvm.Config) error {
 
 // RegisterWith is Register with another JS engine: loadJS registers it on app between the extensions and the seal.
 // The pocketone binary passes PocketBase's own plugins/jsvm here in its goja compatibility mode; then the set's JS
-// APIs ($mcp, $apiTokens, $wasm, pages, JS contracts) aren't bound.
+// APIs ($mcp, $apiTokens, pages, JS contracts) aren't bound.
 func (s *Set) RegisterWith(app core.App, loadJS func(app core.App) error) error {
 	switches := s.Switches
 	if switches == nil {
