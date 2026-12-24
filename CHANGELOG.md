@@ -48,6 +48,13 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+### Highlights
+
+- **Faster JavaScript, and hooks that don't block each other.** `JSON.stringify` in a hook runs 15 to 19 times as fast and `JSON.parse` about 4 times, and other JS runs while a hook waits for a query, a request or a file ([JS engine](ext/jsvm/CHANGELOG.md), [how](https://pocketone.dev/blog/faster-json-and-javascript-in-your-hooks)).
+- **Faster WASM modules.** A module stays loaded after its first call: a later call to one written in Go starts in about 2.4 ms instead of 45 ms ([WASM](ext/wasm/CHANGELOG.md), [how](https://pocketone.dev/blog/faster-wasm-modules)).
+- **Multi-factor sign-in, on the CLI and in Pages.** `pocketone login`, `link` and `clone` ask for the one-time code PocketBase emails, and `ctx.session` signs in accounts that need a second factor ([Remotes](ext/remotes/CHANGELOG.md), [Pages](ext/pages/CHANGELOG.md)).
+- **Every extension has its own settings page.** They're listed by name under Settings → Extensions. LLM has a Usage tab with spending by model and person, and creating an API token shows what each permission allows ([Settings](ext/settings/CHANGELOG.md), [LLM](ext/llm/CHANGELOG.md), [API Tokens](ext/api-tokens/CHANGELOG.md)).
+
 ### Upgrading
 
 - Go code that imports contract packages for their shared types moves to the new types packages (no aliases are kept): `sourcev1.Instance`, `Access`, `Superuser`, `Blocked`, `Limits`, `ByteSize`, `ParseByteSize`, `Change`, `ChangeKind`, `Upsert` and `Delete` are now in `pocketone.dev/ext/contracts/types/instance/v1` (`instancetypesv1`); `watchv1.Edge` in `types/edge/v1`; `apitokensv1.Grant` and the scope helpers (`SplitScope`, `JoinScope`, `HoldsScope`, `CoversScope`, `ValuesOf`, `IntersectScopes`, `ScopeValueSep`) in `types/grant/v1`, with `verifyv1.Result` renamed `granttypesv1.Verification` (and `Invalid`, `Expired`); `mcpv1.ToolName` is `extkit.ToolName`; the types in `pocketone.dev/ext/contracts/llm` (`Usage`, `Price`, `File`, `Job`, `ModelInfo`, `Enrich`, the `Kind*`, `Unit*`, `Feature*` and `Job*` constants, `SplitModel`, `MicroUSD` and the `Err*` errors) and `textv1.CompleteResult` are in `types/llm/call/v1` (`llmcalltypesv1`), `Viewer` (with `searchv1.Viewer`) is in `types/search/v1`, and `Passage` is now `Hit` there; `llm.OnCall`, `OnCallDone` and the subject helpers stay in `ext/contracts/llm`. Change the import and the qualifier; the types themselves are unchanged.
