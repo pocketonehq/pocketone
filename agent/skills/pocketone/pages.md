@@ -34,8 +34,13 @@ More: [file-types](reference/docs/pages/file-types.md), [ets](reference/docs/pag
 
 Page code (middleware, handlers, templates, plugins) runs in the app's JS VM (QuickJS, PocketOne's JS engine):
 
-- **No Node or browser APIs**: no `fs`, `Buffer`, `window`, `document`, `fetch`. Use PocketBase's JSVM globals
-  (`$http.send`, `$os`, `$security`, ...) and `ctx` helpers.
+- **Many of Node's and the web's APIs are there, not all.** `fetch`, streams, `WebSocket`, `Buffer`, `crypto.subtle`,
+  and `fs`, `path`, `crypto`, `http` (requests), `stream`, `zlib` work, and many npm packages with them; servers
+  (`http.createServer`), `net`, `child_process`, `window` and `document` don't
+  ([the list](reference/docs/extensions/jsvm/index.md#web-standards-and-nodes-modules)). For the app itself use
+  PocketBase's JSVM globals (`$app`, `$security`, ...) and `ctx` helpers.
+- **Long computing goes in a worker** (`new Worker(...)`): a page or hook stops after 5 s of JS time
+  ([Workers](reference/docs/quickjs/index.md#workers)).
 - **Sync by default, async when you want.** `ctx.app`, `ctx.pb()` and `$http.send()` return results directly; don't
   `await` them. To wait outside the VM, `await` a Go function's `.async` twin
   (`await ctx.app.countRecords.async('orders')`): middleware (`await next()`), `load`, handlers, ETS templates and
