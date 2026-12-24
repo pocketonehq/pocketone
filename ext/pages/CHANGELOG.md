@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.3.0 (2026-12-24)
+
 ### Upgrading
 
 - `ctx.session` sign-in now goes through PocketBase's own auth API, so its errors are PocketBase's: a wrong password

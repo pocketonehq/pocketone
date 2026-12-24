@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.1.2 (2026-12-24)
+
 ### Added
 
 - `login`, `link` and `clone` sign in a superuser with multi-factor authentication on: after the email and password, they ask for the one-time code PocketBase emails. When the app can't email one (one-time passwords are off for `_superusers`, or mail isn't set up), the message says how to use a token instead.

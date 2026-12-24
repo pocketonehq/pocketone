@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.1.0 (2026-12-24)
+
 ### Upgrading
 
 - If a script or agent saves robots.txt's settings through settings/v1 (`settings_save`), send the new values: `searchEngines` (`list`, `ask`, `hide`), `aiAnswers` (`allow`, `ask`) and `aiTraining` (`allow`, `ask`, `block`) replace `noIndex`, `blockAITraining`, `search`, `aiInput` and `aiTrain`. All three are required in every save. Saved settings and `pocketone.yaml` stay as they are.

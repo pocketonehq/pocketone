@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.1.1
+version: 0.2.0
 title: "LLM"
 group: binary
 summary: "Cloud models for your app: text, pictures, speech, transcription, alignment, music, video and embeddings from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API."

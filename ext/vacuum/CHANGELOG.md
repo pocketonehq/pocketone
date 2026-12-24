@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.4 (2026-12-24)
+
 ### Changed
 
 - The Vacuum section moved from Settings → Backups to its own page, Settings → Extensions → Vacuum. On a host that provides vacuum/v1, the section is a read-only settings/v1 one with the host's schedule.

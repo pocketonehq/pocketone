@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.2.0 (2026-12-24)
+
 ### Upgrading
 
 - The API URL is now one setting for the whole app, **Settings → Extensions → API URL** ([API URL](../api-url/README.md)). An address saved here before is ignored: if the Application URL is a separate site, enter this app's own address there after upgrading. A script that saves `apiUrl` in Bulk Mail's settings should save it in `api-url`'s instead. A Go build that lists its extensions itself adds `apiurl.New()`; without it Bulk Mail uses the Application URL.

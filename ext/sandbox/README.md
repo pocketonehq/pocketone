@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.0.5
+version: 0.0.6
 title: "Sandbox"
 group: many
 summary: "Limits what one tenant can reach on a shared host: other tenants, the host's network and files, memory and CPU time."

@@ -6,6 +6,8 @@ section to that version ([Changelogs](../../docs/extensions.md#changelogs)).
 
 ## Unreleased
 
+## 0.0.5 (2026-12-24)
+
 ### Changed
 
 - A module stays loaded after its first call, so later calls start right away instead of loading it again: about 2.4 ms instead of 45 ms for a module written in Go, and 0.2 ms or less for a small one. A changed file is still picked up on the next call. Loaded modules add up to at most `MaxModulesMB`, and one nobody calls for 5 minutes is unloaded ([How a module loads](docs/index.md#how-a-module-loads)).

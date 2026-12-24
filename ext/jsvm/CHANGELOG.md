@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.2.2 (2026-12-24)
+
 ### Changed
 
 - JSON is faster: `JSON.parse` 3.5 to 4.3 times, `JSON.stringify` 15 to 19 times, `JSON.stringify` of records 3.6 times,

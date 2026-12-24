@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.0.1
+version: 0.0.2
 title: "Check"
 group: binary
 summary: "pocketone check lists what to change before an app runs on PocketOne and the newest PocketBase."

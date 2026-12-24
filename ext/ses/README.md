@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.0.1
+version: 0.1.0
 title: "Amazon SES"
 group: binary
 summary: "Amazon SES bounces and complaints, received through SNS and raised as mail feedback events."

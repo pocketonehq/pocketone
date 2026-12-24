@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.1.0 (2026-12-24)
+
 ### Upgrading
 
 - `Group` is gone from a section's `Info`: remove it. Every section gets its own page under **Settings → Extensions**. To say something on another settings page, give the section a `Notices` method. `window.pocketone.settings.mount` takes an extension's name instead of a group, and shows that extension's form.
