@@ -3,6 +3,7 @@ package sandbox
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -130,6 +131,7 @@ func TestEgressMailAndHTTPClient(t *testing.T) {
 
 	// $http.send's client: policy applies (private address refused), body cap fails the request
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "4096")
 		_, _ = w.Write([]byte(strings.Repeat("x", 4096)))
 	}))
 	defer srv.Close()
@@ -140,6 +142,24 @@ func TestEgressMailAndHTTPClient(t *testing.T) {
 	}
 	if _, err := c.Get(srv.URL); err == nil || !strings.Contains(err.Error(), "larger than") {
 		t.Fatalf("big body: expected the cap, got %v", err)
+	}
+	chunked := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for range 4 {
+			_, _ = w.Write([]byte(strings.Repeat("x", 256*(1+len(r.URL.Query().Get("big"))))))
+			w.(http.Flusher).Flush()
+		}
+	}))
+	defer chunked.Close()
+	for q, want := range map[string]int{"": 1024, "?big=1": 1024} { // no Content-Length: the cap is met while reading
+		res, err := c.Get(chunked.URL + q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := io.ReadAll(res.Body)
+		_ = res.Body.Close()
+		if len(b) != want || (err != nil) != (q != "") || err != nil && !strings.Contains(err.Error(), "larger than") {
+			t.Fatalf("chunked body%s: %d bytes, %v", q, len(b), err)
+		}
 	}
 	small := &Sandbox{HTTPSendMaxBody: 1 << 20}
 	res, err := small.httpClient().Get(srv.URL)

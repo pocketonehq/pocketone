@@ -337,5 +337,7 @@ module.exports = {
 	SlowBuffer: function SlowBuffer(size) { return Buffer.alloc(+size) },
 	isUtf8(input) { try { new (require("internal/encoding").TextDecoder)("utf-8", { fatal: true }).decode(input); return true } catch { return false } },
 	isAscii: (input) => (input instanceof ArrayBuffer ? new Uint8Array(input) : input).every((b) => b < 128),
+	get Blob() { return require("internal/blob").Blob },
+	get File() { return require("internal/blob").File },
 	transcode: (source, from, to) => Buffer.from(Buffer.from(source).toString(from), to),
 }

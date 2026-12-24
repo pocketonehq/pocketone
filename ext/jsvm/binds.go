@@ -747,25 +747,23 @@ type sendResult struct {
 	StatusCode int    `json:"statusCode"`
 }
 
-// BindHTTP registers $http.send and the FormData constructor. Requests go through the VM's HTTP client (an
+// BindHTTP registers $http.send. Requests go through the VM's HTTP client (an
 // extension's HTTPClient, else http.DefaultClient).
 func BindHTTP(vm *VM) {
 	if !vm.onLoop() {
 		_ = vm.Do(func() { BindHTTP(vm) })
 		return
 	}
-	vm.setCtor("FormData", func(c *call) (any, error) { return FormData{}, nil })
-
 	type sendConfig struct {
 		Data    map[string]any // Deprecated: consider using Body instead
-		Body    any            // raw string or FormData
+		Body    any            // raw string or a formBody
 		Headers map[string]string
 		Method  string
 		Url     string
 		Timeout int // seconds (default to 120)
 	}
 
-	send := func(params map[string]any) (*sendResult, error) {
+	send := func(params sendParams) (*sendResult, error) {
 		config := sendConfig{Method: "GET"}
 		if v, ok := params["data"]; ok {
 			config.Data = cast.ToStringMap(v)
@@ -794,6 +792,7 @@ func BindHTTP(vm *VM) {
 
 		var reqBody io.Reader
 		var contentType string
+		var form *formBody
 		if len(config.Data) != 0 {
 			encoded, err := json.Marshal(config.Data)
 			if err != nil {
@@ -804,20 +803,10 @@ func BindHTTP(vm *VM) {
 			switch v := config.Body.(type) {
 			case io.Reader:
 				reqBody = v
-			case FormData:
-				body, mp, err := v.toMultipart()
-				if err != nil {
-					return nil, err
-				}
-				reqBody = body
-				contentType = mp.FormDataContentType()
-			case *FormData:
-				body, mp, err := v.toMultipart()
-				if err != nil {
-					return nil, err
-				}
-				reqBody = body
-				contentType = mp.FormDataContentType()
+			case *formBody:
+				form = v
+				reqBody = v.open()
+				contentType = v.contentType()
 			default:
 				reqBody = strings.NewReader(cast.ToString(config.Body))
 			}
@@ -826,6 +815,10 @@ func BindHTTP(vm *VM) {
 		req, err := http.NewRequestWithContext(ctx, strings.ToUpper(config.Method), config.Url, reqBody)
 		if err != nil {
 			return nil, err
+		}
+		if form != nil {
+			req.ContentLength = form.size()
+			req.GetBody = func() (io.ReadCloser, error) { return form.open(), nil }
 		}
 		for k, v := range config.Headers {
 			req.Header.Add(k, v)

@@ -155,42 +155,6 @@ func bindNode(vm *VM, root string, load func(string) ([]byte, error)) error {
 	return vm.bindStd()
 }
 
-// decodeBase64 reads base64 as Node does: either alphabet, with or without padding, line breaks skipped, up to the
-// first character that isn't base64.
-func decodeBase64(s string) []byte {
-	clean := make([]byte, 0, len(s))
-	for i := 0; i < len(s); i++ {
-		switch c := s[i]; {
-		case c >= 'A' && c <= 'Z', c >= 'a' && c <= 'z', c >= '0' && c <= '9', c == '+', c == '/':
-			clean = append(clean, c)
-		case c == '-':
-			clean = append(clean, '+')
-		case c == '_':
-			clean = append(clean, '/')
-		case c == ' ', c == '\n', c == '\r', c == '\t':
-		default:
-			i = len(s)
-		}
-	}
-	if len(clean)%4 == 1 {
-		clean = clean[:len(clean)-1] // 6 bits don't make a byte
-	}
-	b, _ := base64.RawStdEncoding.DecodeString(string(clean))
-	return b
-}
-
-// evalValue is evalHere returning the script's value, which the caller owns.
-func (vm *VM) evalValue(code, file string) (JSValue, error) {
-	cc, cf := C.CString(code), C.CString(file)
-	defer C.free(cc)
-	defer C.free(cf)
-	r := C.avm_eval(vm.ctx, cc, uint64(len(code)), cf)
-	if C.avm_is_exception(r) != 0 {
-		return C.avm_undefined(), vm.exception()
-	}
-	return r, nil
-}
-
 // jsPlain converts plain Go data (maps, slices, primitives) into plain JS values through JSON.
 func (vm *VM) jsPlain(v any) (JSValue, error) {
 	b, err := json.Marshal(v)

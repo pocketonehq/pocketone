@@ -99,3 +99,79 @@ mime-types: [
   'png',
   'UTF-8'
 ]
+csv-parse: [ { name: 'a;"b"', n: 1 }, { name: 'é', n: 2 } ]
+csv-parse bad: throws Error: Invalid Record Length: expect 2, got 3 on line 2
+jsonwebtoken: [
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NywiaWF0IjoxNzAwMDAwMDAwLCJpc3MiOiJwMSIsInN1YiI6ImJlbiJ9.XuQmlK1PUgKnMI-Ep6sdr32qgVwoRvMJ2PxFdVgG1Nw',
+  { id: 7, iat: 1700000000, iss: 'p1', sub: 'ben' },
+  { alg: 'HS256', typ: 'JWT' }
+]
+jsonwebtoken keys: [ { a: 1, iat: 1 }, { a: 1, iat: 1 }, { a: 1, iat: 1 } ]
+jsonwebtoken bad: [
+  'JsonWebTokenError: invalid token',
+  'JsonWebTokenError: invalid signature',
+  'TokenExpiredError: jwt expired'
+]
+iconv-lite: [
+  '日本',
+  <Buffer 6e 61 ef 76 65 20 80>,
+  '中文 текст',
+  <Buffer 00 68 00 e9>,
+  false
+]
+csv-parse stream: [ [ '1', '2' ], [ '3', '4' ] ]
+iconv-lite stream: 日本
+xml2js: [
+  {
+    a: {
+      '$': { x: '1' },
+      b: [ 'one & two', 'three' ],
+      c: [ '' ],
+      d: [ '<raw>' ]
+    }
+  },
+  '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    '<a x="1">\n' +
+    '  <b>one &amp; two</b>\n' +
+    '  <b>three</b>\n' +
+    '  <c/>\n' +
+    '  <d>&lt;raw&gt;</d>\n' +
+    '</a>'
+]
+xml2js bad: throws Error: Unexpected close tag
+Line: 0
+Column: 10
+Char: >
+pdfkit: [
+  '%PDF-1.3',
+  '%%EOF',
+  2,
+  '36ae26cc9a07b35a3e92c27cf3ba1ccb4d331b8f01557d1c1c2e8031e529312a',
+  '1 0 0 -1 0 595.28 cm\n' +
+    'q\n' +
+    '1 0 0 -1 0 595.28 cm\n' +
+    'BT\n' +
+    '1 0 0 1 50 520.92 Tm\n' +
+    '/F1 20 Tf\n' +
+    '[<48656c6c6f20504446> 0] TJ\n' +
+    'ET\n' +
+    'Q\n' +
+    '50 90 m\n' +
+    '2'
+]
+openai: [
+  [ 'Hel', 'lo ', 'wörld' ],
+  [ 'AuthenticationError', 401, '401 bad key' ],
+  'POST',
+  '/v1/files',
+  '--...\r\n' +
+    'Content-Disposition: form-data; name="file"; filename="a.txt"\r\n' +
+    'Content-Type: application/octet-stream\r\n' +
+    '\r\n' +
+    'text\r\n' +
+    '--...\r\n' +
+    'Content-Disposition: form-data; name="purpose"\r\n' +
+    '\r\n' +
+    'assistants\r\n' +
+    '--...\r\n'
+]

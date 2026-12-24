@@ -1501,7 +1501,7 @@ func TestBindHTTPCount(t *testing.T) {
 	vm := testVM(t)
 	BindHTTP(vm)
 
-	testBindsCount(vm, "this", 2, t) // + FormData
+	testBindsCount(vm, "this", 1, t)
 	testBindsCount(vm, "$http", 1, t)
 }
 
@@ -1552,6 +1552,7 @@ func TestBindHTTPSend(t *testing.T) {
 	vm := testVM(t)
 	BindCore(vm)
 	BindHTTP(vm)
+	bindStdFor(t, vm) // FormData
 	vm.Set("testURL", server.URL)
 
 	_, err := vm.RunString(`

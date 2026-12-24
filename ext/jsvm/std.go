@@ -69,7 +69,7 @@ func builtinModules() []string {
 	for n := range stdStubs {
 		names = append(names, n)
 	}
-	for _, dir := range []string{"", "assert", "fs", "path", "timers", "util"} {
+	for _, dir := range []string{"", "assert", "fs", "path", "stream", "timers", "util"} {
 		es, _ := stdFS.ReadDir(path.Join("std", dir))
 		for _, e := range es {
 			if n, ok := strings.CutSuffix(path.Join(dir, e.Name()), ".js"); ok && !strings.HasPrefix(n, "internal") {
@@ -113,6 +113,18 @@ const stdBootJS = `
 	lazy("internal/clone", "structuredClone")
 	lazy("internal/events", "Event EventTarget CustomEvent")
 	lazy("internal/errors", "DOMException")
+	lazy("internal/abort", "AbortController AbortSignal")
+	lazy("internal/blob", "Blob File")
+	lazy("internal/subtle", "CryptoKey SubtleCrypto")
+	lazy("internal/fetch", "fetch Headers Request Response")
+	lazy("internal/formdata", "FormData")
+	lazy("internal/webstreams", "ReadableStream ReadableStreamDefaultReader ReadableStreamBYOBReader ReadableStreamDefaultController " +
+		"ReadableByteStreamController ReadableStreamBYOBRequest WritableStream WritableStreamDefaultWriter WritableStreamDefaultController " +
+		"TransformStream TransformStreamDefaultController ByteLengthQueuingStrategy CountQueuingStrategy TextEncoderStream TextDecoderStream")
+	lazy("zlib", "CompressionStream DecompressionStream")
+	for (const name of ["dispose", "asyncDispose"]) {
+		if (!Symbol[name]) Object.defineProperty(Symbol, name, { value: Symbol("Symbol." + name) })
+	}
 	lazy("internal/misc", "performance navigator crypto setImmediate clearImmediate")
 	lazy("buffer", "Buffer")
 	hide("self", globalThis)
@@ -162,14 +174,11 @@ func (vm *VM) bindStd() error {
 	}, false)
 	native := vm.nativeValue(func(c *call) (any, error) {
 		name := c.str(0)
-		if name == "fsOp" {
-			// a plain Go function, so it has .async
-			return func(op, a, b string, data []byte, flag int, perm uint32, x, y float64) *fsResult {
-				return fsOp(vm.files(), vm.cfg.MemoryLimit, op, a, b, data, flag, perm, x, y)
-			}, nil
+		if f, ok := stdMakers[name]; ok {
+			return f(vm), nil
 		}
-		if name == "kdf" {
-			return vm.kdfAsync(), nil
+		if fn, ok := stdFuncs[name]; ok {
+			return fn, nil
 		}
 		fn, ok := stdNatives[name]
 		if !ok {
@@ -263,6 +272,25 @@ func (c *call) hash(i int) (*hashState, error) {
 const stdMaxRandom = 1 << 26
 
 var stdStart = time.Now()
+
+// stdMakers make a VM's own plain Go functions; like stdFuncs, they have .async.
+var stdMakers = map[string]func(vm *VM) any{
+	"fsOp": func(vm *VM) any {
+		return func(op, a, b string, data []byte, flag int, perm uint32, x, y float64) *fsResult {
+			return fsOp(vm.files(), vm.cfg.MemoryLimit, op, a, b, data, flag, perm, x, y)
+		}
+	},
+	"fdOp": func(vm *VM) any {
+		return func(op, p string, fd int, data []byte, flag int, perm uint32, n, at float64) *fsResult {
+			return fdOp(vm.files(), vm.fdFiles(), vm.cfg.MemoryLimit, op, p, fd, data, flag, perm, n, at)
+		}
+	},
+	"kdf":         (*VM).kdfAsync,
+	"keyGenerate": (*VM).keyGenerateAsync,
+}
+
+// stdFuncs are plain Go functions, for their .async.
+var stdFuncs = map[string]any{}
 
 // stdNatives are the Go functions the std files use.
 var stdNatives = map[string]nativeGo{
@@ -404,6 +432,7 @@ var stdNatives = map[string]nativeGo{
 		}
 		return c.vm.jsPlain(u.parts())
 	},
+	"percentBytes":  func(c *call) (any, error) { return c.vm.newArrayBuffer(percentDecode(c.str(0))), nil },
 	"percentDecode": func(c *call) (any, error) { return decodeUTF8(percentDecode(wellFormed(c.str(0))), true), nil },
 	"domainToASCII": func(c *call) (any, error) {
 		h, err := parseURLHost(c.str(0), false)

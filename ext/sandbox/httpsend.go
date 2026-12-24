@@ -1,7 +1,6 @@
 package sandbox
 
 import (
-	"bytes"
 	"errors"
 	"io"
 	"net"
@@ -13,8 +12,8 @@ import (
 	"pocketone.dev/ext/extkit/js"
 )
 
-// errBodyTooLarge is what $http.send reports when a response is over HTTPSendMaxBody.
-var errBodyTooLarge = errors.New("$http.send: response body larger than the allowed size")
+// errBodyTooLarge is what $http.send and fetch report when a response is over HTTPSendMaxBody.
+var errBodyTooLarge = errors.New("response body larger than the allowed size")
 
 // HTTPClient is the app's client for $http.send (a jsvm extension method, js.HTTPClienter).
 func (s *Sandbox) HTTPClient(js.Runtime) *http.Client { return s.httpClient() }
@@ -32,8 +31,7 @@ func (s *Sandbox) httpClient() *http.Client {
 	return s.client
 }
 
-// bodyCapTransport reads each response body up front (at most max+1 bytes) and fails the request when it's larger,
-// so the error reaches the JS caller instead of a silently truncated body.
+// bodyCapTransport caps each response body at max bytes, and answers the app's own old loopback address.
 type bodyCapTransport struct {
 	max  int64
 	base http.RoundTripper // nil = http.DefaultTransport, looked up per request so a later InstallEgressPolicy applies
@@ -55,17 +53,33 @@ func (t *bodyCapTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 	if err != nil || t.max <= 0 {
 		return res, err
 	}
-	defer res.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(res.Body, t.max+1))
-	if err != nil {
-		return nil, err
-	}
-	if int64(len(body)) > t.max {
+	if res.ContentLength > t.max {
+		_ = res.Body.Close()
 		return nil, errBodyTooLarge
 	}
-	res.Body = io.NopCloser(bytes.NewReader(body))
-	res.ContentLength = int64(len(body))
+	res.Body = &cappedBody{ReadCloser: res.Body, left: t.max}
 	return res, nil
+}
+
+// cappedBody is a response body that fails once more than the cap has been read, so the error reaches the JS caller
+// instead of a silently truncated body, and a streamed response arrives as it's sent.
+type cappedBody struct {
+	io.ReadCloser
+	left int64
+}
+
+func (b *cappedBody) Read(p []byte) (int, error) {
+	if b.left < 0 {
+		return 0, errBodyTooLarge
+	}
+	if int64(len(p)) > b.left+1 {
+		p = p[:b.left+1]
+	}
+	n, err := b.ReadCloser.Read(p)
+	if b.left -= int64(n); b.left < 0 {
+		return n - 1, errBodyTooLarge
+	}
+	return n, err
 }
 
 // selfPort is the port PocketBase listens on by default, where an app in a one-app container reached itself.

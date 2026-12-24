@@ -3,25 +3,33 @@
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process")
 process.chdir(__dirname)
 execFileSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund"], { stdio: "inherit" })
-const lines = []
+const lines = [], loaded = new Set()
+require("module").registerHooks({ load(url, context, next) { if (url.startsWith("file:")) loaded.add(require("url").fileURLToPath(url)); return next(url, context) } })
+// data files the packages read
+const { readFileSync } = fs
+fs.readFileSync = (f, ...args) => { loaded.add(f instanceof URL ? require("url").fileURLToPath(f) : path.resolve(f)); return readFileSync(f, ...args) }
 globalThis.__print = (s) => lines.push(s)
-require("./cases.cjs")
-fs.writeFileSync("cases.golden", lines.join("\n") + "\n")
-const files = new Set()
-for (const f of Object.keys(require.cache)) {
-	const rel = path.relative(__dirname, f)
-	if (!rel.startsWith("node_modules")) continue
-	files.add(rel)
-	// what an ES module imports isn't in require.cache: take the code beside it
-	const pkg = path.join(rel.match(/^.*node_modules\/(@[^/]+\/)?[^/]+/)[0], "package.json")
-	if (JSON.parse(fs.readFileSync(pkg)).type === "module") {
-		const dir = path.dirname(rel)
-		for (const n of fs.readdirSync(dir, { recursive: true })) if (/^[\w/-]+\.js$/.test(n)) files.add(path.join(dir, n))
+const server = require("http").createServer(require("./api.cjs"))
+server.listen(0, "127.0.0.1", async () => {
+	globalThis.__api = "http://127.0.0.1:" + server.address().port
+	require("./cases.cjs")
+	await globalThis.__finished
+	server.close()
+	server.closeAllConnections()
+	fs.writeFileSync("cases.golden", lines.join("\n") + "\n")
+	pack()
+})
+function pack() {
+	const files = new Set()
+	for (const f of loaded) {
+		const rel = path.relative(__dirname, f)
+		if (!rel.startsWith("node_modules")) continue
+		files.add(rel)
+		for (let d = path.dirname(rel); path.basename(d) !== "node_modules"; d = path.dirname(d)) {
+			for (const n of fs.readdirSync(d)) if (n === "package.json" || /^licen[cs]e/i.test(n)) files.add(path.join(d, n))
+		}
 	}
-	for (let d = path.dirname(rel); path.basename(d) !== "node_modules"; d = path.dirname(d)) {
-		for (const n of fs.readdirSync(d)) if (n === "package.json" || /^licen[cs]e/i.test(n)) files.add(path.join(d, n))
-	}
+	fs.rmSync("node_modules.zip", { force: true })
+	execFileSync("zip", ["-q", "-X", "node_modules.zip", ...[...files].sort()])
+	fs.rmSync("node_modules", { recursive: true })
 }
-fs.rmSync("node_modules.zip", { force: true })
-execFileSync("zip", ["-q", "-X", "node_modules.zip", ...[...files].sort()])
-fs.rmSync("node_modules", { recursive: true })

@@ -3,9 +3,10 @@
 const { Buffer } = require("buffer")
 const { URL, fileURLToPath } = require("internal/url")
 const { callbackLast } = require("internal/util")
+const { validateInteger, validateFunction } = require("internal/validators")
 const { unavailable } = require("internal/stub")
-const { codes: { ERR_INVALID_ARG_TYPE, ERR_INVALID_ARG_VALUE } } = require("internal/errors")
-const op = native("fsOp"), toBuffer = native("toBuffer")
+const { codes: { ERR_INVALID_ARG_TYPE, ERR_INVALID_ARG_VALUE, ERR_OUT_OF_RANGE } } = require("internal/errors")
+const op = native("fsOp"), fdOp = native("fdOp"), toBuffer = native("toBuffer")
 
 const constants = {
 	F_OK: 0, X_OK: 1, W_OK: 2, R_OK: 4, COPYFILE_EXCL: 1, COPYFILE_FICLONE: 2, COPYFILE_FICLONE_FORCE: 4,
@@ -96,29 +97,35 @@ const check = (r, syscall, path, dest) => {
 // Each function is written once, as a generator that yields its file calls (or a promise, for cp's filter): run drives it on the loop, runAsync
 // awaits each call.
 const call = (name, a = "", { b = "", data = null, flag = 0, mode = 0, x = 0, y = 0 } = {}) => [name, a, b, data, flag, mode, x, y]
+// fdCall is a call on an open file
+const fdCall = (name, fd, { path = "", data = null, flag = 0, mode = 0, n = 0, at = -1 } = {}) => ({ fdCall: [name, path, fd, data, flag, mode, n, at] })
 const run = (g) => {
 	let s = g.next()
-	while (!s.done) s = g.next(Array.isArray(s.value) ? op(...s.value) : s.value)
+	while (!s.done) s = g.next(Array.isArray(s.value) ? op(...s.value) : s.value?.fdCall ? fdOp(...s.value.fdCall) : s.value)
 	return s.value
 }
 const runAsync = async (g) => {
 	let s = g.next()
-	while (!s.done) s = g.next(Array.isArray(s.value) ? await op.async(...s.value) : await s.value)
+	while (!s.done) s = g.next(Array.isArray(s.value) ? await op.async(...s.value) : s.value?.fdCall ? await fdOp.async(...s.value.fdCall) : await s.value)
 	return s.value
 }
 
 const api = {
 	*readFile(path, options) {
-		path = pathOf(path)
+		const fd = openOf(path)
+		if (fd === undefined) path = pathOf(path)
 		const o = optionsOf(options)
 		if (o.encoding && o.encoding !== "buffer" && !Buffer.isEncoding(o.encoding)) throw new ERR_INVALID_ARG_VALUE("encoding", o.encoding, "is invalid encoding")
-		const r = yield call("read", path)
+		const r = yield fd === undefined ? call("read", path) : fdCall("readAll", fd)
+		if (fd !== undefined) check(r, "read")
 		if (r.code === "EISDIR") check(r, "read")
 		check(r, "open", path)
 		const b = Buffer.from(toBuffer(r.data))
 		return o.encoding && o.encoding !== "buffer" ? b.toString(o.encoding) : b
 	},
 	*writeFile(path, data, options) {
+		const fd = openOf(path)
+		if (fd !== undefined) return void (yield* writeAll(fd, dataOf(data, optionsOf(options).encoding)))
 		path = pathOf(path)
 		const o = optionsOf(options)
 		check(yield call("write", path, { data: dataOf(data, o.encoding), flag: flagOf(o.flag, "w"), mode: modeOf(o.mode, 0o666) }), "open", path)
@@ -132,6 +139,7 @@ const api = {
 		check(yield call("copy", from, { b: to, flag: mode & constants.COPYFILE_EXCL }), "copyfile", from, to)
 	},
 	*truncate(path, length = 0) {
+		if (openOf(path) !== undefined) return yield* api.ftruncate(path, length)
 		path = pathOf(path)
 		check(yield call("truncate", path, { x: length ?? 0 }), "open", path)
 	},
@@ -218,6 +226,149 @@ const api = {
 	},
 }
 
+// ---- open files ----
+
+const fdOf = (fd) => { validateInteger(fd, "fd", 0, 2147483647); return fd }
+// openOf is the number of an open file given where a path goes
+const openOf = (p) => (typeof p === "number" ? fdOf(p) : p instanceof FileHandle ? p.fd : undefined)
+const viewOf = (b) => {
+	if (!ArrayBuffer.isView(b)) throw new ERR_INVALID_ARG_TYPE("buffer", ["Buffer", "TypedArray", "DataView"], b)
+	return new Uint8Array(b.buffer, b.byteOffset, b.byteLength)
+}
+const range = (b, offset, length) => {
+	offset ??= 0
+	validateInteger(offset, "offset", 0)
+	length ??= b.byteLength - offset
+	if (offset > b.byteLength) throw new ERR_OUT_OF_RANGE("offset", "<= " + b.byteLength, offset)
+	if (length < 0 || length > b.byteLength - offset) throw new ERR_OUT_OF_RANGE("length", length < 0 ? ">= 0" : "<= " + (b.byteLength - offset), length)
+	return [offset, length]
+}
+const placeOf = (p) => (typeof p === "bigint" ? Number(p) : typeof p === "number" ? p : -1)
+function* readInto(fd, buffer, offset, length, position) {
+	const view = viewOf(buffer)
+	;[offset, length] = range(view, offset, length)
+	if (length === 0) return 0
+	const r = check(yield fdCall("read", fd, { n: length, at: placeOf(position) }), "read")
+	if (r.n) view.set(new Uint8Array(toBuffer(r.data)), offset)
+	return r.n
+}
+function* writeAll(fd, data, position) {
+	return check(yield fdCall("write", fd, { data, at: placeOf(position) }), "write").n
+}
+// the arguments of read and write come in several shapes
+const readArgs = (buffer, offset, length, position) => {
+	if (buffer === undefined || !ArrayBuffer.isView(buffer) && buffer !== null && typeof buffer === "object") ({ buffer = Buffer.alloc(16384), offset, length, position } = buffer ?? {})
+	else if (offset !== null && typeof offset === "object") ({ offset, length, position } = offset)
+	return [buffer, offset, length, position]
+}
+const writeArgs = (data, offset, length, position) => {
+	if (typeof data === "string") return [Buffer.from(data, typeof length === "string" ? length : "utf8"), offset] // (string, position, encoding)
+	const view = viewOf(data)
+	if (offset !== null && typeof offset === "object") ({ offset, length, position } = offset)
+	;[offset, length] = range(view, offset, length)
+	return [view.subarray(offset, offset + length), position]
+}
+Object.assign(api, {
+	*open(path, flags, mode) {
+		path = pathOf(path)
+		return check(yield fdCall("open", 0, { path, flag: flagOf(flags ?? undefined, "r"), mode: modeOf(mode, 0o666) }), "open", path).n
+	},
+	*close(fd) { check(yield fdCall("close", fdOf(fd)), "close") },
+	*fstat(fd, options) { return yield* stat("fstat", fdOf(fd), options) },
+	*fsync(fd) { check(yield fdCall("sync", fdOf(fd)), "fsync") },
+	*fdatasync(fd) { check(yield fdCall("sync", fdOf(fd)), "fdatasync") },
+	*ftruncate(fd, length = 0) { check(yield fdCall("truncate", openOf(fd) ?? fdOf(fd), { n: Math.max(0, length ?? 0) }), "ftruncate") },
+	*fchmod(fd, mode) { check(yield fdCall("chmod", fdOf(fd), { mode: modeOf(mode) }), "fchmod") },
+})
+// what read, write, readv and writev give: how many bytes, and what they were called with
+const transfers = {
+	*read(fd, ...args) {
+		const [buffer, ...rest] = readArgs(...args)
+		return [yield* readInto(fdOf(fd), buffer, ...rest), buffer]
+	},
+	*write(fd, data, ...rest) { return [yield* writeAll(fdOf(fd), ...writeArgs(data, ...rest)), data] },
+	*readv(fd, buffers, position) {
+		let n = 0
+		for (const b of buffers) {
+			const got = yield* readInto(fdOf(fd), b, 0, b.byteLength, typeof position === "number" ? position + n : null)
+			n += got
+			if (got < b.byteLength) break
+		}
+		return [n, buffers]
+	},
+	*writev(fd, buffers, position) {
+		return [yield* writeAll(fdOf(fd), Buffer.concat(buffers.map(viewOf)), position), buffers]
+	},
+}
+
+class FileHandle extends require("events") {
+	#fd
+	#closing
+	constructor(fd) { super(); this.#fd = fd; left.register(this, fd, this) }
+	get fd() { return this.#fd }
+	async #run(make, ...args) {
+		if (this.#fd < 0) throw Object.assign(new Error("file closed"), { code: "EBADF", syscall: "read" })
+		return runAsync(make(this.#fd, ...args))
+	}
+	async read(...args) { const [bytesRead, buffer] = await this.#run(transfers.read, ...args); return { bytesRead, buffer } }
+	async write(...args) { const [bytesWritten, buffer] = await this.#run(transfers.write, ...args); return { bytesWritten, buffer } }
+	async readv(...args) { const [bytesRead, buffers] = await this.#run(transfers.readv, ...args); return { bytesRead, buffers } }
+	async writev(...args) { const [bytesWritten, buffers] = await this.#run(transfers.writev, ...args); return { bytesWritten, buffers } }
+	readFile(options) { return this.#run(api.readFile, options) }
+	writeFile(data, options) { return promises.writeFile(this, data, options) }
+	appendFile(data, options) { return promises.writeFile(this, data, options) }
+	stat(options) { return this.#run(api.fstat, options) }
+	sync() { return this.#run(api.fsync) }
+	datasync() { return this.#run(api.fdatasync) }
+	truncate(length) { return this.#run(api.ftruncate, length) }
+	chmod(mode) { return this.#run(api.fchmod, mode) }
+	createReadStream(options) { return new fs.ReadStream(undefined, { ...options, fd: this }) }
+	createWriteStream(options) { return new fs.WriteStream(undefined, { ...options, fd: this }) }
+	readableWebStream() { return require("stream").Readable.toWeb(this.createReadStream({ autoClose: false })) }
+	close() {
+		if (this.#closing) return this.#closing
+		if (this.#fd < 0) return Promise.resolve()
+		const fd = this.#fd
+		this.#fd = -1
+		left.unregister(this)
+		return this.#closing = runAsync(api.close(fd)).finally(() => { this.#closing = undefined; this.emit("close") })
+	}
+	[Symbol.asyncDispose]() { return this.close() }
+}
+// a handle nobody closed is closed when it's collected, as in Node
+const left = new FinalizationRegistry((fd) => { fdOp("close", "", fd, null, 0, 0, 0, 0) })
+
+class Dir {
+	#entries
+	#closed = false
+	constructor(path, entries) { this.path = path; this.#entries = entries }
+	readSync() {
+		if (this.#closed) throw Object.assign(new Error("Directory handle was closed"), { code: "ERR_DIR_CLOSED" })
+		return this.#entries.shift() ?? null
+	}
+	read(callback) {
+		if (callback === undefined) return new Promise((resolve) => resolve(this.readSync()))
+		callbackLast(this.read(), callback)
+	}
+	closeSync() {
+		if (this.#closed) throw Object.assign(new Error("Directory handle was closed"), { code: "ERR_DIR_CLOSED" })
+		this.#closed = true
+	}
+	close(callback) {
+		if (callback === undefined) return new Promise((resolve) => resolve(this.closeSync()))
+		callbackLast(this.close(), callback)
+	}
+	async *entries() {
+		try { for (let e; (e = this.readSync()); ) yield e } finally { if (!this.#closed) this.closeSync() }
+	}
+	[Symbol.asyncIterator]() { return this.entries() }
+	[Symbol.asyncDispose]() { return this.close() }
+}
+api.opendir = function* (path, options) {
+	path = pathOf(path)
+	return new Dir(path, yield* api.readdir(path, { ...optionsOf(options), withFileTypes: true }))
+}
+
 // ---- cp ----
 
 const cpError = (code, message, dest) => Object.assign(new Error(message + " " + dest), { name: "SystemError", code, syscall: "cp", path: dest })
@@ -280,8 +431,9 @@ api.cp = function* (src, dest, options) {
 }
 
 function* stat(name, path, options) {
-	path = pathOf(path)
+	if (name !== "fstat") path = pathOf(path)
 	if (options?.bigint) throw new ERR_INVALID_ARG_VALUE("options.bigint", true, "isn't supported")
+	if (name === "fstat") return new Stats(check(yield fdCall("stat", path), name).stat)
 	const r = yield call(name, path)
 	if (options?.throwIfNoEntry === false && (r.code === "ENOENT" || r.code === "ENOTDIR")) return undefined
 	return new Stats(check(r, name, path).stat)
@@ -292,7 +444,7 @@ function* pair(name, a, b, aName, bName) {
 	check(yield call(name, a, { b }), name, a, b)
 }
 
-const fs = module.exports = { constants, ...Object.fromEntries(["F_OK", "R_OK", "W_OK", "X_OK"].map((k) => [k, constants[k]])), Stats, Dirent }
+const fs = module.exports = { constants, ...Object.fromEntries(["F_OK", "R_OK", "W_OK", "X_OK"].map((k) => [k, constants[k]])), Stats, Dirent, Dir }
 const promises = { constants }
 const named = (name, f) => Object.defineProperty(f, "name", { value: name })
 for (const [name, make] of Object.entries(api)) {
@@ -312,9 +464,43 @@ Object.defineProperty(fs.exists, Symbol.for("nodejs.util.promisify.custom"), { v
 fs.realpathSync.native = fs.realpathSync
 fs.realpath.native = fs.realpath
 fs.promises = promises
-for (const name of [
-	"createReadStream", "createWriteStream", "open", "openSync", "close", "closeSync", "read", "readSync", "write", "writeSync", "fstat", "fstatSync",
-	"fsync", "fsyncSync", "ftruncate", "ftruncateSync", "opendir", "opendirSync", "watch", "watchFile", "unwatchFile", "chown", "chownSync",
-	"lchown", "lchownSync", "ReadStream", "WriteStream",
-]) fs[name] = unavailable("fs." + name)
-for (const name of ["open", "opendir", "watch", "chown", "lchown"]) promises[name] = async () => fs[name]()
+for (const [name, make] of Object.entries(transfers)) {
+	fs[name + "Sync"] = named(name + "Sync", (...args) => run(make(...args))[0])
+	fs[name] = named(name, (...args) => {
+		const callback = args.pop()
+		validateFunction(callback, "cb")
+		runAsync(make(...args)).then(([n, data]) => queueMicrotask(() => callback(null, n, data)), (e) => queueMicrotask(() => callback(e)))
+	})
+	const key = name.startsWith("read") ? "bytesRead" : "bytesWritten"
+	Object.defineProperty(fs[name], Symbol.for("nodejs.util.promisify.custom"), {
+		value: async (...args) => { const [n, data] = await runAsync(make(...args)); return { [key]: n, [Array.isArray(data) ? "buffers" : "buffer"]: data } },
+	})
+}
+for (const name of ["close", "fstat", "fsync", "fdatasync", "ftruncate", "fchmod"]) delete promises[name]
+promises.open = async (path, flags, mode) => new FileHandle(await runAsync(api.open(path, flags, mode)))
+// promises.writeFile also takes what gives its data in pieces: a stream, an iterable
+for (const [name, flag] of [["writeFile", "w"], ["appendFile", "a"]]) {
+	const whole = promises[name]
+	promises[name] = named(name, async (path, data, options) => {
+		if (typeof data === "string" || data === null || typeof data !== "object" || ArrayBuffer.isView(data) || !(data[Symbol.asyncIterator] || data[Symbol.iterator])) return whole(path, data, options)
+		const o = optionsOf(options)
+		const file = openOf(path) === undefined ? await promises.open(path, o.flag ?? flag, o.mode) : path
+		try {
+			for await (const piece of data) {
+				o.signal?.throwIfAborted()
+				await runAsync(writeAll(openOf(file), dataOf(piece, o.encoding)))
+			}
+		} finally {
+			if (file !== path) await file.close()
+		}
+	})
+}
+fs.openAsBlob = async (path, options) => new (require("internal/blob").Blob)([await promises.readFile(path)], options)
+fs.createReadStream = (path, options) => new fs.ReadStream(path, options)
+fs.createWriteStream = (path, options) => new fs.WriteStream(path, options)
+for (const name of ["ReadStream", "WriteStream"]) {
+	Object.defineProperty(fs, name, { configurable: true, enumerable: true, get: () => require("internal/fs/streams")[name], set(value) { Object.defineProperty(fs, name, { value, writable: true }) } })
+}
+Object.defineProperty(fs, "FileHandle", { value: FileHandle }) // for internal/fs/streams.js
+for (const name of ["watch", "watchFile", "unwatchFile", "chown", "chownSync", "fchown", "fchownSync", "lchown", "lchownSync", "futimes", "futimesSync"]) fs[name] = unavailable("fs." + name)
+for (const name of ["watch", "chown", "lchown"]) promises[name] = async () => fs[name]()

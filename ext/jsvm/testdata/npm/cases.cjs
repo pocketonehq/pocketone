@@ -45,3 +45,73 @@ t("gray-matter", () => {
 
 const mime = require("mime-types")
 t("mime-types", () => [mime.lookup("a/b.json"), mime.lookup(".md"), mime.lookup("x.unknownext"), mime.contentType("a.html"), mime.extension("image/png"), mime.charset("text/plain")])
+
+const csv = require("csv-parse/sync")
+t("csv-parse", () => csv.parse("\ufeffname;n\n\"a;\"\"b\"\"\";1\n é ;2\n", { columns: true, delimiter: ";", bom: true, trim: true, cast: true }))
+t("csv-parse bad", () => csv.parse("a,b\n1,2,3\n"))
+
+const jwt = require("jsonwebtoken"), keys = require("node:crypto")
+t("jsonwebtoken", () => {
+	const token = jwt.sign({ id: 7, iat: 1700000000 }, "secret", { subject: "ben", issuer: "p1" })
+	return [token, jwt.verify(token, "secret", { issuer: "p1" }), jwt.decode(token, { complete: true }).header]
+})
+t("jsonwebtoken keys", () => [["rsa", { modulusLength: 2048 }, "RS256"], ["rsa", { modulusLength: 2048 }, "PS256"], ["ec", { namedCurve: "P-256" }, "ES256"]].map(([type, o, algorithm]) => {
+	const { publicKey, privateKey } = keys.generateKeyPairSync(type, { ...o, publicKeyEncoding: { type: "spki", format: "pem" }, privateKeyEncoding: { type: "pkcs8", format: "pem" } })
+	return jwt.verify(jwt.sign({ a: 1, iat: 1 }, privateKey, { algorithm }), publicKey)
+}))
+t("jsonwebtoken bad", () => [() => jwt.verify("a.b.c", "x"), () => jwt.verify(jwt.sign({ iat: 1 }, "a"), "b"), () => jwt.verify(jwt.sign({ iat: 1 }, "a", { expiresIn: 5 }), "a")].map((f) => { try { return f() } catch (e) { return e.name + ": " + e.message } }))
+
+const iconv = require("iconv-lite")
+t("iconv-lite", () => [iconv.decode(Buffer.from([0x93, 0xfa, 0x96, 0x7b]), "shift_jis"), iconv.encode("naïve €", "win1252"), iconv.decode(iconv.encode("中文 текст", "gb18030"), "gb18030"), iconv.encode("hé", "utf16-be"), iconv.encodingExists("nope")])
+
+// the rest is asynchronous
+const later = []
+const ta = (name, f) => later.push(async () => {
+	let r
+	try { r = await f() } catch (e) { r = "throws " + e.name + ": " + e.message }
+	t(name, () => r)
+})
+
+const { Readable, pipeline } = require("node:stream")
+ta("csv-parse stream", async () => {
+	const rows = []
+	for await (const r of Readable.from(["a,b\n1", ",2\n3,4\n"]).pipe(require("csv-parse").parse({ from: 2 }))) rows.push(r)
+	return rows
+})
+ta("iconv-lite stream", async () => {
+	let s = ""
+	for await (const c of Readable.from([Buffer.from([0x93]), Buffer.from([0xfa, 0x96, 0x7b])]).pipe(iconv.decodeStream("shift_jis"))) s += c
+	return s
+})
+
+const xml = require("xml2js")
+ta("xml2js", async () => {
+	const v = await xml.parseStringPromise('<?xml version="1.0"?><a x="1"><b>one &amp; two</b><b>three</b><c/><!-- no --><d><![CDATA[<raw>]]></d></a>')
+	return [v, new xml.Builder().buildObject(v)]
+})
+ta("xml2js bad", () => xml.parseStringPromise("<a><b></a>"))
+
+ta("pdfkit", async () => {
+	const PDF = require("pdfkit"), zlib = require("node:zlib")
+	const doc = new PDF({ size: "A5", info: { Title: "Test", CreationDate: new Date(0) } })
+	doc.fontSize(20).text("Hello PDF", 50, 60).moveTo(50, 90).lineTo(200, 90).stroke()
+	doc.addPage().font("Times-Roman").text("Second page: " + "word ".repeat(60), { align: "justify" })
+	doc.end()
+	const parts = []
+	for await (const c of doc) parts.push(c)
+	const b = Buffer.concat(parts), s = b.toString("latin1")
+	// what the pages draw, not how zlib packed it
+	const drawn = [...s.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => { try { return zlib.inflateSync(Buffer.from(m[1], "latin1")).toString("latin1") } catch { return "" } })
+	return [s.slice(0, 8), s.trimEnd().slice(-5), (s.match(/\/Type \/Page\b/g) ?? []).length, keys.createHash("sha256").update(drawn.join("|")).digest("hex"), drawn[0].slice(0, 120)]
+})
+
+ta("openai", async () => {
+	const OpenAI = require("openai"), client = new OpenAI({ apiKey: "k", baseURL: globalThis.__api + "/v1", maxRetries: 0 })
+	const words = []
+	for await (const part of await client.chat.completions.create({ model: "m", stream: true, messages: [{ role: "user", content: "hi" }] })) words.push(part.choices[0].delta.content)
+	const failed = await client.models.list().catch((e) => [e.constructor.name, e.status, e.message])
+	const file = await client.files.create({ file: await OpenAI.toFile(Buffer.from("text"), "a.txt"), purpose: "assistants" })
+	return [words, failed, file.method, file.url, file.body]
+})
+
+globalThis.__finished = (async () => { for (const f of later) await f() })()

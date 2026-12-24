@@ -3,7 +3,7 @@
 const { codes: { ERR_INVALID_ARG_TYPE } } = require("internal/errors")
 
 const now = native("now")
-let start, stop // dispatch state, reached from EventTarget
+let start, stop, listenersOf // private state, reached from outside its class
 
 class Event {
 	#type; #bubbles; #cancelable; #composed
@@ -65,6 +65,7 @@ class CustomEvent extends Event {
 
 class EventTarget {
 	#listeners = new Map()
+	static { listenersOf = (t) => t.#listeners }
 	addEventListener(type, callback, options = undefined) {
 		if (callback === null || callback === undefined) return
 		if (typeof callback !== "function" && typeof callback !== "object") throw new ERR_INVALID_ARG_TYPE("listener", "EventListener", callback)
@@ -112,5 +113,30 @@ class EventTarget {
 	}
 	get [Symbol.toStringTag]() { return "EventTarget" }
 }
+const hasListener = (target, type) => listenersOf(target).has(type)
 
-module.exports = { Event, CustomEvent, EventTarget }
+// eventHandlers adds the on<name> attributes: a handler keeps the place it first got among the listeners.
+const handlers = new WeakMap()
+function eventHandlers(proto, names) {
+	for (const name of names) {
+		Object.defineProperty(proto, "on" + name, {
+			enumerable: true, configurable: true,
+			get() { return handlers.get(this)?.[name]?.fn ?? null },
+			set(fn) {
+				if (!handlers.has(this)) handlers.set(this, Object.create(null))
+				const mine = handlers.get(this)
+				if (typeof fn !== "function") {
+					if (mine[name]) this.removeEventListener(name, mine[name].call)
+					delete mine[name]
+				} else if (mine[name]) {
+					mine[name].fn = fn
+				} else {
+					const h = mine[name] = { fn, call(event) { return h.fn.call(this, event) } }
+					this.addEventListener(name, h.call)
+				}
+			},
+		})
+	}
+}
+
+module.exports = { Event, CustomEvent, EventTarget, eventHandlers, hasListener }

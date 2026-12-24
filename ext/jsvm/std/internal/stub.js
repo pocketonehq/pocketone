@@ -5,7 +5,6 @@ const values = {
 	http: { METHODS: ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"], maxHeaderSize: 16384 },
 	worker_threads: { isMainThread: true, parentPort: null, workerData: null, threadId: 0 },
 	cluster: { isMaster: true, isPrimary: true, isWorker: false },
-	zlib: { constants: {} },
 	http2: { constants: {} },
 }
 const unavailable = (what) => {

@@ -132,7 +132,8 @@ P.eventNames = function eventNames() { return this._events ? Reflect.ownKeys(thi
 
 // ---- statics ----
 
-const abortError = (signal) => Object.assign(new Error("The operation was aborted", { cause: signal.reason }), { name: "AbortError", code: "ABORT_ERR" })
+const { AbortError } = require("internal/errors")
+const abortError = (signal) => new AbortError(undefined, { cause: signal.reason })
 
 function once(emitter, name, options = undefined) {
 	const signal = options?.signal
@@ -193,11 +194,12 @@ function on(emitter, name, options = undefined) {
 
 module.exports = Object.assign(EventEmitter, {
 	EventEmitter, once, on, errorMonitor,
+	addAbortListener: (signal, listener) => require("internal/abort").addAbortListener(signal, listener),
 	captureRejectionSymbol: Symbol.for("nodejs.rejection"),
 	captureRejections: false,
 	usingDomains: false,
 	listenerCount: (emitter, type) => emitter.listenerCount(type),
-	getEventListeners: (emitter, type) => emitter.listeners(type),
+	getEventListeners: (emitter, type) => emitter.listeners?.(type) ?? [],
 	getMaxListeners: (emitter) => emitter.getMaxListeners(),
 	setMaxListeners(n, ...emitters) {
 		checkMax(n, "setMaxListeners")

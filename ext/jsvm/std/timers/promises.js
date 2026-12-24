@@ -1,5 +1,6 @@
 "use strict"
-const abortError = (signal) => Object.assign(new Error("The operation was aborted", { cause: signal.reason }), { name: "AbortError", code: "ABORT_ERR" })
+const { AbortError } = require("internal/errors")
+const abortError = (signal) => new AbortError(undefined, { cause: signal.reason })
 const wait = (ms, value, options) => new Promise((resolve, reject) => {
 	const signal = options?.signal
 	if (signal?.aborted) return reject(abortError(signal))

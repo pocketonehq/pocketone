@@ -1,0 +1,140 @@
+abort: [ false, undefined, 'abort', true, 'on', true, 'AbortError', 20, 'This operation was aborted' ]
+abort reason: [ 5, 'AbortError', 'x' ]
+throwIfAborted: throws RangeError  no
+any: [ true, 'b', 1, false ]
+timeout: [ 'TimeoutError', 23, true ]
+signal ctor: throws TypeError ERR_ILLEGAL_CONSTRUCTOR Illegal constructor
+aborted: "abort"
+event options: 1
+blob: [ 9, 'text/plain', 'héllo!"x', 'é', 'a/b', 9, '[object Blob]', 9 ]
+blob endings: [ 4, 20, 0 ]
+blob bad: throws TypeError ERR_INVALID_ARG_TYPE Value can not be converted to sequence.
+blob stream: "abcdef"
+file: [ 'n.txt', 3, 'text/x', 5, true, '[object File]', 'abc', 'number' ]
+file bad: throws TypeError ERR_MISSING_ARGS The "fileBits" and "fileName" arguments must be specified
+buffer.Blob: [ true, true ]
+readable stream: [ true, { value: 'a', done: false }, { value: 'b', done: false }, { value: undefined, done: true }, '[object ReadableStream]' ]
+stream iterate: [ 0, 1, 2, 3 ]
+stream cancel: [ undefined, 'done' ]
+stream error: "throws Error  bad"
+pipe: [ 2, '|', 4, '|', 6, '|', 'end', 'closed' ]
+tee: [ 'x,y', 'x,y' ]
+byob: [ { value: Uint8Array(3) [ 1, 2, 3 ], done: false }, { value: Uint8Array(2) [ 4, 5 ], done: false }, true ]
+writer: [ 2, 'a', 'b' ]
+text streams: [ 'héllo', 'a|€b' ]
+compression stream: [ true, 6000, true, 6000, true, 6000 ]
+compression bad format: true
+decompression bad data: true
+same classes: [ true, true, true, true ]
+readable: [ <Buffer 61>, <Buffer 62>, 'end', 'close' ]
+readable encoding: "a|€b"
+readable.read: [ 'ab', 'c', 'def', null ]
+readable props: [
+  3,     65536,
+  null,  false,
+  false, false,
+  true
+]
+writable: [ [ 'a', 'buffer' ], true, true, [ 'b', 'buffer' ], [ 'c', 'buffer' ], 'final', true ]
+backpressure: [ true, false, true, 0 ]
+cork: [ [ 'a', 'b' ] ]
+transform: "ABCD!"
+pipeline: [ 'aa', 'bb' ]
+pipeline callback: "no error"
+pipeline error: "throws Error  broken"
+pipeline abort: "throws AbortError ABORT_ERR The operation was aborted"
+addAbortSignal: "throws AbortError ABORT_ERR The operation was aborted"
+finished premature: "throws Error ERR_STREAM_PREMATURE_CLOSE Premature close"
+write after end: "throws Error ERR_STREAM_WRITE_AFTER_END write after end"
+write null: throws TypeError ERR_STREAM_NULL_VALUES May not write null values to stream
+destroy: [ 'x', true, true ]
+duplex: [ 'a.b.' ]
+operators: [ [ 10, 30 ], 6, [ 1, 2 ], true ]
+unshift: "abcd"
+consumers: [ { a: 1 }, <Buffer 78>, 2, 3 ]
+toWeb: "ab"
+fromWeb: "ab"
+writable toWeb: [ 'q' ]
+old style: [ true, true, true, true ]
+iterate destroy: true
+pipe unpipe: "a"
+compose: "x12"
+large: 2000000
+inspect: [ 'PassThrough {', '[object Object]' ]
+exports: "Duplex,PassThrough,Readable,Transform,Writable,addAbortSignal,compose,destroy,duplexPair,finished,getDefaultHighWaterMark,isDestroyed,isDisturbed,isErrored,isReadable,isWritable,pipeline,promises,setDefaultHighWaterMark"
+gzip/gunzip: [ true, true, true, true, 0 ]
+deflate/inflate: [ true, true, true, true, 0 ]
+deflateRaw/inflateRaw: [ true, true, true, true, 0 ]
+brotliCompress/brotliDecompress: [ true, true, true, true, 0 ]
+gzip/unzip: [ true, true, true, true, 0 ]
+deflate/unzip: [ true, true, true, true, 0 ]
+known gzip: "hello world"
+one byte at a time: "hello world"
+levels: [ [ true, true ], [ false, true ], [ false, true ], [ false, true ] ]
+level bad: throws RangeError ERR_OUT_OF_RANGE The value of "options.level" is out of range. It must be >= -1 and <= 9. Received 10
+windowBits bad: throws RangeError ERR_OUT_OF_RANGE The value of "options.windowBits" is out of range. It must be >= 9 and <= 15. Received 20
+type bad: throws TypeError ERR_INVALID_ARG_TYPE The "buffer" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received type number (5)
+strategy: "abc"
+dictionary: true
+dictionary missing: throws Error Z_NEED_DICT Missing dictionary
+dictionary wrong: throws Error Z_NEED_DICT Bad dictionary
+header bad: throws Error Z_DATA_ERROR incorrect header check
+header bad inflate: throws Error Z_DATA_ERROR incorrect header check
+truncated: throws Error Z_BUF_ERROR unexpected end of file
+truncated sync flush: "hello world"
+checksum bad: throws Error Z_DATA_ERROR incorrect data check
+empty input: throws Error Z_BUF_ERROR unexpected end of file
+brotli truncated: throws Error Z_BUF_ERROR unexpected end of file
+brotli bad: throws Error ERR__ERROR_FORMAT_PADDING_2 Decompression failed
+error event: [ 'Z_DATA_ERROR', -3, 'incorrect header check', undefined ]
+members: [ 'hello worldhello world', 'hello world' ]
+garbage after: throws Error Z_DATA_ERROR incorrect header check
+inflate garbage after: "abc"
+maxOutputLength: throws RangeError ERR_BUFFER_TOO_LARGE Cannot create a Buffer larger than 100 bytes
+flush: "one|two"
+bytesWritten: true
+info: [ true, true ]
+crc32: [ 907060870, 907060870 ]
+reset: "abc"
+codes: [ -3, 'Z_DATA_ERROR', 9, 2 ]
+instanceof: [ true, true, true ]
+headers: [ [ [ 'a', '1, 3' ], [ 'set-cookie', 'x=1' ], [ 'set-cookie', 'y=2' ], [ 'x-b', '2' ] ], '1, 3', null, true, [ 'x=1', 'y=2' ], [ 'a', 'set-cookie', 'set-cookie', 'x-b' ] ]
+headers from: [ [ [ 'a', '2' ], [ 'b', '1' ] ], [ [ 'q', 'r' ] ], [ [ 'm', 'n' ] ] ]
+headers bad: "TypeError"
+headers bad: "TypeError"
+headers bad: "TypeError"
+headers bad: "TypeError"
+response: [ 201, 'Made', true, 'default', '', false, [ [ 'content-type', 'text/plain;charset=UTF-8' ], [ 'x', 'y' ] ], false, 'hé', true ]
+response twice: "TypeError"
+response bodies: [ null, false, 'hi', null, false, 'hi', 'application/x-www-form-urlencoded;charset=UTF-8', false, 'a=b+c', 'x/y', false, 'bl', null, false, 's1s2', null, true, '', 'text/plain;charset=UTF-8', false, '' ]
+response reads: [ { a: [ 1 ] }, 3, 'a/b', 3 ]
+response json bad: "SyntaxError"
+response statics: [ '{"a":1}', 'application/json', 'http://a.b/c', 'error', 0 ]
+response bad: "RangeError"
+response bad: "TypeError"
+response bad: "RangeError"
+response bad: "TypeError"
+response bad: "TypeError"
+response clone: [ 'abcd', 'abcd', 'x' ]
+response body stream: [ 'abc', true, true ]
+request: [ 'http://a.b/c?d#e', 'POST', [ [ 'content-type', 'text/plain;charset=UTF-8' ], [ 'q', '1' ] ], 'follow', false, 'x', true ]
+request from request: [ 'PUT', true, 1, 'x' ]
+request clone: [ 'PATCH', 'x', 'x' ]
+request bad: "TypeError"
+request bad: "TypeError"
+request bad: "TypeError"
+request bad: "TypeError"
+request bad: "TypeError"
+request bad: "TypeError"
+request bad: "TypeError"
+form data: [ [ 'a', 'a', 'f', 'g', 'h' ], '1', [ '1', '2' ], 'blob', 'y.txt', 'named', false, null, true, '[object FormData]' ]
+form data change: [ [ 'a4', 'b2' ], [ [ 'b', '2' ] ] ]
+form data body: [ '--B\r\nContent-Disposition: form-data; name="n%22%0D%0A"\r\n\r\nv\r\nw\r\n--B\r\nContent-Disposition: form-data; name="file"; filename="é.bin"\r\nContent-Type: a/b\r\n\r\ndata\r\n--B--\r\n', [ 'n"\r\n', 'file' ], 'é.bin', 'a/b', 'data' ]
+form data urlencoded: [ [ 'a', '1' ], [ 'b', ' x' ], [ 'a', '2' ] ]
+form data bad: "TypeError"
+fetch data url: [ 200, 'text/html', 'hi', 'text/plain;charset=US-ASCII', 'a b' ]
+fetch bad: [ 'TypeError', true, 'TypeError', true, 'TypeError', true ]
+fetch aborted: "AbortError"
+fetch refused: [ 'TypeError', 'fetch failed', true ]
+tags: [ '[object Headers]', '[object Request]', '[object Response]', '[object FormData]', '[object AbortController]', '[object AbortSignal]', '[object WritableStream]', '[object TransformStream]', '[object CompressionStream]' ]
+globals: [ 'falsefunction', 'falsefunction', 'falsefunction', 'falsefunction' ]

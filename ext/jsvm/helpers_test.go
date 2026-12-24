@@ -1,6 +1,7 @@
 package jsvm
 
 import (
+	"os"
 	"testing"
 	"time"
 
@@ -37,4 +38,16 @@ func BindApp(vm *VM, app core.App) error {
 		routerBinds(app, vm)
 		vm.setGo("$app", app)
 	})
+}
+
+// bindStdFor gives vm require, Node's modules and the web standard globals.
+func bindStdFor(t *testing.T, vm *VM) {
+	t.Helper()
+	var err error
+	if e := vm.Do(func() { vm.setGo("__hooks", "/"); err = bindNode(vm, "/", os.ReadFile) }); e != nil {
+		err = e
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
 }

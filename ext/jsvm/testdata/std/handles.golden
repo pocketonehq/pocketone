@@ -1,0 +1,36 @@
+openSync: [ 'number', 6, 3, 2, 4, '©llo', 0, 9, 'HE©' ]
+read shapes: [ 1, 2, 'EHE' ]
+write string encoding: "hi"
+readv: [ 5, 5, 'ab', 'cde' ]
+append mode: "abcde+"
+closed: throws Error EBADF read EBADF: bad file descriptor, read
+missing: throws Error ENOENT open ENOENT: no such file or directory, open 'DIR/none'
+bad flags: throws TypeError ERR_INVALID_ARG_VALUE  The argument 'flags' is invalid. Received 'q'
+bad fd: throws TypeError ERR_INVALID_ARG_TYPE  The "fd" argument must be of type number. Received type string ('x')
+bad offset: throws RangeError ERR_OUT_OF_RANGE  The value of "length" is out of range. It must be <= 1. Received 5
+fd as path: "onetwo"
+callbacks: [ 2, 'HE', null ]
+callback error: [ 'ENOENT', undefined ]
+promisified: [ 2, [ 'bytesRead', 'buffer' ] ]
+handle: [ 'number', 5, { bytesRead: 3, buffer: <Buffer 65 6c 6c> }, 5, 'FileHandle', -1, 'he\x00\x00\x00!' ]
+handle closed: throws Error EBADF read file closed
+handle readFile: [ 'HE©', 0 ]
+writeFile pieces: [ 'ab', 'xy' ]
+streams: [ true, true, 'open', 'ready', 'finish', 'close', 9, 'DIR/s', 'abcdefghi' ]
+read stream: [ 'open', 'ready', 'abcdefghi', 'end', 'close', 9, true ]
+read range: [ 'cdef', 'hi', 'ab', 'abcdefghi' ]
+read encoding: [ '616263646566676869' ]
+read missing: throws Error ENOENT open ENOENT: no such file or directory, open 'DIR/none'
+write no folder: throws Error ENOENT open ENOENT: no such file or directory, open 'DIR/no/x'
+write flags: "aZZdefghi+++"
+bad range: throws RangeError ERR_OUT_OF_RANGE  The value of "start" is out of range. It must be <= "end" (here: 2). Received 5
+bad path: throws TypeError ERR_INVALID_ARG_TYPE  The "path" argument must be of type string or an instance of Buffer or URL. Received type number (5)
+copy big: true
+gzip file: 300000
+handle streams: [ 'aZZdefghi+++', -1 ]
+ReadStream: [ true, true, 'ReadStream' ]
+destroy early: [ true, null ]
+opendir: "atrue,big.gztrue,big2true,bigtrue,etrue,htrue,it2true,ittrue,strue,vtrue,wtrue"
+opendirSync: [ 'Dirent', 'DIR' ]
+opendir closed: throws Error ERR_DIR_CLOSED  Directory handle was closed
+openAsBlob: "hi"

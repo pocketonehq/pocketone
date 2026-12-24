@@ -72,6 +72,29 @@ const messages = {
 	ERR_CRYPTO_INVALID_SCRYPT_PARAMS: [RangeError, (why) => "Invalid scrypt params" + (why ? ": " + why : "")],
 	ERR_INCOMPATIBLE_OPTION_PAIR: [TypeError, (a, b) => `Option "${a}" cannot be used in combination with option "${b}"`],
 	ERR_CRYPTO_HASH_FINALIZED: [Error, () => "Digest already called"],
+	ERR_ILLEGAL_CONSTRUCTOR: [TypeError, () => "Illegal constructor"],
+	ERR_INVALID_RETURN_VALUE: [TypeError, (expected, name, value) =>
+		"Expected " + expected + ' to be returned from the "' + name + '" function but got ' + (value?.constructor?.name ? "an instance of " + value.constructor.name : "type " + typeof value) + "."],
+	ERR_INVALID_STATE: [Error, (why) => "Invalid state: " + why],
+	ERR_INVALID_THIS: [TypeError, (type) => 'Value of "this" must be of type ' + type],
+	ERR_METHOD_NOT_IMPLEMENTED: [Error, (name) => "The " + name + " method is not implemented"],
+	ERR_MISSING_ARGS: [TypeError, (...names) => {
+		const n = names.map((x) => (Array.isArray(x) ? x.map((y) => '"' + y + '"').join(" or ") : '"' + x + '"'))
+		return "The " + (n.length > 2 ? n.slice(0, -1).join(", ") + ", and " + n.at(-1) : n.join(" and ")) + " argument" + (n.length > 1 ? "s" : "") + " must be specified"
+	}],
+	ERR_MULTIPLE_CALLBACK: [Error, () => "Callback called multiple times"],
+	ERR_STREAM_ALREADY_FINISHED: [Error, (name) => "Cannot call " + name + " after a stream was finished"],
+	ERR_STREAM_CANNOT_PIPE: [Error, () => "Cannot pipe, not readable"],
+	ERR_STREAM_DESTROYED: [Error, (name) => "Cannot call " + name + " after a stream was destroyed"],
+	ERR_STREAM_NULL_VALUES: [TypeError, () => "May not write null values to stream"],
+	ERR_STREAM_PREMATURE_CLOSE: [Error, () => "Premature close"],
+	ERR_STREAM_PUSH_AFTER_EOF: [Error, () => "stream.push() after EOF"],
+	ERR_STREAM_UNABLE_TO_PIPE: [Error, () => "Cannot pipe to a closed or destroyed stream"],
+	ERR_STREAM_UNSHIFT_AFTER_END_EVENT: [Error, () => "stream.unshift() after end event"],
+	ERR_STREAM_WRITE_AFTER_END: [Error, () => "write after end"],
+	ERR_BROTLI_INVALID_PARAM: [RangeError, (p) => p + " is not a valid Brotli parameter"],
+	ERR_BUFFER_TOO_LARGE: [RangeError, (n) => "Cannot create a Buffer larger than " + n + " bytes"],
+	ERR_TRAILING_JUNK_AFTER_STREAM_END: [TypeError, () => "Trailing junk found after the end of the compressed stream"],
 	ERR_FEATURE_UNAVAILABLE_ON_PLATFORM: [Error, (what) => what + " isn't available in PocketOne"],
 }
 
@@ -91,4 +114,21 @@ for (const [code, [Base, message]] of Object.entries(messages)) {
 	Object.defineProperty(codes[code], "name", { value: Base.name })
 }
 
-module.exports = { DOMException, codes }
+class AbortError extends Error {
+	constructor(message = "The operation was aborted", options = undefined) {
+		super(message, options)
+		this.name = "AbortError"
+		this.code = "ABORT_ERR"
+	}
+}
+
+function aggregateTwoErrors(inner, outer) {
+	if (!inner || !outer || inner === outer) return inner || outer
+	if (Array.isArray(outer.errors)) {
+		outer.errors.push(inner)
+		return outer
+	}
+	return Object.assign(new AggregateError([outer, inner], outer.message), { code: outer.code })
+}
+
+module.exports = { DOMException, AbortError, aggregateTwoErrors, codes }

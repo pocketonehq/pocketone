@@ -87,6 +87,12 @@ module.exports = {
 		}
 		return s
 	},
+	aborted(signal, resource) {
+		if (signal?.aborted) return Promise.resolve()
+		return new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }))
+	},
+	transferableAbortSignal: (signal) => signal,
+	transferableAbortController: () => new (require("internal/abort").AbortController)(),
 	// deprecated in Node, still used by packages
 	_extend: (a, b) => (b !== null && typeof b === "object" ? Object.assign(a, b) : a),
 	isArray: Array.isArray,

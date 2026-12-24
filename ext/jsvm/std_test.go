@@ -2,8 +2,15 @@ package jsvm
 
 import (
 	"archive/zip"
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -55,6 +62,42 @@ func TestFsMatchesNode(t *testing.T) {
 	compareLines(t, *lines, "testdata/std/fs.golden")
 }
 
+// Streams, zlib, Blob, abort signals and fetch's classes do what Node's do.
+func TestStreamsMatchNode(t *testing.T) {
+	dir, err := filepath.Abs("testdata/std")
+	if err != nil {
+		t.Fatal(err)
+	}
+	vm, lines := nodeVM(t, dir)
+	runFinished(t, vm, `require("./streams.cjs")`)
+	compareLines(t, *lines, "testdata/std/streams.golden")
+}
+
+// Open files and file streams do what Node's do.
+func TestHandlesMatchNode(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the expected output has POSIX errors")
+	}
+	dir, err := filepath.Abs("testdata/std")
+	if err != nil {
+		t.Fatal(err)
+	}
+	vm, lines := nodeVM(t, dir)
+	runFinished(t, vm, `require("./handles.cjs")`)
+	compareLines(t, *lines, "testdata/std/handles.golden")
+}
+
+// Keys, signatures, ciphers and crypto.subtle do what Node's do.
+func TestCryptoMatchesNode(t *testing.T) {
+	dir, err := filepath.Abs("testdata/std")
+	if err != nil {
+		t.Fatal(err)
+	}
+	vm, lines := nodeVM(t, dir)
+	runFinished(t, vm, `require("./crypto.cjs")`)
+	compareLines(t, *lines, "testdata/std/crypto.golden")
+}
+
 // runFinished runs code, which leaves a promise in __finished, and waits for that promise.
 func runFinished(t *testing.T, vm *VM, code string) {
 	t.Helper()
@@ -77,8 +120,8 @@ func runFinished(t *testing.T, vm *VM, code string) {
 	}
 }
 
-// Real npm packages work: uuid, nanoid, joi, markdown-it, js-yaml, gray-matter and mime-types, with everything they
-// depend on, do in the engine what they do in Node (testdata/npm; pack.cjs says how it is made).
+// Real npm packages work: uuid, nanoid, joi, markdown-it, js-yaml, gray-matter, mime-types, csv-parse, jsonwebtoken, xml2js,
+// iconv-lite, pdfkit and openai, with everything they depend on, do in the engine what they do in Node (testdata/npm; pack.cjs says how it is made).
 func TestNpmPackages(t *testing.T) {
 	dir := t.TempDir()
 	z, err := zip.OpenReader("testdata/npm/node_modules.zip")
@@ -95,10 +138,40 @@ func TestNpmPackages(t *testing.T) {
 	}
 	writeFiles(t, dir, map[string]string{"cases.cjs": string(cases)})
 	vm, lines := nodeVM(t, dir)
-	if err := vm.Eval(`require("./cases.cjs")`, "main.pb.js"); err != nil {
-		t.Fatal(err)
-	}
+	runFinished(t, vm, `globalThis.__api = "`+npmAPI(t)+`"; require("./cases.cjs")`)
 	compareLines(t, *lines, "testdata/npm/cases.golden")
+}
+
+// npmAPI is testdata/npm/api.cjs.
+func npmAPI(t *testing.T) string {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		switch {
+		case r.URL.Path == "/v1/chat/completions" && strings.Contains(string(b), `"stream":true`):
+			w.Header().Set("Content-Type", "text/event-stream")
+			for _, word := range []string{"Hel", "lo ", "wörld"} {
+				fmt.Fprintf(w, "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":%q}}]}\n\n", word)
+				w.(http.Flusher).Flush()
+				time.Sleep(5 * time.Millisecond)
+			}
+			io.WriteString(w, "data: [DONE]\n\n")
+		case r.URL.Path == "/v1/models":
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(401)
+			io.WriteString(w, `{"error":{"message":"bad key","type":"auth","code":"nope"}}`)
+		default:
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("X-Type", regexp.MustCompile(`boundary=.*`).ReplaceAllString(r.Header.Get("Content-Type"), "boundary=..."))
+			body := regexp.MustCompile(`-{4,}[\w-]+`).ReplaceAllString(string(b), "--...")
+			var out bytes.Buffer
+			e := json.NewEncoder(&out)
+			e.SetEscapeHTML(false)
+			_ = e.Encode(map[string]string{"method": r.Method, "url": r.URL.Path, "body": body})
+			w.Write(out.Bytes())
+		}
+	}))
+	t.Cleanup(s.Close)
+	return s.URL
 }
 
 // compareLines compares what cases printed with what Node printed. STD_OUT names a file to keep the output in.

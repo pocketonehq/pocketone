@@ -107,16 +107,24 @@ func pbkdf2(h func() hash.Hash, pass, salt []byte, rounds, size int, stopped fun
 	return out[:size], nil
 }
 
+// slowTurn waits for the app's turn at a slow calculation: many of them at once take one core and one call's memory.
+// The caller gives it back by receiving from vm.slow.
+func (vm *VM) slowTurn(ctx context.Context) error {
+	select {
+	case vm.slow <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return errKDFStopped
+	}
+}
+
 // kdfAsync is kdf as a plain Go function, for its .async: off the loop, one at a time for the app.
 func (vm *VM) kdfAsync() any {
-	turn := make(chan struct{}, 1)
 	return func(ctx context.Context, op, hash string, pass, salt, info []byte, n, r, p, size int) (*kdfResult, error) {
-		select {
-		case turn <- struct{}{}:
-		case <-ctx.Done():
-			return nil, errKDFStopped
+		if err := vm.slowTurn(ctx); err != nil {
+			return nil, err
 		}
-		defer func() { <-turn }()
+		defer func() { <-vm.slow }()
 		start := time.Now()
 		return kdf(kdfParams{op, hash, pass, salt, info, n, r, p, size}, vm.cfg.MemoryLimit, func() bool {
 			return ctx.Err() != nil || vm.cfg.TaskWall > 0 && time.Since(start) > vm.cfg.TaskWall

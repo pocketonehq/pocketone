@@ -13,13 +13,9 @@
 	"readline": ["createInterface", "clearLine", "cursorTo", "Interface"],
 	"readline/promises": ["createInterface", "Interface"],
 	"repl": ["start"],
-	"stream": ["Readable", "Writable", "Duplex", "Transform", "PassThrough", "Stream", "pipeline", "finished", "addAbortSignal"],
-	"stream/promises": ["pipeline", "finished"],
-	"stream/web": ["ReadableStream", "WritableStream", "TransformStream"],
 	"tls": ["connect", "createServer", "createSecureContext", "TLSSocket", "Server"],
 	"v8": ["getHeapStatistics", "serialize", "deserialize", "setFlagsFromString", "writeHeapSnapshot"],
 	"vm": ["createContext", "isContext", "runInContext", "runInNewContext", "runInThisContext", "compileFunction", "Script"],
 	"wasi": ["WASI"],
-	"worker_threads": ["Worker", "MessageChannel", "MessagePort", "BroadcastChannel", "receiveMessageOnPort"],
-	"zlib": ["createGzip", "createGunzip", "createDeflate", "createInflate", "createDeflateRaw", "createInflateRaw", "createBrotliCompress", "createBrotliDecompress", "createUnzip", "gzip", "gzipSync", "gunzip", "gunzipSync", "deflate", "deflateSync", "deflateRaw", "deflateRawSync", "inflate", "inflateSync", "inflateRaw", "inflateRawSync", "brotliCompress", "brotliCompressSync", "brotliDecompress", "brotliDecompressSync", "unzip", "unzipSync"]
+	"worker_threads": ["Worker", "MessageChannel", "MessagePort", "BroadcastChannel", "receiveMessageOnPort"]
 }

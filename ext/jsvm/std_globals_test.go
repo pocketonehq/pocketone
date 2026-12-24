@@ -39,13 +39,13 @@ func TestBuiltinModules(t *testing.T) {
 		"node_modules/uses-fs/index.js":  `module.exports = [require("events") === require("node:events"), typeof require("fs").readFileSync]`,
 		"events.js":                      `module.exports = "file"`,
 		"esm.mjs":                        `import fs, { readFileSync } from "node:fs"; import * as path from "path"; import { Buffer as B } from "buffer"; import EventEmitter, { once } from "events"; export const all = [fs.readFileSync === readFileSync, path.join("a", "b"), B === Buffer, typeof EventEmitter, typeof once, typeof (await import("fs/promises")).readFile]`,
-		"stub.js":                        `const cp = require("child_process"), { Worker } = require("node:worker_threads"), http = require("http"); class T extends require("stream").Transform {}; module.exports = { cp, Worker, http, T }`,
+		"stub.js":                        `const cp = require("child_process"), { Worker } = require("node:worker_threads"), http = require("http"); class T extends require("net").Socket {}; module.exports = { cp, Worker, http, T }`,
 	})
 	vm, lines := nodeVM(t, dir)
 	src := `
 		__print([typeof require("events"), require("punycode/"), require("./events"), String(require("uses-fs"))].join())
 		const s = require("./stub")
-		for (const f of [() => s.cp.exec("ls"), () => new s.Worker("x"), () => s.http.createServer(), () => new s.T(), () => process.exit(1), () => require("fs").createReadStream("x"), () => require("crypto").createSign("x")]) {
+		for (const f of [() => s.cp.exec("ls"), () => new s.Worker("x"), () => s.http.createServer(), () => new s.T(), () => process.exit(1), () => require("fs").watch("x"), () => require("crypto").createDiffieHellman(1)]) {
 			try { f(); __print("ran") } catch (e) { __print(e.message) }
 		}
 		__print(require("fs") === require("node:fs") && require.resolve("node:fs"))
@@ -54,8 +54,8 @@ func TestBuiltinModules(t *testing.T) {
 	want := []string{
 		"function,package,file,true,function",
 		"child_process.exec isn't available in PocketOne", "worker_threads.Worker isn't available in PocketOne", "http.createServer isn't available in PocketOne",
-		"stream.Transform isn't available in PocketOne", "process.exit isn't available in PocketOne: the app keeps running",
-		"fs.createReadStream isn't available in PocketOne", "crypto.createSign isn't available in PocketOne",
+		"net.Socket isn't available in PocketOne", "process.exit isn't available in PocketOne: the app keeps running",
+		"fs.watch isn't available in PocketOne", "crypto.createDiffieHellman isn't available in PocketOne",
 		"node:fs", "true,a/b,true,function,function,function",
 	}
 	if got := strings.Join(*lines, "\n"); got != strings.Join(want, "\n") {

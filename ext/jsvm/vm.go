@@ -141,6 +141,10 @@ type VM struct {
 	// Hider, when set, hides Go members from JS (an extension's js.Hider, e.g. the sandbox's).
 	Hider js.Hider
 
+	slow      chan struct{} // held by the slow calculation that runs (stdkdf.go)
+	open      openFiles
+	openOnce  sync.Once
+	formData  *jsRef // turns a JS FormData into a formBody (stdform.go); nil until the app makes one
 	origParse *jsRef // QuickJS's own JSON.parse, for a call with a reviver
 	jsonBuf   []byte // JSON.stringify's buffer, kept between calls while small
 
@@ -363,6 +367,7 @@ func New(cfg VMConfig, setup func(vm *VM) error) (*VM, error) {
 		cfg:         cfg,
 		quit:        make(chan struct{}),
 		done:        make(chan struct{}),
+		slow:        make(chan struct{}, 1),
 		handles:     make([]entry, 1, 256), // handle 0 = none
 		objects:     map[identity]JSValue{},
 		settles:     map[uint64]chan settled{},

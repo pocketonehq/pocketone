@@ -353,6 +353,9 @@ func (vm *VM) fromJS(v JSValue, t reflect.Type) (reflect.Value, error) {
 		}
 		return convertPrim(reflect.ValueOf(s), t)
 	case C.JS_TAG_OBJECT:
+		if t == sendParamsType {
+			return vm.toSendParams(v)
+		}
 		if t.Kind() == reflect.Slice && t.Elem().Kind() == reflect.Uint8 {
 			// an ArrayBuffer or a typed array where Go wants bytes
 			if b, ok := vm.bytesOf(v); ok {
@@ -414,10 +417,10 @@ func (vm *VM) fromJS(v JSValue, t reflect.Type) (reflect.Value, error) {
 }
 
 var (
-	anyType    = reflect.TypeOf((*any)(nil)).Elem()
-	anyMapType = reflect.TypeOf(map[string]any{})
-
+	anyType     = reflect.TypeOf((*any)(nil)).Elem()
+	anyMapType  = reflect.TypeOf(map[string]any{})
 	jsValueType = reflect.TypeOf((*jsValue)(nil))
+	stringsType = reflect.TypeFor[[]string]()
 )
 
 func convertPrim(v reflect.Value, t reflect.Type) (reflect.Value, error) {

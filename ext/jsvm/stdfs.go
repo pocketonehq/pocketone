@@ -57,6 +57,7 @@ type fsResult struct {
 	Code, Message string
 	Data          []byte
 	Text          string
+	N             int // bytes read or written, or an open file's number
 	Stat          []float64
 	Entries       []string // name, then its type, for each entry of a folder
 }
@@ -76,11 +77,13 @@ var fsCodes = []struct {
 	{syscall.ENOSPC, "ENOSPC", "no space left on device"},
 	{syscall.EMFILE, "EMFILE", "too many open files"},
 	{syscall.EROFS, "EROFS", "read-only file system"},
+	{syscall.EBADF, "EBADF", "bad file descriptor"},
 	{syscall.EINVAL, "EINVAL", "invalid argument"},
 	{syscall.ENAMETOOLONG, "ENAMETOOLONG", "name too long"},
 	{syscall.EPERM, "EPERM", "operation not permitted"},
 	{fs.ErrNotExist, "ENOENT", "no such file or directory"},
 	{fs.ErrExist, "EEXIST", "file already exists"},
+	{fs.ErrClosed, "EBADF", "bad file descriptor"},
 	{fs.ErrPermission, "EACCES", "permission denied"},
 }
 

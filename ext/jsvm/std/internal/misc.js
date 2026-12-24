@@ -38,6 +38,7 @@ class Crypto {
 		for (let i = 0; i < 16; i++) s += (i === 4 || i === 6 || i === 8 || i === 10 ? "-" : "") + hex[b[i]]
 		return s
 	}
+	get subtle() { return require("internal/subtle").subtle }
 	get [Symbol.toStringTag]() { return "Crypto" }
 }
 
