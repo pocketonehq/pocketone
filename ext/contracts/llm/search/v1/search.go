@@ -29,8 +29,8 @@ import (
 //contract:id llm.search/v1
 //contract:js hooks
 //contract:title AI search
-//contract:allows Manage and search the app's search buckets: add files, web pages, app folders and any collection's records, change the model, and delete buckets
-//contract:allows:read Search and read the app's search buckets, including records copied into them
+//contract:allows Manage and search the app's search buckets: add files, web pages, app folders and any collection's records, change the model, and delete buckets. Embedding content costs money at the app's AI provider
+//contract:allows:read Search and read the app's search buckets, including records copied into them. A search can cost money at the app's AI provider
 type Search interface {
 	// Status is the app's embedding model and how far embedding has got across every bucket.
 	//

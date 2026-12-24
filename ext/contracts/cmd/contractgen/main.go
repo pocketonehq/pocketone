@@ -425,7 +425,12 @@ func allows(c *contract, d map[string]string) error {
 		delete(reads, group)
 		delete(writes, group)
 	}
+	keys := make([]string, 0, len(d))
 	for k := range d {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys) // the same directive is reported every time
+	for _, k := range keys {
 		if (strings.HasPrefix(k, "allows") || strings.HasPrefix(k, "title")) && !used[k] {
 			return fmt.Errorf("contract:%s: no operation has a token scope of its own there", k)
 		}
