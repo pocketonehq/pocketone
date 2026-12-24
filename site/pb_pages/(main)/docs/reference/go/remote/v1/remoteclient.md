@@ -378,8 +378,8 @@ type LoginOptions struct {
 	Browser   func(ctx context.Context, c *Client, w *Whoami, opts BrowserLoginOptions) (*LoginResult, error)
 	Device    bool // device code instead of a browser redirect
 	NoBrowser bool // print the sign-in URL instead of opening a browser
-	// Prompt is where the sign-in is asked for when nothing else signed in (a superuser's email, or a pasted token);
-	// nil means there's no terminal to ask in.
+	// Prompt is where the sign-in is asked for when nothing else signed in (a superuser's email and one-time code, or a
+	// pasted token); nil means there's no terminal to ask in.
 	Prompt io.Reader
 	// Password reads a password without echoing it (nil: read a line from Prompt).
 	Password func(prompt string) (string, error)
@@ -410,7 +410,7 @@ LoginResult is a finished sign-in, ready to save.
 func Login(ctx context.Context, c *Client, opts LoginOptions) (*LoginResult, error)
 ```
 
-Login signs in to the client's remote, saves the login and says who it signed in as: with opts.Token or opts.TokenFrom when given, else in the browser when the remote offers OAuth, else at opts.Prompt with a superuser's email and password ([PasswordLogin](#passwordlogin)) or a pasted token. It's the sign-in behind \`login\`, \`link\` and \`clone\`.
+Login signs in to the client's remote, saves the login and says who it signed in as: with opts.Token or opts.TokenFrom when given, else in the browser when the remote offers OAuth, else at opts.Prompt with a superuser's email and password ([PasswordLogin](#passwordlogin)), and the one-time code PocketBase emails when that superuser has multi-factor authentication on, or a pasted token. It's the sign-in behind \`login\`, \`link\` and \`clone\`.
 
 ### LoginWithToken
 
@@ -434,7 +434,7 @@ OAuthLogin signs in through the remote's OAuth server: the browser with a loopba
 func PasswordLogin(ctx context.Context, c *Client, email, password string) (*LoginResult, error)
 ```
 
-PasswordLogin signs in as one of the remote's superusers with email and password, through PocketBase's own auth API. It's for a remote with no browser sign-in (stock PocketBase, such as an instance a multisite host runs in Docker): the host checks the superuser's token with the instance. The session token is swapped for one of [PasswordTokenTTL](#passwordtokenttl) when the remote allows it.
+PasswordLogin signs in as one of the remote's superusers with email and password, through PocketBase's own auth API. It's for a remote with no browser sign-in (stock PocketBase, such as an instance a multisite host runs in Docker, or an app with oauth-server off): a multisite host checks the superuser's token with the instance. The session token is swapped for one of [PasswordTokenTTL](#passwordtokenttl) when the remote allows it. It asks nothing, so a superuser with multi-factor authentication on is refused; [Login](#login) asks for the one-time code.
 
 ### OAuthMetadata
 

@@ -37,7 +37,7 @@ app.Start()
 ```
 
 The module is `pocketone.dev/ext/remotes`. Add [Tokens](/docs/extensions/api-tokens) for API tokens and
-[the OAuth server](/docs/extensions/oauth-server) for browser login.
+[the OAuth server](/docs/extensions/oauth-server) for OAuth login.
 
 ## Configure
 
@@ -99,12 +99,15 @@ users, on the browser pages). `login` tries, in order:
    and approve, and the command finishes. Over SSH or without a display it shows a code to enter on another device
    instead; `--device` asks for that, and `--no-browser` prints the URL without opening it.
 2. **A superuser's email and password**, when the remote has no OAuth server (stock PocketBase, such as an app a
-   multisite host runs in Docker). The password isn't shown as you type. The login lasts 30 days; changing that
-   superuser's password ends it. A superuser with multi-factor authentication on signs in with a token instead.
+   multisite host runs in Docker, or an app with `oauth-server` off). The password isn't shown as you type. The login
+   lasts 30 days; changing that superuser's password ends it. A superuser with multi-factor authentication on is then
+   asked for a code: PocketBase emails it, which needs one-time passwords (OTP) on for `_superusers` and working mail.
+   Without them, use a token.
 3. **A pasted token** (`pbt_...`, a PocketHost token, or a PocketBase auth token): paste it at the email prompt, or
-   pass `--token <token>` or `--token-stdin`.
+   pass `--token <token>` or `--token-stdin`. For a superuser's own token, open the superuser in the dashboard's
+   `_superusers` collection, choose **Impersonate** and generate one.
 
-A browser login keeps a refresh token and renews itself when it's within a day of expiring.
+An OAuth login keeps a refresh token and renews itself when it's within a day of expiring.
 
 You'll see `Logged in to https://myapp.example.com as admin@example.com (oauth).`
 
@@ -124,7 +127,7 @@ the same login flags.
 pocketone logout prod
 ```
 
-Forgets the saved login. A browser login is also revoked on the remote (its refresh token); a pasted token stays
+Forgets the saved login. An OAuth login is also revoked on the remote (its refresh token); a pasted token stays
 valid until you revoke it in the dashboard. If the remote can't be reached, it tells you to revoke it in the dashboard.
 
 ## Commands and APIs
@@ -139,7 +142,7 @@ What it adds to the `pocketone` binary ([CLI reference](/docs/reference/cli)):
 |---|---|
 | [`pocketone link <url> [token]`](/docs/reference/cli#pocketone-link) | Adds a remote (default name "default") and signs in to it |
 | [`pocketone login [remote]`](/docs/reference/cli#pocketone-login) | Signs in to a remote and saves the login |
-| [`pocketone logout [remote]`](/docs/reference/cli#pocketone-logout) | Forgets the saved login (and revokes it, for a browser login) |
+| [`pocketone logout [remote]`](/docs/reference/cli#pocketone-logout) | Forgets the saved login (and revokes it, for an OAuth login) |
 | [`pocketone remote add <name> <url>`](/docs/reference/cli#pocketone-remote-add) | Adds or replaces a remote |
 | [`pocketone remote default <name>`](/docs/reference/cli#pocketone-remote-default) | Sets the default remote |
 | [`pocketone remote list`](/docs/reference/cli#pocketone-remote-list) | Lists remotes and whether you're logged in |
@@ -197,7 +200,7 @@ only that instance).
 - **Go client.** The CLI client lives with the contract, in
   [`remoteclient`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/remote/v1/remoteclient) (ext/contracts/remote/v1/remoteclient), so other extensions'
   commands use it without importing this one. `remoteclient.Open(dir, name)` resolves a remote and its credential
-  (environment first, then the saved login, renewing a browser login when due) and returns a `*remoteclient.Client`:
+  (environment first, then the saved login, renewing an OAuth login when due) and returns a `*remoteclient.Client`:
   base URL, bearer token, an HTTP client with short connect timeouts, and `JSON`, `NewRequest`, `Do` and `Whoami`.
   It also holds the linked project (`LoadProject`), saved logins (`LoadCredentials`) and the sign-ins
   (`LoginWithToken`, `OAuthLogin`, `PasswordLogin`). Deploy's commands build on it.
@@ -217,7 +220,7 @@ only that instance).
 //
 //	go run ./example serve --http=127.0.0.1:8090                # the "remote"
 //	go run ./example remote add local http://127.0.0.1:8090    # in a project folder
-//	go run ./example login local                               # browser sign-in: admin@example.com / password
+//	go run ./example login local                               # opens your browser: admin@example.com / password
 //	go run ./example remote whoami
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.

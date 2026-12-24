@@ -4335,6 +4335,11 @@ pocketone remote litestream status
 pocketone remote litestream restore --at -2h
 ```
 
+Sign in as one of the app's superusers: deploys, logs and restarts need one. `login` opens your browser if the app has
+PocketOne's [OAuth server](https://pocketone.dev/docs/extensions/oauth-server), which is on by default. Otherwise, as with stock PocketBase,
+it asks in the terminal for the superuser's email and password, and for a one-time code by email if they have
+multi-factor authentication on. [Remotes](https://pocketone.dev/docs/extensions/remotes#log-in) covers each way to sign in, tokens included.
+
 `remote litestream restore` calls [litestream/v1](https://pocketone.dev/docs/contracts/litestream/v1) on the app, which puts its database
 back as it was two hours ago ([Point-in-time restore](https://pocketone.dev/docs/restore)).
 
@@ -6413,7 +6418,7 @@ Signs in to a remote and saves the login
 pocketone login [remote]
 ```
 
-Signs in to a remote: in the browser when the remote offers OAuth (--device for a code on another device), else with a superuser's email and password (or a pasted API token).
+Signs in to a remote: in the browser when the remote offers OAuth (--device for a code on another device), else with a superuser's email and password (or a pasted API token). A superuser with multi-factor authentication on is also asked for the one-time code the remote emails.
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -6426,7 +6431,7 @@ From [Remotes](https://pocketone.dev/docs/extensions/remotes).
 
 ## pocketone logout
 
-Forgets the saved login (and revokes it, for a browser login)
+Forgets the saved login (and revokes it, for an OAuth login)
 
 ```
 pocketone logout [remote]
@@ -34303,7 +34308,7 @@ app.Start()
 ```
 
 The module is `pocketone.dev/ext/remotes`. Add [Tokens](https://pocketone.dev/docs/extensions/api-tokens) for API tokens and
-[the OAuth server](https://pocketone.dev/docs/extensions/oauth-server) for browser login.
+[the OAuth server](https://pocketone.dev/docs/extensions/oauth-server) for OAuth login.
 
 ## Configure
 
@@ -34365,12 +34370,15 @@ users, on the browser pages). `login` tries, in order:
    and approve, and the command finishes. Over SSH or without a display it shows a code to enter on another device
    instead; `--device` asks for that, and `--no-browser` prints the URL without opening it.
 2. **A superuser's email and password**, when the remote has no OAuth server (stock PocketBase, such as an app a
-   multisite host runs in Docker). The password isn't shown as you type. The login lasts 30 days; changing that
-   superuser's password ends it. A superuser with multi-factor authentication on signs in with a token instead.
+   multisite host runs in Docker, or an app with `oauth-server` off). The password isn't shown as you type. The login
+   lasts 30 days; changing that superuser's password ends it. A superuser with multi-factor authentication on is then
+   asked for a code: PocketBase emails it, which needs one-time passwords (OTP) on for `_superusers` and working mail.
+   Without them, use a token.
 3. **A pasted token** (`pbt_...`, a PocketHost token, or a PocketBase auth token): paste it at the email prompt, or
-   pass `--token <token>` or `--token-stdin`.
+   pass `--token <token>` or `--token-stdin`. For a superuser's own token, open the superuser in the dashboard's
+   `_superusers` collection, choose **Impersonate** and generate one.
 
-A browser login keeps a refresh token and renews itself when it's within a day of expiring.
+An OAuth login keeps a refresh token and renews itself when it's within a day of expiring.
 
 You'll see `Logged in to https://myapp.example.com as admin@example.com (oauth).`
 
@@ -34390,7 +34398,7 @@ the same login flags.
 pocketone logout prod
 ```
 
-Forgets the saved login. A browser login is also revoked on the remote (its refresh token); a pasted token stays
+Forgets the saved login. An OAuth login is also revoked on the remote (its refresh token); a pasted token stays
 valid until you revoke it in the dashboard. If the remote can't be reached, it tells you to revoke it in the dashboard.
 
 ## Commands and APIs
@@ -34405,7 +34413,7 @@ What it adds to the `pocketone` binary ([CLI reference](https://pocketone.dev/do
 |---|---|
 | [`pocketone link <url> [token]`](https://pocketone.dev/docs/reference/cli#pocketone-link) | Adds a remote (default name "default") and signs in to it |
 | [`pocketone login [remote]`](https://pocketone.dev/docs/reference/cli#pocketone-login) | Signs in to a remote and saves the login |
-| [`pocketone logout [remote]`](https://pocketone.dev/docs/reference/cli#pocketone-logout) | Forgets the saved login (and revokes it, for a browser login) |
+| [`pocketone logout [remote]`](https://pocketone.dev/docs/reference/cli#pocketone-logout) | Forgets the saved login (and revokes it, for an OAuth login) |
 | [`pocketone remote add <name> <url>`](https://pocketone.dev/docs/reference/cli#pocketone-remote-add) | Adds or replaces a remote |
 | [`pocketone remote default <name>`](https://pocketone.dev/docs/reference/cli#pocketone-remote-default) | Sets the default remote |
 | [`pocketone remote list`](https://pocketone.dev/docs/reference/cli#pocketone-remote-list) | Lists remotes and whether you're logged in |
@@ -34463,7 +34471,7 @@ only that instance).
 - **Go client.** The CLI client lives with the contract, in
   [`remoteclient`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/remote/v1/remoteclient) (ext/contracts/remote/v1/remoteclient), so other extensions'
   commands use it without importing this one. `remoteclient.Open(dir, name)` resolves a remote and its credential
-  (environment first, then the saved login, renewing a browser login when due) and returns a `*remoteclient.Client`:
+  (environment first, then the saved login, renewing an OAuth login when due) and returns a `*remoteclient.Client`:
   base URL, bearer token, an HTTP client with short connect timeouts, and `JSON`, `NewRequest`, `Do` and `Whoami`.
   It also holds the linked project (`LoadProject`), saved logins (`LoadCredentials`) and the sign-ins
   (`LoginWithToken`, `OAuthLogin`, `PasswordLogin`). Deploy's commands build on it.
@@ -34483,7 +34491,7 @@ only that instance).
 //
 //	go run ./example serve --http=127.0.0.1:8090                # the "remote"
 //	go run ./example remote add local http://127.0.0.1:8090    # in a project folder
-//	go run ./example login local                               # browser sign-in: admin@example.com / password
+//	go run ./example login local                               # opens your browser: admin@example.com / password
 //	go run ./example remote whoami
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
@@ -40641,8 +40649,8 @@ type LoginOptions struct {
 	Browser   func(ctx context.Context, c *Client, w *Whoami, opts BrowserLoginOptions) (*LoginResult, error)
 	Device    bool // device code instead of a browser redirect
 	NoBrowser bool // print the sign-in URL instead of opening a browser
-	// Prompt is where the sign-in is asked for when nothing else signed in (a superuser's email, or a pasted token);
-	// nil means there's no terminal to ask in.
+	// Prompt is where the sign-in is asked for when nothing else signed in (a superuser's email and one-time code, or a
+	// pasted token); nil means there's no terminal to ask in.
 	Prompt io.Reader
 	// Password reads a password without echoing it (nil: read a line from Prompt).
 	Password func(prompt string) (string, error)
@@ -40673,7 +40681,7 @@ LoginResult is a finished sign-in, ready to save.
 func Login(ctx context.Context, c *Client, opts LoginOptions) (*LoginResult, error)
 ```
 
-Login signs in to the client's remote, saves the login and says who it signed in as: with opts.Token or opts.TokenFrom when given, else in the browser when the remote offers OAuth, else at opts.Prompt with a superuser's email and password ([PasswordLogin](#passwordlogin)) or a pasted token. It's the sign-in behind \`login\`, \`link\` and \`clone\`.
+Login signs in to the client's remote, saves the login and says who it signed in as: with opts.Token or opts.TokenFrom when given, else in the browser when the remote offers OAuth, else at opts.Prompt with a superuser's email and password ([PasswordLogin](#passwordlogin)), and the one-time code PocketBase emails when that superuser has multi-factor authentication on, or a pasted token. It's the sign-in behind \`login\`, \`link\` and \`clone\`.
 
 ### LoginWithToken
 
@@ -40697,7 +40705,7 @@ OAuthLogin signs in through the remote's OAuth server: the browser with a loopba
 func PasswordLogin(ctx context.Context, c *Client, email, password string) (*LoginResult, error)
 ```
 
-PasswordLogin signs in as one of the remote's superusers with email and password, through PocketBase's own auth API. It's for a remote with no browser sign-in (stock PocketBase, such as an instance a multisite host runs in Docker): the host checks the superuser's token with the instance. The session token is swapped for one of [PasswordTokenTTL](#passwordtokenttl) when the remote allows it.
+PasswordLogin signs in as one of the remote's superusers with email and password, through PocketBase's own auth API. It's for a remote with no browser sign-in (stock PocketBase, such as an instance a multisite host runs in Docker, or an app with oauth-server off): a multisite host checks the superuser's token with the instance. The session token is swapped for one of [PasswordTokenTTL](#passwordtokenttl) when the remote allows it. It asks nothing, so a superuser with multi-factor authentication on is refused; [Login](#login) asks for the one-time code.
 
 ### OAuthMetadata
 

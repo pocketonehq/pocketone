@@ -370,7 +370,7 @@ Signs in to a remote and saves the login
 pocketone login [remote]
 ```
 
-Signs in to a remote: in the browser when the remote offers OAuth (--device for a code on another device), else with a superuser's email and password (or a pasted API token).
+Signs in to a remote: in the browser when the remote offers OAuth (--device for a code on another device), else with a superuser's email and password (or a pasted API token). A superuser with multi-factor authentication on is also asked for the one-time code the remote emails.
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -383,7 +383,7 @@ From [Remotes](/docs/extensions/remotes).
 
 ## pocketone logout
 
-Forgets the saved login (and revokes it, for a browser login)
+Forgets the saved login (and revokes it, for an OAuth login)
 
 ```
 pocketone logout [remote]
