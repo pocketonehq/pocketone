@@ -82,8 +82,8 @@ Open your app's dashboard at `https://<your app>/_/`, click **Billing** in the m
 Webhook and checkout-page URLs start with your **Application URL**. If that's a separate site, set this app's address on
 **Settings → Extensions → API URL** first.
 
-Each processor's section is on the same page: its keys, a **Test** button, and the webhook URL to paste into the
-processor's dashboard. Follow your processor's page: [Stripe](/docs/billing/stripe),
+The page lists the installed processors, each with a link to its own settings under **Settings → Extensions**: its keys,
+a **Test** button, and the webhook URL to paste into the processor's dashboard. Follow your processor's page: [Stripe](/docs/billing/stripe),
 [Paddle](/docs/billing/paddle) or [Creem](/docs/billing/creem).
 
 Then add what you sell: [SKUs and prices](/docs/billing/skus).

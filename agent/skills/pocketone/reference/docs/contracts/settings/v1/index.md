@@ -18,7 +18,7 @@ A wire contract ([settings.go](https://github.com/pocketonehq/pocketone/blob/mai
 | Test | `POST /api/_c/settings/v1/test` with `{"extension": "litestream", "values": {...}}` | `settings` |
 
 Each extension's `values` are its own shape (see its README). Secrets come back empty with a flag that they're set;
-saving an empty secret keeps the saved one. `Test` answers `{"ok": false, "message": ...}` when the settings don't
+saving an empty secret keeps the saved one, and `null` removes it. `Test` answers `{"ok": false, "message": ...}` when the settings don't
 work. Only superusers may call any of them.
 
 ## Provide
@@ -34,15 +34,16 @@ and declares `WorksWith: extkit.IDs("settings/v1")`.
 
 Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret`, `bool`, `number`, `select`, `url` or
 `readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. A field with `ShowIf`, the
-key of a `bool` field, shows only while that one is on; `TestIf` on the `Info` does the same for Test. `Group` puts it on another
-extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it gets its
-own page, listed by its `Title` under **Extensions** in the Settings sidebar.
+key of a `bool` field, shows only while that one is on; `TestIf` on the `Info` does the same for Test. A saved
+`secret` has a **Remove** link, which sends `null`: read the field with `settingsv1.Secret`, and say in `OnRemove` what
+stops working without it. The section gets its own page, listed by its `Title` under **Extensions** in the Settings
+sidebar.
 
 When a form can't hold it, an extension draws its page from a dashboard script: it sets
 `window.pocketone.settingsPages["<extension>"]` to `{ title, draw }`, and the page is listed under **Extensions** too
 ([A page you draw yourself](https://pocketone.dev/docs/writing-an-extension#a-page-you-draw-yourself)). It needs a section, without fields,
 only if it has settings. A feature that keeps its settings on its own screens sets `{ title, href }` instead, and the
-list links to them.
+list links to them; `window.pocketone.settings.mount("<extension>")` draws the form there.
 
 To show more than fields, such as when something last ran, add a script to the dashboard that listens for
 `mount:settingsSection:<extension>` and appends to the section's element (`e.detail`). The element fires `saved` after
@@ -52,7 +53,7 @@ A section that is also a `settingsv1.Noticer` can put one line on a PocketBase s
 it has one, a link to its own page. Return a notice only while the extension changes what that page does, or needs setting up because of what's
 set there: Amazon SES returns one while the app's SMTP server is SES's. The pages are `settingsv1.PageApplication`
 (Settings → Application), `settingsv1.PageMail` (Settings → Mail settings) and `settingsv1.PageOf("billing")` (another
-extension's settings). List returns the notices with each section.
+extension's settings). `Copy` is a value to show with a copy button. List returns the notices with each section.
 
 **A provider of the API** (ext/settings by default) implements `settingsv1.Settings` over
 `settingsv1.Sections(app)`, and fills each `Info`'s `Testable`, `ReadOnly` and `Notices` from what the section implements.
@@ -89,7 +90,7 @@ Returns one extension's settings. Secrets come back empty, with a flag saying th
 
 ### save
 
-Replaces one extension's settings and applies them. A secret left empty keeps its saved value. Settings a host sets are read-only here.
+Replaces one extension's settings and applies them. A secret left empty keeps its saved value; null removes it. Settings a host sets are read-only here.
 
 | | |
 |---|---|
@@ -173,7 +174,7 @@ Pages a [Notice](#go-notice) can be on. [PageOf](#go-pageof) is an extension's o
 const (
 	FieldText     = "text"
 	FieldTextarea = "textarea" // several lines of text (Markdown, say); dashboards without it show a one-line input
-	FieldSecret   = "secret"   // Get returns it empty, with "<key>Set": true when one is saved; saving it empty keeps it
+	FieldSecret   = "secret"   // Get returns it empty, with "<key>Set": true when one is saved; [Secret] reads what a save sends
 	FieldBool     = "bool"
 	FieldNumber   = "number"
 	FieldSelect   = "select"
@@ -288,6 +289,16 @@ func PageOf(extension string) string
 
 PageOf is the page of another extension's settings, for a [Notice](#go-notice) about something they depend on.
 
+<a id="go-secret"></a>
+
+#### Secret
+
+```go
+func Secret(values json.RawMessage, key, typed, saved string) string
+```
+
+Secret is a FieldSecret's value after a save: typed (what values has for key, as the extension read it), the saved one when that's empty, or none when values has null for key, which is what the form's Remove sends.
+
 ### Types
 
 <a id="go-change"></a>
@@ -370,7 +381,11 @@ type Field struct {
 	Placeholder string   `json:"placeholder,omitempty"`
 	Options     []Option `json:"options,omitempty"` // FieldSelect
 	Required    bool     `json:"required,omitempty"`
-	ShowIf      string   `json:"showIf,omitempty"` // the Key of a FieldBool: shown while that one is on; hidden values are kept
+	ShowIf      string   `json:"showIf,omitempty"` // the Key of a FieldBool: shown while that one is on (a saved secret always is); hidden values are kept
+
+	// OnRemove says what stops working without a FieldSecret. The form shows it after the admin clicks Remove, before
+	// they save.
+	OnRemove string `json:"onRemove,omitempty"`
 }
 ```
 
@@ -387,11 +402,6 @@ type Info struct {
 	Description string `json:"description,omitempty"`
 	Testable    bool   `json:"testable"`
 	ReadOnly    bool   `json:"readOnly"` // shown, not changed here (a host sets them)
-
-	// Group is where the dashboard shows the section: another extension's page that renders its group ("billing"
-	// shows payment processors' sections on the Billing page), or "" for a page of its own, listed under Extensions in
-	// the Settings sidebar. Never a PocketBase page: use a [Notice] there.
-	Group string `json:"group,omitempty"`
 
 	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
 	// Each field's Key is a top-level key of Values. A section without fields has
@@ -426,8 +436,9 @@ List is the extensions with settings.
 
 ```go
 type Notice struct {
-	Page string `json:"page"` // PageApplication, PageMail or PageOf(extension)
-	Text string `json:"text"` // plain text, a sentence or two
+	Page string `json:"page"`           // PageApplication, PageMail or PageOf(extension)
+	Text string `json:"text"`           // plain text, a sentence or two
+	Copy string `json:"copy,omitempty"` // a value to show after Text with a copy button (a webhook URL)
 }
 ```
 
@@ -443,7 +454,7 @@ type Noticer interface {
 }
 ```
 
-Noticer is a Section with something to say on another settings page: its extension changes what that page does, or needs setting up because of what's set there. Return only what holds now; nothing when neither does. The notice links to the section's own page (Fields and no Group, or one it draws itself). A section the admins can't change needs no page, and so no Fields.
+Noticer is a Section with something to say on another settings page: its extension changes what that page does, or needs setting up because of what's set there. Return only what holds now; nothing when neither does. The notice links to the section's own page (Fields, or one it draws itself). A section the admins can't change needs no page, and so no Fields.
 
 <a id="go-option"></a>
 
@@ -531,8 +542,8 @@ type Settings interface {
 	//op: GET get
 	Get(ctx context.Context, a extkit.Auth, in Ref) (Values, error)
 
-	// Save replaces one extension's settings and applies them. A secret left empty keeps its saved value. Settings a
-	// host sets are read-only here.
+	// Save replaces one extension's settings and applies them. A secret left empty keeps its saved value; null
+	// removes it. Settings a host sets are read-only here.
 	//
 	//op: POST save
 	Save(ctx context.Context, a extkit.Auth, in Change) (Values, error)

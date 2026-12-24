@@ -2475,7 +2475,7 @@ Replaces one extension's settings and applies them (settings/v1)
 pocketone remote settings save
 ```
 
-Replaces one extension's settings and applies them. A secret left empty keeps its saved value. Settings a host sets are read-only here.
+Replaces one extension's settings and applies them. A secret left empty keeps its saved value; null removes it. Settings a host sets are read-only here.
 
 Calls POST /api/\_c/settings/v1/save on the remote (token scope: settings).
 

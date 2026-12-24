@@ -405,8 +405,8 @@ func (s editable) Test(ctx context.Context, values json.RawMessage) error {
 	return post(ctx, next, "test")
 }
 
-// parse checks submitted settings. An empty token keeps the saved one, unless the URL changed: the saved token was
-// meant for the old address.
+// parse checks submitted settings. An empty token keeps the saved one and null removes it, unless the URL changed: the
+// saved token was meant for the old address.
 func parse(values json.RawMessage, saved Settings) (Settings, error) {
 	var next Settings
 	if err := json.Unmarshal(values, &next); err != nil {
@@ -419,8 +419,8 @@ func parse(values json.RawMessage, saved Settings) (Settings, error) {
 	if next.On && next.URL == "" {
 		return next, errors.New("enter a webhook URL to send alerts to")
 	}
-	if next.Token == "" && next.URL == saved.URL {
-		next.Token = saved.Token
+	if next.URL == saved.URL {
+		next.Token = settingsv1.Secret(values, "token", next.Token, saved.Token)
 	}
 	return next, nil
 }
@@ -474,7 +474,8 @@ What each part does:
 - **Storage** is yours. Use the [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) helpers, which need no collection or
   migration. Start the name with `_` when the settings hold a secret: the key-value API and `$kv` can't read those.
 - **Secrets** never leave the server. `Get` returns the field empty with `<key>Set: true` beside it, and an empty value
-  in `Save` or `Test` means the saved one. Keep the saved secret only while the address it's sent to is the same, as
+  in `Save` or `Test` means the saved one, and `null` (the form's **Remove**) means none: `settingsv1.Secret` works out
+  which. A field's `OnRemove` tells the admin what stops working without it. Keep the saved secret only while the address it's sent to is the same, as
   `parse` does; otherwise someone could change the URL, press **Test** and receive it.
 - **Errors:** the form checks little, and the API and CLI skip it, so check every value in `Save`. Return an
   `*extkit.Error` with status 400 and a message that says what to fix; the dashboard shows the message. From `Test`,
@@ -494,12 +495,11 @@ multisite host. Decide which of the two they are:
 
 To fix one value and leave the others editable, give that field the type `FieldReadOnly` and ignore it in `Save`.
 
-### On another page
+### An extension for another one's feature
 
-When your extension only plugs into another extension's feature, set `Group` in `Info` to show the section on that
-extension's page instead of its own: `"billing"` puts a payment processor on **Billing → Settings**. An extension's own
-page shows a group's sections with `window.pocketone.settings.mount("<group>")`. No group puts a form on a PocketBase
-page.
+An extension that plugs into another's feature, such as a payment processor for Billing, still has a page of its own.
+The two meet in a contract: a processor gives its page's address in `payments/v1`'s `SetupURL`, and Billing links to it.
+A feature with screens of its own draws its form there with `window.pocketone.settings.mount("<extension>")`.
 
 ### A line on a PocketBase page
 
@@ -517,7 +517,8 @@ func (s section) Notices(ctx context.Context) ([]settingsv1.Notice, error) {
 }
 ```
 
-`settingsv1.PageOf("billing")` puts the line on another extension's settings instead, for something they depend on.
+`settingsv1.PageOf("billing")` puts the line on another extension's settings instead, for something they depend on. `Copy` adds a
+value with a copy button: Billing gives each processor its webhook URL that way.
 
 The text is plain, a sentence or two. The dashboard adds the puzzle icon, your section's title and the link, and asks
 again after the page is saved. [Amazon SES](https://github.com/pocketonehq/pocketone/blob/main/ext/ses/settings.go) and [Mail Relay](https://github.com/pocketonehq/pocketone/blob/main/ext/mailrelay/settings.go) do this.
@@ -576,15 +577,15 @@ Register an `href` in place of `draw`, and **Settings → Extensions** links to 
 
 Take the first that fits:
 
-1. **Part of another extension's feature** (a payment processor for Billing): a section
-   [on that extension's page](#on-another-page).
-2. **A setting, or something an admin does rarely:** your extension's page under **Settings → Extensions**
-   ([Admin settings](#admin-settings)). Most need no JavaScript. That includes a tool for the app's own pages, however
+1. **A setting, or something an admin does rarely:** your extension's page under **Settings → Extensions**
+   ([Admin settings](#admin-settings)). Most need no JavaScript. An extension that plugs into another's feature, such as
+   a payment processor for Billing, has its page here too
+   ([how the two meet](#an-extension-for-another-ones-feature)). That includes a tool for the app's own pages, however
    much there is to set up: LLM and Search each have one page with tabs.
-3. **A place people work and come back to** (campaigns, invoices): a page of its own with a link in the header, as
+2. **A place people work and come back to** (campaigns, invoices): a page of its own with a link in the header, as
    below. Its settings are one of its screens, and Settings → Extensions
    [links to them](#a-page-you-draw-yourself).
-4. Otherwise, leave it out of the dashboard.
+3. Otherwise, leave it out of the dashboard.
 
 As well as any of these, an extension that changes what **Settings → Application** or **Settings → Mail settings** does, or needs
 setting up because of what's set there, can show [one line on it](#a-line-on-a-pocketbase-page).

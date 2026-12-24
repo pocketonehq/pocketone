@@ -1272,8 +1272,8 @@ refuse.
 onSettingsSave(handler: (e: contracts.CallEvent<contracts.settings.v1.Change>) => void): void
 ```
 
-Save replaces one extension's settings and applies them. A secret left empty keeps its saved value. Settings a
-host sets are read-only here.
+Save replaces one extension's settings and applies them. A secret left empty keeps its saved value; null
+removes it. Settings a host sets are read-only here.
 
 Runs on every save call to settings/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.

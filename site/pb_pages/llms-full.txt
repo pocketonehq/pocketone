@@ -8559,7 +8559,7 @@ Replaces one extension's settings and applies them (settings/v1)
 pocketone remote settings save
 ```
 
-Replaces one extension's settings and applies them. A secret left empty keeps its saved value. Settings a host sets are read-only here.
+Replaces one extension's settings and applies them. A secret left empty keeps its saved value; null removes it. Settings a host sets are read-only here.
 
 Calls POST /api/\_c/settings/v1/save on the remote (token scope: settings).
 
@@ -10470,8 +10470,8 @@ Open your app's dashboard at `https://<your app>/_/`, click **Billing** in the m
 Webhook and checkout-page URLs start with your **Application URL**. If that's a separate site, set this app's address on
 **Settings → Extensions → API URL** first.
 
-Each processor's section is on the same page: its keys, a **Test** button, and the webhook URL to paste into the
-processor's dashboard. Follow your processor's page: [Stripe](https://pocketone.dev/docs/billing/stripe),
+The page lists the installed processors, each with a link to its own settings under **Settings → Extensions**: its keys,
+a **Test** button, and the webhook URL to paste into the processor's dashboard. Follow your processor's page: [Stripe](https://pocketone.dev/docs/billing/stripe),
 [Paddle](https://pocketone.dev/docs/billing/paddle) or [Creem](https://pocketone.dev/docs/billing/creem).
 
 Then add what you sell: [SKUs and prices](https://pocketone.dev/docs/billing/skus).
@@ -10811,7 +10811,7 @@ The dashboard's **Billing** page is for you and your support team. Open your app
   actions, and a form to grant a SKU.
 - **SKUs**: your SKUs, their prices at each processor, checked.
 - **Events**: every webhook Billing received and what it did with it.
-- **Settings**: Billing's settings and each processor's.
+- **Settings**: Billing's settings, and links to each processor's.
 
 On a subscription, a superuser can cancel (at the period end or now), resume, and set the quantity. On a paid item,
 **Sync** reads it from the processor again and **Refund** asks the processor to refund it in full. Some processors
@@ -10906,8 +10906,8 @@ The module is `pocketone.dev/ext/creem`.
 
 ## Keys
 
-Open your app's dashboard at `https://<your app>/_/`, click **Billing** in the main menu (beside **Collections**,
-**Logs** and **Settings**), then **Settings** in the Billing sidebar. Creem's section is below Billing's own.
+Open your app's dashboard at `https://<your app>/_/`, click **Settings** in the main menu, then **Creem** under
+**Extensions** in the sidebar.
 
 | Setting | Where to find it |
 |---|---|
@@ -10985,9 +10985,8 @@ The module is `pocketone.dev/ext/paddle`.
 
 ## Keys
 
-Open your app's dashboard at `https://<your app>/_/`, click **Billing** in the main menu (beside **Collections**,
-**Logs** and **Settings**), then **Settings** in the Billing sidebar. Paddle's section is below Billing's own. All three
-come from Paddle's **Developer tools**.
+Open your app's dashboard at `https://<your app>/_/`, click **Settings** in the main menu, then **Paddle** under
+**Extensions** in the sidebar. All three come from Paddle's **Developer tools**.
 
 | Setting | Where to find it |
 |---|---|
@@ -11078,8 +11077,8 @@ The module is `pocketone.dev/ext/stripe`.
 
 ## Keys
 
-Open your app's dashboard at `https://<your app>/_/`, click **Billing** in the main menu (beside **Collections**,
-**Logs** and **Settings**), then **Settings** in the Billing sidebar. Stripe's section is below Billing's own.
+Open your app's dashboard at `https://<your app>/_/`, click **Settings** in the main menu, then **Stripe** under
+**Extensions** in the sidebar.
 
 | Setting | Where to find it |
 |---|---|
@@ -13212,6 +13211,7 @@ type ProcessorInfo struct {
 	Sandbox          bool   `json:"sandbox"`
 	Configured       bool   `json:"configured"`
 	WebhookURL       string `json:"webhookUrl"`
+	SetupURL         string `json:"setupUrl,omitempty"`      // the dashboard page where its keys are set
 	SKUCollection    string `json:"skuCollection,omitempty"` // where its prices for each SKU are edited ("_stripe_skus")
 }
 ```
@@ -24227,8 +24227,9 @@ func (*Extension) Migrations() []extkit.Migration {
 ```
 
 Declare `Implements: extkit.IDs("payments/v1")`. Keep the processor's keys and mode in a
-[settings/v1](https://pocketone.dev/docs/contracts/settings/v1) section with `Group: "billing"` and `Fields`, so it shows on the Billing
-page with no JS of your own. Test `ParseWebhook` against webhooks recorded from the processor's sandbox.
+[settings/v1](https://pocketone.dev/docs/contracts/settings/v1) section with `Fields`: it gets a page under **Settings → Extensions** with
+no JS of your own. Return that page from `Info` as `SetupURL: "#/settings/extensions/<name>"`, so Billing links to it
+and shows the webhook URL there. Test `ParseWebhook` against webhooks recorded from the processor's sandbox.
 
 ## Extensions
 
@@ -24493,6 +24494,10 @@ type Info struct {
 	MerchantOfRecord bool   `json:"merchantOfRecord"` // the processor sells, collects tax and handles disputes
 	Sandbox          bool   `json:"sandbox"`          // test mode, test keys
 	Configured       bool   `json:"configured"`       // has the keys it needs
+
+	// SetupURL is the dashboard page where its keys are set ("#/settings/extensions/stripe"). Billing links to it, and
+	// shows the webhook URL there. Empty when it has none.
+	SetupURL string `json:"setupUrl,omitempty"`
 }
 ```
 
@@ -25751,7 +25756,7 @@ A wire contract ([settings.go](https://github.com/pocketonehq/pocketone/blob/mai
 | Test | `POST /api/_c/settings/v1/test` with `{"extension": "litestream", "values": {...}}` | `settings` |
 
 Each extension's `values` are its own shape (see its README). Secrets come back empty with a flag that they're set;
-saving an empty secret keeps the saved one. `Test` answers `{"ok": false, "message": ...}` when the settings don't
+saving an empty secret keeps the saved one, and `null` removes it. `Test` answers `{"ok": false, "message": ...}` when the settings don't
 work. Only superusers may call any of them.
 
 ## Provide
@@ -25767,15 +25772,16 @@ and declares `WorksWith: extkit.IDs("settings/v1")`.
 
 Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret`, `bool`, `number`, `select`, `url` or
 `readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. A field with `ShowIf`, the
-key of a `bool` field, shows only while that one is on; `TestIf` on the `Info` does the same for Test. `Group` puts it on another
-extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it gets its
-own page, listed by its `Title` under **Extensions** in the Settings sidebar.
+key of a `bool` field, shows only while that one is on; `TestIf` on the `Info` does the same for Test. A saved
+`secret` has a **Remove** link, which sends `null`: read the field with `settingsv1.Secret`, and say in `OnRemove` what
+stops working without it. The section gets its own page, listed by its `Title` under **Extensions** in the Settings
+sidebar.
 
 When a form can't hold it, an extension draws its page from a dashboard script: it sets
 `window.pocketone.settingsPages["<extension>"]` to `{ title, draw }`, and the page is listed under **Extensions** too
 ([A page you draw yourself](https://pocketone.dev/docs/writing-an-extension#a-page-you-draw-yourself)). It needs a section, without fields,
 only if it has settings. A feature that keeps its settings on its own screens sets `{ title, href }` instead, and the
-list links to them.
+list links to them; `window.pocketone.settings.mount("<extension>")` draws the form there.
 
 To show more than fields, such as when something last ran, add a script to the dashboard that listens for
 `mount:settingsSection:<extension>` and appends to the section's element (`e.detail`). The element fires `saved` after
@@ -25785,7 +25791,7 @@ A section that is also a `settingsv1.Noticer` can put one line on a PocketBase s
 it has one, a link to its own page. Return a notice only while the extension changes what that page does, or needs setting up because of what's
 set there: Amazon SES returns one while the app's SMTP server is SES's. The pages are `settingsv1.PageApplication`
 (Settings → Application), `settingsv1.PageMail` (Settings → Mail settings) and `settingsv1.PageOf("billing")` (another
-extension's settings). List returns the notices with each section.
+extension's settings). `Copy` is a value to show with a copy button. List returns the notices with each section.
 
 **A provider of the API** (ext/settings by default) implements `settingsv1.Settings` over
 `settingsv1.Sections(app)`, and fills each `Info`'s `Testable`, `ReadOnly` and `Notices` from what the section implements.
@@ -25822,7 +25828,7 @@ Returns one extension's settings. Secrets come back empty, with a flag saying th
 
 ### save
 
-Replaces one extension's settings and applies them. A secret left empty keeps its saved value. Settings a host sets are read-only here.
+Replaces one extension's settings and applies them. A secret left empty keeps its saved value; null removes it. Settings a host sets are read-only here.
 
 | | |
 |---|---|
@@ -25906,7 +25912,7 @@ Pages a [Notice](#go-notice) can be on. [PageOf](#go-pageof) is an extension's o
 const (
 	FieldText     = "text"
 	FieldTextarea = "textarea" // several lines of text (Markdown, say); dashboards without it show a one-line input
-	FieldSecret   = "secret"   // Get returns it empty, with "<key>Set": true when one is saved; saving it empty keeps it
+	FieldSecret   = "secret"   // Get returns it empty, with "<key>Set": true when one is saved; [Secret] reads what a save sends
 	FieldBool     = "bool"
 	FieldNumber   = "number"
 	FieldSelect   = "select"
@@ -26021,6 +26027,16 @@ func PageOf(extension string) string
 
 PageOf is the page of another extension's settings, for a [Notice](#go-notice) about something they depend on.
 
+<a id="go-secret"></a>
+
+#### Secret
+
+```go
+func Secret(values json.RawMessage, key, typed, saved string) string
+```
+
+Secret is a FieldSecret's value after a save: typed (what values has for key, as the extension read it), the saved one when that's empty, or none when values has null for key, which is what the form's Remove sends.
+
 ### Types
 
 <a id="go-change"></a>
@@ -26103,7 +26119,11 @@ type Field struct {
 	Placeholder string   `json:"placeholder,omitempty"`
 	Options     []Option `json:"options,omitempty"` // FieldSelect
 	Required    bool     `json:"required,omitempty"`
-	ShowIf      string   `json:"showIf,omitempty"` // the Key of a FieldBool: shown while that one is on; hidden values are kept
+	ShowIf      string   `json:"showIf,omitempty"` // the Key of a FieldBool: shown while that one is on (a saved secret always is); hidden values are kept
+
+	// OnRemove says what stops working without a FieldSecret. The form shows it after the admin clicks Remove, before
+	// they save.
+	OnRemove string `json:"onRemove,omitempty"`
 }
 ```
 
@@ -26120,11 +26140,6 @@ type Info struct {
 	Description string `json:"description,omitempty"`
 	Testable    bool   `json:"testable"`
 	ReadOnly    bool   `json:"readOnly"` // shown, not changed here (a host sets them)
-
-	// Group is where the dashboard shows the section: another extension's page that renders its group ("billing"
-	// shows payment processors' sections on the Billing page), or "" for a page of its own, listed under Extensions in
-	// the Settings sidebar. Never a PocketBase page: use a [Notice] there.
-	Group string `json:"group,omitempty"`
 
 	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
 	// Each field's Key is a top-level key of Values. A section without fields has
@@ -26159,8 +26174,9 @@ List is the extensions with settings.
 
 ```go
 type Notice struct {
-	Page string `json:"page"` // PageApplication, PageMail or PageOf(extension)
-	Text string `json:"text"` // plain text, a sentence or two
+	Page string `json:"page"`           // PageApplication, PageMail or PageOf(extension)
+	Text string `json:"text"`           // plain text, a sentence or two
+	Copy string `json:"copy,omitempty"` // a value to show after Text with a copy button (a webhook URL)
 }
 ```
 
@@ -26176,7 +26192,7 @@ type Noticer interface {
 }
 ```
 
-Noticer is a Section with something to say on another settings page: its extension changes what that page does, or needs setting up because of what's set there. Return only what holds now; nothing when neither does. The notice links to the section's own page (Fields and no Group, or one it draws itself). A section the admins can't change needs no page, and so no Fields.
+Noticer is a Section with something to say on another settings page: its extension changes what that page does, or needs setting up because of what's set there. Return only what holds now; nothing when neither does. The notice links to the section's own page (Fields, or one it draws itself). A section the admins can't change needs no page, and so no Fields.
 
 <a id="go-option"></a>
 
@@ -26264,8 +26280,8 @@ type Settings interface {
 	//op: GET get
 	Get(ctx context.Context, a extkit.Auth, in Ref) (Values, error)
 
-	// Save replaces one extension's settings and applies them. A secret left empty keeps its saved value. Settings a
-	// host sets are read-only here.
+	// Save replaces one extension's settings and applies them. A secret left empty keeps its saved value; null
+	// removes it. Settings a host sets are read-only here.
 	//
 	//op: POST save
 	Save(ctx context.Context, a extkit.Auth, in Change) (Values, error)
@@ -27657,8 +27673,8 @@ func (s editable) Test(ctx context.Context, values json.RawMessage) error {
 	return post(ctx, next, "test")
 }
 
-// parse checks submitted settings. An empty token keeps the saved one, unless the URL changed: the saved token was
-// meant for the old address.
+// parse checks submitted settings. An empty token keeps the saved one and null removes it, unless the URL changed: the
+// saved token was meant for the old address.
 func parse(values json.RawMessage, saved Settings) (Settings, error) {
 	var next Settings
 	if err := json.Unmarshal(values, &next); err != nil {
@@ -27671,8 +27687,8 @@ func parse(values json.RawMessage, saved Settings) (Settings, error) {
 	if next.On && next.URL == "" {
 		return next, errors.New("enter a webhook URL to send alerts to")
 	}
-	if next.Token == "" && next.URL == saved.URL {
-		next.Token = saved.Token
+	if next.URL == saved.URL {
+		next.Token = settingsv1.Secret(values, "token", next.Token, saved.Token)
 	}
 	return next, nil
 }
@@ -27726,7 +27742,8 @@ What each part does:
 - **Storage** is yours. Use the [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) helpers, which need no collection or
   migration. Start the name with `_` when the settings hold a secret: the key-value API and `$kv` can't read those.
 - **Secrets** never leave the server. `Get` returns the field empty with `<key>Set: true` beside it, and an empty value
-  in `Save` or `Test` means the saved one. Keep the saved secret only while the address it's sent to is the same, as
+  in `Save` or `Test` means the saved one, and `null` (the form's **Remove**) means none: `settingsv1.Secret` works out
+  which. A field's `OnRemove` tells the admin what stops working without it. Keep the saved secret only while the address it's sent to is the same, as
   `parse` does; otherwise someone could change the URL, press **Test** and receive it.
 - **Errors:** the form checks little, and the API and CLI skip it, so check every value in `Save`. Return an
   `*extkit.Error` with status 400 and a message that says what to fix; the dashboard shows the message. From `Test`,
@@ -27746,12 +27763,11 @@ multisite host. Decide which of the two they are:
 
 To fix one value and leave the others editable, give that field the type `FieldReadOnly` and ignore it in `Save`.
 
-### On another page
+### An extension for another one's feature
 
-When your extension only plugs into another extension's feature, set `Group` in `Info` to show the section on that
-extension's page instead of its own: `"billing"` puts a payment processor on **Billing → Settings**. An extension's own
-page shows a group's sections with `window.pocketone.settings.mount("<group>")`. No group puts a form on a PocketBase
-page.
+An extension that plugs into another's feature, such as a payment processor for Billing, still has a page of its own.
+The two meet in a contract: a processor gives its page's address in `payments/v1`'s `SetupURL`, and Billing links to it.
+A feature with screens of its own draws its form there with `window.pocketone.settings.mount("<extension>")`.
 
 ### A line on a PocketBase page
 
@@ -27769,7 +27785,8 @@ func (s section) Notices(ctx context.Context) ([]settingsv1.Notice, error) {
 }
 ```
 
-`settingsv1.PageOf("billing")` puts the line on another extension's settings instead, for something they depend on.
+`settingsv1.PageOf("billing")` puts the line on another extension's settings instead, for something they depend on. `Copy` adds a
+value with a copy button: Billing gives each processor its webhook URL that way.
 
 The text is plain, a sentence or two. The dashboard adds the puzzle icon, your section's title and the link, and asks
 again after the page is saved. [Amazon SES](https://github.com/pocketonehq/pocketone/blob/main/ext/ses/settings.go) and [Mail Relay](https://github.com/pocketonehq/pocketone/blob/main/ext/mailrelay/settings.go) do this.
@@ -27828,15 +27845,15 @@ Register an `href` in place of `draw`, and **Settings → Extensions** links to 
 
 Take the first that fits:
 
-1. **Part of another extension's feature** (a payment processor for Billing): a section
-   [on that extension's page](#on-another-page).
-2. **A setting, or something an admin does rarely:** your extension's page under **Settings → Extensions**
-   ([Admin settings](#admin-settings)). Most need no JavaScript. That includes a tool for the app's own pages, however
+1. **A setting, or something an admin does rarely:** your extension's page under **Settings → Extensions**
+   ([Admin settings](#admin-settings)). Most need no JavaScript. An extension that plugs into another's feature, such as
+   a payment processor for Billing, has its page here too
+   ([how the two meet](#an-extension-for-another-ones-feature)). That includes a tool for the app's own pages, however
    much there is to set up: LLM and Search each have one page with tabs.
-3. **A place people work and come back to** (campaigns, invoices): a page of its own with a link in the header, as
+2. **A place people work and come back to** (campaigns, invoices): a page of its own with a link in the header, as
    below. Its settings are one of its screens, and Settings → Extensions
    [links to them](#a-page-you-draw-yourself).
-4. Otherwise, leave it out of the dashboard.
+3. Otherwise, leave it out of the dashboard.
 
 As well as any of these, an extension that changes what **Settings → Application** or **Settings → Mail settings** does, or needs
 setting up because of what's set there, can show [one line on it](#a-line-on-a-pocketbase-page).
@@ -39384,7 +39401,8 @@ subscription, order or manual grant), `_billing_events` (every webhook) and `_bi
 
 ## Configure
 
-Open **Billing → Settings** in the dashboard. Each processor's own settings section is on the same page.
+Open **Billing → Settings** in the dashboard. It links to each processor's own page under
+**Settings → Extensions**.
 
 | Setting | What it does |
 |---|---|
@@ -39395,7 +39413,7 @@ Open **Billing → Settings** in the dashboard. Each processor's own settings se
 | Proration | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
 | Reconcile daily | Re-reads every item that hasn't ended from its processor at 04:17 UTC and fixes anything that drifted. |
 
-Copy each processor's webhook URL from the settings page into the processor's dashboard. Webhook and checkout-page URLs
+Copy each processor's webhook URL from its settings page into the processor's dashboard. Webhook and checkout-page URLs
 start with the app's [API URL](https://pocketone.dev/docs/extensions/api-url), else the Application URL.
 
 SKUs live in `_billing_skus`. Add them under **Billing → SKUs**: `key` is the SKU, and `grants` lists what one unit
@@ -39444,7 +39462,7 @@ and items, with actions (cancel, resume, change quantity, sync, refund) and manu
 
 | Extension | How they fit |
 |---|---|
-| [Settings](https://pocketone.dev/docs/extensions/settings) | Billing's settings, and every processor's, are settings/v1 sections on the Billing → Settings page. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Billing's settings, on Billing → Settings, and a line with the webhook URL on each processor's page. |
 | [KV](https://pocketone.dev/docs/extensions/kv) | The settings are stored in the key-value store. |
 | [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | billing/v1 is what apps call; payments/v1 is what processors provide. |
 
@@ -39515,7 +39533,7 @@ The module is `pocketone.dev/ext/creem`. It talks to Creem's API over plain HTTP
 
 ## Configure
 
-Open **Billing → Settings** in the dashboard. Creem's section is below Billing's own.
+Open **Settings → Extensions → Creem** in the dashboard. **Billing → Settings** links there.
 
 | Setting | What it does |
 |---|---|
@@ -39570,7 +39588,7 @@ links to single objects in its dashboard, so Billing shows none.
 | Extension | How they fit |
 |---|---|
 | [Billing](https://pocketone.dev/docs/extensions/billing) | Creem provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
-| [Settings](https://pocketone.dev/docs/extensions/settings) | Creem's settings are a section on Billing → Settings. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Creem's settings page, Settings → Extensions → Creem. |
 | [KV](https://pocketone.dev/docs/extensions/kv) | The keys are stored privately in the key-value store, never readable over its API. |
 
 ## Example
@@ -39581,7 +39599,7 @@ links to single objects in its dashboard, so Billing shows none.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a test-mode API key
+// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Creem, paste a test-mode API key
 // (creem_test_...), and add a SKU on Billing → SKUs and its Creem product id in _creem_skus. Creem sends webhooks only
 // to a public HTTPS address, so put the app behind a tunnel (ngrok, cloudflared), add
 // <tunnel>/api/_c/billing/v1/webhook?provider=creem as a test-mode webhook and paste its secret. As user@example.com,
@@ -39786,7 +39804,7 @@ The module is `pocketone.dev/ext/paddle`. It talks to Paddle Billing's API over 
 
 ## Configure
 
-Open **Billing → Settings** in the dashboard. Paddle's section is below Billing's own.
+Open **Settings → Extensions → Paddle** in the dashboard. **Billing → Settings** links there.
 
 | Setting | What it does |
 |---|---|
@@ -39835,7 +39853,7 @@ so reading one makes a second call for the customer.
 | Extension | How they fit |
 |---|---|
 | [Billing](https://pocketone.dev/docs/extensions/billing) | Paddle provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
-| [Settings](https://pocketone.dev/docs/extensions/settings) | Paddle's settings are a section on Billing → Settings. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Paddle's settings page, Settings → Extensions → Paddle. |
 | [KV](https://pocketone.dev/docs/extensions/kv) | The keys are stored privately in the key-value store, never readable over its API. |
 
 ## Example
@@ -39846,7 +39864,7 @@ so reading one makes a second call for the customer.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a sandbox API key
+// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Paddle, paste a sandbox API key
 // (pdl_sdbx_apikey_...) and client-side token (test_...) from Paddle's sandbox, and add a SKU on Billing →
 // SKUs and its price id in _paddle_skus. Paddle sends webhooks only to a public HTTPS address, so put the app
 // behind a tunnel (ngrok, cloudflared) and add <tunnel>/api/_c/billing/v1/webhook?provider=paddle as a notification
@@ -39912,7 +39930,7 @@ API version `2026-04-22.dahlia`.
 
 ## Configure
 
-Open **Billing → Settings** in the dashboard. Stripe's section is below Billing's own.
+Open **Settings → Extensions → Stripe** in the dashboard. **Billing → Settings** links there.
 
 | Setting | What it does |
 |---|---|
@@ -39966,7 +39984,7 @@ in Stripe's `incomplete` or `unpaid` state grants nothing until it's paid.
 | Extension | How they fit |
 |---|---|
 | [Billing](https://pocketone.dev/docs/extensions/billing) | Stripe provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
-| [Settings](https://pocketone.dev/docs/extensions/settings) | Stripe's settings are a section on Billing → Settings. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Stripe's settings page, Settings → Extensions → Stripe. |
 | [KV](https://pocketone.dev/docs/extensions/kv) | The keys are stored privately in the key-value store, never readable over its API. |
 
 ## Example
@@ -39977,7 +39995,7 @@ in Stripe's `incomplete` or `unpaid` state grants nothing until it's paid.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a test secret key (sk_test_...),
+// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Stripe, paste a test secret key (sk_test_...),
 // and add a SKU on Billing → SKUs and its price id in _stripe_skus. For webhooks on your machine, run
 // `stripe listen --forward-to 'localhost:8090/api/_c/billing/v1/webhook?provider=stripe' --events <the README's list>`
 // and paste the signing secret it prints. As user@example.com, POST /api/_c/billing/v1/checkout {"sku": "<key>"},
@@ -44889,8 +44907,8 @@ refuse.
 onSettingsSave(handler: (e: contracts.CallEvent<contracts.settings.v1.Change>) => void): void
 ```
 
-Save replaces one extension's settings and applies them. A secret left empty keeps its saved value. Settings a
-host sets are read-only here.
+Save replaces one extension's settings and applies them. A secret left empty keeps its saved value; null
+removes it. Settings a host sets are read-only here.
 
 Runs on every save call to settings/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.

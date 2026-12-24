@@ -63,8 +63,9 @@ func (*Extension) Migrations() []extkit.Migration {
 ```
 
 Declare `Implements: extkit.IDs("payments/v1")`. Keep the processor's keys and mode in a
-[settings/v1](https://pocketone.dev/docs/contracts/settings/v1) section with `Group: "billing"` and `Fields`, so it shows on the Billing
-page with no JS of your own. Test `ParseWebhook` against webhooks recorded from the processor's sandbox.
+[settings/v1](https://pocketone.dev/docs/contracts/settings/v1) section with `Fields`: it gets a page under **Settings → Extensions** with
+no JS of your own. Return that page from `Info` as `SetupURL: "#/settings/extensions/<name>"`, so Billing links to it
+and shows the webhook URL there. Test `ParseWebhook` against webhooks recorded from the processor's sandbox.
 
 ## Extensions
 
@@ -329,6 +330,10 @@ type Info struct {
 	MerchantOfRecord bool   `json:"merchantOfRecord"` // the processor sells, collects tax and handles disputes
 	Sandbox          bool   `json:"sandbox"`          // test mode, test keys
 	Configured       bool   `json:"configured"`       // has the keys it needs
+
+	// SetupURL is the dashboard page where its keys are set ("#/settings/extensions/stripe"). Billing links to it, and
+	// shows the webhook URL there. Empty when it has none.
+	SetupURL string `json:"setupUrl,omitempty"`
 }
 ```
 

@@ -968,6 +968,7 @@ type ProcessorInfo struct {
 	Sandbox          bool   `json:"sandbox"`
 	Configured       bool   `json:"configured"`
 	WebhookURL       string `json:"webhookUrl"`
+	SetupURL         string `json:"setupUrl,omitempty"`      // the dashboard page where its keys are set
 	SKUCollection    string `json:"skuCollection,omitempty"` // where its prices for each SKU are edited ("_stripe_skus")
 }
 ```

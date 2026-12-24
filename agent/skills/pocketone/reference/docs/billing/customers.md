@@ -47,7 +47,7 @@ The dashboard's **Billing** page is for you and your support team. Open your app
   actions, and a form to grant a SKU.
 - **SKUs**: your SKUs, their prices at each processor, checked.
 - **Events**: every webhook Billing received and what it did with it.
-- **Settings**: Billing's settings and each processor's.
+- **Settings**: Billing's settings, and links to each processor's.
 
 On a subscription, a superuser can cancel (at the period end or now), resume, and set the quantity. On a paid item,
 **Sync** reads it from the processor again and **Refund** asks the processor to refund it in full. Some processors
