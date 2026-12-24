@@ -34,6 +34,7 @@ func (bm *BulkMail) provide(app core.App) {
 	// defaults: another extension can keep the suppression list or receive the reports instead
 	suppressionv1.Contract.ProvideDefault(app, suppressions{bm})
 	settingsv1.Add(app, settingsSection{bm})
+	apiurlv1.AddUse(app, apiurlv1.Use{Extension: Name, Text: "Unsubscribe and email settings links start with"})
 	// feedback from any mail provider suppresses the address
 	feedbackv1.OnEvent(app).BindFunc(func(e *feedbackv1.Event) error {
 		if err := bm.handleFeedback(e); err != nil {
@@ -410,10 +411,6 @@ type settingsResponse struct {
 	Allowed   bool    `json:"allowed"`
 	// DefaultFooter is the footer used when Footer is empty: pocketone.yaml's, else the built-in one.
 	DefaultFooter string `json:"defaultFooter"`
-	// APIURLInUse is what unsubscribe and email settings links start with. APIURLPage is the dashboard page that
-	// changes it, "" when the app has no API URL setting.
-	APIURLInUse string `json:"apiUrlInUse"`
-	APIURLPage  string `json:"apiUrlPage"`
 }
 
 func (s settingsSection) Info() settingsv1.Info {
@@ -438,10 +435,6 @@ func (s settingsSection) Get(context.Context) (json.RawMessage, error) {
 		SentToday:     sent,
 		Allowed:       daily != NoBulkMail,
 		DefaultFooter: bm.defaultFooter(),
-		APIURLInUse:   bm.publicURL(),
-	}
-	if _, ok := apiurlv1.Contract.Of(bm.app); ok {
-		res.APIURLPage = apiurlv1.SettingsPage
 	}
 	res.Secret = ""
 	return json.Marshal(res)

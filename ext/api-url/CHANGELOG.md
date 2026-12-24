@@ -8,4 +8,4 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- New extension, in the standard set: one **API URL** setting (Settings → Extensions → API URL) for an app whose Application URL is a separate site. Mail, Billing and Amazon SES use it for links and webhook addresses, and a line on Settings → Application says which address is in use. Go code reads it with `apiurlv1.Base(app)` ([api-url/v1](../contracts/api-url/v1/README.md)).
+- New extension, in the standard set: one **API URL** setting (Settings → Extensions → API URL) for an app whose Application URL is a separate site. Mail, Billing and Amazon SES use it for links and webhook addresses, and a line on Settings → Application and on each of their settings pages says which address is in use. Go code reads it with `apiurlv1.Base(app)` ([api-url/v1](../contracts/api-url/v1/README.md)).

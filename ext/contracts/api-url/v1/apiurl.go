@@ -6,13 +6,11 @@ package apiurlv1
 import (
 	"net/url"
 	"strings"
+	"sync"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"pocketone.dev/ext/extkit"
 )
-
-// SettingsPage is where an admin changes the address in the dashboard.
-const SettingsPage = "#/settings/extensions/api-url"
 
 // Address keeps the app's API URL.
 type Address interface {
@@ -66,6 +64,40 @@ func Move(app core.App, extension, own string) (bool, error) {
 		app.Logger().Warn("api-url: an extension's own API URL is replaced by the app's", "extension", extension, "was", own)
 	}
 	return true, nil
+}
+
+// Use is something an extension builds from [Base].
+type Use struct {
+	Extension string // its name
+	Text      string // a sentence up to the address: "Webhook URLs start with"
+}
+
+const storeKey = "api-url/v1.uses"
+
+type registry struct {
+	mu   sync.Mutex
+	uses []Use
+}
+
+func registryOf(app core.App) *registry {
+	return app.Store().GetOrSet(storeKey, func() any { return &registry{} }).(*registry)
+}
+
+// AddUse has the provider say on the extension's settings page what the address is used for there, with the address and
+// a link to change it. Call it in Register.
+func AddUse(app core.App, u Use) {
+	r := registryOf(app)
+	r.mu.Lock()
+	r.uses = append(r.uses, u)
+	r.mu.Unlock()
+}
+
+// Uses are the uses added, in order (for providers).
+func Uses(app core.App) []Use {
+	r := registryOf(app)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]Use(nil), r.uses...)
 }
 
 // Clean checks an address a person typed and returns it without spaces around it or a trailing slash. "" stays "".

@@ -973,11 +973,7 @@ func TestAPIURL(t *testing.T) {
 	if u := bm.UnsubscribeURL("a@b.test", "c1"); !strings.HasPrefix(u, "https://app.test/api/_c/") {
 		t.Fatalf("default: %s", u)
 	}
-	_, bm = newApp(t, Config{PublicURL: "https://host.test/"})
-	if u := bm.UnsubscribeURL("a@b.test", "c1"); !strings.HasPrefix(u, "https://host.test/api/_c/") {
-		t.Fatalf("with PublicURL: %s", u)
-	}
-	_, bm = newApp(t, Config{PublicURL: "https://host.test/"}, func(app *tests.TestApp) {
+	_, bm = newApp(t, Config{}, func(app *tests.TestApp) {
 		apiurlv1.Contract.Provide(app, sharedURL("https://api.test"))
 	})
 	if u := bm.UnsubscribeURL("a@b.test", "c1"); !strings.HasPrefix(u, "https://api.test/api/_c/") {

@@ -7,7 +7,7 @@
 //   ((window.pocketone ||= {}).settingsPages ||= {})["my-extension"] = { title: "My extension", draw: () => t.div(...) };
 // This lists it under Extensions and puts the sidebar, breadcrumbs and footer around what draw returns.
 // A feature with screens of its own keeps its settings there, and has { title, href } here: the list links to them.
-// A section's notices show as lines under the form of the PocketBase page they name.
+// A section's notices show as lines under the form of the page they name, PocketBase's or another extension's.
 // Plain dashboard components (t, store, app.pb).
 (() => {
     const API = "/api/_c/settings/v1";
@@ -116,8 +116,7 @@
         // hidden in place: a field rebuilt when edits change would lose focus while you type
         const field = (f) => t.div({ className: f.type === "bool" ? "col-lg-12" : "col-lg-6", hidden: () => !isOn(f.showIf, data) },
             f.type === "bool" ? input(f, data) : t.div({ className: "field" }, t.label({}, f.label), input(f, data)),
-            f.help || f.link ? t.div({ className: "field-help" }, f.help || "",
-                ...(f.link ? [" ", t.a({ href: f.link.href }, f.link.text)] : [])) : null);
+            f.help ? t.div({ className: "field-help" }, f.help) : null);
         const changed = () => Object.keys(data.edits).length > 0;
         const root = t.div({ pbEvent: `settingsSection:${info.extension}`, className: "pocketone-settings-section m-b-base" }, () => {
             if (data.loading) return t.div({ className: "block txt-center" }, t.span({ className: "loader" }));
@@ -136,7 +135,7 @@
                     t.button({ type: "submit", className: "btn expanded", disabled: () => !changed() },
                         t.span({ className: "txt" }, "Save"))),
             );
-        });
+        }, notices("extensions/" + info.extension));
         return root;
     }
 
@@ -160,7 +159,7 @@
     }
 
     window.pocketone = window.pocketone || {};
-    window.pocketone.settings = { mount, form };
+    window.pocketone.settings = { mount, form, notices };
 
     // Settings → Extensions: a sidebar group with a page for each section that has fields and no group, and for each
     // page an extension draws itself or keeps with its feature (href). Read when used: the scripts that add pages may load after this one.
@@ -175,7 +174,8 @@
         ...Object.entries(drawnPages()).map(([extension, p]) => ({ extension, title: p.title })),
     ].sort((a, b) => a.title.localeCompare(b.title));
 
-    // notices are a PocketBase page's lines from extensions, read again when the page saves the app's settings
+    // notices are the lines extensions show on a settings page, read again when the app's settings are saved. page is
+    // PocketBase's (application, mail) or extensions/<name>: a page an extension draws itself places its own.
     function notices(page) {
         const data = store({ lines: [] });
         const load = () =>

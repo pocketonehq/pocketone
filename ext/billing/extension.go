@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	billingv1 "pocketone.dev/ext/contracts/billing/v1"
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/extkit"
@@ -56,6 +57,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	b := &Billing{app: app, cfg: cfg}
 	app.Store().Set(storeKey, b)
 	billingv1.Contract.ProvideDefault(app, api{b})
+	apiurlv1.AddUse(app, apiurlv1.Use{Extension: Name, Text: "Webhook and checkout-page URLs start with"})
 	// owners manage their own billing; a superuser may switch it off in Settings → Extensions → Access
 	accessv1.AddDefault(app, Name, accessv1.Default{Name: "owners", Grant: []string{"billing"},
 		WhoOf: func() string {

@@ -7,6 +7,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"pocketone.dev/ext/bulkmail"
 	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
@@ -66,8 +67,8 @@ func TestAPIURLsMove(t *testing.T) {
 	}
 	inUse := func(want string) {
 		t.Helper()
-		if got := values("bulkmail")["apiUrlInUse"]; got != want {
-			t.Errorf("mail uses %v, want %s", got, want)
+		if got := bulkmail.For(app).UnsubscribeURL("a@b.test", ""); !strings.HasPrefix(got, want+"/api/") {
+			t.Errorf("mail uses %s, want %s", got, want)
 		}
 		if got := values("ses")["endpoint"].(string); !strings.HasPrefix(got, want+"/api/") {
 			t.Errorf("ses uses %s, want %s", got, want)
@@ -106,4 +107,24 @@ func TestAPIURLsMove(t *testing.T) {
 	save("api-url", "apiUrl", "https://new.test")
 	serve()
 	inUse("https://new.test")
+
+	// Mail's and Amazon SES's settings say so
+	l, err := s.List(t.Context(), su)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range l.Sections {
+		if x.Extension != "api-url" {
+			continue
+		}
+		pages := map[string]string{}
+		for _, n := range x.Notices {
+			pages[n.Page] = n.Text
+		}
+		for _, page := range []string{settingsv1.PageOf("bulkmail"), settingsv1.PageOf("ses")} {
+			if !strings.Contains(pages[page], "https://new.test") {
+				t.Errorf("%s says %q", page, pages[page])
+			}
+		}
+	}
 }

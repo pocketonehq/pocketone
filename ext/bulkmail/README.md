@@ -73,8 +73,6 @@ own settings are on **Mail → Settings**, the last link in the Mail sidebar:
   contain `{{unsubscribe_url}}` and `{{postal_address}}`. **Preview** below it shows the footer as it ends a message, as
   you type, with the reason when it can't be saved; **Text version** shows the plain-text part. Saved as the default, it
   follows `pocketone.yaml`.
-- **API URL**: what unsubscribe and email settings links start with, and a link to change it. It's the app's
-  [API URL](../api-url/README.md), else the Application URL.
 - **Unverify accounts on a bounce**: on by default. A permanent bounce suppresses the address and also marks the
   accounts with it unverified (in every auth collection but superusers), so mail that checks `verified` stops until
   the owner confirms an address again. Off, the address is only suppressed.
@@ -346,8 +344,7 @@ and the hooks:
   unsubscribe from one topic, `e.Topic` holds its id and `e.Suppression` is nil.
 - `OnFeedback` fires for each bounce or complaint a provider reports.
 
-`Config.Mailer` swaps the mail client, for example for a platform relay. `Config.PublicURL` sets the base of
-unsubscribe links instead of the Application URL; the app's [API URL](../api-url/README.md) overrides it.
+`Config.Mailer` swaps the mail client, for example for a platform relay.
 
 ### JS API
 

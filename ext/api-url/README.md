@@ -29,7 +29,7 @@ The module is `pocketone.dev/ext/api-url`.
 ## Configure
 
 In the dashboard (`/_/`), open **Settings → Extensions → API URL**. A line on **Settings → Application** says which
-address is in use and links there.
+address is in use and links there, and so does a line on the settings page of each extension that uses it.
 
 | Setting | What it does |
 |---|---|
@@ -61,7 +61,7 @@ base, err := apiurlv1.Base(app) // https://api.example.com
 | [Bulk Mail](../bulkmail/README.md) | Unsubscribe and email settings links start with this address. |
 | [Billing](../billing/README.md) | Webhook and checkout-page URLs start with it. |
 | [Amazon SES](../ses/README.md) | The SNS endpoint starts with it. |
-| [Settings](../settings/README.md) | Shows the setting in the dashboard and the line on Settings → Application. |
+| [Settings](../settings/README.md) | Shows the setting in the dashboard, and the lines that link to it. |
 
 ## Example
 

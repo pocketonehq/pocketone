@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	sesv1 "pocketone.dev/ext/contracts/mail/feedback/ses/v1"
 	feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
@@ -73,14 +74,8 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	})
 	feedbackv1.Contract.Provide(app, source{s})
 	sesv1.Contract.Provide(app, receiver{s})
-	// its settings section links to the app's API URL, which is known to be there only once every extension registered
-	app.OnBootstrap().BindFunc(func(e *core.BootstrapEvent) error {
-		if err := e.Next(); err != nil {
-			return err
-		}
-		settingsv1.Add(e.App, section{s})
-		return nil
-	})
+	settingsv1.Add(app, section{s})
+	apiurlv1.AddUse(app, apiurlv1.Use{Extension: Name, Text: "The SNS endpoint starts with"})
 	return nil
 }
 

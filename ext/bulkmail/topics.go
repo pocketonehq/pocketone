@@ -266,7 +266,7 @@ func (bm *BulkMail) resubscribeToAll(email string) error {
 
 // SettingsURL is the link to email's preferences page (the topics it has had mail about).
 func (bm *BulkMail) SettingsURL(email string) string {
-	return bm.publicURL() + managePath + "?t=" + url.QueryEscape(bm.UnsubscribeToken(email, ""))
+	return bm.apiBase() + managePath + "?t=" + url.QueryEscape(bm.UnsubscribeToken(email, ""))
 }
 
 var slugRe = regexp.MustCompile(`[^a-z0-9]+`)
@@ -274,7 +274,7 @@ var slugRe = regexp.MustCompile(`[^a-z0-9]+`)
 // listID is the List-Id header for a topic's mail (RFC 2919): its name and a slug under the app's host.
 func (bm *BulkMail) listID(topic *core.Record) string {
 	host := "localhost"
-	if u, err := url.Parse(bm.publicURL()); err == nil && u.Hostname() != "" {
+	if u, err := url.Parse(bm.apiBase()); err == nil && u.Hostname() != "" {
 		host = u.Hostname()
 	}
 	slug := strings.Trim(slugRe.ReplaceAllString(strings.ToLower(topic.GetString("name")), "-"), "-")

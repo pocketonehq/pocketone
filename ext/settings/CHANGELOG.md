@@ -19,7 +19,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 - An extension can show one line under the form on Settings → Mail settings, with a puzzle icon and a link to its own page if it has one, while it matters there. In Go, a section with a `Notices` method (`settingsv1.Noticer`); `GET /api/_c/settings/v1` returns them as `notices`.
 
 - A notice can go on Settings → Application too: `settingsv1.PageApplication`.
-- A field can end its help with a link to another dashboard page: `Link: &settingsv1.Link{Text, Href}`.
+- A notice can go on another extension's settings: `settingsv1.PageOf("billing")`. A page an extension draws itself shows them with `window.pocketone.settings.notices("extensions/<name>")`.
 
 ### Changed
 

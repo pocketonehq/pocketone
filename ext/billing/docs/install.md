@@ -75,8 +75,10 @@ Open your app's dashboard at `https://<your app>/_/`, click **Billing** in the m
 | Signed-out checkout (pay first) | Visitors can buy before they have an account. See [Pay first](checkout.md#pay-first). |
 | Success URL, Cancel URL | Where the processor sends buyers back. Both default to the Application URL. |
 | Proration | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
-| API URL | What webhook and checkout-page URLs start with: the Application URL, unless you set another address on **Settings → Extensions → API URL** because the Application URL is a separate site. |
 | Reconcile daily | Re-reads every item that hasn't ended from its processor once a day and fixes anything that drifted. |
+
+Webhook and checkout-page URLs start with your **Application URL**. If that's a separate site, set this app's address on
+**Settings → Extensions → API URL** first.
 
 Each processor's section is on the same page: its keys, a **Test** button, and the webhook URL to paste into the
 processor's dashboard. Follow your processor's page: [Stripe](../../stripe/docs/index.md),

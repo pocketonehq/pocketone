@@ -1809,10 +1809,6 @@
                         t.summary({ className: "txt-hint" }, "Text version"),
                         t.pre({ className: "txt-mono txt-sm", style: "white-space:pre-wrap" }, () => pv.text.trim())),
                 ),
-                t.div({ className: "col-lg-12" }, t.div({ className: "field" }, t.label({}, "API URL"),
-                    t.input({ type: "text", readOnly: true, value: s.apiUrlInUse })),
-                    t.div({ className: "field-help" }, "Unsubscribe and email settings links start with it.",
-                        ...(s.apiUrlPage ? [" ", t.a({ href: s.apiUrlPage }, "Change the app's API URL")] : []))),
                 t.div({ className: "col-lg-12" }, reportingLine(s.reporting || {})),
                 t.div({ className: "col-lg-12" }, t.label({ className: "flex gap-10" },
                     t.input({ type: "checkbox", checked: () => !!s.sendWithoutReporting, onchange: (e) => (s.sendWithoutReporting = e.target.checked) }),
@@ -1831,6 +1827,6 @@
                     t.button({ type: "submit", className: "btn expanded", disabled: () => data.initSerialized == snapshot() },
                         t.span({ className: "txt" }, "Save changes"))),
             );
-        });
+        }, window.pocketone?.settings?.notices("extensions/bulkmail"));
     }
 })();

@@ -55,8 +55,9 @@ func TestBase(t *testing.T) {
 	if u := base(t, app); u != "https://api.test" {
 		t.Fatalf("set: %s", u)
 	}
+	apiurlv1.AddUse(app, apiurlv1.Use{Extension: "shop", Text: "Webhook URLs start with"})
 	n, err := x.Notices(t.Context())
-	if err != nil || len(n) != 1 || !strings.Contains(n[0].Text, "https://api.test") {
+	if err != nil || len(n) != 2 || n[1].Page != "extensions/shop" || n[1].Text != "Webhook URLs start with https://api.test." || !strings.Contains(n[0].Text, "https://api.test") {
 		t.Fatalf("notices: %+v %v", n, err)
 	}
 }

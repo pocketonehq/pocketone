@@ -38,28 +38,19 @@ func load(app core.App) (Settings, error) {
 
 type section struct{ s *SES }
 
-func (x section) Info() settingsv1.Info {
+func (section) Info() settingsv1.Info {
 	return settingsv1.Info{
 		Extension:   Name,
 		Title:       "Amazon SES",
 		Description: "Bounces and complaints from Amazon SES. Subscribe the endpoint below to the SNS topic your SES identity sends them to, and turn on Include original headers for the identity's notifications.",
 		Fields: []settingsv1.Field{
 			{Key: "endpoint", Label: "SNS endpoint", Type: settingsv1.FieldReadOnly,
-				Help: "An HTTPS subscription to this URL is confirmed automatically. Signatures are verified.",
-				Link: x.s.apiURLLink()},
+				Help: "An HTTPS subscription to this URL is confirmed automatically. Signatures are verified."},
 			{Key: "topicArns", Label: "Allowed SNS topic ARNs", Type: settingsv1.FieldText,
 				Placeholder: "arn:aws:sns:us-east-1:123456789012:ses-feedback",
 				Help:        "Comma separated. Empty accepts any topic whose deliveries SNS signed."},
 		},
 	}
-}
-
-// apiURLLink leads to the app's API URL setting, when the app has it.
-func (s *SES) apiURLLink() *settingsv1.Link {
-	if _, ok := apiurlv1.Contract.Of(s.app); !ok {
-		return nil
-	}
-	return &settingsv1.Link{Text: "Change the app's API URL", Href: apiurlv1.SettingsPage}
 }
 
 // Notices implements settingsv1.Noticer: an app that sends through SES needs bounce reporting set up.

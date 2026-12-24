@@ -118,10 +118,6 @@ func (s settingsSection) Info() settingsv1.Info {
 	for _, p := range paymentsv1.Contract.All(s.b.app) {
 		opts = append(opts, settingsv1.Option{Value: p.Name(), Label: p.Name()})
 	}
-	var link *settingsv1.Link
-	if _, ok := apiurlv1.Contract.Of(s.b.app); ok {
-		link = &settingsv1.Link{Text: "Change the app's API URL", Href: apiurlv1.SettingsPage}
-	}
 	return settingsv1.Info{
 		Extension:   Name,
 		Title:       "Billing",
@@ -141,8 +137,6 @@ func (s settingsSection) Info() settingsv1.Info {
 				{Value: paymentsv1.ProrateNextPeriod, Label: "On the next invoice"},
 				{Value: paymentsv1.ProrateNone, Label: "No proration"},
 			}, Help: "For quantity and plan changes, when the caller doesn't say."},
-			{Key: "apiUrlInUse", Label: "API URL", Type: settingsv1.FieldReadOnly,
-				Help: "Webhook and checkout-page URLs start with it.", Link: link},
 			{Key: "reconcile", Label: "Reconcile daily", Type: settingsv1.FieldBool,
 				Help: "Re-read every item that hasn't ended from its processor once a day (04:17 UTC)."},
 		},
@@ -154,14 +148,7 @@ func (s settingsSection) Get(context.Context) (json.RawMessage, error) {
 	if err != nil {
 		return nil, err
 	}
-	base, err := apiurlv1.Base(s.b.app)
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(struct {
-		Settings
-		APIURLInUse string `json:"apiUrlInUse"`
-	}{cur, base})
+	return json.Marshal(cur)
 }
 
 func (s settingsSection) Save(ctx context.Context, values json.RawMessage) (json.RawMessage, error) {

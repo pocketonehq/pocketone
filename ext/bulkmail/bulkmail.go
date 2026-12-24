@@ -48,10 +48,6 @@ type Config struct {
 	// Daily caps messages per UTC day for this app across all campaigns (default 5000). [NoBulkMail] forbids sending.
 	Daily int
 
-	// PublicURL is the base for unsubscribe links when the app's API URL (api-url/v1) isn't set (default: the
-	// Application URL).
-	PublicURL string
-
 	// Footer replaces [DefaultFooter] for this app (pocketone.yaml: bulkmail.footer). The Footer setting
 	// (Mail → Settings) overrides it.
 	Footer string
@@ -315,20 +311,14 @@ func (bm *BulkMail) saveLocked(s *Settings) error {
 	return kvv1.Set(bm.app, settingsName, s)
 }
 
-// publicURL is the base of unsubscribe and email settings links: the app's API URL, else
-// Config.PublicURL, else the Application URL.
-func (bm *BulkMail) publicURL() string {
-	u, err := apiurlv1.Get(bm.app)
+// apiBase is the base of unsubscribe and email settings links: the app's API URL, else the Application URL.
+func (bm *BulkMail) apiBase() string {
+	base, err := apiurlv1.Base(bm.app)
 	if err != nil {
 		bm.app.Logger().Error("bulkmail: reading the app's API URL", "error", err)
+		return strings.TrimRight(bm.app.Settings().Meta.AppURL, "/")
 	}
-	if u == "" {
-		u = bm.cfg.PublicURL
-	}
-	if u == "" {
-		u = bm.app.Settings().Meta.AppURL
-	}
-	return strings.TrimRight(u, "/")
+	return base
 }
 
 // moveAPIURL hands the address these settings used to hold to the app's API URL setting.

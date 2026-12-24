@@ -108,7 +108,8 @@ func (s section) Save(ctx context.Context, values json.RawMessage) (json.RawMess
 	return s.Get(ctx)
 }
 
-// Notices implements settingsv1.Noticer: PocketBase's Application URL isn't always the address extensions use.
+// Notices implements settingsv1.Noticer: Settings → Application says which address extensions use, and the settings of
+// each extension that uses it say what for.
 func (s section) Notices(context.Context) ([]settingsv1.Notice, error) {
 	u, err := s.address.Get()
 	if err != nil {
@@ -118,5 +119,13 @@ func (s section) Notices(context.Context) ([]settingsv1.Notice, error) {
 	if u != "" {
 		text = "Links and webhook addresses that reach this app start with " + u + ", not the Application URL."
 	}
-	return []settingsv1.Notice{{Page: settingsv1.PageApplication, Text: text}}, nil
+	out := []settingsv1.Notice{{Page: settingsv1.PageApplication, Text: text}}
+	base, err := apiurlv1.Base(s.app)
+	if err != nil {
+		return nil, err
+	}
+	for _, use := range apiurlv1.Uses(s.app) {
+		out = append(out, settingsv1.Notice{Page: settingsv1.PageOf(use.Extension), Text: use.Text + " " + base + "."})
+	}
+	return out, nil
 }

@@ -74,16 +74,19 @@ type Info struct {
 	Notices []Notice `json:"notices,omitempty"`
 }
 
-// PocketBase pages a [Notice] can be on.
+// Pages a [Notice] can be on. [PageOf] is an extension's own settings.
 const (
 	PageApplication = "application" // Settings → Application
 	PageMail        = "mail"        // Settings → Mail settings
 )
 
-// Notice is one line on a PocketBase settings page. The dashboard shows it under the page's form, with the section's
+// PageOf is the page of another extension's settings, for a [Notice] about something they depend on.
+func PageOf(extension string) string { return "extensions/" + extension }
+
+// Notice is one line on a settings page of PocketBase or another extension. The dashboard shows it under the page's form, with the section's
 // Title and, when the section has a page of its own, a link to it.
 type Notice struct {
-	Page string `json:"page"` // PageApplication or PageMail
+	Page string `json:"page"` // PageApplication, PageMail or PageOf(extension)
 	Text string `json:"text"` // plain text, a sentence or two
 }
 
@@ -108,14 +111,7 @@ type Field struct {
 	Placeholder string   `json:"placeholder,omitempty"`
 	Options     []Option `json:"options,omitempty"` // FieldSelect
 	Required    bool     `json:"required,omitempty"`
-	Link        *Link    `json:"link,omitempty"`   // after Help: where a value this one depends on is changed
 	ShowIf      string   `json:"showIf,omitempty"` // the Key of a FieldBool: shown while that one is on; hidden values are kept
-}
-
-// Link is a link to another dashboard page.
-type Link struct {
-	Text string `json:"text"`
-	Href string `json:"href"` // "#/settings/..."
 }
 
 // Option is one choice of a select field.
@@ -178,8 +174,8 @@ type Tester interface {
 	Test(ctx context.Context, values json.RawMessage) error
 }
 
-// Noticer is a Section with something to say on a PocketBase page: its extension changes what that page does, or needs
-// setting up because of what's set there. Return only what holds now; nothing when neither does. The notice
+// Noticer is a Section with something to say on another settings page: its extension changes what that page does, or
+// needs setting up because of what's set there. Return only what holds now; nothing when neither does. The notice
 // links to the section's own page (Fields and no Group, or one it draws itself). A section the admins can't change needs no page, and so no Fields.
 type Noticer interface {
 	Notices(ctx context.Context) ([]Notice, error)

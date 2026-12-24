@@ -516,6 +516,8 @@ func (s section) Notices(ctx context.Context) ([]settingsv1.Notice, error) {
 }
 ```
 
+`settingsv1.PageOf("billing")` puts the line on another extension's settings instead, for something they depend on.
+
 The text is plain, a sentence or two. The dashboard adds the puzzle icon, your section's title and the link, and asks
 again after the page is saved. [Amazon SES](../ext/ses/settings.go) and [Mail Relay](../ext/mailrelay/settings.go) do this.
 

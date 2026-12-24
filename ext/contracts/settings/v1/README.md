@@ -55,7 +55,8 @@ each save. A section without a `Save` method is read-only: the form shows its va
 A section that is also a `settingsv1.Noticer` can put one line on a PocketBase settings page, with its title and, if
 it has one, a link to its own page. Return a notice only while the extension changes what that page does, or needs setting up because of what's
 set there: Amazon SES returns one while the app's SMTP server is SES's. The pages are `settingsv1.PageApplication`
-(Settings → Application) and `settingsv1.PageMail` (Settings → Mail settings). List returns the notices with each section.
+(Settings → Application), `settingsv1.PageMail` (Settings → Mail settings) and `settingsv1.PageOf("billing")` (another
+extension's settings). List returns the notices with each section.
 
 **A provider of the API** (ext/settings by default) implements `settingsv1.Settings` over
 `settingsv1.Sections(app)`, and fills each `Info`'s `Testable`, `ReadOnly` and `Notices` from what the section implements.
