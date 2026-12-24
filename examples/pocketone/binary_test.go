@@ -39,9 +39,9 @@ func TestSingleSite(t *testing.T) {
 		t.Run("startup lines", func(t *testing.T) {
 			log := s.Proc.Log.String()
 			for _, want := range []string{
-				"standard: on: settings, templates, cache, storage, s3redirect, litestream, uicache, kv, access, api-tokens, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, ses, bulkmail, deploy, wasm, llm, llm-search, llm-chat",
+				"standard: on: settings, templates, cache, api-tokens, remotes, storage, s3redirect, litestream, deploy, uicache, kv, access, oauth-server, llms-txt, robots-txt, mcp, sitemap-xml, pages, ses, bulkmail, wasm, llm, llm-search, llm-chat",
 				"dev mail trap is active", s.TrapURL(),
-				"litestream/v1 ← litestream", "oauth/v1 ← api-tokens", "deploy/v1 ← deploy",
+				"litestream/v1 ← litestream", "oauth/v1 ← oauth-server", "deploy/v1 ← deploy",
 			} {
 				if !strings.Contains(log, want) {
 					t.Errorf("startup log lacks %q", want)
