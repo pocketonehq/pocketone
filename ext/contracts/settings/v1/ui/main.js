@@ -116,7 +116,8 @@
         // hidden in place: a field rebuilt when edits change would lose focus while you type
         const field = (f) => t.div({ className: f.type === "bool" ? "col-lg-12" : "col-lg-6", hidden: () => !isOn(f.showIf, data) },
             f.type === "bool" ? input(f, data) : t.div({ className: "field" }, t.label({}, f.label), input(f, data)),
-            f.help ? t.div({ className: "field-help" }, f.help) : null);
+            f.help || f.link ? t.div({ className: "field-help" }, f.help || "",
+                ...(f.link ? [" ", t.a({ href: f.link.href }, f.link.text)] : [])) : null);
         const changed = () => Object.keys(data.edits).length > 0;
         const root = t.div({ pbEvent: `settingsSection:${info.extension}`, className: "pocketone-settings-section m-b-base" }, () => {
             if (data.loading) return t.div({ className: "block txt-center" }, t.span({ className: "loader" }));
@@ -194,12 +195,13 @@
                 ...(n.href ? [" ", t.a({ href: n.href }, `${n.title} settings`)] : []))));
     }
 
-    // Settings → Mail settings: the notices, under the app's own mail form
-    document.addEventListener("mount:mailSettingsForm", (e) => {
-        const mailForm = e.detail;
-        mailForm.parentElement?.querySelector(":scope > .pocketone-notices")?.remove();
-        mailForm.after(notices("mail"));
-    });
+    // the PocketBase pages with notices, by their form: Settings → Application and Settings → Mail settings
+    for (const [form, page] of [["applicationSettingsForm", "application"], ["mailSettingsForm", "mail"]]) {
+        document.addEventListener("mount:" + form, (e) => {
+            e.detail.parentElement?.querySelector(":scope > .pocketone-notices")?.remove();
+            e.detail.after(notices(page));
+        });
+    }
 
     // extensionLinks puts the group after System. The list is for superusers, so it waits for the sign-in.
     async function extensionLinks() {

@@ -123,6 +123,7 @@ require (
 	modernc.org/sqlite v1.64.0 // indirect
 	pocketone.dev/ext/access v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/api-tokens v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/api-url v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/bulkmail v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/cache v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/deploy v0.0.0-00010101000000-000000000000 // indirect
@@ -236,6 +237,8 @@ replace pocketone.dev/ext/kv => ../../ext/kv
 replace pocketone.dev/ext/llm-search => ../../ext/llm-search
 
 replace pocketone.dev/ext/llms-txt => ../../ext/llms-txt
+
+replace pocketone.dev/ext/api-url => ../../ext/api-url
 
 replace pocketone.dev/ext/robots-txt => ../../ext/robots-txt
 

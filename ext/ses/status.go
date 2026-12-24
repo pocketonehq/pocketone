@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/mailer"
+	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
 )
@@ -173,11 +174,11 @@ func (s *SES) Setup() (checklist, error) {
 	if err != nil {
 		return checklist{}, err
 	}
-	settings, err := load(s.app)
+	base, err := apiurlv1.Base(s.app)
 	if err != nil {
 		return checklist{}, err
 	}
-	endpoint := s.apiBase(settings) + endpointPath
+	endpoint := base + endpointPath
 	host := s.smtpHost()
 	ticked := func(id string) (string, string) {
 		if at, ok := st.Ticks[id]; ok {
@@ -242,7 +243,7 @@ func (s *SES) Setup() (checklist, error) {
 			}},
 		{ID: "subscribe", Title: "Subscribe this app to the topic", State: subState, Detail: subDetail, Body: []string{
 			"In the topic, create a subscription: protocol HTTPS, endpoint " + endpoint,
-			"The app confirms it by itself. The endpoint has to be reachable from the internet; set API URL above if the Application URL doesn't reach this app.",
+			"The app confirms it by itself. The endpoint has to be reachable from the internet; set the app's API URL (Settings → Extensions → API URL) if the Application URL doesn't reach this app.",
 		}},
 		{ID: "test", Title: "Send a test bounce", State: testState, Detail: testDetail, Action: "Send test bounce", Body: []string{
 			"Sends a message to SES's bounce simulator (" + simulatorBounce + ") through the app's mail server. Its bounce comes back through SNS like a real one, which proves the whole path. It doesn't count against your sending reputation.",

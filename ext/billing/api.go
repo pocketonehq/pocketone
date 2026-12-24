@@ -12,6 +12,7 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	billingv1 "pocketone.dev/ext/contracts/billing/v1"
 	paymentsv1 "pocketone.dev/ext/contracts/payments/v1"
 	"pocketone.dev/ext/extkit"
@@ -190,6 +191,10 @@ func (x api) Checkout(ctx context.Context, a extkit.Auth, in billingv1.CheckoutI
 
 	base := strings.TrimRight(b.app.Settings().Meta.AppURL, "/")
 	success, cancel := firstOf(in.SuccessURL, s.SuccessURL, base), firstOf(in.CancelURL, s.CancelURL, base)
+	apiBase, err := apiurlv1.Base(b.app)
+	if err != nil {
+		return billingv1.CheckoutResult{}, err
+	}
 	meta := map[string]string{}
 	for k, v := range in.Server.Metadata {
 		meta[k] = v
@@ -210,7 +215,7 @@ func (x api) Checkout(ctx context.Context, a extkit.Auth, in billingv1.CheckoutI
 	link := out.URL
 	if out.Page != "" {
 		co.Set("page", out.Page)
-		link = b.apiBase(s) + extkit.ContractPrefix + "billing/v1/pay?checkout=" + url.QueryEscape(co.Id)
+		link = apiBase + extkit.ContractPrefix + "billing/v1/pay?checkout=" + url.QueryEscape(co.Id)
 	}
 	if err := b.app.Save(co); err != nil {
 		return billingv1.CheckoutResult{}, err
@@ -482,6 +487,10 @@ func (x api) Processors(ctx context.Context, _ extkit.Auth) (billingv1.Processor
 	if p, ok := x.b.checkoutProcessor(s); ok {
 		out.Checkout = p.Name()
 	}
+	base, err := apiurlv1.Base(x.b.app)
+	if err != nil {
+		return out, err
+	}
 	for _, p := range paymentsv1.Contract.All(x.b.app) {
 		info, err := p.Info(ctx)
 		if err != nil {
@@ -494,7 +503,7 @@ func (x api) Processors(ctx context.Context, _ extkit.Auth) (billingv1.Processor
 		out.Processors = append(out.Processors, billingv1.ProcessorInfo{
 			Name: p.Name(), Title: info.Title, MerchantOfRecord: info.MerchantOfRecord, Sandbox: info.Sandbox,
 			Configured: info.Configured, SKUCollection: skus.Collection,
-			WebhookURL: x.b.apiBase(s) + extkit.ContractPrefix + "billing/v1/webhook?provider=" + url.QueryEscape(p.Name()),
+			WebhookURL: base + extkit.ContractPrefix + "billing/v1/webhook?provider=" + url.QueryEscape(p.Name()),
 		})
 	}
 	return out, nil

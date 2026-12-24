@@ -68,7 +68,7 @@ fields they cover.
 Each app logs what it got when it starts:
 
 ```
-standard: on: access, settings, templates, cache, api-tokens, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, litestream, bulkmail, ses, deploy, wasm, uicache, kv, llm, llm-chat
+standard: on: access, settings, templates, cache, api-tokens, api-url, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, litestream, bulkmail, ses, deploy, wasm, uicache, kv, llm, llm-chat
 standard: api-tokens/v1 ← api-tokens
 ```
 

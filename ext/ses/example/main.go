@@ -4,7 +4,7 @@
 //	go run ./example serve
 //
 // Then, in the dashboard (admin@example.com / password): Settings → Extensions → Amazon SES shows the SNS endpoint to
-// subscribe (it has to be reachable from AWS: a tunnel, or set API URL). Add Bulk Mail (ext/bulkmail) to turn the
+// subscribe (it has to be reachable from AWS: a tunnel, say, with its address as the Application URL). Add Bulk Mail (ext/bulkmail) to turn the
 // events into suppressions.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.

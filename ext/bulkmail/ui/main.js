@@ -1747,7 +1747,6 @@
             try {
                 data.s = loaded(await withReporting(await saveSettings({
                     postalAddress: data.s.postalAddress,
-                    apiUrl: data.s.apiUrl,
                     footer: isDefault(data.s) ? "" : data.s.footer, // the default is saved as none, so it follows pocketone.yaml
                     unverifyOnBounce: !!data.s.unverifyOnBounce,
                     complaintUnsubscribesAll: !!data.s.complaintUnsubscribesAll,
@@ -1811,8 +1810,9 @@
                         t.pre({ className: "txt-mono txt-sm", style: "white-space:pre-wrap" }, () => pv.text.trim())),
                 ),
                 t.div({ className: "col-lg-12" }, t.div({ className: "field" }, t.label({}, "API URL"),
-                    t.input({ type: "url", placeholder: s.defaultApiUrl || "Same as the Application URL", value: () => s.apiUrl || "", oninput: (e) => (s.apiUrl = e.target.value) })),
-                    t.div({ className: "field-help" }, "Optional. Unsubscribe and email settings links point here, so they have to reach this app's API. Leave it empty when the Application URL does (the address shown). Set it when your site is a separate frontend: with the Application URL at https://example.com and this app's API at https://api.example.com, enter https://api.example.com, or those links open the frontend and fail.")),
+                    t.input({ type: "text", readOnly: true, value: s.apiUrlInUse })),
+                    t.div({ className: "field-help" }, "Unsubscribe and email settings links start with it.",
+                        ...(s.apiUrlPage ? [" ", t.a({ href: s.apiUrlPage }, "Change the app's API URL")] : []))),
                 t.div({ className: "col-lg-12" }, reportingLine(s.reporting || {})),
                 t.div({ className: "col-lg-12" }, t.label({ className: "flex gap-10" },
                     t.input({ type: "checkbox", checked: () => !!s.sendWithoutReporting, onchange: (e) => (s.sendWithoutReporting = e.target.checked) }),

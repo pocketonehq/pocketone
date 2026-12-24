@@ -12,6 +12,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
+- [API URL](../api-url/README.md) (`api-url`) joins the set, on by default: one setting for the address this app is reached at, when the Application URL is a separate site. `api-url: {enabled: false}` turns it off.
 - [OAuth Server](../oauth-server/README.md) (`oauth-server`) joins the set, on by default: the OAuth server that was
   part of API Tokens, now with its own switch. `oauth-server: {enabled: false}` turns it off and leaves API tokens on;
   `api-tokens: {enabled: false}` turns both off. `set.OAuthServer` configures it in a Go build.

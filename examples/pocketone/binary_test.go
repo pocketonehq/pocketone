@@ -39,7 +39,7 @@ func TestSingleSite(t *testing.T) {
 		t.Run("startup lines", func(t *testing.T) {
 			log := s.Proc.Log.String()
 			for _, want := range []string{
-				"standard: on: settings, templates, cache, api-tokens, remotes, storage, s3redirect, litestream, deploy, uicache, kv, access, oauth-server, llms-txt, robots-txt, mcp, sitemap-xml, pages, ses, bulkmail, wasm, llm, llm-search, llm-chat",
+				"standard: on: settings, templates, cache, api-tokens, remotes, storage, s3redirect, litestream, deploy, uicache, kv, access, api-url, oauth-server, llms-txt, robots-txt, mcp, sitemap-xml, pages, ses, bulkmail, wasm, llm, llm-search, llm-chat",
 				"dev mail trap is active", s.TrapURL(),
 				"litestream/v1 ← litestream", "oauth/v1 ← oauth-server", "deploy/v1 ← deploy",
 			} {

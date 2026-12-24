@@ -36,7 +36,7 @@ Open **Billing → Settings** in the dashboard. Each processor's own settings se
 | Signed-out checkout (pay first) | Visitors can buy before they have an account. The purchase goes to the owner with the checkout email, matched without regard to case, or to the account your app makes for a new buyer in `OnOwnerNeeded`; the checkout returns a claim token for your app's welcome email. |
 | Success URL, Cancel URL | Where the processor sends buyers back. Both default to the Application URL. |
 | Proration | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
-| API URL | The base of webhook and checkout-page URLs when the Application URL doesn't reach this app's API. |
+| API URL | What webhook and checkout-page URLs start with (read-only), and a link to change it: the app's [API URL](../api-url/README.md), else the Application URL. |
 | Reconcile daily | Re-reads every item that hasn't ended from its processor at 04:17 UTC and fixes anything that drifted. |
 
 Copy each processor's webhook URL from the settings page into the processor's dashboard.

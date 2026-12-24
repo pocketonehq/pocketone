@@ -13,7 +13,6 @@ import (
 	"embed"
 	"io/fs"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 
@@ -48,7 +47,7 @@ func (*Extension) Name() string { return Name }
 func (*Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
 		Implements: extkit.IDs("mail.feedback/v1", "mail.feedback.ses/v1"),
-		WorksWith:  extkit.IDs("settings/v1", "kv/v1"),
+		WorksWith:  extkit.IDs("settings/v1", "kv/v1", "api-url/v1"),
 	}
 }
 
@@ -67,11 +66,21 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: UI()})
 		s.bindScreens(se)
+		if err := s.moveAPIURL(); err != nil {
+			se.App.Logger().Error("ses: moving its API URL to the app's setting", "error", err)
+		}
 		return se.Next()
 	})
 	feedbackv1.Contract.Provide(app, source{s})
 	sesv1.Contract.Provide(app, receiver{s})
-	settingsv1.Add(app, section{s})
+	// its settings section links to the app's API URL, which is known to be there only once every extension registered
+	app.OnBootstrap().BindFunc(func(e *core.BootstrapEvent) error {
+		if err := e.Next(); err != nil {
+			return err
+		}
+		settingsv1.Add(e.App, section{s})
+		return nil
+	})
 	return nil
 }
 
@@ -91,14 +100,6 @@ func newSES(app core.App, cfg Config) *SES {
 	}
 	s.fetchPEM = s.httpGetPEM
 	return s
-}
-
-// apiBase is the base of the endpoint URL SNS reaches: the API URL setting, else the Application URL.
-func (s *SES) apiBase(st Settings) string {
-	if st.APIURL != "" {
-		return st.APIURL
-	}
-	return strings.TrimRight(s.app.Settings().Meta.AppURL, "/")
 }
 
 // --- mail.feedback/v1 ------------------------------------------------------------------------------------------

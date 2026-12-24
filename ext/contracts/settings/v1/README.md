@@ -54,8 +54,8 @@ each save. A section without a `Save` method is read-only: the form shows its va
 
 A section that is also a `settingsv1.Noticer` can put one line on a PocketBase settings page, with its title and, if
 it has one, a link to its own page. Return a notice only while the extension changes what that page does, or needs setting up because of what's
-set there: Amazon SES returns one while the app's SMTP server is SES's. The one page so far is `settingsv1.PageMail`
-(Settings → Mail settings). List returns the notices with each section.
+set there: Amazon SES returns one while the app's SMTP server is SES's. The pages are `settingsv1.PageApplication`
+(Settings → Application) and `settingsv1.PageMail` (Settings → Mail settings). List returns the notices with each section.
 
 **A provider of the API** (ext/settings by default) implements `settingsv1.Settings` over
 `settingsv1.Sections(app)`, and fills each `Info`'s `Testable`, `ReadOnly` and `Notices` from what the section implements.
@@ -69,6 +69,7 @@ set there: Amazon SES returns one while the app's SMTP server is SES's. The one 
 | [settings](../../../../ext/settings/README.md) | provides (default) |
 | [access](../../../../ext/access/README.md) | works with |
 | [api-tokens](../../../../ext/api-tokens/README.md) | works with |
+| [api-url](../../../../ext/api-url/README.md) | works with |
 | [billing](../../../../ext/billing/README.md) | works with |
 | [bulkmail](../../../../ext/bulkmail/README.md) | works with |
 | [creem](../../../../ext/creem/README.md) | works with |

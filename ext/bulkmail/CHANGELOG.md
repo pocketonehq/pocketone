@@ -6,6 +6,13 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Upgrading
+
+- The API URL is now one setting for the whole app, **Settings → Extensions → API URL** ([API URL](../api-url/README.md)). The first start moves the address saved here to it. If Mail, Billing and Amazon SES held different ones, the first one found is used for all of them and the others are logged, so check it after upgrading. A script that saves `apiUrl` in Bulk Mail's settings should save it in `api-url`'s instead. A Go build that lists its extensions itself adds `apiurl.New()`; without it Bulk Mail uses the Application URL.
+- `defaultApiUrl` in Bulk Mail's settings is gone. `apiUrlInUse` is the address links start with.
+
+### Changed
+
 - **The bounce reporting link opens the provider's own setup page** (for Amazon SES, Settings → Extensions → Amazon SES), and its text no longer names Settings → Mail settings.
 
 - **The preferences page shows only the reader's topics.** It lists the topics the address has received mail about,

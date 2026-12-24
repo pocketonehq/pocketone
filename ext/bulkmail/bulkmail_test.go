@@ -15,6 +15,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/mailer"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
+	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
@@ -972,26 +973,23 @@ func TestAPIURL(t *testing.T) {
 	if u := bm.UnsubscribeURL("a@b.test", "c1"); !strings.HasPrefix(u, "https://app.test/api/_c/") {
 		t.Fatalf("default: %s", u)
 	}
-
-	sec := settingsSection{bm}
-	if _, err := sec.Save(context.Background(), json.RawMessage(`{"apiUrl": "not a url"}`)); err == nil {
-		t.Fatal("saved an invalid API URL")
+	_, bm = newApp(t, Config{PublicURL: "https://host.test/"})
+	if u := bm.UnsubscribeURL("a@b.test", "c1"); !strings.HasPrefix(u, "https://host.test/api/_c/") {
+		t.Fatalf("with PublicURL: %s", u)
 	}
-	if _, err := sec.Save(context.Background(), json.RawMessage(`{"apiUrl": " https://api.app.test/ "}`)); err != nil {
-		t.Fatal(err)
-	}
-	u := bm.UnsubscribeURL("a@b.test", "c1")
-	if !strings.HasPrefix(u, "https://api.app.test/api/_c/") {
-		t.Fatalf("with apiUrl: %s", u)
-	}
-	raw, err := sec.Get(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(raw), `"apiUrl":"https://api.app.test"`) || !strings.Contains(string(raw), `"defaultApiUrl":"https://app.test"`) {
-		t.Fatalf("settings: %s", raw)
+	_, bm = newApp(t, Config{PublicURL: "https://host.test/"}, func(app *tests.TestApp) {
+		apiurlv1.Contract.Provide(app, sharedURL("https://api.test"))
+	})
+	if u := bm.UnsubscribeURL("a@b.test", "c1"); !strings.HasPrefix(u, "https://api.test/api/_c/") {
+		t.Fatalf("with the app's API URL: %s", u)
 	}
 }
+
+// sharedURL is the app's API URL setting (api-url/v1).
+type sharedURL string
+
+func (u sharedURL) Get() (string, error)       { return string(u), nil }
+func (u sharedURL) Adopt(string) (bool, error) { return false, nil }
 
 // A report with neither the campaign header nor a known Message-ID (SES without original headers) is credited to the
 // campaign that last mailed the address in the past week, so the complaint brake still pauses it.

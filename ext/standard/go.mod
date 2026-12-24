@@ -8,6 +8,7 @@ require (
 	gopkg.in/yaml.v3 v3.0.1
 	pocketone.dev/ext/access v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/api-tokens v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/api-url v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/bulkmail v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/cache v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/config v0.0.0-00010101000000-000000000000
@@ -197,6 +198,8 @@ replace pocketone.dev/ext/kv => ../kv
 replace pocketone.dev/ext/llm-search => ../llm-search
 
 replace pocketone.dev/ext/llms-txt => ../llms-txt
+
+replace pocketone.dev/ext/api-url => ../api-url
 
 replace pocketone.dev/ext/robots-txt => ../robots-txt
 

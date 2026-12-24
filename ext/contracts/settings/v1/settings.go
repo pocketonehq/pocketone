@@ -74,13 +74,16 @@ type Info struct {
 	Notices []Notice `json:"notices,omitempty"`
 }
 
-// PageMail is Settings → Mail settings.
-const PageMail = "mail"
+// PocketBase pages a [Notice] can be on.
+const (
+	PageApplication = "application" // Settings → Application
+	PageMail        = "mail"        // Settings → Mail settings
+)
 
 // Notice is one line on a PocketBase settings page. The dashboard shows it under the page's form, with the section's
 // Title and, when the section has a page of its own, a link to it.
 type Notice struct {
-	Page string `json:"page"` // PageMail
+	Page string `json:"page"` // PageApplication or PageMail
 	Text string `json:"text"` // plain text, a sentence or two
 }
 
@@ -105,7 +108,14 @@ type Field struct {
 	Placeholder string   `json:"placeholder,omitempty"`
 	Options     []Option `json:"options,omitempty"` // FieldSelect
 	Required    bool     `json:"required,omitempty"`
+	Link        *Link    `json:"link,omitempty"`   // after Help: where a value this one depends on is changed
 	ShowIf      string   `json:"showIf,omitempty"` // the Key of a FieldBool: shown while that one is on; hidden values are kept
+}
+
+// Link is a link to another dashboard page.
+type Link struct {
+	Text string `json:"text"`
+	Href string `json:"href"` // "#/settings/..."
 }
 
 // Option is one choice of a select field.

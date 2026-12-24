@@ -24,6 +24,8 @@ replace pocketone.dev/ext/sandbox => ../sandbox
 
 replace pocketone.dev/ext/jsvm => ../jsvm
 
+replace pocketone.dev/ext/api-url => ../api-url
+
 replace pocketone.dev/ext/billing => ../billing
 
 replace pocketone.dev/ext/settings => ../settings

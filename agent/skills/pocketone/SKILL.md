@@ -200,6 +200,7 @@ no code yet (version 0.0.0).
 | LLM Chat | yes | Stored conversations with a language model, with history and summaries. | [llm-chat](reference/docs/extensions/llm-chat/index.md) |
 | LLM Search | yes | RAG and hybrid search over knowledge bases of files, web pages, Git repositories and collections. | [llm-search](reference/docs/extensions/llm-search/index.md) |
 | llms.txt | yes | A generated /llms.txt that tells AI agents what your app is and how to reach it. | [llms-txt](reference/docs/extensions/llms-txt/index.md) |
+| API URL | yes | One setting for the address this app is reached at, when the Application URL is a separate site. | [api-url](reference/docs/extensions/api-url/index.md) |
 | MCP | yes | An MCP endpoint at /mcp so agents can manage your app and call its tools. | [mcp](reference/docs/extensions/mcp/index.md) |
 | OAuth Server | yes | An OAuth 2.1 server for `pocketone login` and MCP sign-in; its access tokens are API tokens. Needs Tokens. | [oauth-server](reference/docs/extensions/oauth-server/index.md) |
 | Pages | yes | Server-rendered pages from a pb_pages folder. | [pages.md](pages.md) |

@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Upgrading
+
+- The API URL is now one setting for the whole app, **Settings → Extensions → API URL** ([API URL](../api-url/README.md)). The first start moves the address saved here to it. If Mail, Billing and Amazon SES held different ones, the first one found is used for all of them and the others are logged, so check it after upgrading. A script that saves `apiUrl` in Amazon SES's settings should save it in `api-url`'s instead. A Go build that lists its extensions itself adds `apiurl.New()`; without it Amazon SES uses the Application URL.
+
 ### Changed
 
 - Amazon SES has its own page in the dashboard, **Settings → Extensions → Amazon SES**, with its settings and the bounce reporting checklist together. Before, they were two sections under PocketBase's form on Settings → Mail settings. The SMTP server is still set there; while it's SES's, a line under the form says whether bounce reporting works and links to the new page.

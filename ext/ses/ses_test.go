@@ -139,8 +139,8 @@ func TestSettingsSection(t *testing.T) {
 	if err != nil || !strings.Contains(string(raw), `"endpoint":"https://site.test/api/_c/mail.feedback.ses/v1/sns"`) {
 		t.Fatalf("get: %s %v", raw, err)
 	}
-	raw, err = x.Save(t.Context(), json.RawMessage(`{"topicArns":"arn:aws:sns:us-west-1:9:a  arn:aws:sns:us-west-1:9:b","apiUrl":"https://api.test/"}`))
-	if err != nil || !strings.Contains(string(raw), `"endpoint":"https://api.test/api/_c/mail.feedback.ses/v1/sns"`) ||
+	raw, err = x.Save(t.Context(), json.RawMessage(`{"topicArns":"arn:aws:sns:us-west-1:9:a  arn:aws:sns:us-west-1:9:b"}`))
+	if err != nil || !strings.Contains(string(raw), `"endpoint":"https://site.test/api/_c/mail.feedback.ses/v1/sns"`) ||
 		!strings.Contains(string(raw), `"topicArns":"arn:aws:sns:us-west-1:9:a, arn:aws:sns:us-west-1:9:b"`) {
 		t.Fatalf("save: %s %v", raw, err)
 	}

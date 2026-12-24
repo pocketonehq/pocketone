@@ -12,10 +12,14 @@ import (
 	"testing"
 	"time"
 
+	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
+	apiurl "pocketone.dev/ext/api-url"
 	"pocketone.dev/ext/billing"
+	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	billingv1 "pocketone.dev/ext/contracts/billing/v1"
+	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	paymentsv1 "pocketone.dev/ext/contracts/payments/v1"
 	"pocketone.dev/ext/extkit"
 )
@@ -619,4 +623,43 @@ func TestReconcile(t *testing.T) {
 	if n, _ := e.b.Entitlement(e.user.Collection().Id, e.user.Id, "instances"); n != 0 {
 		t.Fatalf("after reconcile: %d", n)
 	}
+}
+
+// Webhook URLs start with the app's API URL. An address Billing used to keep itself moves there when the app serves.
+func TestAPIURL(t *testing.T) {
+	app, err := tests.NewTestApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(app.Cleanup)
+	app.Settings().Meta.AppURL = "https://site.test"
+	if _, err := extkit.Setup(app, []extkit.Extension{access.New(), apiurl.New(), fakeExt{[]*fakeProc{newFake("fake")}}, billing.New(billing.Config{})}, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	webhook := func(base string) {
+		t.Helper()
+		l, err := billingv1.Contract.Must(app).Processors(t.Context(), extkit.Auth{Kind: "superuser"})
+		if err != nil || len(l.Processors) != 1 || !strings.HasPrefix(l.Processors[0].WebhookURL, base+"/api/") {
+			t.Fatalf("want %s: %+v %v", base, l, err)
+		}
+	}
+	webhook("https://site.test")
+	if err := kvv1.Set(app, "_billing/settings", map[string]any{"apiUrl": "https://api.test", "payFirst": true}); err != nil {
+		t.Fatal(err)
+	}
+	r, err := apis.NewRouter(app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := app.OnServe().Trigger(&core.ServeEvent{App: app, Router: r}, func(*core.ServeEvent) error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	var stored map[string]any
+	if _, err := kvv1.Get(app, "_billing/settings", &stored); err != nil || stored["apiUrl"] != nil || stored["payFirst"] != true {
+		t.Fatalf("billing's settings: %v %v", stored, err)
+	}
+	if u, err := apiurlv1.Get(app); err != nil || u != "https://api.test" {
+		t.Fatalf("the app's: %q %v", u, err)
+	}
+	webhook("https://api.test")
 }

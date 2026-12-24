@@ -23,6 +23,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 	"pocketone.dev/ext/api-tokens"
+	apiurl "pocketone.dev/ext/api-url"
 	"pocketone.dev/ext/bulkmail"
 	"pocketone.dev/ext/cache"
 	"pocketone.dev/ext/deploy"
@@ -58,6 +59,7 @@ type Set struct {
 	Templates   *templates.Extension
 	Cache       *cache.Extension
 	APITokens   *apitokens.Extension
+	APIURL      *apiurl.Extension
 	OAuthServer *oauthserver.Extension
 	Remotes     *remotes.Extension
 	MCP         *mcp.Extension
@@ -99,6 +101,7 @@ func New() *Set {
 		Templates:   templates.New(templates.Config{}),
 		Cache:       cache.New(cache.Config{}),
 		APITokens:   apitokens.New(apitokens.Config{}),
+		APIURL:      apiurl.New(),
 		OAuthServer: oauthserver.New(oauthserver.Config{}),
 		Remotes:     remotes.New(remotes.Config{}),
 		MCP:         mcp.New(mcp.Config{}),
@@ -145,7 +148,7 @@ type member struct {
 
 func (s *Set) members() []member {
 	m := []member{
-		{"Access", s.Access}, {"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"OAuthServer", s.OAuthServer}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"LLMsTxt", s.LLMsTxt}, {"RobotsTxt", s.RobotsTxt}, {"SitemapXML", s.SitemapXML}, {"Pages", s.Pages},
+		{"Access", s.Access}, {"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"APIURL", s.APIURL}, {"OAuthServer", s.OAuthServer}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"LLMsTxt", s.LLMsTxt}, {"RobotsTxt", s.RobotsTxt}, {"SitemapXML", s.SitemapXML}, {"Pages", s.Pages},
 		{"S3Fallback", s.S3Fallback}, {"S3Redirect", s.S3Redirect}, {"Litestream", s.Litestream}, {"BulkMail", s.BulkMail}, {"SES", s.SES}, {"Deploy", s.Deploy}, {"WASM", s.WASM}, {"UICache", s.UICache}, {"KV", s.KV}, {"LLM", s.LLM}, {"LLMChat", s.LLMChat}, {"LLMSearch", s.LLMSearch},
 	}
 	for i := range m { // a typed nil pointer in an interface isn't nil
@@ -167,6 +170,8 @@ func isNil(e extkit.Extension) bool {
 	case *cache.Extension:
 		return v == nil
 	case *apitokens.Extension:
+		return v == nil
+	case *apiurl.Extension:
 		return v == nil
 	case *oauthserver.Extension:
 		return v == nil

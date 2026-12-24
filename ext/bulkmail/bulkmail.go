@@ -22,6 +22,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/mailer"
+	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 )
 
@@ -47,7 +48,8 @@ type Config struct {
 	// Daily caps messages per UTC day for this app across all campaigns (default 5000). [NoBulkMail] forbids sending.
 	Daily int
 
-	// PublicURL is the base for unsubscribe links (default: the app's Settings → Application URL).
+	// PublicURL is the base for unsubscribe links when the app's API URL (api-url/v1) isn't set (default: the
+	// Application URL).
 	PublicURL string
 
 	// Footer replaces [DefaultFooter] for this app (pocketone.yaml: bulkmail.footer). The Footer setting
@@ -66,9 +68,6 @@ type Config struct {
 type Settings struct {
 	// The default sender is the app's (Settings > Mail); a campaign's from_name / from_address override it.
 	PostalAddress string `json:"postalAddress"`
-	// APIURL, when set, is where this app's API is reached, if not at its Application URL (or Config.PublicURL): for
-	// an app whose Application URL is a separate frontend. Unsubscribe and email settings links are built from it.
-	APIURL string `json:"apiUrl"`
 	// Footer, when set, is the footer template campaigns use instead of Config.Footer or [DefaultFooter].
 	Footer string `json:"footer"`
 	// UnverifyOnBounce also marks the accounts with an address (records of auth collections other than superusers)
@@ -194,6 +193,9 @@ func Register(app core.App, cfg Config) (*BulkMail, error) {
 		}
 		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: "bulkmail", FS: ui})
 		bm.bindScreens(se)
+		if err := bm.moveAPIURL(); err != nil {
+			se.App.Logger().Error("bulkmail: moving its API URL to the app's setting", "error", err)
+		}
 		bm.StartSender()
 		return se.Next()
 	})
@@ -313,21 +315,38 @@ func (bm *BulkMail) saveLocked(s *Settings) error {
 	return kvv1.Set(bm.app, settingsName, s)
 }
 
-// publicURL is the base of unsubscribe links and feedback URLs: the API URL setting, else [BulkMail.defaultAPIURL].
+// publicURL is the base of unsubscribe and email settings links: the app's API URL, else
+// Config.PublicURL, else the Application URL.
 func (bm *BulkMail) publicURL() string {
-	if s, err := bm.Settings(); err == nil && s.APIURL != "" {
-		return strings.TrimRight(s.APIURL, "/")
+	u, err := apiurlv1.Get(bm.app)
+	if err != nil {
+		bm.app.Logger().Error("bulkmail: reading the app's API URL", "error", err)
 	}
-	return bm.defaultAPIURL()
-}
-
-// defaultAPIURL is where links go when the API URL setting is empty: Config.PublicURL, else the Application URL.
-func (bm *BulkMail) defaultAPIURL() string {
-	u := bm.cfg.PublicURL
+	if u == "" {
+		u = bm.cfg.PublicURL
+	}
 	if u == "" {
 		u = bm.app.Settings().Meta.AppURL
 	}
 	return strings.TrimRight(u, "/")
+}
+
+// moveAPIURL hands the address these settings used to hold to the app's API URL setting.
+func (bm *BulkMail) moveAPIURL() error {
+	s, err := bm.Settings() // first: it moves settings saved before kv/v1
+	if err != nil {
+		return err
+	}
+	var old struct {
+		APIURL string `json:"apiUrl"`
+	}
+	if _, err := kvv1.Get(bm.app, settingsName, &old); err != nil {
+		return err
+	}
+	if moved, err := apiurlv1.Move(bm.app, Name, old.APIURL); err != nil || !moved {
+		return err
+	}
+	return bm.SaveSettings(s)
 }
 
 // defaultFooter is the footer when the Footer setting is empty: Config.Footer (pocketone.yaml), else [DefaultFooter].

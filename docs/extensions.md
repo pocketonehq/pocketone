@@ -502,7 +502,7 @@ page.
 
 ### A line on a PocketBase page
 
-Keep forms and setup steps on your own page. When your extension changes what **Settings → Mail settings** does, or
+Keep forms and setup steps on your own page. When your extension changes what **Settings → Application** or **Settings → Mail settings** does, or
 needs setting up because of what's set there, it can show one line under that page's form, with a link to your page
 if the section has one. Give the section a `Notices` method:
 
@@ -583,8 +583,8 @@ Take the first that fits:
    [links to them](#a-page-you-draw-yourself).
 4. Otherwise, leave it out of the dashboard.
 
-As well as any of these, an extension that changes what **Settings → Mail settings** does, or needs setting up because
-of what's set there, can show [one line on it](#a-line-on-a-pocketbase-page).
+As well as any of these, an extension that changes what **Settings → Application** or **Settings → Mail settings** does, or needs
+setting up because of what's set there, can show [one line on it](#a-line-on-a-pocketbase-page).
 
 Don't add anything else to a PocketBase page: no forms, setup steps or lists, and no changes to its controls or styles.
 Admins then know which screens are PocketBase's and where to find an extension's. `go run ./.github/extensions check`
