@@ -36,7 +36,12 @@ Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret
 `readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. A field with `ShowIf`, the
 key of a `bool` field, shows only while that one is on; `TestIf` on the `Info` does the same for Test. `Group` puts it on another
 extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it gets its
-own page, listed by its `Title` under **Extensions** in the Settings sidebar. A section without fields brings its own UI.
+own page, listed by its `Title` under **Extensions** in the Settings sidebar.
+
+When a form can't hold it, an extension draws its page from a dashboard script: it sets
+`window.pocketone.settingsPages["<extension>"]` to `{ title, draw }`, and the page is listed under **Extensions** too
+([A page you draw yourself](https://pocketone.dev/docs/writing-an-extension#a-page-you-draw-yourself)). It needs a section, without fields,
+only if it has settings.
 
 To show more than fields, such as when something last ran, add a script to the dashboard that listens for
 `mount:settingsSection:<extension>` and appends to the section's element (`e.detail`). The element fires `saved` after
@@ -120,6 +125,7 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 |---|---|
 | [settings](https://pocketone.dev/docs/extensions/settings) | provides (default) |
 | [access](https://pocketone.dev/docs/extensions/access) | works with |
+| [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | works with |
 | [billing](https://pocketone.dev/docs/extensions/billing) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
 | [creem](https://pocketone.dev/docs/extensions/creem) | works with |
@@ -371,7 +377,8 @@ type Info struct {
 	Group string `json:"group,omitempty"`
 
 	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
-	// Each field's Key is a top-level key of Values. A section without fields needs its own UI.
+	// Each field's Key is a top-level key of Values. A section without fields has
+	// no page unless its extension draws one (window.pocketone.settingsPages; docs/extensions.md, "A page you draw yourself").
 	Fields []Field `json:"fields,omitempty"`
 
 	// TestIf is the Key of a FieldBool: the form offers Test while that one is on. Empty: always.
@@ -419,7 +426,7 @@ type Noticer interface {
 }
 ```
 
-Noticer is a Section with something to say on a PocketBase page: its extension changes what that page does, or needs setting up because of what's set there. Return only what holds now; nothing when neither does. The notice links to the section's own page (Fields and no Group). A section the admins can't change needs no page, and so no Fields.
+Noticer is a Section with something to say on a PocketBase page: its extension changes what that page does, or needs setting up because of what's set there. Return only what holds now; nothing when neither does. The notice links to the section's own page (Fields and no Group, or one it draws itself). A section the admins can't change needs no page, and so no Fields.
 
 <a id="go-option"></a>
 

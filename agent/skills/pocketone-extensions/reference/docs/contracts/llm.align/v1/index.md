@@ -4,7 +4,7 @@
 A model says when each line and each word of a known text is said in its audio. Nothing is transcribed or guessed:
 every word that comes back is one you sent, in order. For captions timed to a narration, karaoke-style highlighting,
 or finding a phrase in a recording. Every call names its model as `provider/model`: a provider the app's admins added
-in Settings → LLM, a slash, and that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, the
+in Settings → Extensions → LLM, a slash, and that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, the
 errors) are in [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
 A wire contract at `/api/_c/llm.align/v1` ([align.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/align/v1/align.go)), one provider. The
@@ -76,7 +76,7 @@ Says when each line and word of the text is said in the audio.
 
 ### models
 
-Lists the alignment models of every provider in Settings → LLM.
+Lists the alignment models of every provider in Settings → Extensions → LLM.
 
 | | |
 |---|---|
@@ -159,7 +159,7 @@ type Align interface {
 	//
 	//op: POST align
 	Align(ctx context.Context, a extkit.Auth, in AlignInput) (Result, error)
-	// Models lists the alignment models of every provider in Settings → LLM.
+	// Models lists the alignment models of every provider in Settings → Extensions → LLM.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)

@@ -324,7 +324,7 @@ of an instance never carry it.
 The dashboard at `/_/` is where you manage the app: collections and records, settings, logs, backups, and the
 screens extensions add (AI models, search, tokens, bulk mail).
 
-![Settings in the dashboard: application, mail, files storage, backups, crons, LLM, a page per extension, collection export and import](https://pocketone.dev/docs/screenshots/dashboard-settings.webp)
+![Settings in the dashboard: application, mail, files storage, backups, crons, a page per extension, collection export and import](https://pocketone.dev/docs/screenshots/dashboard-settings.webp)
 
 **Superusers** are the people who can open it. They're records of a built-in collection, `_superusers`, and they can do
 everything: see and change every record, past every [API rule](https://pocketone.dev/docs/api-rules), and call the admin endpoints. Keep
@@ -1750,12 +1750,13 @@ before.
 
 ## Create a token in the dashboard
 
-1. Sign in to the dashboard as a superuser and open **Settings → API tokens** (under **Access**).
-2. Fill in a **Name**, so you can recognize the token later.
-3. Optionally set **Expires in (days)**. Leave it empty and the token never expires.
-4. Tick the **Scopes** the token needs. Tick none and it gets its owner's full rights.
-5. The token is yours by default. To make one for another account, fill in **Owner collection** and
-   **Owner (id or email)**.
+1. Sign in to the dashboard as a superuser and open **Settings → Extensions → API tokens**.
+2. Click **New token** and fill in a **Name**, so you can recognize the token later.
+3. Optionally set **Expires in days**. Leave it empty and the token never expires.
+4. The token is yours by default. To make one for another account, choose the **Owner's collection** and fill in
+   **Owner** (an email or id).
+5. Under **What can it do?**, choose the access it needs. Each row names something in the app and says what the
+   choice allows. Most offer **Read only** or **Full access**. To give it everything its owner can do, turn on **Full rights** instead.
 6. Click **Create token**, then copy it. It's shown only once and never stored.
 
 Send it with each request:
@@ -1798,7 +1799,7 @@ Add your own scopes, and they show up in the dashboard and on the consent page:
 
 ```js
 // pb_hooks/scopes.pb.js
-$apiTokens.registerScope({ name: 'notes:read', description: 'Read notes',
+$apiTokens.registerScope({ name: 'notes:read', title: 'Notes', description: 'Read notes',
   paths: ['/api/collections/notes/records'], methods: ['GET'] })
 
 routerAdd('GET', '/api/notes/summary', (e) => { /* ... */ },
@@ -1825,7 +1826,7 @@ empty for every value.
 - **No way around a revoke:** a token can't be traded for a PocketBase auth token, so revoking it really ends its
   access.
 
-Only superusers see **Settings → API tokens**. Other signed-in users manage their own tokens through the
+Only superusers see **Settings → Extensions → API tokens**. Other signed-in users manage their own tokens through the
 [token API](https://pocketone.dev/docs/contracts/api-tokens/v1). A token with scopes can only create tokens within those scopes.
 
 ## Change it or turn it off
@@ -1872,7 +1873,7 @@ On a machine with no browser (over SSH, say), the client shows a code instead. O
 ## See and disconnect clients
 
 Each sign-in becomes an API token named `<client> (OAuth)`, bound to exactly what you approved. It shows up under
-**Settings → API tokens** with an `oauth: <client id>` label. Click **Revoke** to disconnect the client; it can't
+**Settings → Extensions → API tokens** with an `oauth: <client id>` label. Click **Revoke** to disconnect the client; it can't
 renew its access after that. `pocketone logout` revokes a browser login from your terminal.
 
 Tokens from a sign-in last 30 days, and the client renews them. AI agents' tokens never expire.
@@ -3679,7 +3680,7 @@ and a page's `.ts`), and in Go. The Go examples call the contract packages (`tex
 
 ## Add a provider
 
-Open your dashboard, go to **Settings → LLM** and add a provider:
+Open your dashboard, go to **Settings → Extensions → LLM** and add a provider:
 
 - **Vultr** (Serverless Inference): every kind, music and video included. Paste your API key.
 - **Cloudflare Workers AI**: text, pictures, speech, transcription and embeddings, with a free daily allowance. Enter
@@ -3689,8 +3690,8 @@ Open your dashboard, go to **Settings → LLM** and add a provider:
 - **OpenAI-compatible API**: OpenAI, Groq, Together, or a model on your own machine with Ollama or llama-server. Give the
   endpoint with its version path (`http://localhost:11434/v1` for Ollama).
 
-Press **New provider** and pick its type. Give it a short name (it's how your code picks it) and its key, press its
-**Test**, then **Save changes**.
+Press **Add provider** and pick its type. Give it a short name (it's how your code picks it) and its key, press
+**Test**, then **Save**.
 
 ## Name a model
 
@@ -3744,12 +3745,12 @@ try {
 
 | Code | Means |
 |---|---|
-| `not_configured` | No provider in Settings → LLM yet. |
+| `not_configured` | No provider in Settings → Extensions → LLM yet. |
 | `unknown_model` | No model named, or no provider by that name. |
 | `not_supported` | That kind of provider doesn't do this (music on Cloudflare, say). |
 | `provider` | The provider said no: a wrong key, no credits, a model it doesn't have. Its message is kept, with your provider's name in front. |
 | `timeout` | The provider didn't answer in time, and the request was cancelled. The message names the model and what ran out. Worth a retry. |
-| `limit` | A limit refused the call before it reached the provider: one in Settings → LLM or your own ([Limits](https://pocketone.dev/docs/ai/guides/limits)). |
+| `limit` | A limit refused the call before it reached the provider: one in Settings → Extensions → LLM or your own ([Limits](https://pocketone.dev/docs/ai/guides/limits)). |
 
 ### Time limits
 
@@ -3882,7 +3883,7 @@ Anyone who can sign in to your app can connect an agent, with their own rights. 
 
 ## Disconnect an agent
 
-Each connection is an [API token](https://pocketone.dev/docs/tokens) named `<client> (OAuth)`. Open **Settings → API tokens**,
+Each connection is an [API token](https://pocketone.dev/docs/tokens) named `<client> (OAuth)`. Open **Settings → Extensions → API tokens**,
 find the one with the `oauth: <client id>` label, and click **Revoke**.
 
 ## Paste a token instead
@@ -4265,7 +4266,7 @@ pocketone logs                         # the last 100 lines, then follow
 
 ## Deploy from CI
 
-1. Sign in to the dashboard as a superuser and open **Settings → API tokens**.
+1. Sign in to the dashboard as a superuser and open **Settings → Extensions → API tokens**.
 2. Fill in a **Name**, such as `ci`.
 3. Under **Scopes**, tick `deploy`. Add `remote` if CI will pass `--restart`.
 4. Click **Create token** and copy it. It's shown only once.
@@ -7057,13 +7058,13 @@ From [llm.align/v1](https://pocketone.dev/docs/contracts/llm.align/v1) (generate
 
 ### pocketone remote llm align models
 
-Lists the alignment models of every provider in Settings → LLM (llm.align/v1)
+Lists the alignment models of every provider in Settings → Extensions → LLM (llm.align/v1)
 
 ```
 pocketone remote llm align models
 ```
 
-Lists the alignment models of every provider in Settings → LLM.
+Lists the alignment models of every provider in Settings → Extensions → LLM.
 
 Calls GET /api/\_c/llm.align/v1/models on the remote (token scope: llm or llm:read).
 
@@ -7315,13 +7316,13 @@ From [llm.embed/v1](https://pocketone.dev/docs/contracts/llm.embed/v1) (generate
 
 ### pocketone remote llm embed models
 
-Lists the embedding models of every provider in Settings → LLM (llm.embed/v1)
+Lists the embedding models of every provider in Settings → Extensions → LLM (llm.embed/v1)
 
 ```
 pocketone remote llm embed models
 ```
 
-Lists the embedding models of every provider in Settings → LLM.
+Lists the embedding models of every provider in Settings → Extensions → LLM.
 
 Calls GET /api/\_c/llm.embed/v1/models on the remote (token scope: llm or llm:read).
 
@@ -7365,13 +7366,13 @@ From [llm.image/v1](https://pocketone.dev/docs/contracts/llm.image/v1) (generate
 
 ### pocketone remote llm image models
 
-Lists the image models of every provider in Settings → LLM (llm.image/v1)
+Lists the image models of every provider in Settings → Extensions → LLM (llm.image/v1)
 
 ```
 pocketone remote llm image models
 ```
 
-Lists the image models of every provider in Settings → LLM.
+Lists the image models of every provider in Settings → Extensions → LLM.
 
 Calls GET /api/\_c/llm.image/v1/models on the remote (token scope: llm or llm:read).
 
@@ -7417,13 +7418,13 @@ From [llm.ledger/v1](https://pocketone.dev/docs/contracts/llm.ledger/v1) (genera
 
 ### pocketone remote llm ledger remaining
 
-Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first (llm.ledger/v1)
+Is, for each limit in Settings → Extensions → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first (llm.ledger/v1)
 
 ```
 pocketone remote llm ledger remaining
 ```
 
-Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first.
+Is, for each limit in Settings → Extensions → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first.
 
 Calls GET /api/\_c/llm.ledger/v1/remaining on the remote (token scope: llm:usage or llm:usage:read; acts on one owner's data: another owner's needs llm:usage@all).
 
@@ -7559,13 +7560,13 @@ From [llm.music/v1](https://pocketone.dev/docs/contracts/llm.music/v1) (generate
 
 ### pocketone remote llm music models
 
-Lists the music models of every provider in Settings → LLM (llm.music/v1)
+Lists the music models of every provider in Settings → Extensions → LLM (llm.music/v1)
 
 ```
 pocketone remote llm music models
 ```
 
-Lists the music models of every provider in Settings → LLM.
+Lists the music models of every provider in Settings → Extensions → LLM.
 
 Calls GET /api/\_c/llm.music/v1/models on the remote (token scope: llm or llm:read).
 
@@ -8019,13 +8020,13 @@ Calls llm.speech/v1 on a remote
 
 ### pocketone remote llm speech models
 
-Lists the speech models of every provider in Settings → LLM (llm.speech/v1)
+Lists the speech models of every provider in Settings → Extensions → LLM (llm.speech/v1)
 
 ```
 pocketone remote llm speech models
 ```
 
-Lists the speech models of every provider in Settings → LLM.
+Lists the speech models of every provider in Settings → Extensions → LLM.
 
 Calls GET /api/\_c/llm.speech/v1/models on the remote (token scope: llm or llm:read).
 
@@ -8143,13 +8144,13 @@ From [llm.text/v1](https://pocketone.dev/docs/contracts/llm.text/v1) (generated)
 
 ### pocketone remote llm text models
 
-Lists the text models of every provider in Settings → LLM (llm.text/v1)
+Lists the text models of every provider in Settings → Extensions → LLM (llm.text/v1)
 
 ```
 pocketone remote llm text models
 ```
 
-Lists the text models of every provider in Settings → LLM.
+Lists the text models of every provider in Settings → Extensions → LLM.
 
 Calls GET /api/\_c/llm.text/v1/models on the remote (token scope: llm or llm:read).
 
@@ -8217,13 +8218,13 @@ From [llm.transcribe/v1](https://pocketone.dev/docs/contracts/llm.transcribe/v1)
 
 ### pocketone remote llm transcribe models
 
-Lists the transcription models of every provider in Settings → LLM (llm.transcribe/v1)
+Lists the transcription models of every provider in Settings → Extensions → LLM (llm.transcribe/v1)
 
 ```
 pocketone remote llm transcribe models
 ```
 
-Lists the transcription models of every provider in Settings → LLM.
+Lists the transcription models of every provider in Settings → Extensions → LLM.
 
 Calls GET /api/\_c/llm.transcribe/v1/models on the remote (token scope: llm or llm:read).
 
@@ -8309,13 +8310,13 @@ From [llm.video/v1](https://pocketone.dev/docs/contracts/llm.video/v1) (generate
 
 ### pocketone remote llm video models
 
-Lists the video models of every provider in Settings → LLM (llm.video/v1)
+Lists the video models of every provider in Settings → Extensions → LLM (llm.video/v1)
 
 ```
 pocketone remote llm video models
 ```
 
-Lists the video models of every provider in Settings → LLM.
+Lists the video models of every provider in Settings → Extensions → LLM.
 
 Calls GET /api/\_c/llm.video/v1/models on the remote (token scope: llm or llm:read).
 
@@ -8958,7 +8959,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
 | `llm_align` | Says when each line and word of the text is said in the audio. |  | `llm` | `model` (string), `audio` (json), `text` (string), `mode` (string), `language` (string), `options` (json) |
-| `llm_align_models` | Lists the alignment models of every provider in Settings → LLM. | yes | `llm` | `provider` (string) |
+| `llm_align_models` | Lists the alignment models of every provider in Settings → Extensions → LLM. | yes | `llm` | `provider` (string) |
 
 ## llm.chat/v1
 
@@ -8983,7 +8984,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
 | `llm_embed` | Returns one vector per input text, in order. |  | `llm` | `model` (string), `input` (strings), `dimensions` (int), `options` (json) |
-| `llm_embed_models` | Lists the embedding models of every provider in Settings → LLM. | yes | `llm` | `provider` (string) |
+| `llm_embed_models` | Lists the embedding models of every provider in Settings → Extensions → LLM. | yes | `llm` | `provider` (string) |
 
 ## llm.image/v1
 
@@ -8992,7 +8993,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
 | `llm_image_generate` | Makes pictures from a prompt, and from the reference pictures it's given. |  | `llm` | `model` (string), `prompt` (string), `n` (int), `size` (string), `aspectRatio` (string), `references` (json), `options` (json) |
-| `llm_image_models` | Lists the image models of every provider in Settings → LLM. | yes | `llm` | `provider` (string) |
+| `llm_image_models` | Lists the image models of every provider in Settings → Extensions → LLM. | yes | `llm` | `provider` (string) |
 
 ## llm.ledger/v1
 
@@ -9000,7 +9001,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `llm_ledger_remaining` | Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first. | yes | `llm:usage` | `subject` (string) |
+| `llm_ledger_remaining` | Is, for each limit in Settings → Extensions → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first. | yes | `llm:usage` | `subject` (string) |
 | `llm_ledger_spent` | Is what the subject's calls used in a window. | yes | `llm:usage` | `subject` (string), `window` (string), `since` (string), `until` (string), `kind` (string), `model` (string) |
 | `llm_ledger_summary` | Is what calls used, grouped by model, kind, subject or day. | yes | `llm` | `by` (string), `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `limit` (int) |
 | `llm_ledger_calls` | Lists the ledger's rows, newest first. | yes | `llm` | `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `status` (string), `limit` (int), `offset` (int) |
@@ -9014,7 +9015,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | `llm_music_create` | Starts making music. |  | `llm` | `model` (string), `prompt` (string), `lyrics` (string), `seconds` (float), `wait` (string), `options` (json) |
 | `llm_music_get` | Says how a job is going. | yes | `llm` | `id` (string) |
 | `llm_music_content` | Fetches one of a done job's files. | yes | `llm` | `id` (string), `index` (int) |
-| `llm_music_models` | Lists the music models of every provider in Settings → LLM. | yes | `llm` | `provider` (string) |
+| `llm_music_models` | Lists the music models of every provider in Settings → Extensions → LLM. | yes | `llm` | `provider` (string) |
 
 ## llm.search/v1
 
@@ -9051,7 +9052,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 |---|---|---|---|---|
 | `llm_speech_speak` | Reads the text aloud and returns the audio. |  | `llm` | `model` (string), `text` (string), `voice` (string), `format` (string), `speed` (float), `instructions` (string), `reference` (json), `options` (json) |
 | `llm_speech_voices` | Lists a model's voices, when the provider says. | yes | `llm` | `model` (string) |
-| `llm_speech_models` | Lists the speech models of every provider in Settings → LLM. | yes | `llm` | `provider` (string) |
+| `llm_speech_models` | Lists the speech models of every provider in Settings → Extensions → LLM. | yes | `llm` | `provider` (string) |
 
 ## llm.text/v1
 
@@ -9062,7 +9063,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | `llm_text_complete` | Answers a prompt or a conversation. |  | `llm` | `model` (string), `system` (string), `prompt` (string), `messages` (json), `schema` (json), `maxTokens` (int), `temperature` (json), `stop` (strings), `reasoning` (string), `options` (json), `enrich` (json) |
 | `llm_text_stream` | Answers like Complete, sending the answer as it's written: a chunk with text (or reasoning) for each piece, then one with done and the whole result. |  | `llm` | `model` (string), `system` (string), `prompt` (string), `messages` (json), `schema` (json), `maxTokens` (int), `temperature` (json), `stop` (strings), `reasoning` (string), `options` (json), `enrich` (json) |
 | `llm_text_count` | Says about how many tokens a text or a conversation is, for budgeting what to send. | yes | `llm` | `model` (string), `text` (string), `system` (string), `messages` (json) |
-| `llm_text_models` | Lists the text models of every provider in Settings → LLM. | yes | `llm` | `provider` (string) |
+| `llm_text_models` | Lists the text models of every provider in Settings → Extensions → LLM. | yes | `llm` | `provider` (string) |
 
 ## llm.transcribe/v1
 
@@ -9071,7 +9072,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
 | `llm_transcribe` | Writes down what's said in the audio. |  | `llm` | `model` (string), `audio` (json), `language` (string), `prompt` (string), `options` (json) |
-| `llm_transcribe_models` | Lists the transcription models of every provider in Settings → LLM. | yes | `llm` | `provider` (string) |
+| `llm_transcribe_models` | Lists the transcription models of every provider in Settings → Extensions → LLM. | yes | `llm` | `provider` (string) |
 
 ## llm.video/v1
 
@@ -9082,7 +9083,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | `llm_video_create` | Starts making a video. |  | `llm` | `model` (string), `prompt` (string), `image` (json), `seconds` (float), `size` (string), `aspectRatio` (string), `wait` (string), `options` (json) |
 | `llm_video_get` | Says how a job is going. | yes | `llm` | `id` (string) |
 | `llm_video_content` | Fetches one of a done job's files. | yes | `llm` | `id` (string), `index` (int) |
-| `llm_video_models` | Lists the video models of every provider in Settings → LLM. | yes | `llm` | `provider` (string) |
+| `llm_video_models` | Lists the video models of every provider in Settings → Extensions → LLM. | yes | `llm` | `provider` (string) |
 
 ## mail.feedback/v1
 
@@ -9357,7 +9358,7 @@ Owned by [Litestream](https://pocketone.dev/docs/extensions/litestream).
 
 #### `llm:`
 
-Cloud models for $llm (the llm.* contracts); providers and keys are set in Settings → LLM.
+Cloud models for $llm (the llm.* contracts); providers and keys are set in Settings → Extensions → LLM.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -10170,7 +10171,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`remote/v1`](https://pocketone.dev/docs/contracts/remote/v1) | Remote control of an app: whoami, status, restart, logs. The base every client starts from. | docker, remotes (default) | deploy |  | @benallfree |
 | [`robotstxt/v1`](https://pocketone.dev/docs/contracts/robotstxt/v1) | The app's /robots.txt, built from rules any extension or pb_hooks file adds, plus the app's private paths and whether it may be indexed at all. | robots-txt (default) |  | mcp, pages, sitemap-xml | @benallfree |
 | [`runtime/v1`](https://pocketone.dev/docs/contracts/runtime/v1) | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
-| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | access, billing, bulkmail, creem, litestream, llm, llms-txt, mailrelay, paddle, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
+| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | access, api-tokens, billing, bulkmail, creem, litestream, llm, llms-txt, mailrelay, paddle, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
 | [`sitemapxml/v1`](https://pocketone.dev/docs/contracts/sitemapxml/v1) | The app's /sitemap.xml, built from URL sources any extension or pb_hooks file adds. | sitemap-xml (default) |  | pages | @benallfree |
 | [`templates/v1`](https://pocketone.dev/docs/contracts/templates/v1) | An extension's own pages as Go templates a project can eject and edit. | templates |  | oauth-server | @benallfree |
 | [`tls/v1`](https://pocketone.dev/docs/contracts/tls/v1) | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |
@@ -11189,6 +11190,8 @@ A contract is an interface with `//contract:` directives; [`contractgen`](https:
 //contract:id deploy/v1
 //contract:host
 //contract:js hooks
+//contract:title Deploys
+//contract:allows Upload code to the app
 type Deployer interface {
 	// Upload writes changed files to the app.
 	//
@@ -11221,6 +11224,16 @@ operation's `//op:` line is one of:
   `mail_suppression`). `perm=<group>` gives it a group of its own (`perm=refunds` → `billing:refunds`): put admin
   operations in their own group so a default that gives owners the namespace doesn't reach them.
   `//contract:perm <namespace>` shares one namespace on purpose (the `llm.*` contracts share `llm`).
+- **Its name for people.** `//contract:title <name>` names the scope in the API tokens screen, as a short noun
+  ("Key-value store" for `kv`). Each scope needs one; a group has its own (`//contract:title:refunds Refunds`), and the
+  `:read` half shares its scope's.
+- **What it allows.** `//contract:allows <text>` says what the scope lets someone do, in words for the person granting
+  it: the API tokens screen and the OAuth consent page show it. Start with a verb and name no contract or operation
+  ("Restart the app, and see its status and logs"). Each scope needs one: `//contract:allows:read` for the `:read` half,
+  `//contract:allows:refunds` for a group, `//contract:allows:admin:read` for a group's `:read` half. A scope whose
+  operations only read needs no `:read` text. Contracts that share a
+  namespace repeat its names and texts word for word (`extensions check` compares them). Name what a person would want to know
+  before granting it: money spent, mail sent, things deleted, other people's data, secrets.
 - **Reads.** A GET only reads; `read` marks a POST that only reads. A read operation also passes with the scope's
   `:read` half, a write operation only with the scope itself, which covers its reads too.
 - **Owners.** An operation that acts on one owner's data says where the owner is: `owner=<field>` when an input field
@@ -11954,6 +11967,8 @@ Issuer is an app's API tokens. Its provider also serves the token API (extkit.Ro
 type Scope struct {
 	// Name, e.g. "deploy" or "notes:write": lower-case letters, digits, ":" and "_", starting with a letter or digit.
 	Name string `json:"name"`
+	// Title is the scope's name for people ("Notes"), shown in the API tokens screen. Empty: the name is shown.
+	Title string `json:"title,omitempty"`
 	// Description is shown on the consent page and in the token screens.
 	Description string `json:"description"`
 	// Paths are URL path prefixes where a token with this scope authenticates as its owner.
@@ -17203,7 +17218,7 @@ Source: https://pocketone.dev/docs/contracts/llm.align/v1
 A model says when each line and each word of a known text is said in its audio. Nothing is transcribed or guessed:
 every word that comes back is one you sent, in order. For captions timed to a narration, karaoke-style highlighting,
 or finding a phrase in a recording. Every call names its model as `provider/model`: a provider the app's admins added
-in Settings → LLM, a slash, and that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, the
+in Settings → Extensions → LLM, a slash, and that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, the
 errors) are in [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
 A wire contract at `/api/_c/llm.align/v1` ([align.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/align/v1/align.go)), one provider. The
@@ -17275,7 +17290,7 @@ Says when each line and word of the text is said in the audio.
 
 ### models
 
-Lists the alignment models of every provider in Settings → LLM.
+Lists the alignment models of every provider in Settings → Extensions → LLM.
 
 | | |
 |---|---|
@@ -17358,7 +17373,7 @@ type Align interface {
 	//
 	//op: POST align
 	Align(ctx context.Context, a extkit.Auth, in AlignInput) (Result, error)
-	// Models lists the alignment models of every provider in Settings → LLM.
+	// Models lists the alignment models of every provider in Settings → Extensions → LLM.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
@@ -18200,7 +18215,7 @@ Source: https://pocketone.dev/docs/contracts/llm.embed/v1
 
 # llm.embed/v1
 
-A model turns texts into vectors, one per text, for search by meaning. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
+A model turns texts into vectors, one per text, for search by meaning. Every call names its model as `provider/model`: a provider the app's admins added in Settings → Extensions → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
@@ -18261,7 +18276,7 @@ Returns one vector per input text, in order.
 
 ### models
 
-Lists the embedding models of every provider in Settings → LLM.
+Lists the embedding models of every provider in Settings → Extensions → LLM.
 
 | | |
 |---|---|
@@ -18383,7 +18398,7 @@ type Embed interface {
 	//
 	//op: POST embed
 	Embed(ctx context.Context, a extkit.Auth, in EmbedInput) (Result, error)
-	// Models lists the embedding models of every provider in Settings → LLM.
+	// Models lists the embedding models of every provider in Settings → Extensions → LLM.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
@@ -18433,7 +18448,7 @@ Source: https://pocketone.dev/docs/contracts/llm.image/v1
 
 # llm.image/v1
 
-A model makes pictures from a prompt, and from reference pictures it's given. They come back as files. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
+A model makes pictures from a prompt, and from reference pictures it's given. They come back as files. Every call names its model as `provider/model`: a provider the app's admins added in Settings → Extensions → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
@@ -18522,7 +18537,7 @@ Makes pictures from a prompt, and from the reference pictures it's given.
 
 ### models
 
-Lists the image models of every provider in Settings → LLM.
+Lists the image models of every provider in Settings → Extensions → LLM.
 
 | | |
 |---|---|
@@ -18665,7 +18680,7 @@ type Image interface {
 	//
 	//op: POST generate
 	Generate(ctx context.Context, a extkit.Auth, in GenerateInput) (Result, error)
-	// Models lists the image models of every provider in Settings → LLM.
+	// Models lists the image models of every provider in Settings → Extensions → LLM.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
@@ -18756,7 +18771,7 @@ Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all g
 
 ### remaining
 
-Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first.
+Is, for each limit in Settings → Extensions → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first.
 
 | | |
 |---|---|
@@ -19045,7 +19060,7 @@ func (c *Client) Summary(ctx context.Context, _ extkit.Auth, in SummaryInput) (S
 
 ```go
 type Ledger interface {
-	// Remaining is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in
+	// Remaining is, for each limit in Settings → Extensions → LLM that counts the subject's calls, how much is used and left in
 	// its current window, the tightest first.
 	//
 	//op: GET remaining perm=usage owned=subject
@@ -19220,7 +19235,7 @@ Source: https://pocketone.dev/docs/contracts/llm.music/v1
 
 # llm.music/v1
 
-A model makes music from a prompt (and lyrics). It takes a while, so it's a job. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
+A model makes music from a prompt (and lyrics). It takes a while, so it's a job. Every call names its model as `provider/model`: a provider the app's admins added in Settings → Extensions → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
@@ -19319,7 +19334,7 @@ Fetches one of a done job's files.
 
 ### models
 
-Lists the music models of every provider in Settings → LLM.
+Lists the music models of every provider in Settings → Extensions → LLM.
 
 | | |
 |---|---|
@@ -19504,7 +19519,7 @@ type Music interface {
 	//
 	//op: POST content read
 	Content(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ContentInput) (llmcalltypesv1.File, error)
-	// Models lists the music models of every provider in Settings → LLM.
+	// Models lists the music models of every provider in Settings → Extensions → LLM.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
@@ -20031,7 +20046,7 @@ var (
 	ErrInvalidName = &extkit.Error{Code: "bad_request", Status: 400, Message: "a bucket name is letters, digits, - and _, at most 64, starting with a letter or digit"}
 	ErrTooLarge    = &extkit.Error{Code: "too_large", Status: 413, Message: "over the bucket's limit"}
 	ErrNotText     = &extkit.Error{Code: "bad_request", Status: 400, Message: "only text files (Markdown, text, code) or a zip of them can be added"}
-	ErrNoModel     = &extkit.Error{Code: "not_configured", Status: 503, Message: "no embedding model: add an AI provider with embedding models in Settings → LLM"}
+	ErrNoModel     = &extkit.Error{Code: "not_configured", Status: 503, Message: "no embedding model: add an AI provider with embedding models in Settings → Extensions → LLM"}
 )
 ```
 
@@ -21089,7 +21104,7 @@ Source: https://pocketone.dev/docs/contracts/llm.speech/v1
 
 # llm.speech/v1
 
-A model reads text aloud and returns the audio as a file. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
+A model reads text aloud and returns the audio as a file. Every call names its model as `provider/model`: a provider the app's admins added in Settings → Extensions → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
@@ -21179,7 +21194,7 @@ Lists a model's voices, when the provider says.
 
 ### models
 
-Lists the speech models of every provider in Settings → LLM.
+Lists the speech models of every provider in Settings → Extensions → LLM.
 
 | | |
 |---|---|
@@ -21375,7 +21390,7 @@ type Speech interface {
 	//
 	//op: POST voices read
 	Voices(ctx context.Context, a extkit.Auth, in VoicesInput) (VoiceList, error)
-	// Models lists the speech models of every provider in Settings → LLM.
+	// Models lists the speech models of every provider in Settings → Extensions → LLM.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
@@ -21465,7 +21480,7 @@ Source: https://pocketone.dev/docs/contracts/llm.text/v1
 
 # llm.text/v1
 
-A language model answers a prompt or a conversation, whole or as it's written. With a JSON schema the answer's parsed value comes back as `data`. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
+A language model answers a prompt or a conversation, whole or as it's written. With a JSON schema the answer's parsed value comes back as `data`. Every call names its model as `provider/model`: a provider the app's admins added in Settings → Extensions → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
@@ -21586,7 +21601,7 @@ Says about how many tokens a text or a conversation is, for budgeting what to se
 
 ### models
 
-Lists the text models of every provider in Settings → LLM.
+Lists the text models of every provider in Settings → Extensions → LLM.
 
 | | |
 |---|---|
@@ -21837,7 +21852,7 @@ type Text interface {
 	//
 	//op: POST count read
 	Count(ctx context.Context, a extkit.Auth, in CountInput) (CountResult, error)
-	// Models lists the text models of every provider in Settings → LLM.
+	// Models lists the text models of every provider in Settings → Extensions → LLM.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
@@ -21857,7 +21872,7 @@ Source: https://pocketone.dev/docs/contracts/llm.transcribe/v1
 
 # llm.transcribe/v1
 
-A model writes down what's said in audio. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
+A model writes down what's said in audio. Every call names its model as `provider/model`: a provider the app's admins added in Settings → Extensions → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
@@ -21919,7 +21934,7 @@ Writes down what's said in the audio.
 
 ### models
 
-Lists the transcription models of every provider in Settings → LLM.
+Lists the transcription models of every provider in Settings → Extensions → LLM.
 
 | | |
 |---|---|
@@ -22055,7 +22070,7 @@ type Transcribe interface {
 	//
 	//op: POST transcribe
 	Transcribe(ctx context.Context, a extkit.Auth, in TranscribeInput) (Result, error)
-	// Models lists the transcription models of every provider in Settings → LLM.
+	// Models lists the transcription models of every provider in Settings → Extensions → LLM.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
@@ -22093,7 +22108,7 @@ Source: https://pocketone.dev/docs/contracts/llm.video/v1
 
 # llm.video/v1
 
-A model makes a video from a prompt (and a first frame). Like music, it's a job. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
+A model makes a video from a prompt (and a first frame). Like music, it's a job. Every call names its model as `provider/model`: a provider the app's admins added in Settings → Extensions → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](https://pocketone.dev/docs/types/llm/call/v1).
 
@@ -22193,7 +22208,7 @@ Fetches one of a done job's files.
 
 ### models
 
-Lists the video models of every provider in Settings → LLM.
+Lists the video models of every provider in Settings → Extensions → LLM.
 
 | | |
 |---|---|
@@ -22381,7 +22396,7 @@ type Video interface {
 	//
 	//op: POST content read
 	Content(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ContentInput) (llmcalltypesv1.File, error)
-	// Models lists the video models of every provider in Settings → LLM.
+	// Models lists the video models of every provider in Settings → Extensions → LLM.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)
@@ -25480,7 +25495,12 @@ Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret
 `readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. A field with `ShowIf`, the
 key of a `bool` field, shows only while that one is on; `TestIf` on the `Info` does the same for Test. `Group` puts it on another
 extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it gets its
-own page, listed by its `Title` under **Extensions** in the Settings sidebar. A section without fields brings its own UI.
+own page, listed by its `Title` under **Extensions** in the Settings sidebar.
+
+When a form can't hold it, an extension draws its page from a dashboard script: it sets
+`window.pocketone.settingsPages["<extension>"]` to `{ title, draw }`, and the page is listed under **Extensions** too
+([A page you draw yourself](https://pocketone.dev/docs/writing-an-extension#a-page-you-draw-yourself)). It needs a section, without fields,
+only if it has settings.
 
 To show more than fields, such as when something last ran, add a script to the dashboard that listens for
 `mount:settingsSection:<extension>` and appends to the section's element (`e.detail`). The element fires `saved` after
@@ -25564,6 +25584,7 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 |---|---|
 | [settings](https://pocketone.dev/docs/extensions/settings) | provides (default) |
 | [access](https://pocketone.dev/docs/extensions/access) | works with |
+| [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | works with |
 | [billing](https://pocketone.dev/docs/extensions/billing) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
 | [creem](https://pocketone.dev/docs/extensions/creem) | works with |
@@ -25815,7 +25836,8 @@ type Info struct {
 	Group string `json:"group,omitempty"`
 
 	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
-	// Each field's Key is a top-level key of Values. A section without fields needs its own UI.
+	// Each field's Key is a top-level key of Values. A section without fields has
+	// no page unless its extension draws one (window.pocketone.settingsPages; docs/extensions.md, "A page you draw yourself").
 	Fields []Field `json:"fields,omitempty"`
 
 	// TestIf is the Key of a FieldBool: the form offers Test while that one is on. Empty: always.
@@ -25863,7 +25885,7 @@ type Noticer interface {
 }
 ```
 
-Noticer is a Section with something to say on a PocketBase page: its extension changes what that page does, or needs setting up because of what's set there. Return only what holds now; nothing when neither does. The notice links to the section's own page (Fields and no Group). A section the admins can't change needs no page, and so no Fields.
+Noticer is a Section with something to say on a PocketBase page: its extension changes what that page does, or needs setting up because of what's set there. Return only what holds now; nothing when neither does. The notice links to the section's own page (Fields and no Group, or one it draws itself). A section the admins can't change needs no page, and so no Fields.
 
 <a id="go-option"></a>
 
@@ -27476,10 +27498,25 @@ document.addEventListener("mount:settingsSection:signup-alert", (e) => {
 The element fires `saved` after each save, so a status line can refresh itself
 ([vacuum's](https://github.com/pocketonehq/pocketone/blob/main/ext/vacuum/ui/main.js) shows its last and next run).
 
-Write a page of your own with [`UIExtensions`](#admin-screens-uiextensions) when a form can't hold the settings (a list
-of providers, each with its own key, as in [llm](https://github.com/pocketonehq/pocketone/blob/main/ext/llm/ui/main.js)) or the screen isn't settings at all (campaigns,
-logs). Settings on a page of your own still go through `settings/v1`: register the section without `Fields` and call its
-API from your page.
+### A page you draw yourself
+
+When a form can't hold it (LLM's list of providers, each with its own key; the list of API tokens), draw the page in a
+dashboard script and register it under your extension's name:
+
+```js
+((window.pocketone ||= {}).settingsPages ||= {})["hello"] = {
+    title: "Hello",
+    draw: () => t.p({}, "Everything between the breadcrumbs and the footer."),
+};
+```
+
+It's listed by its title under **Settings → Extensions**, at `#/settings/extensions/hello`. `draw` runs each time the page
+opens and returns one element; the sidebar, breadcrumbs and footer are drawn for you. Declare
+`WorksWith: extkit.IDs("settings/v1")`: without a provider of it, the page isn't shown.
+
+Settings on a page like this still go through `settings/v1`: register the section without `Fields` and call its API from
+your page, as [llm](https://github.com/pocketonehq/pocketone/blob/main/ext/llm/ui/main.js) does. A page with no settings, such as
+[API tokens](https://github.com/pocketonehq/pocketone/blob/main/ext/api-tokens/ui/main.js), needs no section.
 
 ## Admin screens: `UIExtensions`
 
@@ -28214,13 +28251,20 @@ Tokens is built into `pocketone` and on by default. There's nothing to install o
 (`api-tokens: {enabled: false}`) also turns off [the OAuth server](https://pocketone.dev/docs/extensions/oauth-server), which issues its access
 tokens here.
 
-In your own Go build, register it before the app starts:
+In your own Go build, register it before the app starts, then the [Settings](https://pocketone.dev/docs/extensions/settings) extension, which
+shows the API tokens screen in the dashboard:
 
 ```go
 app := pocketbase.New()
-tokens.MustRegister(app, apitokens.Config{})
+apitokens.MustRegister(app, apitokens.Config{})
+// Setup closes registration, so it comes after every MustRegister
+if _, err := extkit.Setup(app, []extkit.Extension{settings.New()}, nil, nil); err != nil {
+	log.Fatal(err)
+}
 app.Start()
 ```
+
+Without Settings, everything but the screen works.
 
 To use `$apiTokens` in `pb_hooks`, bind it in jsvm's `OnInit` (the stock binary does):
 
@@ -28250,20 +28294,21 @@ plus remote/v1's whoami (`/api/_c/remote/v1`); anywhere else it gets `403`. Exte
 | `deploy:read` | [Deploy](https://pocketone.dev/docs/extensions/deploy) | Read deployed files and stream logs | superusers |
 | `<name>`, `<name>:read` | each [contract](https://pocketone.dev/docs/contracts#all-contracts) the app provides | That contract's operations under `/api/_c/<id>/`, named for the contract (`remote`, `litestream`, `settings`, `mail_suppression`, `cache_clear`, ...); `<name>` covers its reads too, `<name>:read` only the reads ([Access and scopes](https://pocketone.dev/docs/contracts/adding#access-and-scopes)) | per contract |
 
-Contract scopes are registered when the app serves, so **Settings → API tokens** on the running app lists every
+Contract scopes are registered when the app serves, so **Settings → Extensions → API tokens** on the running app lists every
 scope. The `pocketone token` command works offline and doesn't see them: `token scopes` lists only `deploy` and
 `deploy:read`, and `token create --scope litestream` fails with `unknown scope "litestream"`. Create a token with a
 contract scope from the dashboard or the [REST API](#rest-api-api-tokensv1).
 
 ### Your own scopes
 
-Declare a scope at the top level of a `pb_hooks` file. It then shows up in **Settings → API tokens** and on
+Declare a scope at the top level of a `pb_hooks` file. It then shows up in **Settings → Extensions → API tokens** and on
 [the OAuth server](https://pocketone.dev/docs/extensions/oauth-server)'s consent page:
 
 ```js
 // pb_hooks/scopes.pb.js
 $apiTokens.registerScope({
   name: 'notes:read',                        // lower-case letters, digits, ":" and "_"
+  title: 'Notes',                            // its name in the token screen (default: the scope's name)
   description: 'Read notes',                 // shown in the token screen and on the consent page
   paths: ['/api/collections/notes/records'], // URL prefixes where a token holding it works
   methods: ['GET'],                          // optional: only these methods (GET covers HEAD)
@@ -28337,12 +28382,14 @@ routerAdd('GET', '/api/notes/{id}', (e) => {
 
 ### From the dashboard
 
-1. Open **Settings → API tokens** (under **Access**). Only superusers see this screen.
-2. Fill in a **Name**. Optionally set **Expires in (days)**, and tick any **Scopes** (none means full rights). A
-   scope that takes values shows a box when ticked: leave it empty for every value, or list some, comma-separated.
-3. By default the token is yours. To make one for another account, fill in **Owner collection** (default
-   `_superusers`) and **Owner (id or email)**.
-4. Click **Create token**. Copy the token now: it's shown only once and never stored.
+1. Open **Settings → Extensions → API tokens**. Only superusers see this screen.
+2. Click **New token** and fill in a **Name**. Optionally set **Expires in days**.
+3. By default the token is yours. To make one for another account, choose the **Owner's collection** and fill in
+   **Owner** (an email or id).
+4. Under **What can it do?**, choose the access it needs. Each row names something in the app and says what the
+   choice allows. Most offer **Read only** or **Full access**. A scope that takes values shows a box when chosen: leave it empty for every value, or list some,
+   separated by commas. For a token without limits, turn on **Full rights**.
+5. Click **Create token**. Copy the token now: it's shown only once and never stored.
 
 The list shows each token's name, its first characters, owner, scopes, expiry and when it was last used (time and IP).
 Tokens issued by [the OAuth server](https://pocketone.dev/docs/extensions/oauth-server) carry an `oauth: <client id>` label. Click **Revoke** and
@@ -28419,7 +28466,8 @@ What it adds to `pb_hooks` and page code: [API Tokens JavaScript API](https://po
 
 | Extension | How they fit |
 |---|---|
-| [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) | Its access tokens are API tokens, issued through api-tokens.issue/v1 with the client's id, the granted scopes and, when asked for, an audience. They show up under Settings → API tokens and can be revoked there; revoking one ends its refresh token too. The OAuth server requires API tokens. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Shows the API tokens screen under Settings → Extensions. Without it there's no screen; the token API and the `token` command still work. |
+| [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) | Its access tokens are API tokens, issued through api-tokens.issue/v1 with the client's id, the granted scopes and, when asked for, an audience. They show up under Settings → Extensions → API tokens and can be revoked there; revoking one ends its refresh token too. The OAuth server requires API tokens. |
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | An agent's OAuth sign-in to `/mcp` is an API token bound to `/mcp` that never expires; revoke it to disconnect the agent. Tool calls run as the token's owner. A full-access token's calls hold every registered scope; a token limited to scopes on the consent page has its calls checked like requests with those scopes (`WithScopes`). |
 | [Deploy](https://pocketone.dev/docs/extensions/deploy) | Registers `deploy` and `deploy:read`; a `deploy` token is what CI uses. |
 | [Remotes](https://pocketone.dev/docs/extensions/remotes) | `pocketone login` takes a pasted API token when the remote has no OAuth server. In CI, put a token in `P1_TOKEN`. remote/v1's whoami (`/api/_c/remote/v1`) reports a token's id and scopes, whatever its scopes. |
@@ -28502,10 +28550,10 @@ or `{"valid": false, "reason": "invalid" | "expired"}`. In Go, `verifyv1.NewClie
 
 ## Example
 
-[`example/main.go`](https://github.com/pocketonehq/pocketone/blob/main/ext/api-tokens/example/main.go) runs one app with API tokens: Settings → API tokens, the token API (`/api/_c/api-tokens/v1`) and the `token` command.
+[`example/main.go`](https://github.com/pocketonehq/pocketone/blob/main/ext/api-tokens/example/main.go) runs one app with API tokens: Settings → Extensions → API tokens, the token API (`/api/_c/api-tokens/v1`) and the `token` command.
 
 ```go
-// Command example runs one PocketOne app with API tokens: Settings → API tokens in the dashboard, the token API (/api/_c/api-tokens/v1)
+// Command example runs one PocketOne app with API tokens: Settings → Extensions → API tokens in the dashboard, the token API (/api/_c/api-tokens/v1)
 // and the `token` command.
 //
 //	go run ./example serve
@@ -28524,6 +28572,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"pocketone.dev/ext/api-tokens"
 	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/settings"
 )
 
 func main() {
@@ -28536,6 +28586,10 @@ func main() {
 	// an extension's scope: a token limited to "hello" only authenticates under /api/hello; a JWT or unscoped token
 	// holds it too, and every request that holds it carries X-Token-Scope-Hello: 1 for rules and hooks
 	tk.MustRegisterScope(apitokens.Scope{Name: "hello", Description: "Say hello", Paths: []string{"/api/hello"}, Methods: []string{"GET"}})
+	// Settings lists the API tokens screen under Settings → Extensions. Setup closes registration, so it comes last.
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New()}, nil, nil); err != nil {
+		log.Fatal(err)
+	}
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.Router.GET("/api/hello", func(e *core.RequestEvent) error {
@@ -31626,7 +31680,7 @@ Source: https://pocketone.dev/docs/extensions/llm
 Version 0.1.1 · Owners: [@benallfree](https://github.com/benallfree)
 
 LLM gives your app cloud models to call, one kind at a time: text, pictures, speech, transcription, music, video and
-embeddings. You add providers in Settings → LLM, each with your own key, and every call names its model as
+embeddings. You add providers in Settings → Extensions → LLM, each with your own key, and every call names its model as
 `provider/model`:
 
 ```ts
@@ -31670,24 +31724,23 @@ The module is `pocketone.dev/ext/llm`.
 
 ## Configure
 
-**Settings → LLM** (superusers) lists your providers. Press **New provider**, pick its type, give it a name (the part
+**Settings → Extensions → LLM** (superusers) has tabs for what the app has used and spent, your providers, their models and your limits. In **Providers**, press **Add provider**, pick its type, give it a name (the part
 before the slash in a model) and enter its key: an endpoint for `openai` providers (with its version path, like
 `https://api.groq.com/openai/v1`), the account ID for Cloudflare (with a token that has Workers AI permission). Vultr,
-Cloudflare and OpenRouter providers can't be saved without a key; an `openai` one can (a local Ollama has none). Each
-provider's **Test** checks its key, typed or saved, without spending anything, and its check mark turns green when it
-passes. Saving applies at once.
+Cloudflare and OpenRouter providers can't be saved without a key; an `openai` one can (a local Ollama has none). **Test**,
+in the dialog or on a provider's row, checks its key without spending anything. Saving applies at once.
 
 Keys stay on the server: the screen never shows a saved key again, and a key is never sent to an endpoint other than the
 one it was entered for (change a provider's endpoint and you enter its key again). The settings are in the app's
 [key-value store](https://pocketone.dev/docs/extensions/kv), under the private name `_llm/settings` (only Go code reaches it; the kv/v1 API
 and `$kv` don't).
 
-Under the providers, **Limits** cap what the app spends: the whole app, each signed-in user, each guest or all guests
+The **Limits** tab has the limits on what the app spends: the whole app, each signed-in user, each guest or all guests
 together, at most so many US dollars, output tokens, input tokens or calls a UTC day or month, optionally for one kind
 or model. Every call passes them before it reaches a provider, and a used-up limit refuses it with code `limit` (429).
 Page code says whom a call is for with `$llm.for(ctx)` (a page's `ctx` or a route's `e`): its signed-in user, or else a
 guest told apart by a signed cookie. Guest calls are refused until there's a limit for all guests together. Every call
-is recorded in the `_llm_calls` collection, and the screen shows today's and this month's spend from it
+is recorded in the `_llm_calls` collection, and the **Usage** tab reports on it
 ([Limits](https://pocketone.dev/docs/ai/guides/limits), [Users and guests](https://pocketone.dev/docs/ai/guides/users-and-guests)). `$llm.ledger` reads it: what's left of
 each limit, what someone spent, totals by model or person ([Spend and the ledger](https://pocketone.dev/docs/ai/guides/spend)). The screen's
 limits are the built-in handler on `$llm.onCall`; your own handlers there add plan tiers, credits or anything else
@@ -31700,7 +31753,7 @@ host, an instance's `extensions.llm`), and with it `$llm` and the `llm.*` contra
 
 #### `llm:`
 
-Cloud models for $llm (the llm.* contracts); providers and keys are set in Settings → LLM.
+Cloud models for $llm (the llm.* contracts); providers and keys are set in Settings → Extensions → LLM.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -31762,7 +31815,7 @@ No prices means the price isn't known. Extras a call may not use (web search, ca
 listed, and a model with a price in a unit that can't be put in these (per inference step) lists none rather than
 look cheaper than it is.
 
-Settings → LLM lists every model of each kind across your providers under **Models**, searchable and cheapest first.
+The **Models** tab in Settings → Extensions → LLM lists every model of each kind across your providers, searchable and cheapest first.
 Other dashboard screens use the same pieces through `window.pocketone.llm`: `select({ kind, value, onchange })` is a
 searchable dropdown of a kind's models with their prices. Give it the work the model is
 for, `job: () => ({ "1M input tokens": 0.006, "1M output tokens": 0.002 })` (how much of each price unit the work uses)
@@ -31879,17 +31932,17 @@ What it adds to `pb_hooks` and page code: [LLM JavaScript API](https://pocketone
 | With | What happens |
 |---|---|
 | [LLM Chat](https://pocketone.dev/docs/extensions/llm-chat) | Stored conversations on top of `llm.text/v1`: `$llm.chat.new()`, `$llm.chat.open(id).sendAsync(text)`. |
-| [Settings](https://pocketone.dev/docs/extensions/settings) | Settings → LLM is its `settings/v1` section. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Settings → Extensions → LLM is its `settings/v1` section. |
 | [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | A token with the `llm` scope can call the contracts over HTTP, and MCP clients get them as tools. |
-| [Multisite](https://pocketone.dev/docs/extensions/multisite) | Each instance has its own Settings → LLM, providers and keys. |
+| [Multisite](https://pocketone.dev/docs/extensions/multisite) | Each instance has its own Settings → Extensions → LLM, providers and keys. |
 
 ## Example
 
-The example is a PocketBase app with LLM that, once you've added a provider named `vultr` in Settings → LLM, answers
+The example is a PocketBase app with LLM that, once you've added a provider named `vultr` in Settings → Extensions → LLM, answers
 one question at start-up and logs it.
 
 ```go
-// Command example is a PocketBase app with the llm extension. Add a provider named "vultr" in Settings → LLM (or
+// Command example is a PocketBase app with the llm extension. Add a provider named "vultr" in Settings → Extensions → LLM (or
 // change the model below), run `go run . serve`, and watch the log for "llm: answer".
 package main
 
@@ -31904,12 +31957,13 @@ import (
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/llm"
+	"pocketone.dev/ext/settings"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app)
-	if _, err := extkit.Setup(app, []extkit.Extension{llm.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), llm.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
@@ -32058,7 +32112,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 ```go
 // Command example is a PocketBase app with stored chats: the llm extension answers, llm-chat keeps the
-// conversations. Add a provider and a text default in Settings → LLM, run `go run . serve`, and ask over HTTP as a
+// conversations. Add a provider and a text default in Settings → Extensions → LLM, run `go run . serve`, and ask over HTTP as a
 // superuser:
 //
 //	POST /api/_c/llm.chat/v1/new  {"title": "Support"}            -> {"id": "..."}
@@ -32076,12 +32130,13 @@ import (
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/llm"
 	llmchat "pocketone.dev/ext/llm-chat"
+	"pocketone.dev/ext/settings"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app)
-	if _, err := extkit.Setup(app, []extkit.Extension{llm.New(), llmchat.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), llm.New(), llmchat.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	if err := app.Start(); err != nil {
@@ -32106,7 +32161,7 @@ Version 0.1.1 · Owners: [@benallfree](https://github.com/benallfree)
 LLM Search is retrieval-augmented generation (RAG) for PocketOne apps, part of [AI in your app](https://pocketone.dev/docs/extensions/llm). It
 keeps **buckets**, knowledge bases of your content, and runs the pipeline: **ingestion** (sources become documents,
 documents become chunks that remember their section, lines and record), **embeddings** with the app's one embedding
-model (picked for you from Settings → LLM), and **hybrid search** (semantic search by vector similarity and keyword
+model (picked for you from Settings → Extensions → LLM), and **hybrid search** (semantic search by vector similarity and keyword
 search by BM25, merged). Your app makes the bucket it needs; you fill it on the dashboard's **Search** screen with
 **sources**: files, folders and zips you drop, pasted text, web pages and Git repositories it keeps current, or
 collections it keeps in sync. **Chat** on that screen lets you try it out.
@@ -32152,7 +32207,7 @@ and its keyword index (the SQLite FTS5 table `_llm_search_fts`) come from its ow
 
 ## Configure
 
-Searching needs an AI provider with embedding models in Settings → LLM (Vultr's `qwen3-embedding-4b`, say). There's
+Searching needs an AI provider with embedding models in Settings → Extensions → LLM (Vultr's `qwen3-embedding-4b`, say). There's
 nothing else to set:
 
 - **The embedding model** is one for the whole app, so every bucket can be searched together. The first time anything
@@ -32296,7 +32351,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 ```go
 // Command example is a PocketBase app with search buckets: the llm extension embeds, search keeps the buckets. Add a
-// provider with embedding models in Settings → LLM, run `go run . serve`, open the dashboard's Search screen, make a
+// provider with embedding models in Settings → Extensions → LLM, run `go run . serve`, open the dashboard's Search screen, make a
 // bucket and drop Markdown files on it. Or over HTTP as a superuser:
 //
 //	POST /api/_c/search/v1/ensure   {"name": "docs"}
@@ -32315,12 +32370,13 @@ import (
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/llm"
 	llmsearch "pocketone.dev/ext/llm-search"
+	"pocketone.dev/ext/settings"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app)
-	if _, err := extkit.Setup(app, []extkit.Extension{llm.New(), llmsearch.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), llm.New(), llmsearch.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	if err := app.Start(); err != nil {
@@ -32652,7 +32708,7 @@ still decides. See [Roles](#roles).
 ### See and revoke connected agents
 
 Each sign-in creates an API token bound to `/mcp`, named "<client> (OAuth)". They're listed under
-**Settings → API tokens** with an `oauth: <client id>` label; click **Revoke** to disconnect an agent.
+**Settings → Extensions → API tokens** with an `oauth: <client id>` label; click **Revoke** to disconnect an agent.
 
 ### Built-in tools
 
@@ -32738,7 +32794,7 @@ What it adds to `pb_hooks` and page code: [MCP JavaScript API](https://pocketone
 | Extension | How they fit |
 |---|---|
 | [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) | Signs MCP clients in. MCP points clients at it from the protected resource metadata, turns on its client self-registration, and makes tokens bound to `/mcp` never expire. Who may sign in comes from its `Collections` (default: superusers and every auth collection). |
-| [Tokens](https://pocketone.dev/docs/extensions/api-tokens) | The access tokens are API tokens bound to `https://<host>/mcp` (RFC 8707): they work nowhere else, and are listed and revoked under Settings → API tokens. |
+| [Tokens](https://pocketone.dev/docs/extensions/api-tokens) | The access tokens are API tokens bound to `https://<host>/mcp` (RFC 8707): they work nowhere else, and are listed and revoked under Settings → Extensions → API tokens. |
 | Your token scopes | On a full-access connection a tool call holds every scope you registered (except ones its collection can't hold): `$apiTokens.requireScope` guards pass, and `@request.headers.x_token_scope_<name>` is `"1"` in collection rules. On a connection limited to scopes it holds only those, and requests they don't cover are refused (see [Scopes](#scopes)). |
 | [llms.txt](https://pocketone.dev/docs/extensions/llms-txt) | MCP adds `## MCP` to the app's `/llms.txt` (llmstxt/v1), so agents browsing the site find `/mcp`. |
 | [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | MCP adds `Disallow: /mcp` to the app's `/robots.txt` (robotstxt/v1): crawlers have nothing to index there. |
@@ -33113,7 +33169,7 @@ is signed in there as an app user. The client is the built-in `pocketone-cli`, n
 
 ### See and revoke what's connected
 
-Every sign-in creates an API token named "<client> (OAuth)". They're listed under **Settings → API tokens** with an
+Every sign-in creates an API token named "<client> (OAuth)". They're listed under **Settings → Extensions → API tokens** with an
 `oauth: <client id>` label; click **Revoke** to disconnect a client. Revoking the access token also ends its refresh
 token. A client can revoke its own tokens at `POST /api/_c/oauth/v1/revoke`, which `pocketone logout` does.
 
@@ -40943,6 +40999,7 @@ A scope API tokens and OAuth clients can be granted.
 | Member | Type | |
 |---|---|---|
 | `name` | `string` | e.g. "notes:read". |
+| `title?` | `string` | Its name for people, e.g. "Notes": the API tokens screen shows it (default: the name). |
 | `description?` | `string` |  |
 | `paths?` | `string[]` | Path prefixes the scope covers. |
 | `methods?` | `string[]` | HTTP methods it covers (all when empty). |
@@ -41327,7 +41384,7 @@ Everything the [LLM](https://pocketone.dev/docs/extensions/llm) extension adds t
 ## $llm
 
 Cloud models, as $llm. $llm.for(e) is the same API with every call counted for whom the request is for (its user,
-else its guest), so the limits in Settings → LLM can cap each user and each guest: pass a route's e or a page's ctx.
+else its guest), so the limits in Settings → Extensions → LLM can cap each user and each guest: pass a route's e or a page's ctx.
 A call a limit refuses throws with code "limit" (429), naming the limit and when it resets.
 
 ### $llm.withContext()
@@ -41421,7 +41478,7 @@ Returns `number`.
 $llm.text.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → LLM (or one: { provider }), as provider/model.
+This kind's models across the providers in Settings → Extensions → LLM (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -41453,7 +41510,7 @@ Returns `Promise<{ files: LlmFile[]; model: string; usage: LlmUsage }>`.
 $llm.image.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → LLM (or one: { provider }), as provider/model.
+This kind's models across the providers in Settings → Extensions → LLM (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -41497,7 +41554,7 @@ Returns `Promise<{ id: string; name?: string; language?: string; gender?: string
 $llm.speech.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → LLM (or one: { provider }), as provider/model.
+This kind's models across the providers in Settings → Extensions → LLM (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -41527,7 +41584,7 @@ Returns `Promise<{ text: string; language?: string; model: string; usage: LlmUsa
 $llm.transcribe.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → LLM (or one: { provider }), as provider/model.
+This kind's models across the providers in Settings → Extensions → LLM (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -41559,7 +41616,7 @@ Returns `Promise<{ duration: number lines: { index: number; text: string; start:
 $llm.align.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → LLM (or one: { provider }), as provider/model.
+This kind's models across the providers in Settings → Extensions → LLM (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -41620,7 +41677,7 @@ Returns `Promise<LlmFile>`.
 $llm.music.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → LLM (or one: { provider }), as provider/model.
+This kind's models across the providers in Settings → Extensions → LLM (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -41679,7 +41736,7 @@ Returns `Promise<LlmFile>`.
 $llm.video.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → LLM (or one: { provider }), as provider/model.
+This kind's models across the providers in Settings → Extensions → LLM (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -41709,7 +41766,7 @@ Returns `Promise<{ vectors: number[][]; model: string; usage: LlmUsage }>`.
 $llm.embed.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → LLM (or one: { provider }), as provider/model.
+This kind's models across the providers in Settings → Extensions → LLM (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -42057,7 +42114,7 @@ spent answer about that request's user or guest; on plain $llm, name a subject (
 $llm.ledger.remaining(opts?: { subject?: string }): LlmLimitLeft[]
 ```
 
-For each limit in Settings → LLM that counts the subject's calls, how much is used and left: the tightest first.
+For each limit in Settings → Extensions → LLM that counts the subject's calls, how much is used and left: the tightest first.
 
 | Parameter | Type | |
 |---|---|---|
@@ -42114,7 +42171,7 @@ $llm.onCall(handler: (e: LlmCallEvent) => void | Promise<void>): void
 ```
 
 Runs before every call that reaches a provider, every kind: change e.model, e.subject or e.input, then e.next();
-or throw e.refuse("...") to refuse it. Runs before the limits in Settings → LLM, which count what it settled on.
+or throw e.refuse("...") to refuse it. Runs before the limits in Settings → Extensions → LLM, which count what it settled on.
 
 | Parameter | Type | |
 |---|---|---|
@@ -43298,7 +43355,7 @@ refuse.
 onLlmAlignModels(handler: (e: contracts.CallEvent<contracts.llm.align.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the alignment models of every provider in Settings → LLM.
+Models lists the alignment models of every provider in Settings → Extensions → LLM.
 
 Runs on every models call to llm.align/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -43466,7 +43523,7 @@ refuse.
 onLlmEmbedModels(handler: (e: contracts.CallEvent<contracts.llm.embed.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the embedding models of every provider in Settings → LLM.
+Models lists the embedding models of every provider in Settings → Extensions → LLM.
 
 Runs on every models call to llm.embed/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -43496,7 +43553,7 @@ refuse.
 onLlmImageModels(handler: (e: contracts.CallEvent<contracts.llm.image.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the image models of every provider in Settings → LLM.
+Models lists the image models of every provider in Settings → Extensions → LLM.
 
 Runs on every models call to llm.image/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -43511,7 +43568,7 @@ refuse.
 onLlmLedgerRemaining(handler: (e: contracts.CallEvent<contracts.llm.ledger.v1.RemainingInput>) => void): void
 ```
 
-Remaining is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in
+Remaining is, for each limit in Settings → Extensions → LLM that counts the subject's calls, how much is used and left in
 its current window, the tightest first.
 
 Runs on every remaining call to llm.ledger/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
@@ -43618,7 +43675,7 @@ refuse.
 onLlmMusicModels(handler: (e: contracts.CallEvent<contracts.llm.music.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the music models of every provider in Settings → LLM.
+Models lists the music models of every provider in Settings → Extensions → LLM.
 
 Runs on every models call to llm.music/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -43991,7 +44048,7 @@ refuse.
 onLlmSpeechModels(handler: (e: contracts.CallEvent<contracts.llm.speech.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the speech models of every provider in Settings → LLM.
+Models lists the speech models of every provider in Settings → Extensions → LLM.
 
 Runs on every models call to llm.speech/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -44052,7 +44109,7 @@ refuse.
 onLlmTextModels(handler: (e: contracts.CallEvent<contracts.llm.text.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the text models of every provider in Settings → LLM.
+Models lists the text models of every provider in Settings → Extensions → LLM.
 
 Runs on every models call to llm.text/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -44082,7 +44139,7 @@ refuse.
 onLlmTranscribeModels(handler: (e: contracts.CallEvent<contracts.llm.transcribe.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the transcription models of every provider in Settings → LLM.
+Models lists the transcription models of every provider in Settings → Extensions → LLM.
 
 Runs on every models call to llm.transcribe/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -44143,7 +44200,7 @@ refuse.
 onLlmVideoModels(handler: (e: contracts.CallEvent<contracts.llm.video.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the video models of every provider in Settings → LLM.
+Models lists the video models of every provider in Settings → Extensions → LLM.
 
 Runs on every models call to llm.video/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -45239,7 +45296,7 @@ const answer = await $llm.text.completeAsync({
 // answer.text is the answer; answer.passages are the passages it was grounded in
 ```
 
-It uses the provider you added in Settings → LLM ([AI in your app](https://pocketone.dev/docs/ai)), which needs embedding models
+It uses the provider you added in Settings → Extensions → LLM ([AI in your app](https://pocketone.dev/docs/ai)), which needs embedding models
 (Vultr's, for one). The embedding model is picked for you and kept; you never name one.
 
 ## Why not just put everything in the prompt?
@@ -45422,7 +45479,7 @@ Source: https://pocketone.dev/docs/ai/guides/limits
 # Limits
 
 Every model call spends money on your provider account. On a page anyone can open, every visitor spends it. Limits cap
-that: you set them in **Settings → LLM**, and every call passes them before it reaches a provider. A call a used-up
+that: you set them in **Settings → Extensions → LLM**, and every call passes them before it reaches a provider. A call a used-up
 limit refuses never reaches the provider and costs nothing.
 
 The limits on this screen are PocketOne's built-in limits: one handler on the hook every call passes through
@@ -45436,27 +45493,28 @@ left.
 
 ## Setting a limit
 
-Open the dashboard, go to **Settings → LLM**, and scroll past the providers to **Limits**. Press **New limit**, fill
-in the row, and press **Save changes**. Limits apply from the next call, with no restart.
+Open the dashboard, go to **Settings → Extensions → LLM**, and open the **Limits** tab. It has a row each for the whole
+app, signed-in users and guests. Press **Add limit** in the row of the people it's for, fill it in and press **Save**.
+Limits apply from the next call, with no restart.
 
-![Settings → LLM: four limits (all guests together $1 a day, each guest $0.10 a day, the whole app $25 a month, and 20 video calls a month) under today's and this month's spend](https://pocketone.dev/docs/ai/guides/limits-settings.webp)
+![Settings → Extensions → LLM: the Limits tab with four limits: the whole app $25 a month and 20 video calls a month, all guests together $1 a day, and each guest $0.10 a day](https://pocketone.dev/docs/ai/guides/limits-settings.webp)
 
-Each limit reads as a sentence: **who** may use **at most** so much of **what**, **per** day or month.
+Each limit reads as a sentence, such as "$25.00 a month". One that many callers share, on the whole app or all guests
+together, also shows how much of it is used.
 
 | Field | What it means |
 |---|---|
-| **Who** | Whose calls the limit counts. **The whole app**: every call. **Each signed-in user**: each user separately, so one user using theirs up leaves the others theirs. **Each guest**: each visitor who isn't signed in, separately. **All guests together**: every guest's calls in one shared bucket. |
-| **Counts** | What it counts. **US dollars**: what the calls cost. **Output tokens**: what the model wrote. **Input tokens**: what was sent to it. **Calls**: how many calls reached a provider. |
+| The row, and **Who** for guests | Whose calls the limit counts. **The whole app**: every call. **Signed-in users**: each user separately, so one user using theirs up leaves the others theirs. **Each guest**: each visitor who isn't signed in, separately. **All guests together**: every guest's calls in one shared bucket. |
+| **Of** | What it counts. **US dollars**: what the calls cost. **Output tokens**: what the model wrote. **Input tokens**: what was sent to it. **Calls**: how many calls reached a provider. |
 | **At most** | The amount. Dollars may have cents (`0.10`); tokens and calls are whole numbers. `0` refuses every call the limit counts. |
 | **Per** | **a day** or **a month**, in UTC: a day starts at 00:00 UTC, a month on the 1st at 00:00 UTC. |
-| **Kind** | Count only one kind of call: `text`, `image`, `speech`, `transcribe`, `align`, `music`, `video` or `embed`. **Every kind** counts all of them. |
-| **Model** | Count only calls to one model, named as `provider/model` (`vultr/glm-5.3`). Empty counts every model. |
+| **More options → Count only this kind** | One kind of call, such as **Pictures** or **Video**. **Every kind** counts all of them. |
+| **More options → Count only this model** | Only calls to one model, named as `provider/model` (`vultr/glm-5.3`). Empty counts every model. |
 
 A limit with a kind or a model counts only those calls toward its amount, and refuses only those calls. Add as many
 limits as you like: a call has to pass every one that counts it.
 
-Above the limits, the screen shows what the whole app has spent today and this month, and how many calls today a limit
-refused. The numbers come from [the ledger](https://pocketone.dev/docs/ai/guides/spend).
+The **Usage** tab shows what the app has spent and which calls were refused ([Spend and the ledger](https://pocketone.dev/docs/ai/guides/spend#in-the-dashboard)).
 
 ## When a limit is used up
 
@@ -45484,10 +45542,11 @@ So guest calls are refused until there's a limit on all guests together that cou
 call fails with:
 
 ```
-guest calls are off until the app caps what all guests together may spend: add a limit for all guests in Settings → LLM
+guest calls are off until the app caps what all guests together may spend: add a limit for all guests in Settings → Extensions → LLM
 ```
 
-and the Limits section shows a warning. Calls for signed-in users, and calls that aren't for anyone in particular,
+and the **Guests** row says **Off**. Its **Allow guests** button adds that limit. The row can't see your code, so it also says **Off** when a
+[custom limit](https://pocketone.dev/docs/ai/guides/custom-limits) sets `guestsCapped`. Calls for signed-in users, and calls that aren't for anyone in particular,
 aren't guest calls and aren't affected.
 
 ## Checked before, counted after
@@ -45531,8 +45590,8 @@ soon as it starts, and its cost is added to its ledger row once `createAsync` wi
 
 **An expensive kind on its own**, next to whatever else you have:
 
-- The whole app, calls, at most 20, per month, kind video.
-- The whole app, US dollars, at most 5, per day, kind image.
+- The whole app, calls, at most 20, per month, only Video.
+- The whole app, US dollars, at most 5, per day, only Pictures.
 
 Plan tiers, credits users buy, and anything else that depends on who the user is belong in your app's own code: see
 [Custom limits](https://pocketone.dev/docs/ai/guides/custom-limits).
@@ -45762,8 +45821,22 @@ Source: https://pocketone.dev/docs/ai/guides/spend
 # Spend and the ledger
 
 Every call that reaches a provider, and every call a limit refuses, is recorded in the app's ledger: its kind and
-model, whom it was for, what it used and what it cost. The limits count from it, Settings → LLM shows today's and this
-month's spend from it, and `$llm.ledger` reads it for you:
+model, whom it was for, what it used and what it cost. The limits count from it, the dashboard reports on it, and
+`$llm.ledger` reads it for your code.
+
+## In the dashboard
+
+**Settings → Extensions → LLM** opens on the **Usage** tab:
+
+![The Usage tab over the last 30 days: dollars spent, calls and refused calls, a bar for each day, and the totals for each model](https://pocketone.dev/docs/ai/guides/usage.webp)
+
+Pick a period, from today to the last 12 months. The tab shows what was spent, how many calls were made and how many
+were refused, with a bar for each day (or month) in dollars, calls or tokens. **Where it goes** has the totals by model,
+kind, person or day. **Latest calls** lists the calls themselves, and can show only the refused ones, each with its
+reason. A cost marked ≈ was worked out from the model's listed price. Days, months and times are in UTC.
+
+## In your code
+
 
 ```ts
 const llm = $llm.for(ctx)
@@ -45787,7 +45860,7 @@ each returns its result and an error.
 
 ## What's left
 
-`remaining()` lists every limit in Settings → LLM that counts the subject's calls, with how much is used and left in
+`remaining()` lists every limit in Settings → Extensions → LLM that counts the subject's calls, with how much is used and left in
 its current window, the tightest first:
 
 ```ts
@@ -46278,7 +46351,7 @@ Source: https://pocketone.dev/docs/ai/guides/custom-limits
 
 # Custom limits
 
-The [limits in Settings → LLM](https://pocketone.dev/docs/ai/guides/limits) cover how much the app, each user and each guest may spend per day or month.
+The [limits in Settings → Extensions → LLM](https://pocketone.dev/docs/ai/guides/limits) cover how much the app, each user and each guest may spend per day or month.
 Anything that depends on your app, such as a user's plan, credits they bought, or the team they belong to, goes in your
 own code, in two hooks every model call passes through:
 
@@ -46287,7 +46360,7 @@ own code, in two hooks every model call passes through:
 - **`$llm.onCallDone`** runs after a call that reached a provider, with what it used and cost. It can't refuse; the
   call has happened.
 
-The limits in Settings → LLM are themselves an `onCall` handler, built in. Yours run before it, so the built-in limits
+The limits in Settings → Extensions → LLM are themselves an `onCall` handler, built in. Yours run before it, so the built-in limits
 count the model and the user your code settled on.
 
 Bind them once, when the app starts: in a hook file in TypeScript, or in your build's Go code. The Go hooks are
@@ -46533,7 +46606,7 @@ llmc.OnCall(app).BindFunc(func(e *llmc.CallEvent) error {
 
 Counting every guest under one subject of your own makes their shared total one `spent` call. The ledger then shows
 `guests` instead of each guest's id; keep the subject as it is if you'd rather see each one. Only set `guestsCapped`
-when your code really does cap what guests spend. Otherwise add the limit in Settings → LLM.
+when your code really does cap what guests spend. Otherwise add the limit in Settings → Extensions → LLM.
 
 ## Order and the built-in limits
 
@@ -50797,7 +50870,7 @@ Its files are in [`ext/pages/starters/ask`](https://github.com/pocketonehq/pocke
 Ask your docs a question and get a short answer with links to the pages it came from. The docs are Markdown files in
 `pb_pages/docs/`, served as pages and kept in an [LLM Search](https://pocketone.dev/docs/extensions/llm/guides/search)
 bucket that's read again whenever they change. Each answer is one model call, counted for the visitor, so the limits in
-Settings → LLM keep a public copy from running up a bill.
+Settings → Extensions → LLM keep a public copy from running up a bill.
 
 ```bash
 pocketone pages create mydocs --starter ask
@@ -50808,7 +50881,7 @@ pocketone serve --dir ./pb_data
 
 Then, in the dashboard (http://127.0.0.1:8090/_/):
 
-1. **Settings → LLM:** add a provider with chat and embedding models (Vultr has both), and a limit for **all guests
+1. **Settings → Extensions → LLM:** add a provider with chat and embedding models (Vultr has both), and a limit for **all guests
    together**, such as $1 a day. Answers to visitors who aren't signed in are refused until there is one.
 2. Open http://127.0.0.1:8090 and ask something. The first question after a start waits a moment while the docs are
    embedded; **Search** in the dashboard shows the `docs` bucket and its progress.
@@ -51928,14 +52001,14 @@ Job statuses.
 ```go
 var (
 	ErrNotConfigured = &extkit.Error{Code: "not_configured", Status: 503,
-		Message: "no providers yet: add one in Settings → LLM, then name a model as provider/model"}
+		Message: "no providers yet: add one in Settings → Extensions → LLM, then name a model as provider/model"}
 	ErrUnknownModel = &extkit.Error{Code: "unknown_model", Status: 400,
 		Message: "no such model: name one as provider/model from this kind's models list"}
 	ErrNotSupported = &extkit.Error{Code: "not_supported", Status: 400, Message: "that provider doesn't do this"}
 	ErrProvider     = &extkit.Error{Code: "provider", Status: 502, Message: "the provider answered with an error"}
-	// ErrLimit: a limit in Settings → LLM refused the call before it reached the provider. Each refusal says which
+	// ErrLimit: a limit in Settings → Extensions → LLM refused the call before it reached the provider. Each refusal says which
 	// limit and when its window resets ("try again after 00:00 UTC").
-	ErrLimit = &extkit.Error{Code: "limit", Status: 429, Message: "a limit in Settings → LLM refused this call"}
+	ErrLimit = &extkit.Error{Code: "limit", Status: 429, Message: "a limit in Settings → Extensions → LLM refused this call"}
 	// ErrTimeout: the provider didn't answer in time and the request was cancelled. Its message names the model and
 	// what ran out: a streamed answer that went quiet ("the provider sent nothing for 10s"), or the call's time limit
 	// ("no answer in 3m0s"). Worth a retry, unlike a bad answer. A caller's own deadline or cancellation (a Go
@@ -51952,7 +52025,7 @@ Errors every llm.\* contract may answer. A provider's own error comes back as Er
 var AllKinds = []string{KindText, KindImage, KindSpeech, KindTranscribe, KindAlign, KindMusic, KindVideo, KindEmbed}
 ```
 
-AllKinds lists every kind, in Settings → LLM's order.
+AllKinds lists every kind, in Settings → Extensions → LLM's order.
 
 ### Functions
 
@@ -52092,7 +52165,7 @@ JobRef names a job, for get.
 ```go
 type ModelInfo struct {
 	ID       string   `json:"id"`       // "provider/model", what a call names
-	Provider string   `json:"provider"` // the provider's name in Settings → LLM
+	Provider string   `json:"provider"` // the provider's name in Settings → Extensions → LLM
 	Type     string   `json:"type"`     // the provider's type: vultr, cloudflare, openrouter, openai
 	Name     string   `json:"name,omitempty"`
 	Kinds    []string `json:"kinds"`
@@ -52138,7 +52211,7 @@ type ModelsInput struct {
 }
 ```
 
-ModelsInput narrows a models operation to one provider (its name in Settings → LLM).
+ModelsInput narrows a models operation to one provider (its name in Settings → Extensions → LLM).
 
 <a id="go-options"></a>
 
@@ -53848,7 +53921,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
 | `POST /api/_c/llm.align/v1/align` | Says when each line and word of the text is said in the audio. | `llm` | `model` (string), `audio` (json), `text` (string), `mode` (string), `language` (string), `options` (json) |
-| `GET /api/_c/llm.align/v1/models` | Lists the alignment models of every provider in Settings → LLM. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.align/v1/models` | Lists the alignment models of every provider in Settings → Extensions → LLM. | `llm` | `provider` (string) |
 
 ## llm.chat/v1
 
@@ -53873,7 +53946,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
 | `POST /api/_c/llm.embed/v1/embed` | Returns one vector per input text, in order. | `llm` | `model` (string), `input` (strings), `dimensions` (int), `options` (json) |
-| `GET /api/_c/llm.embed/v1/models` | Lists the embedding models of every provider in Settings → LLM. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.embed/v1/models` | Lists the embedding models of every provider in Settings → Extensions → LLM. | `llm` | `provider` (string) |
 
 ## llm.image/v1
 
@@ -53882,7 +53955,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
 | `POST /api/_c/llm.image/v1/generate` | Makes pictures from a prompt, and from the reference pictures it's given. | `llm` | `model` (string), `prompt` (string), `n` (int), `size` (string), `aspectRatio` (string), `references` (json), `options` (json) |
-| `GET /api/_c/llm.image/v1/models` | Lists the image models of every provider in Settings → LLM. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.image/v1/models` | Lists the image models of every provider in Settings → Extensions → LLM. | `llm` | `provider` (string) |
 
 ## llm.ledger/v1
 
@@ -53890,7 +53963,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
-| `GET /api/_c/llm.ledger/v1/remaining` | Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first. | `llm:usage` | `subject` (string) |
+| `GET /api/_c/llm.ledger/v1/remaining` | Is, for each limit in Settings → Extensions → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first. | `llm:usage` | `subject` (string) |
 | `GET /api/_c/llm.ledger/v1/spent` | Is what the subject's calls used in a window. | `llm:usage` | `subject` (string), `window` (string), `since` (string), `until` (string), `kind` (string), `model` (string) |
 | `GET /api/_c/llm.ledger/v1/summary` | Is what calls used, grouped by model, kind, subject or day. | `llm` | `by` (string), `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `limit` (int) |
 | `GET /api/_c/llm.ledger/v1/calls` | Lists the ledger's rows, newest first. | `llm` | `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `status` (string), `limit` (int), `offset` (int) |
@@ -53904,7 +53977,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | `POST /api/_c/llm.music/v1/create` | Starts making music. | `llm` | `model` (string), `prompt` (string), `lyrics` (string), `seconds` (float), `wait` (string), `options` (json) |
 | `POST /api/_c/llm.music/v1/get` | Says how a job is going. | `llm` | `id` (string) |
 | `POST /api/_c/llm.music/v1/content` | Fetches one of a done job's files. | `llm` | `id` (string), `index` (int) |
-| `GET /api/_c/llm.music/v1/models` | Lists the music models of every provider in Settings → LLM. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.music/v1/models` | Lists the music models of every provider in Settings → Extensions → LLM. | `llm` | `provider` (string) |
 
 ## llm.search/v1
 
@@ -53942,7 +54015,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 |---|---|---|---|
 | `POST /api/_c/llm.speech/v1/speak` | Reads the text aloud and returns the audio. | `llm` | `model` (string), `text` (string), `voice` (string), `format` (string), `speed` (float), `instructions` (string), `reference` (json), `options` (json) |
 | `POST /api/_c/llm.speech/v1/voices` | Lists a model's voices, when the provider says. | `llm` | `model` (string) |
-| `GET /api/_c/llm.speech/v1/models` | Lists the speech models of every provider in Settings → LLM. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.speech/v1/models` | Lists the speech models of every provider in Settings → Extensions → LLM. | `llm` | `provider` (string) |
 
 ## llm.text/v1
 
@@ -53953,7 +54026,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | `POST /api/_c/llm.text/v1/complete` | Answers a prompt or a conversation. | `llm` | `model` (string), `system` (string), `prompt` (string), `messages` (json), `schema` (json), `maxTokens` (int), `temperature` (json), `stop` (strings), `reasoning` (string), `options` (json), `enrich` (json) |
 | `POST /api/_c/llm.text/v1/stream` | Answers like Complete, sending the answer as it's written: a chunk with text (or reasoning) for each piece, then one with done and the whole result. (stream) | `llm` | `model` (string), `system` (string), `prompt` (string), `messages` (json), `schema` (json), `maxTokens` (int), `temperature` (json), `stop` (strings), `reasoning` (string), `options` (json), `enrich` (json) |
 | `POST /api/_c/llm.text/v1/count` | Says about how many tokens a text or a conversation is, for budgeting what to send. | `llm` | `model` (string), `text` (string), `system` (string), `messages` (json) |
-| `GET /api/_c/llm.text/v1/models` | Lists the text models of every provider in Settings → LLM. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.text/v1/models` | Lists the text models of every provider in Settings → Extensions → LLM. | `llm` | `provider` (string) |
 
 ## llm.transcribe/v1
 
@@ -53962,7 +54035,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
 | `POST /api/_c/llm.transcribe/v1/transcribe` | Writes down what's said in the audio. | `llm` | `model` (string), `audio` (json), `language` (string), `prompt` (string), `options` (json) |
-| `GET /api/_c/llm.transcribe/v1/models` | Lists the transcription models of every provider in Settings → LLM. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.transcribe/v1/models` | Lists the transcription models of every provider in Settings → Extensions → LLM. | `llm` | `provider` (string) |
 
 ## llm.video/v1
 
@@ -53973,7 +54046,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | `POST /api/_c/llm.video/v1/create` | Starts making a video. | `llm` | `model` (string), `prompt` (string), `image` (json), `seconds` (float), `size` (string), `aspectRatio` (string), `wait` (string), `options` (json) |
 | `POST /api/_c/llm.video/v1/get` | Says how a job is going. | `llm` | `id` (string) |
 | `POST /api/_c/llm.video/v1/content` | Fetches one of a done job's files. | `llm` | `id` (string), `index` (int) |
-| `GET /api/_c/llm.video/v1/models` | Lists the video models of every provider in Settings → LLM. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.video/v1/models` | Lists the video models of every provider in Settings → Extensions → LLM. | `llm` | `provider` (string) |
 
 ## mail.feedback.ses/v1
 

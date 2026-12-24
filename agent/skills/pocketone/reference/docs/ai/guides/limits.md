@@ -2,7 +2,7 @@
 # Limits
 
 Every model call spends money on your provider account. On a page anyone can open, every visitor spends it. Limits cap
-that: you set them in **Settings → LLM**, and every call passes them before it reaches a provider. A call a used-up
+that: you set them in **Settings → Extensions → LLM**, and every call passes them before it reaches a provider. A call a used-up
 limit refuses never reaches the provider and costs nothing.
 
 The limits on this screen are PocketOne's built-in limits: one handler on the hook every call passes through
@@ -16,27 +16,28 @@ left.
 
 ## Setting a limit
 
-Open the dashboard, go to **Settings → LLM**, and scroll past the providers to **Limits**. Press **New limit**, fill
-in the row, and press **Save changes**. Limits apply from the next call, with no restart.
+Open the dashboard, go to **Settings → Extensions → LLM**, and open the **Limits** tab. It has a row each for the whole
+app, signed-in users and guests. Press **Add limit** in the row of the people it's for, fill it in and press **Save**.
+Limits apply from the next call, with no restart.
 
-![Settings → LLM: four limits (all guests together $1 a day, each guest $0.10 a day, the whole app $25 a month, and 20 video calls a month) under today's and this month's spend](https://pocketone.dev/docs/ai/guides/limits-settings.webp)
+![Settings → Extensions → LLM: the Limits tab with four limits: the whole app $25 a month and 20 video calls a month, all guests together $1 a day, and each guest $0.10 a day](https://pocketone.dev/docs/ai/guides/limits-settings.webp)
 
-Each limit reads as a sentence: **who** may use **at most** so much of **what**, **per** day or month.
+Each limit reads as a sentence, such as "$25.00 a month". One that many callers share, on the whole app or all guests
+together, also shows how much of it is used.
 
 | Field | What it means |
 |---|---|
-| **Who** | Whose calls the limit counts. **The whole app**: every call. **Each signed-in user**: each user separately, so one user using theirs up leaves the others theirs. **Each guest**: each visitor who isn't signed in, separately. **All guests together**: every guest's calls in one shared bucket. |
-| **Counts** | What it counts. **US dollars**: what the calls cost. **Output tokens**: what the model wrote. **Input tokens**: what was sent to it. **Calls**: how many calls reached a provider. |
+| The row, and **Who** for guests | Whose calls the limit counts. **The whole app**: every call. **Signed-in users**: each user separately, so one user using theirs up leaves the others theirs. **Each guest**: each visitor who isn't signed in, separately. **All guests together**: every guest's calls in one shared bucket. |
+| **Of** | What it counts. **US dollars**: what the calls cost. **Output tokens**: what the model wrote. **Input tokens**: what was sent to it. **Calls**: how many calls reached a provider. |
 | **At most** | The amount. Dollars may have cents (`0.10`); tokens and calls are whole numbers. `0` refuses every call the limit counts. |
 | **Per** | **a day** or **a month**, in UTC: a day starts at 00:00 UTC, a month on the 1st at 00:00 UTC. |
-| **Kind** | Count only one kind of call: `text`, `image`, `speech`, `transcribe`, `align`, `music`, `video` or `embed`. **Every kind** counts all of them. |
-| **Model** | Count only calls to one model, named as `provider/model` (`vultr/glm-5.3`). Empty counts every model. |
+| **More options → Count only this kind** | One kind of call, such as **Pictures** or **Video**. **Every kind** counts all of them. |
+| **More options → Count only this model** | Only calls to one model, named as `provider/model` (`vultr/glm-5.3`). Empty counts every model. |
 
 A limit with a kind or a model counts only those calls toward its amount, and refuses only those calls. Add as many
 limits as you like: a call has to pass every one that counts it.
 
-Above the limits, the screen shows what the whole app has spent today and this month, and how many calls today a limit
-refused. The numbers come from [the ledger](https://pocketone.dev/docs/ai/guides/spend).
+The **Usage** tab shows what the app has spent and which calls were refused ([Spend and the ledger](https://pocketone.dev/docs/ai/guides/spend#in-the-dashboard)).
 
 ## When a limit is used up
 
@@ -64,10 +65,11 @@ So guest calls are refused until there's a limit on all guests together that cou
 call fails with:
 
 ```
-guest calls are off until the app caps what all guests together may spend: add a limit for all guests in Settings → LLM
+guest calls are off until the app caps what all guests together may spend: add a limit for all guests in Settings → Extensions → LLM
 ```
 
-and the Limits section shows a warning. Calls for signed-in users, and calls that aren't for anyone in particular,
+and the **Guests** row says **Off**. Its **Allow guests** button adds that limit. The row can't see your code, so it also says **Off** when a
+[custom limit](https://pocketone.dev/docs/ai/guides/custom-limits) sets `guestsCapped`. Calls for signed-in users, and calls that aren't for anyone in particular,
 aren't guest calls and aren't affected.
 
 ## Checked before, counted after
@@ -111,8 +113,8 @@ soon as it starts, and its cost is added to its ledger row once `createAsync` wi
 
 **An expensive kind on its own**, next to whatever else you have:
 
-- The whole app, calls, at most 20, per month, kind video.
-- The whole app, US dollars, at most 5, per day, kind image.
+- The whole app, calls, at most 20, per month, only Video.
+- The whole app, US dollars, at most 5, per day, only Pictures.
 
 Plan tiers, credits users buy, and anything else that depends on who the user is belong in your app's own code: see
 [Custom limits](https://pocketone.dev/docs/ai/guides/custom-limits).

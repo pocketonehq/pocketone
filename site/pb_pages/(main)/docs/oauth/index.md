@@ -33,7 +33,7 @@ On a machine with no browser (over SSH, say), the client shows a code instead. O
 ## See and disconnect clients
 
 Each sign-in becomes an API token named `<client> (OAuth)`, bound to exactly what you approved. It shows up under
-**Settings → API tokens** with an `oauth: <client id>` label. Click **Revoke** to disconnect the client; it can't
+**Settings → Extensions → API tokens** with an `oauth: <client id>` label. Click **Revoke** to disconnect the client; it can't
 renew its access after that. `pocketone logout` revokes a browser login from your terminal.
 
 Tokens from a sign-in last 30 days, and the client renews them. AI agents' tokens never expire.

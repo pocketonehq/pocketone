@@ -219,7 +219,7 @@ Owned by [Litestream](https://pocketone.dev/docs/extensions/litestream).
 
 #### `llm:`
 
-Cloud models for $llm (the llm.* contracts); providers and keys are set in Settings → LLM.
+Cloud models for $llm (the llm.* contracts); providers and keys are set in Settings → Extensions → LLM.
 
 | Key | Type | Default | Description |
 |---|---|---|---|

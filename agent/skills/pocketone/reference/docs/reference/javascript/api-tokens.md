@@ -103,6 +103,7 @@ A scope API tokens and OAuth clients can be granted.
 | Member | Type | |
 |---|---|---|
 | `name` | `string` | e.g. "notes:read". |
+| `title?` | `string` | Its name for people, e.g. "Notes": the API tokens screen shows it (default: the name). |
 | `description?` | `string` |  |
 | `paths?` | `string[]` | Path prefixes the scope covers. |
 | `methods?` | `string[]` | HTTP methods it covers (all when empty). |

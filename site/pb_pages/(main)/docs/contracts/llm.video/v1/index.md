@@ -7,7 +7,7 @@ source: "ext/contracts/llm/video/v1/README.md"
 
 # llm.video/v1
 
-A model makes a video from a prompt (and a first frame). Like music, it's a job. Every call names its model as `provider/model`: a provider the app's admins added in Settings → LLM, a slash, and
+A model makes a video from a prompt (and a first frame). Like music, it's a job. Every call names its model as `provider/model`: a provider the app's admins added in Settings → Extensions → LLM, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](/docs/types/llm/call/v1).
 
@@ -107,7 +107,7 @@ Fetches one of a done job's files.
 
 ### models
 
-Lists the video models of every provider in Settings → LLM.
+Lists the video models of every provider in Settings → Extensions → LLM.
 
 | | |
 |---|---|
@@ -295,7 +295,7 @@ type Video interface {
 	//
 	//op: POST content read
 	Content(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ContentInput) (llmcalltypesv1.File, error)
-	// Models lists the video models of every provider in Settings → LLM.
+	// Models lists the video models of every provider in Settings → Extensions → LLM.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)

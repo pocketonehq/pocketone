@@ -185,6 +185,8 @@ Issuer is an app's API tokens. Its provider also serves the token API (extkit.Ro
 type Scope struct {
 	// Name, e.g. "deploy" or "notes:write": lower-case letters, digits, ":" and "_", starting with a letter or digit.
 	Name string `json:"name"`
+	// Title is the scope's name for people ("Notes"), shown in the API tokens screen. Empty: the name is shown.
+	Title string `json:"title,omitempty"`
 	// Description is shown on the consent page and in the token screens.
 	Description string `json:"description"`
 	// Paths are URL path prefixes where a token with this scope authenticates as its owner.

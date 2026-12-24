@@ -95,6 +95,8 @@ A contract is an interface with `//contract:` directives; [`contractgen`](https:
 //contract:id deploy/v1
 //contract:host
 //contract:js hooks
+//contract:title Deploys
+//contract:allows Upload code to the app
 type Deployer interface {
 	// Upload writes changed files to the app.
 	//
@@ -127,6 +129,16 @@ operation's `//op:` line is one of:
   `mail_suppression`). `perm=<group>` gives it a group of its own (`perm=refunds` → `billing:refunds`): put admin
   operations in their own group so a default that gives owners the namespace doesn't reach them.
   `//contract:perm <namespace>` shares one namespace on purpose (the `llm.*` contracts share `llm`).
+- **Its name for people.** `//contract:title <name>` names the scope in the API tokens screen, as a short noun
+  ("Key-value store" for `kv`). Each scope needs one; a group has its own (`//contract:title:refunds Refunds`), and the
+  `:read` half shares its scope's.
+- **What it allows.** `//contract:allows <text>` says what the scope lets someone do, in words for the person granting
+  it: the API tokens screen and the OAuth consent page show it. Start with a verb and name no contract or operation
+  ("Restart the app, and see its status and logs"). Each scope needs one: `//contract:allows:read` for the `:read` half,
+  `//contract:allows:refunds` for a group, `//contract:allows:admin:read` for a group's `:read` half. A scope whose
+  operations only read needs no `:read` text. Contracts that share a
+  namespace repeat its names and texts word for word (`extensions check` compares them). Name what a person would want to know
+  before granting it: money spent, mail sent, things deleted, other people's data, secrets.
 - **Reads.** A GET only reads; `read` marks a POST that only reads. A read operation also passes with the scope's
   `:read` half, a write operation only with the scope itself, which covers its reads too.
 - **Owners.** An operation that acts on one owner's data says where the owner is: `owner=<field>` when an input field

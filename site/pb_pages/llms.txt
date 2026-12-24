@@ -372,7 +372,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 ## AI in your app: How it works
 
 - [Search and RAG](https://pocketone.dev/docs/ai/guides/search): Retrieval-augmented generation (RAG) and hybrid search over your own content: knowledge bases (buckets) filled from files, web pages, Git repositories and collections, and enrich to ground any $llm call in them.
-- [Limits](https://pocketone.dev/docs/ai/guides/limits): Cap what your app spends on models: limits in Settings → LLM for the whole app, each user, each guest and all guests together, by dollars, tokens or calls, per UTC day or month.
+- [Limits](https://pocketone.dev/docs/ai/guides/limits): Cap what your app spends on models: limits in Settings → Extensions → LLM for the whole app, each user, each guest and all guests together, by dollars, tokens or calls, per UTC day or month.
 - [Users and guests](https://pocketone.dev/docs/ai/guides/users-and-guests): $llm.for(ctx) counts a page's model calls for its signed-in user or its guest, so per-user and per-guest limits apply; how guests are told apart, and how to handle a refused call.
 - [Spend and the ledger](https://pocketone.dev/docs/ai/guides/spend): Every model call is recorded: $llm.ledger tells you what's left of each limit, what a user or guest has spent, and where the money goes, by model, kind, person or day.
 

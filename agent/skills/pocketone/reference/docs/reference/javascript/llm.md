@@ -6,7 +6,7 @@ Everything the [LLM](https://pocketone.dev/docs/extensions/llm) extension adds t
 ## $llm
 
 Cloud models, as $llm. $llm.for(e) is the same API with every call counted for whom the request is for (its user,
-else its guest), so the limits in Settings → LLM can cap each user and each guest: pass a route's e or a page's ctx.
+else its guest), so the limits in Settings → Extensions → LLM can cap each user and each guest: pass a route's e or a page's ctx.
 A call a limit refuses throws with code "limit" (429), naming the limit and when it resets.
 
 ### $llm.withContext()
@@ -100,7 +100,7 @@ Returns `number`.
 $llm.text.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → LLM (or one: { provider }), as provider/model.
+This kind's models across the providers in Settings → Extensions → LLM (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -132,7 +132,7 @@ Returns `Promise<{ files: LlmFile[]; model: string; usage: LlmUsage }>`.
 $llm.image.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → LLM (or one: { provider }), as provider/model.
+This kind's models across the providers in Settings → Extensions → LLM (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -176,7 +176,7 @@ Returns `Promise<{ id: string; name?: string; language?: string; gender?: string
 $llm.speech.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → LLM (or one: { provider }), as provider/model.
+This kind's models across the providers in Settings → Extensions → LLM (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -206,7 +206,7 @@ Returns `Promise<{ text: string; language?: string; model: string; usage: LlmUsa
 $llm.transcribe.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → LLM (or one: { provider }), as provider/model.
+This kind's models across the providers in Settings → Extensions → LLM (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -238,7 +238,7 @@ Returns `Promise<{ duration: number lines: { index: number; text: string; start:
 $llm.align.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → LLM (or one: { provider }), as provider/model.
+This kind's models across the providers in Settings → Extensions → LLM (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -299,7 +299,7 @@ Returns `Promise<LlmFile>`.
 $llm.music.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → LLM (or one: { provider }), as provider/model.
+This kind's models across the providers in Settings → Extensions → LLM (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -358,7 +358,7 @@ Returns `Promise<LlmFile>`.
 $llm.video.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → LLM (or one: { provider }), as provider/model.
+This kind's models across the providers in Settings → Extensions → LLM (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -388,7 +388,7 @@ Returns `Promise<{ vectors: number[][]; model: string; usage: LlmUsage }>`.
 $llm.embed.modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
 ```
 
-This kind's models across the providers in Settings → LLM (or one: { provider }), as provider/model.
+This kind's models across the providers in Settings → Extensions → LLM (or one: { provider }), as provider/model.
 
 | Parameter | Type | |
 |---|---|---|
@@ -736,7 +736,7 @@ spent answer about that request's user or guest; on plain $llm, name a subject (
 $llm.ledger.remaining(opts?: { subject?: string }): LlmLimitLeft[]
 ```
 
-For each limit in Settings → LLM that counts the subject's calls, how much is used and left: the tightest first.
+For each limit in Settings → Extensions → LLM that counts the subject's calls, how much is used and left: the tightest first.
 
 | Parameter | Type | |
 |---|---|---|
@@ -793,7 +793,7 @@ $llm.onCall(handler: (e: LlmCallEvent) => void | Promise<void>): void
 ```
 
 Runs before every call that reaches a provider, every kind: change e.model, e.subject or e.input, then e.next();
-or throw e.refuse("...") to refuse it. Runs before the limits in Settings → LLM, which count what it settled on.
+or throw e.refuse("...") to refuse it. Runs before the limits in Settings → Extensions → LLM, which count what it settled on.
 
 | Parameter | Type | |
 |---|---|---|
