@@ -1,71 +1,127 @@
 <%
   meta('title', 'PocketOne · A community fork of PocketBase')
+  meta('description', 'PocketBase with TypeScript hooks, server-rendered pages, point-in-time restore and many apps in one process. Your pb_data and pb_hooks folders work as they are.')
 %>
-<div class="splash">
+<div class="splash home">
   <section class="hero">
     <div>
-      <div class="hero-brand rise">
-        <span class="avatar">
-          <img src="<%=asset('/logo.svg')%>" alt="PocketOne logo" />
-        </span>
-        <h1 class="hero-title">PocketOne</h1>
+      <span class="avatar">
+        <img src="<%=asset('/logo.svg')%>" alt="" />
+      </span>
+      <h1 class="hero-title">PocketOne</h1>
+      <p class="hero-tagline">A community fork of <span>PocketBase</span></p>
+      <p class="lead">
+        PocketOne is PocketBase with TypeScript hooks, server-rendered pages, point-in-time restore and many apps in one
+        process. It runs the <code>pb_data</code>, <code>pb_hooks</code> and <code>pb_migrations</code> folders you
+        already have.
+      </p>
+      <div class="install">
         <pre><code class="language-bash">brew install pocketonehq/tap/pocketone
 pocketone serve</code></pre>
-        <a class="hero-alt" href="/docs/installation#windows">On Windows? Install with Scoop</a>
       </div>
-
-      <h2 class="hero-tagline rise" style="--delay: 0.2s; --rise: 30px">
-        A community fork of <span>PocketBase</span>
-      </h2>
-
-      <p class="lead rise" style="--delay: 0.3s; --rise: 30px; max-width: 40rem; text-align: center">
-        PocketOne is a 100% backward compatible fork of PocketBase with modern JavaScript on the server:
-        <a href="/docs/quickjs">hooks with async, import and TypeScript</a>, and
-        <a href="/docs/pages/sites">async pages in TSX or EJS</a> with no build step. It runs
-        <a href="/docs/isolates">hundreds of PocketBase apps as isolates</a> in one process. Plus point-in-time
-        restore, deploys, MCP for agents and <a href="/docs/features">more</a>. Check out our growing
-        <a href="/docs/extensions">list of extensions</a> and
-        <a href="/docs/writing-an-extension">contribute one of your own</a>.
+      <div class="cta-row">
+        <a href="/docs/installation" class="btn btn-accent">Install</a>
+        <a href="/docs/pocketbase" class="btn btn-outline">Coming from PocketBase</a>
+      </div>
+      <p class="hero-alt">
+        Public alpha, for macOS, Linux and <a href="/docs/installation#windows">Windows</a>. MIT licensed.
       </p>
+    </div>
+  </section>
 
-      <div class="cta-row rise" style="--delay: 0.4s; --rise: 30px">
-        <a href="/docs/installation" class="btn btn-accent">
-          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-          </svg>
-          Install
-        </a>
-        <a href="/docs/overview" class="btn btn-outline">
-          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253z"></path>
-          </svg>
-          Read the Docs
-        </a>
+  <section class="section alt">
+    <div class="container">
+      <h2 class="section-title">What stays the same</h2>
+      <div class="grid">
+        <div>
+          <h3>API and SDKs</h3>
+          <p>Collections, records, auth, files and realtime work as in PocketBase, and so do the JavaScript and Dart SDKs.</p>
+        </div>
+        <div>
+          <h3>Hooks</h3>
+          <p>
+            The JavaScript API is PocketBase's. Hooks run on <a href="/docs/quickjs">QuickJS</a>, and
+            <a href="/docs/quickjs#going-back-to-goja">one setting</a> switches back to PocketBase's own engine.
+          </p>
+        </div>
+        <div>
+          <h3>Tests</h3>
+          <p>
+            The core passes PocketBase's own test suite every day, with
+            <a href="/docs/compatibility">one documented exception</a>.
+          </p>
+        </div>
       </div>
+      <p class="after">
+        Before you move an app, run <code>pocketone check</code> in its folder. It lists
+        <a href="/docs/move-checks">anything that needs a change</a>.
+      </p>
     </div>
   </section>
 
   <section class="section">
     <div class="container">
-      <div class="section-head">
-        <h2 class="section-title">How PocketOne is built</h2>
-        <p class="lead">
-          PocketOne tracks upstream PocketBase. Its own changes to the core are only the hooks extensions need.
-        </p>
+      <h2 class="section-title">What PocketOne adds</h2>
+
+      <div class="row">
+        <div>
+          <h3>Hooks in TypeScript</h3>
+          <p>
+            Hooks can <code>import</code> your own files and <code>node_modules</code> packages, and handlers can
+            <code>await</code>. The app keeps serving other requests while a handler waits.
+          </p>
+          <p><a href="/docs/quickjs">QuickJS hooks</a></p>
+        </div>
+        <div class="window">
+          <header>pb_hooks/products.pb.ts</header>
+          <pre><code class="language-typescript">import { dollars } from "./lib/money"
+
+routerAdd("GET", "/api/price/{id}", async (e) => {
+  const id = e.request.pathValue("id")
+  const product = await e.app.findRecordById.async("products", id)
+  return e.json(200, { price: dollars(product.getFloat("price")) })
+})</code></pre>
+        </div>
       </div>
 
-      <div class="grid">
-        <div class="card center accent">
-          <h3>A small core</h3>
-          <p>Core changes are hooks only: marked in the source, reviewed by someone who didn't write them, and kept small so upstream releases merge cleanly.</p>
+      <div class="row">
+        <div>
+          <h3>Server-rendered pages</h3>
+          <p>
+            A file in <code>pb_pages</code> is a page, and it can read your records directly. Write pages as HTML
+            templates, TSX components or Markdown. There is no build step and no Node. This site is a PocketOne app.
+          </p>
+          <p><a href="/docs/pages">Pages</a> · <a href="/docs/starters">Starter kits</a></p>
         </div>
-        <div class="card center secondary">
-          <h3>Everything is an extension</h3>
-          <p>Each feature is its own Go module with a README and an example. Extensions you don't use add no work to your app.</p>
+        <div class="window">
+          <header>pb_pages/index.ets</header>
+          <pre><code class="language-ejs">&lt;% const products = await ctx.app.findRecordsByFilter.async(
+  'products', 'price > 0', 'name', 20) %>
+&lt;h1>Products&lt;/h1>
+&lt;ul>
+&lt;% for (const p of products) { %>
+  &lt;li>&lt;%= p.getString('name') %>: $&lt;%= p.getFloat('price').toFixed(2) %>&lt;/li>
+&lt;% } %>
+&lt;/ul></code></pre>
         </div>
-        <div class="card center success">
-          <h3>One app or hundreds</h3>
-          <p>The same extension runs on a single app and on every instance of a multi-instance host. PocketHost runs it in production.</p>
+      </div>
+
+      <div class="row">
+        <div>
+          <h3>Many apps on one server</h3>
+          <p>
+            One <code>pocketone</code> process can run hundreds of apps, each at its own hostname with its own data, hooks and
+            dashboard. An app starts on its first request. In our test on a Mac that took 31 to 49 ms.
+          </p>
+          <p><a href="/docs/isolates">PocketBase isolates</a></p>
+        </div>
+        <div class="window">
+          <header>pocketone.yaml</header>
+          <pre><code class="language-yaml"># dev mode: each new *.localhost hostname becomes an app
+server: { http: "127.0.0.1:8090" }
+multisite: {}
+instances: { dev: true }
+pocker: { root: ./pb_root }</code></pre>
         </div>
       </div>
     </div>
@@ -73,47 +129,58 @@ pocketone serve</code></pre>
 
   <section class="section alt">
     <div class="container">
-      <div class="section-head">
-        <h2 class="section-title">What you get</h2>
-        <p class="lead">In every <code>pocketone</code> binary, off until you use it (point-in-time restore is on by default).</p>
-      </div>
-
-      <div class="grid two">
-        <div class="card glass">
-          <ul class="checklist">
-            <li><span><strong>Point-in-time restore:</strong> restore your database to any moment, from the dashboard</span></li>
-            <li><span><strong>Pages:</strong> server-rendered sites from a <code>pb_pages</code> folder, no build step</span></li>
-            <li><span><strong>Deploys:</strong> <code>pocketone deploy</code>, <code>dev</code>, <code>pull</code> and <code>logs</code></span></li>
-            <li><span><strong>MCP:</strong> an endpoint for agents to manage your app</span></li>
+      <h2 class="section-title">Also in the binary</h2>
+      <div class="grid">
+        <div>
+          <h3>Running your app</h3>
+          <ul>
+            <li><a href="/docs/restore">Point-in-time restore</a>: put the database back to any second in the last 72 hours</li>
+            <li><a href="/docs/deploy">Deploy</a>: upload what changed, or sync a folder while you work</li>
+            <li><a href="/docs/extensions/autotls">Auto TLS</a>: certificates on demand, wildcards too</li>
+            <li><a href="/docs/pocketone-yaml">pocketone.yaml</a>: one config file, with secrets in a <code>.env</code></li>
           </ul>
         </div>
-        <div class="card glass">
-          <ul class="checklist">
-            <li><span><strong>API tokens:</strong> long-lived, scoped tokens for scripts</span></li>
-            <li><span><strong>Auto TLS:</strong> certificates on demand, wildcards too</span></li>
-            <li><span><strong>Bulk mail:</strong> campaigns to your own users</span></li>
-            <li><span><strong>A config file:</strong> <code>pocketone.yaml</code>, with secrets kept out of your hooks</span></li>
+        <div>
+          <h3>Building it</h3>
+          <ul>
+            <li><a href="/docs/ai">AI models</a>: text, images, speech and search, with your own provider keys</li>
+            <li><a href="/docs/bulk-mail">Bulk mail</a>: campaigns and mail templates</li>
+            <li><a href="/docs/wasm">WASM modules</a>: call Go, Rust, C or Zig code from JavaScript</li>
+            <li><a href="/docs/desktop">Desktop apps</a> (preview): macOS, Windows and Linux builds of the same folder</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Scripts and agents</h3>
+          <ul>
+            <li><a href="/docs/mcp">MCP</a>: an AI agent signs in and works with your app under your account's rights</li>
+            <li><a href="/docs/tokens">API tokens</a>: named, scoped, and revoked one at a time</li>
+            <li><a href="/docs/remote">Remote CLI</a>: admin commands against any of your apps</li>
           </ul>
         </div>
       </div>
-
-      <div class="cta-row" style="margin-top: 2rem">
-        <a href="/docs/extensions" class="btn btn-outline">All extensions</a>
-      </div>
+      <p class="after">
+        Restore, deploy, MCP and API tokens are on by default.
+        <a href="/docs/billing">Billing</a> with Stripe, Paddle or Creem is an extension you add to your own build.
+        <a href="/docs/extensions#all-extensions">All extensions</a>
+      </p>
     </div>
   </section>
 
   <section class="section">
-    <div class="container">
-      <div class="section-head">
-        <h2 class="section-title">Built in the open</h2>
-        <p class="lead">
-          Ask questions and share ideas in
-          <a href="https://github.com/pocketonehq/pocketone/discussions">Discussions</a>, report bugs in
-          <a href="https://github.com/pocketonehq/pocketone/issues">Issues</a>, and send your extensions as pull requests.
-          Start with <a href="/docs/writing-an-extension">Writing an extension</a>.
-        </p>
-      </div>
+    <div class="container narrow">
+      <h2 class="section-title">How it's built</h2>
+      <p>
+        PocketOne tracks PocketBase's releases. It changes PocketBase's own code only to add the hooks extensions need
+        and to fix bugs, and <a href="https://github.com/pocketonehq/pocketone#changes-we-made-to-pocketbase">every change is listed</a>.
+        Each feature is an extension in its own Go module. <a href="https://pockethost.io">PocketHost</a> runs PocketOne
+        in production.
+      </p>
+      <p>
+        Ask questions in <a href="https://github.com/pocketonehq/pocketone/discussions">Discussions</a> or on
+        <a href="https://discord.gg/nVTxCMEcGT">Discord</a>, report bugs in
+        <a href="https://github.com/pocketonehq/pocketone/issues">Issues</a>, and see
+        <a href="/docs/writing-an-extension">Writing an extension</a> to add one of your own.
+      </p>
     </div>
   </section>
 </div>
