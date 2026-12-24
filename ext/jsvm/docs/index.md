@@ -131,7 +131,8 @@ curl "http://127.0.0.1:8090/slug/Hello%20World%21"
 - `import` and `require()` find files the same way: relative paths first, then packages in `node_modules`.
 - Node's `fs`, `path`, `crypto`, `http`, `stream`, `zlib`, `util`, `events` and others are built in, and so are web
   standards such as `fetch`, `URL`, `WebSocket` and `crypto.subtle`. The JSVM extension's page lists
-  [what each one has](/docs/extensions/jsvm#web-standards-and-nodes-modules).
+  [what each one has](/docs/extensions/jsvm#web-standards-and-nodes-modules), and [Web and Node APIs](guides/web-and-node.md)
+  has examples.
 - A module loads once per app, so every file that imports it shares the same instance and its state. If two requests need
   a new module at the same moment, the second one waits until it's loaded.
 
@@ -528,6 +529,7 @@ contracts, shared globals and async handlers.
 ## Next
 
 - [QuickJS and goja](goja.md): how the engines differ, for hook files written for PocketBase.
+- [Web and Node APIs](guides/web-and-node.md): `fetch`, files, streams, webhooks, WebSockets and npm packages, by example.
 - [JSVM](/docs/extensions/jsvm): every file type, module resolution rule and setting.
 - [Hooks](/docs/hooks) and [Custom routes](/docs/routes): what to write in a hook file.
 - [JavaScript API](/docs/reference/javascript/pocketbase): every global, hook and type.

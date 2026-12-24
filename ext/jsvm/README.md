@@ -214,6 +214,8 @@ routerAdd("GET", "/hit", (e) => e.json(200, { hits: bump() }))
 
 ### Web standards and Node's modules
 
+[Web and Node APIs](docs/guides/web-and-node.md) has examples of the common ones.
+
 Globals, as in browsers and Node:
 
 | For | Globals |
