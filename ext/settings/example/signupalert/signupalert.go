@@ -163,8 +163,8 @@ func (s editable) Test(ctx context.Context, values json.RawMessage) error {
 	return post(ctx, next, "test")
 }
 
-// parse checks submitted settings. An empty token keeps the saved one, unless the URL changed: the saved token was
-// meant for the old address.
+// parse checks submitted settings. An empty token keeps the saved one and null removes it, unless the URL changed: the
+// saved token was meant for the old address.
 func parse(values json.RawMessage, saved Settings) (Settings, error) {
 	var next Settings
 	if err := json.Unmarshal(values, &next); err != nil {
@@ -177,8 +177,8 @@ func parse(values json.RawMessage, saved Settings) (Settings, error) {
 	if next.On && next.URL == "" {
 		return next, errors.New("enter a webhook URL to send alerts to")
 	}
-	if next.Token == "" && next.URL == saved.URL {
-		next.Token = saved.Token
+	if next.URL == saved.URL {
+		next.Token = settingsv1.Secret(values, "token", next.Token, saved.Token)
 	}
 	return next, nil
 }

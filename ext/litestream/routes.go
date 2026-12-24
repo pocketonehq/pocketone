@@ -43,7 +43,7 @@ func (s settingsSection) Info() settingsv1.Info {
 			{Key: "bucket", Label: "Bucket", Type: settingsv1.FieldText, ShowIf: "enabled"},
 			{Key: "region", Label: "Region", Type: settingsv1.FieldText, ShowIf: "enabled"},
 			{Key: "accessKey", Label: "Access key", Type: settingsv1.FieldText, ShowIf: "enabled"},
-			{Key: "secret", Label: "Secret", Type: settingsv1.FieldSecret, ShowIf: "enabled"},
+			{Key: "secret", Label: "Secret", Type: settingsv1.FieldSecret, ShowIf: "enabled", OnRemove: "Without it, the history can't be kept in the bucket."},
 			{Key: "prefix", Label: "Key prefix", Type: settingsv1.FieldText, Placeholder: DefaultS3Prefix, ShowIf: "enabled"},
 			{Key: "forcePathStyle", Label: "Force path-style addressing", Type: settingsv1.FieldBool, Help: "For MinIO and similar servers.", ShowIf: "enabled"},
 		}}
@@ -66,7 +66,8 @@ func (s settingsSection) parse(values json.RawMessage) (Settings, error) {
 	if err := json.Unmarshal(values, &next.S3); err != nil {
 		return Settings{}, &extkit.Error{Code: "bad_request", Message: "expected the S3 settings: " + err.Error(), Status: 400}
 	}
-	return mergeSecret(next, prev), nil
+	next.S3.Secret = settingsv1.Secret(values, "secret", next.S3.Secret, prev.S3.Secret)
+	return next, nil
 }
 
 func (s settingsSection) Save(_ context.Context, values json.RawMessage) (json.RawMessage, error) {

@@ -1,11 +1,14 @@
 package creem_test
 
 import (
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	"pocketone.dev/ext/billing"
 	paymentsv1 "pocketone.dev/ext/contracts/payments/v1"
+	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/creem"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/conformance"
@@ -40,5 +43,33 @@ func TestWithBilling(t *testing.T) {
 	}
 	if list, _ := p.SKUs(t.Context()); list.Collection != "_creem_skus" {
 		t.Fatalf("collection %q", list.Collection)
+	}
+}
+
+// A saved key stays when the form sends it empty, and goes when it sends null (Remove).
+func TestRemoveKey(t *testing.T) {
+	app, err := tests.NewTestApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer app.Cleanup()
+	exts := []extkit.Extension{settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}
+	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	s := settingsv1.Contract.Must(app)
+	for _, c := range []struct{ values, key, webhook string }{
+		{`{"apiKey": "creem_test_x", "webhookSecret": "x"}`, "true", "true"},
+		{`{"apiKey": "", "webhookSecret": ""}`, "true", "true"},
+		{`{"apiKey": null, "webhookSecret": ""}`, "false", "true"},
+		{`{"apiKey": "", "webhookSecret": null}`, "false", "false"},
+	} {
+		got, err := s.Save(t.Context(), extkit.Auth{Kind: "superuser"}, settingsv1.Change{Extension: creem.Name, Values: json.RawMessage(c.values)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v := string(got.Values); !strings.Contains(v, `"apiKeySet":`+c.key) || !strings.Contains(v, `"webhookSecretSet":`+c.webhook) {
+			t.Fatalf("after %s: %s", c.values, v)
+		}
 	}
 }

@@ -22,7 +22,7 @@ A wire contract ([settings.go](settings.go)).
 | Test | `POST /api/_c/settings/v1/test` with `{"extension": "litestream", "values": {...}}` | `settings` |
 
 Each extension's `values` are its own shape (see its README). Secrets come back empty with a flag that they're set;
-saving an empty secret keeps the saved one. `Test` answers `{"ok": false, "message": ...}` when the settings don't
+saving an empty secret keeps the saved one, and `null` removes it. `Test` answers `{"ok": false, "message": ...}` when the settings don't
 work. Only superusers may call any of them.
 
 ## Provide
@@ -38,7 +38,9 @@ and declares `WorksWith: extkit.IDs("settings/v1")`.
 
 Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret`, `bool`, `number`, `select`, `url` or
 `readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. A field with `ShowIf`, the
-key of a `bool` field, shows only while that one is on; `TestIf` on the `Info` does the same for Test. `Group` puts it on another
+key of a `bool` field, shows only while that one is on; `TestIf` on the `Info` does the same for Test. A saved
+`secret` has a **Remove** link, which sends `null`: read the field with `settingsv1.Secret`, and say in `OnRemove` what
+stops working without it. `Group` puts it on another
 extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it gets its
 own page, listed by its `Title` under **Extensions** in the Settings sidebar.
 

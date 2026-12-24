@@ -9,6 +9,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 ### Upgrading
 
 - If your extension's section sets `Group: "mail"`, remove it. The section gets its own page under **Settings → Extensions**. To say something on Settings → Mail settings, give the section a `Notices` method. `window.pocketone.settings.mount("mail")` no longer shows anything.
+- If your extension has a `secret` field, read it in `Save` and `Test` with `settingsv1.Secret(values, key, typed, saved)`. Until it does, the new **Remove** link leaves the saved secret in place.
 
 ### Added
 
@@ -20,6 +21,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - A notice can go on Settings → Application too: `settingsv1.PageApplication`.
 - A notice can go on another extension's settings: `settingsv1.PageOf("billing")`. A page an extension draws itself shows them with `window.pocketone.settings.notices("extensions/<name>")`.
+- A saved secret can be removed: a **Remove** link under the field, applied by Save. Over the API, save `null`. A field's `OnRemove` says what stops working without it.
 
 ### Changed
 

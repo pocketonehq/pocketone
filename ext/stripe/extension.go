@@ -127,9 +127,11 @@ func (section) Info() settingsv1.Info {
 		Group:       "billing",
 		Testable:    true,
 		Fields: []settingsv1.Field{
-			{Key: "secretKey", Label: "Secret key", Type: settingsv1.FieldSecret, Placeholder: "sk_live_... or sk_test_...",
+			{Key: "secretKey", Label: "Secret key", Type: settingsv1.FieldSecret,
+				OnRemove: "Without it, checkouts stop and Billing can't change or refund existing Stripe purchases.", Placeholder: "sk_live_... or sk_test_...",
 				Help: "A test key (sk_test_) uses Stripe's sandbox. A restricted key works when it can write Checkout Sessions, subscriptions and refunds and read prices, customers and payments."},
-			{Key: "webhookSecret", Label: "Webhook signing secret", Type: settingsv1.FieldSecret, Placeholder: "whsec_..."},
+			{Key: "webhookSecret", Label: "Webhook signing secret", Type: settingsv1.FieldSecret,
+				OnRemove: "Without it, renewals and cancellations from Stripe no longer reach Billing.", Placeholder: "whsec_..."},
 			{Key: "managedPayments", Label: "Managed Payments", Type: settingsv1.FieldBool,
 				Help: "Stripe sells as merchant of record: it collects and files sales tax and VAT and handles disputes, for an extra fee. Applies to new checkouts."},
 		},
@@ -153,7 +155,7 @@ func (x section) Get(context.Context) (json.RawMessage, error) {
 	return view(s)
 }
 
-// merge applies a form's values to the saved settings: an empty secret keeps the saved one.
+// merge applies a form's values to the saved settings: an empty secret keeps the saved one, null removes it.
 func (x section) merge(values json.RawMessage) (Settings, error) {
 	cur, err := load(x.app)
 	if err != nil {
@@ -164,12 +166,8 @@ func (x section) merge(values json.RawMessage) (Settings, error) {
 		return Settings{}, &extkit.Error{Code: "bad_request", Message: "invalid settings", Status: 400}
 	}
 	in.SecretKey, in.WebhookSecret = strings.TrimSpace(in.SecretKey), strings.TrimSpace(in.WebhookSecret)
-	if in.SecretKey == "" {
-		in.SecretKey = cur.SecretKey
-	}
-	if in.WebhookSecret == "" {
-		in.WebhookSecret = cur.WebhookSecret
-	}
+	in.SecretKey = settingsv1.Secret(values, "secretKey", in.SecretKey, cur.SecretKey)
+	in.WebhookSecret = settingsv1.Secret(values, "webhookSecret", in.WebhookSecret, cur.WebhookSecret)
 	if in.SecretKey != "" && !strings.HasPrefix(in.SecretKey, "sk_") && !strings.HasPrefix(in.SecretKey, "rk_") {
 		return Settings{}, &extkit.Error{Code: "bad_request", Message: "the secret key starts with sk_ or rk_ (not the publishable pk_ key)", Status: 400}
 	}

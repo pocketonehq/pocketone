@@ -28,6 +28,10 @@ Sections named after a PocketOne release are from before extensions had versions
 - An app that stops waits for its own snapshots and compactions to end before it closes the database, instead of closing it under them.
 - On macOS, a restore could be skipped: the app restarted with the database it already had, because it took its own lock from before the restart for another process.
 
+### Added
+
+- A saved S3 secret can be removed, also after the bucket is turned off.
+
 ## 0.0.2 (2026-12-20)
 
 ### Fixed

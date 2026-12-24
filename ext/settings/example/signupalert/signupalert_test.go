@@ -68,6 +68,10 @@ func TestSaveAndTest(t *testing.T) {
 	if err != nil || !r.OK || token != "" {
 		t.Fatalf("test of another URL: %+v %v, sent %q", r, err, token)
 	}
+	v, err = s.Save(ctx, superuser, change(`{"on": true, "url": "`+hook.URL+`", "token": null}`))
+	if err != nil || !strings.Contains(string(v.Values), `"tokenSet":false`) {
+		t.Fatalf("remove the token: %s %v", v.Values, err)
+	}
 	var e *extkit.Error
 	if _, err := s.Save(ctx, superuser, change(`{"on": true, "url": "hooks"}`)); !errors.As(err, &e) || e.Status != 400 {
 		t.Fatalf("a bad URL: %v", err)

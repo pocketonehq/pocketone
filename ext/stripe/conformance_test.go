@@ -1,11 +1,14 @@
 package stripe_test
 
 import (
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	"pocketone.dev/ext/billing"
 	paymentsv1 "pocketone.dev/ext/contracts/payments/v1"
+	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/conformance"
 	"pocketone.dev/ext/settings"
@@ -40,5 +43,33 @@ func TestWithBilling(t *testing.T) {
 	}
 	if list, _ := p.SKUs(t.Context()); list.Collection != "_stripe_skus" {
 		t.Fatalf("collection %q", list.Collection)
+	}
+}
+
+// A saved key stays when the form sends it empty, and goes when it sends null (Remove).
+func TestRemoveKey(t *testing.T) {
+	app, err := tests.NewTestApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer app.Cleanup()
+	exts := []extkit.Extension{settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}
+	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	s := settingsv1.Contract.Must(app)
+	for _, c := range []struct{ values, key, webhook string }{
+		{`{"secretKey": "sk_test_x", "webhookSecret": "whsec_x"}`, "true", "true"},
+		{`{"secretKey": "", "webhookSecret": ""}`, "true", "true"},
+		{`{"secretKey": null, "webhookSecret": ""}`, "false", "true"},
+		{`{"secretKey": "", "webhookSecret": null}`, "false", "false"},
+	} {
+		got, err := s.Save(t.Context(), extkit.Auth{Kind: "superuser"}, settingsv1.Change{Extension: stripe.Name, Values: json.RawMessage(c.values)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v := string(got.Values); !strings.Contains(v, `"secretKeySet":`+c.key) || !strings.Contains(v, `"webhookSecretSet":`+c.webhook) {
+			t.Fatalf("after %s: %s", c.values, v)
+		}
 	}
 }

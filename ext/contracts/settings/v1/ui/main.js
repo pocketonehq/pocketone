@@ -24,13 +24,28 @@
                 continue;
             }
             if (f.key in edits) out[f.key] = edits[f.key];
-            if (f.type === "secret" && !(f.key in edits)) out[f.key] = ""; // empty keeps the saved one
+            if (f.type === "secret" && !(f.key in edits)) out[f.key] = ""; // empty keeps the saved one, null removes it
         }
         return out;
     }
 
     // whether the switch a showIf or testIf names is on
     const isOn = (key, data) => !key || !!(key in data.edits ? data.edits[key] : data.values?.[key]);
+
+    // a saved secret has Remove under it, which waits for Save like any other change
+    const saved = (f, data) => f.type === "secret" && !!data.values?.[f.key + "Set"];
+    const removing = (f, data) => saved(f, data) && data.edits[f.key] === null;
+    function remover(f, data) {
+        const undo = () => {
+            const { [f.key]: _, ...edits } = data.edits;
+            data.edits = edits;
+        };
+        return t.div({ className: "field-help", hidden: () => !saved(f, data) || !!data.edits[f.key] },
+            () => (removing(f, data) && f.onRemove ? t.span({ className: "txt-danger" }, f.onRemove, " ") : null),
+            t.button({ type: "button", className: "link-hint", style: "text-decoration: underline", ariaLabel: () => `${removing(f, data) ? "Keep" : "Remove"} ${f.label}`,
+                onclick: () => (removing(f, data) ? undo() : (data.edits = { ...data.edits, [f.key]: null })) },
+                () => (removing(f, data) ? "Undo" : "Remove")));
+    }
 
     function input(f, data) {
         const required = () => !!f.required && isOn(f.showIf, data); // a hidden field can't hold up Save
@@ -59,7 +74,7 @@
                     value: () => v() ?? "", oninput: (e) => set(e.target.value === "" ? 0 : Number(e.target.value)) });
             case "secret":
                 return t.input({ type: "password", autocomplete: "new-password",
-                    placeholder: () => (data.values?.[f.key + "Set"] ? "•••••• (set; type to replace)" : f.placeholder || "Not set"),
+                    placeholder: () => (removing(f, data) ? "Will be removed when you save" : data.values?.[f.key + "Set"] ? "•••••• (set; type to replace)" : f.placeholder || "Not set"),
                     value: () => data.edits[f.key] ?? "", oninput: (e) => set(e.target.value) });
             case "readonly":
                 return t.div({ className: "flex gap-5" },
@@ -114,8 +129,9 @@
         load();
 
         // hidden in place: a field rebuilt when edits change would lose focus while you type
-        const field = (f) => t.div({ className: f.type === "bool" ? "col-lg-12" : "col-lg-6", hidden: () => !isOn(f.showIf, data) },
+        const field = (f) => t.div({ className: f.type === "bool" ? "col-lg-12" : "col-lg-6", hidden: () => !isOn(f.showIf, data) && (info.readOnly || !saved(f, data)) },
             f.type === "bool" ? input(f, data) : t.div({ className: "field" }, t.label({}, f.label), input(f, data)),
+            f.type === "secret" && !info.readOnly ? remover(f, data) : null,
             f.help ? t.div({ className: "field-help" }, f.help) : null);
         const changed = () => Object.keys(data.edits).length > 0;
         const root = t.div({ pbEvent: `settingsSection:${info.extension}`, className: "pocketone-settings-section m-b-base" }, () => {

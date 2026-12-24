@@ -122,11 +122,13 @@ func (section) Info() settingsv1.Info {
 		Group:       "billing",
 		Testable:    true,
 		Fields: []settingsv1.Field{
-			{Key: "apiKey", Label: "API key", Type: settingsv1.FieldSecret, Placeholder: "pdl_live_apikey_... or pdl_sdbx_apikey_...",
+			{Key: "apiKey", Label: "API key", Type: settingsv1.FieldSecret,
+				OnRemove: "Without it, checkouts stop and Billing can't change or refund existing Paddle purchases.", Placeholder: "pdl_live_apikey_... or pdl_sdbx_apikey_...",
 				Help: "Developer tools → Authentication. A sandbox key (pdl_sdbx_) uses Paddle's sandbox."},
 			{Key: "clientToken", Label: "Client-side token", Type: settingsv1.FieldText, Placeholder: "live_... or test_...",
 				Help: "Developer tools → Authentication. The checkout page loads Paddle.js with it; it isn't secret."},
-			{Key: "webhookSecret", Label: "Webhook secret key", Type: settingsv1.FieldSecret, Placeholder: "pdl_ntfset_...",
+			{Key: "webhookSecret", Label: "Webhook secret key", Type: settingsv1.FieldSecret,
+				OnRemove: "Without it, renewals and cancellations from Paddle no longer reach Billing.", Placeholder: "pdl_ntfset_...",
 				Help: "The secret key of the notification destination."},
 		},
 	}
@@ -149,7 +151,7 @@ func (x section) Get(context.Context) (json.RawMessage, error) {
 	return view(s)
 }
 
-// merge applies a form's values to the saved settings: an empty secret keeps the saved one.
+// merge applies a form's values to the saved settings: an empty secret keeps the saved one, null removes it.
 func (x section) merge(values json.RawMessage) (Settings, error) {
 	cur, err := load(x.app)
 	if err != nil {
@@ -160,12 +162,8 @@ func (x section) merge(values json.RawMessage) (Settings, error) {
 		return Settings{}, &extkit.Error{Code: "bad_request", Message: "invalid settings", Status: 400}
 	}
 	in.APIKey, in.ClientToken, in.WebhookSecret = strings.TrimSpace(in.APIKey), strings.TrimSpace(in.ClientToken), strings.TrimSpace(in.WebhookSecret)
-	if in.APIKey == "" {
-		in.APIKey = cur.APIKey
-	}
-	if in.WebhookSecret == "" {
-		in.WebhookSecret = cur.WebhookSecret
-	}
+	in.APIKey = settingsv1.Secret(values, "apiKey", in.APIKey, cur.APIKey)
+	in.WebhookSecret = settingsv1.Secret(values, "webhookSecret", in.WebhookSecret, cur.WebhookSecret)
 	bad := func(msg string) (Settings, error) {
 		return Settings{}, &extkit.Error{Code: "bad_request", Message: msg, Status: 400}
 	}

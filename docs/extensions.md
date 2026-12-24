@@ -404,8 +404,8 @@ func (s editable) Test(ctx context.Context, values json.RawMessage) error {
 	return post(ctx, next, "test")
 }
 
-// parse checks submitted settings. An empty token keeps the saved one, unless the URL changed: the saved token was
-// meant for the old address.
+// parse checks submitted settings. An empty token keeps the saved one and null removes it, unless the URL changed: the
+// saved token was meant for the old address.
 func parse(values json.RawMessage, saved Settings) (Settings, error) {
 	var next Settings
 	if err := json.Unmarshal(values, &next); err != nil {
@@ -418,8 +418,8 @@ func parse(values json.RawMessage, saved Settings) (Settings, error) {
 	if next.On && next.URL == "" {
 		return next, errors.New("enter a webhook URL to send alerts to")
 	}
-	if next.Token == "" && next.URL == saved.URL {
-		next.Token = saved.Token
+	if next.URL == saved.URL {
+		next.Token = settingsv1.Secret(values, "token", next.Token, saved.Token)
 	}
 	return next, nil
 }
@@ -473,7 +473,8 @@ What each part does:
 - **Storage** is yours. Use the [kv/v1](../ext/contracts/kv/v1/README.md) helpers, which need no collection or
   migration. Start the name with `_` when the settings hold a secret: the key-value API and `$kv` can't read those.
 - **Secrets** never leave the server. `Get` returns the field empty with `<key>Set: true` beside it, and an empty value
-  in `Save` or `Test` means the saved one. Keep the saved secret only while the address it's sent to is the same, as
+  in `Save` or `Test` means the saved one, and `null` (the form's **Remove**) means none: `settingsv1.Secret` works out
+  which. A field's `OnRemove` tells the admin what stops working without it. Keep the saved secret only while the address it's sent to is the same, as
   `parse` does; otherwise someone could change the URL, press **Test** and receive it.
 - **Errors:** the form checks little, and the API and CLI skip it, so check every value in `Save`. Return an
   `*extkit.Error` with status 400 and a message that says what to fix; the dashboard shows the message. From `Test`,

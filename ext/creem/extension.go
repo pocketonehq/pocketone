@@ -115,10 +115,12 @@ func (section) Info() settingsv1.Info {
 		Group:       "billing",
 		Testable:    true,
 		Fields: []settingsv1.Field{
-			{Key: "apiKey", Label: "API key", Type: settingsv1.FieldSecret, Placeholder: "creem_... or creem_test_...",
+			{Key: "apiKey", Label: "API key", Type: settingsv1.FieldSecret,
+				OnRemove: "Without it, checkouts stop and Billing can't change or refund existing Creem purchases.", Placeholder: "creem_... or creem_test_...",
 				Help: "From Developers in Creem's dashboard. A test-mode key (creem_test_, shown with Test Mode on) uses Creem's test API."},
 			{Key: "webhookSecret", Label: "Webhook secret", Type: settingsv1.FieldSecret,
-				Help: "From the webhook in Creem's dashboard (Developers → Webhooks). Test mode has its own webhooks and secret."},
+				OnRemove: "Without it, renewals and cancellations from Creem no longer reach Billing.",
+				Help:     "From the webhook in Creem's dashboard (Developers → Webhooks). Test mode has its own webhooks and secret."},
 		},
 	}
 }
@@ -139,7 +141,7 @@ func (x section) Get(context.Context) (json.RawMessage, error) {
 	return view(s)
 }
 
-// merge applies a form's values to the saved settings: an empty secret keeps the saved one.
+// merge applies a form's values to the saved settings: an empty secret keeps the saved one, null removes it.
 func (x section) merge(values json.RawMessage) (Settings, error) {
 	cur, err := load(x.app)
 	if err != nil {
@@ -150,12 +152,8 @@ func (x section) merge(values json.RawMessage) (Settings, error) {
 		return Settings{}, &extkit.Error{Code: "bad_request", Message: "invalid settings", Status: 400}
 	}
 	in.APIKey, in.WebhookSecret = strings.TrimSpace(in.APIKey), strings.TrimSpace(in.WebhookSecret)
-	if in.APIKey == "" {
-		in.APIKey = cur.APIKey
-	}
-	if in.WebhookSecret == "" {
-		in.WebhookSecret = cur.WebhookSecret
-	}
+	in.APIKey = settingsv1.Secret(values, "apiKey", in.APIKey, cur.APIKey)
+	in.WebhookSecret = settingsv1.Secret(values, "webhookSecret", in.WebhookSecret, cur.WebhookSecret)
 	if in.APIKey != "" && !strings.HasPrefix(in.APIKey, "creem_") {
 		return Settings{}, &extkit.Error{Code: "bad_request", Message: "the API key starts with creem_", Status: 400}
 	}

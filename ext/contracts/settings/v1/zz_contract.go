@@ -57,7 +57,7 @@ var W = extkit.NewWire(Contract, "settings", func(inner Settings, g *extkit.Guar
 	},
 	extkit.Op[Settings]{
 		Name:   "save",
-		Desc:   "Replaces one extension's settings and applies them. A secret left empty keeps its saved value. Settings a host sets are read-only here.",
+		Desc:   "Replaces one extension's settings and applies them. A secret left empty keeps its saved value; null removes it. Settings a host sets are read-only here.",
 		Method: "POST",
 		Path:   "save",
 		In:     reflect.TypeOf(Change{}),

@@ -147,14 +147,6 @@ func toPublic(s Settings) publicSettings {
 	return p
 }
 
-// mergeSecret keeps the stored secret when an update leaves it empty (the form never receives it).
-func mergeSecret(next, prev Settings) Settings {
-	if next.S3.Secret == "" {
-		next.S3.Secret = prev.S3.Secret
-	}
-	return next
-}
-
 // testS3 checks that the bucket accepts a write and a delete under the prefix.
 func testS3(s S3Settings) error {
 	s.Enabled = true

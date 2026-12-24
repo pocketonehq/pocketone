@@ -37,8 +37,8 @@ type Settings interface {
 	//op: GET get
 	Get(ctx context.Context, a extkit.Auth, in Ref) (Values, error)
 
-	// Save replaces one extension's settings and applies them. A secret left empty keeps its saved value. Settings a
-	// host sets are read-only here.
+	// Save replaces one extension's settings and applies them. A secret left empty keeps its saved value; null
+	// removes it. Settings a host sets are read-only here.
 	//
 	//op: POST save
 	Save(ctx context.Context, a extkit.Auth, in Change) (Values, error)
@@ -94,7 +94,7 @@ type Notice struct {
 const (
 	FieldText     = "text"
 	FieldTextarea = "textarea" // several lines of text (Markdown, say); dashboards without it show a one-line input
-	FieldSecret   = "secret"   // Get returns it empty, with "<key>Set": true when one is saved; saving it empty keeps it
+	FieldSecret   = "secret"   // Get returns it empty, with "<key>Set": true when one is saved; [Secret] reads what a save sends
 	FieldBool     = "bool"
 	FieldNumber   = "number"
 	FieldSelect   = "select"
@@ -111,7 +111,26 @@ type Field struct {
 	Placeholder string   `json:"placeholder,omitempty"`
 	Options     []Option `json:"options,omitempty"` // FieldSelect
 	Required    bool     `json:"required,omitempty"`
-	ShowIf      string   `json:"showIf,omitempty"` // the Key of a FieldBool: shown while that one is on; hidden values are kept
+	ShowIf      string   `json:"showIf,omitempty"` // the Key of a FieldBool: shown while that one is on (a saved secret always is); hidden values are kept
+
+	// OnRemove says what stops working without a FieldSecret. The form shows it after the admin clicks Remove, before
+	// they save.
+	OnRemove string `json:"onRemove,omitempty"`
+}
+
+// Secret is a FieldSecret's value after a save: typed (what values has for key, as the extension read it), the saved one
+// when that's empty, or none when values has null for key, which is what the form's Remove sends.
+func Secret(values json.RawMessage, key, typed, saved string) string {
+	if typed != "" {
+		return typed
+	}
+	var sent map[string]any
+	if json.Unmarshal(values, &sent) == nil {
+		if v, ok := sent[key]; ok && v == nil {
+			return ""
+		}
+	}
+	return saved
 }
 
 // Option is one choice of a select field.

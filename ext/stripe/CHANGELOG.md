@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Added
+
+- Billing → Settings: a saved key can be removed, not just replaced.
+
 ## 0.0.2 (2026-12-20)
 
 ### Added

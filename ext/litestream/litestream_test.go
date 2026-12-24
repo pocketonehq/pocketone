@@ -3,6 +3,7 @@ package litestream
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
 	"io"
@@ -488,9 +489,14 @@ func TestSettingsAPIAndEncryption(t *testing.T) {
 	if pub.Secret != "" || !pub.SecretSet {
 		t.Fatalf("public settings leak or lose the secret: %+v", pub)
 	}
-	next := mergeSecret(Settings{S3: S3Settings{Enabled: true, Bucket: "b2", Region: "r", Endpoint: "https://s3.example.com", AccessKey: "ak"}}, got)
-	if next.S3.Secret != "very-secret" {
-		t.Fatal("an update without a secret dropped it")
+	section := settingsSection{&appHistory{app: app}}
+	next, err := section.parse(json.RawMessage(`{"enabled": true, "bucket": "b2", "secret": ""}`))
+	if err != nil || next.S3.Secret != "very-secret" {
+		t.Fatalf("an update without a secret dropped it: %v", err)
+	}
+	next, err = section.parse(json.RawMessage(`{"enabled": false, "secret": null}`))
+	if err != nil || next.S3.Secret != "" {
+		t.Fatalf("null didn't remove the secret: %v", err)
 	}
 	if err := SaveSettings(app, Settings{S3: S3Settings{Enabled: true, Bucket: "b"}}); err == nil {
 		t.Fatal("S3 on with empty fields should be refused")
