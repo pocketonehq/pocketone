@@ -50,7 +50,7 @@ func (t *bodyCapTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 		}
 		res, err = base.RoundTrip(req)
 	}
-	if err != nil || t.max <= 0 {
+	if err != nil || t.max <= 0 || res.StatusCode == http.StatusSwitchingProtocols { // a WebSocket reads and writes it
 		return res, err
 	}
 	if res.ContentLength > t.max {

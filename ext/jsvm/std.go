@@ -115,6 +115,7 @@ const stdBootJS = `
 	lazy("internal/errors", "DOMException")
 	lazy("internal/abort", "AbortController AbortSignal")
 	lazy("internal/blob", "Blob File")
+	lazy("internal/websocket", "WebSocket MessageEvent CloseEvent ErrorEvent")
 	lazy("internal/subtle", "CryptoKey SubtleCrypto")
 	lazy("internal/fetch", "fetch Headers Request Response")
 	lazy("internal/formdata", "FormData")
@@ -125,6 +126,15 @@ const stdBootJS = `
 	for (const name of ["dispose", "asyncDispose"]) {
 		if (!Symbol[name]) Object.defineProperty(Symbol, name, { value: Symbol("Symbol." + name) })
 	}
+	// V8's, which Node packages call in their error classes
+	Object.defineProperty(Error, "captureStackTrace", { configurable: true, writable: true, value: function captureStackTrace(o, upTo) {
+		let lines = new Error().stack.split("\n").slice(1)
+		if (typeof upTo === "function" && upTo.name) {
+			const i = lines.findIndex((l) => l.trimStart().startsWith("at " + upTo.name + " "))
+			if (i >= 0) lines = lines.slice(i + 1)
+		}
+		Object.defineProperty(o, "stack", { configurable: true, writable: true, value: lines.join("\n") })
+	} })
 	lazy("internal/misc", "performance navigator crypto setImmediate clearImmediate")
 	lazy("buffer", "Buffer")
 	hide("self", globalThis)
@@ -134,6 +144,7 @@ const stdBootJS = `
 		"addListener", "removeListener", "removeAllListeners", "emit", "listeners", "listenerCount", "umask"]) {
 		process[name] = { [name](...a) { return extra()[name](...a) } }[name]
 	}
+	Object.defineProperty(process, Symbol.toStringTag, { configurable: true, value: "process" })
 	Object.defineProperty(process.hrtime, "bigint", { value: () => extra().hrtime.bigint() })
 	for (const name of ["pid", "stdout", "stderr"]) {
 		Object.defineProperty(process, name, { configurable: true, enumerable: true, get: () => extra()[name] })

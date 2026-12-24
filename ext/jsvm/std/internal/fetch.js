@@ -176,7 +176,16 @@ class Body {
 	}
 }
 
-const networkError = (cause) => new TypeError("fetch failed", { cause })
+// withCode gives a Go network error the code Node's would have
+const withCode = (e) => {
+	const m = String(e?.message ?? e)
+	const code = /connection refused/.test(m) ? "ECONNREFUSED" : /no such host/.test(m) ? "ENOTFOUND" : /reset by peer|\bEOF$|broken pipe/.test(m) ? "ECONNRESET"
+		: /timed? ?out|for too long|deadline exceeded/i.test(m) ? "ETIMEDOUT" : /certificate has expired/.test(m) ? "CERT_HAS_EXPIRED" : /x509:/.test(m) ? "UNABLE_TO_VERIFY_LEAF_SIGNATURE" : undefined
+	const out = e instanceof Error ? e : new Error(m)
+	if (code && out.code === undefined) out.code = code
+	return out
+}
+const networkError = (cause) => new TypeError("fetch failed", { cause: withCode(cause) })
 
 // extract gives a body and its Content-Type for what an app passes as one
 const extract = (v) => {
@@ -438,4 +447,4 @@ async function fetch(input, init = undefined) {
 	return responseOf(response, { type: "basic", url: r.url, redirected: r.redirected, status: r.status, statusText: r.statusText, headers: received(r.headers) })
 }
 
-module.exports = { fetch, Headers, Request, Response }
+module.exports = { fetch, Headers, Request, Response, withCode }

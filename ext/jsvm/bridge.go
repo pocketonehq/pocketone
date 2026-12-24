@@ -1037,8 +1037,11 @@ func (vm *VM) callRef(ctx context.Context, r *jsRef, args []reflect.Value, ft re
 	on, goid := vm.whereAmI()
 	if on {
 		o = vm.cur // re-entrant: it belongs to the call it runs for
-	} else if ctx != nil {
-		defer vm.endRequest(o)
+	} else {
+		defer o.end()
+		if ctx != nil {
+			defer vm.endRequest(o)
+		}
 	}
 	ended := func() {}
 	defer func() { ended() }()

@@ -57,6 +57,12 @@ const messages = {
 	ERR_INVALID_ARG_VALUE: [TypeError, (name, value, reason = "is invalid") =>
 		"The " + (name.includes(".") ? "property" : "argument") + " '" + name + "' " + reason + ". Received " + require("internal/inspect").inspect(value)],
 	ERR_INVALID_URL: [TypeError, () => "Invalid URL"],
+	ERR_HTTP_HEADERS_SENT: [Error, (what) => "Cannot " + what + " headers after they are sent to the client"],
+	ERR_HTTP_INVALID_HEADER_VALUE: [TypeError, (value, name) => 'Invalid value "' + value + '" for header "' + name + '"'],
+	ERR_INVALID_CHAR: [TypeError, (what, name) => "Invalid character in " + what + (name === undefined ? "" : ' ["' + name + '"]')],
+	ERR_INVALID_HTTP_TOKEN: [TypeError, (what, value) => what + ' must be a valid HTTP token ["' + value + '"]'],
+	ERR_INVALID_PROTOCOL: [TypeError, (got, want) => 'Protocol "' + got + '" not supported. Expected "' + want + '"'],
+	ERR_UNESCAPED_CHARACTERS: [TypeError, (what) => what + " contains unescaped characters"],
 	ERR_INVALID_URI: [URIError, () => "URI malformed"],
 	ERR_INVALID_URL_SCHEME: [TypeError, (s) => "The URL must be of scheme " + s],
 	ERR_INVALID_FILE_URL_PATH: [TypeError, (s) => "File URL path " + s],

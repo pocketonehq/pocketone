@@ -143,6 +143,7 @@ type VM struct {
 
 	slow      chan struct{} // held by the slow calculation that runs (stdkdf.go)
 	open      openFiles
+	sockets   atomic.Int64 // WebSockets open
 	openOnce  sync.Once
 	formData  *jsRef // turns a JS FormData into a formBody (stdform.go); nil until the app makes one
 	origParse *jsRef // QuickJS's own JSON.parse, for a call with a reviver
@@ -172,6 +173,9 @@ type owner struct {
 	timers atomic.Int64
 	// idle, when set, is closed once timers is 0 (endRequest waits for it). Used with the turn.
 	idle chan struct{}
+	// ends is what stops with the call (onEnd), and ended that it has.
+	ends  []*func()
+	ended bool
 	// ctx is the call's context, made when a Go function first asks for one (ownerCtx); cancelled with the owner.
 	ctx  context.Context
 	stop context.CancelCauseFunc

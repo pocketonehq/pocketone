@@ -28,7 +28,13 @@ func nodeVM(t testing.TB, dir string) (*VM, *[]string) {
 		if err := bindNode(vm, dir, os.ReadFile); err != nil {
 			t.Fatal(err)
 		}
-		vm.setFunc("__print", func(c *call) (any, error) { *lines = append(*lines, c.str(0)); return nil, nil })
+		vm.setFunc("__print", func(c *call) (any, error) {
+			if os.Getenv("STD_LOG") != "" {
+				t.Log(c.str(0))
+			}
+			*lines = append(*lines, c.str(0))
+			return nil, nil
+		})
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -96,6 +102,62 @@ func TestCryptoMatchesNode(t *testing.T) {
 	vm, lines := nodeVM(t, dir)
 	runFinished(t, vm, `require("./crypto.cjs")`)
 	compareLines(t, *lines, "testdata/std/crypto.golden")
+}
+
+// http and https requests do what Node's do.
+func TestHTTPMatchesNode(t *testing.T) {
+	stop := make(chan struct{})
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		switch r.URL.Path {
+		case "/redirect":
+			w.Header().Set("Location", "/echo")
+			w.WriteHeader(302)
+			return
+		case "/empty":
+			w.WriteHeader(204)
+			return
+		case "/hang":
+			select {
+			case <-stop:
+			case <-r.Context().Done():
+			}
+			return
+		case "/slow":
+			for range 5 {
+				io.WriteString(w, strings.Repeat("x", 1000))
+				w.(http.Flusher).Flush()
+				time.Sleep(5 * time.Millisecond)
+			}
+			return
+		}
+		h := w.Header()
+		h.Set("Content-Type", "application/json")
+		h["Set-Cookie"], h["X-Joined"] = []string{"a=1", "b=2"}, []string{"1", "2"}
+		length := ""
+		if r.ContentLength > 0 {
+			length = fmt.Sprint(r.ContentLength)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]string{"method": r.Method, "url": r.URL.RequestURI(), "body": string(b), "type": r.Header.Get("Content-Type"),
+			"length": length, "a": latin1String(r.Header.Get("X-A")), "b": strings.Join(r.Header.Values("X-B"), ", "), "auth": r.Header.Get("Authorization")})
+	}))
+	defer s.Close()
+	defer close(stop)
+	dir, err := filepath.Abs("testdata/std")
+	if err != nil {
+		t.Fatal(err)
+	}
+	vm, lines := nodeVM(t, dir)
+	runFinished(t, vm, `globalThis.__api = "`+s.URL+`"; require("./http.cjs")`)
+	compareLines(t, *lines, "testdata/std/http.golden")
+}
+
+func latin1String(s string) string {
+	r := make([]rune, 0, len(s))
+	for _, b := range []byte(s) {
+		r = append(r, rune(b))
+	}
+	return string(r)
 }
 
 // runFinished runs code, which leaves a promise in __finished, and waits for that promise.

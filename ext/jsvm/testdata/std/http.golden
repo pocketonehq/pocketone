@@ -1,0 +1,19 @@
+get: [ true, 200, 'OK', '1.1', [ 'a=1', 'b=2' ], '1, 2', [ '1', '2' ], 'application/json', true, { a: 'é', auth: '', b: '1, 2', body: '', length: '', method: 'GET', type: '', url: '/echo?a=1' } ]
+post whole: [ 200, { a: '', auth: '', b: '', body: 'héllo', length: '6', method: 'POST', type: 'text/plain', url: '/echo' } ]
+post pieces: [ 200, { a: '', auth: '', b: '', body: 'one two three', length: '', method: 'POST', type: '', url: '/echo' } ]
+post length: [ 200, { a: '', auth: '', b: '', body: 'abcdef', length: '6', method: 'PUT', type: '', url: '/echo' } ]
+pipe: [ 200, { a: '', auth: '', b: '', body: 'abc', length: '', method: 'POST', type: '', url: '/echo' } ]
+options: [ 200, { a: '', auth: 'Basic YmVuOnB3', b: '', body: '', length: '', method: 'GET', type: '', url: '/echo' } ]
+headers: [ [ 1, '2' ], [ 'a', 'b-b', 'host' ], [ 'A', 'B-b', 'Host' ], true, false, 'GET', '/echo', 'http:', '127.0.0.1', undefined, 'TypeError ERR_INVALID_HTTP_TOKEN Header name must be a valid HTTP token ["a b"]', 'TypeError ERR_INVALID_CHAR Invalid character in header content ["a"]', 'TypeError ERR_HTTP_INVALID_HEADER_VALUE Invalid value "undefined" for header "a"' ]
+not followed: [ 302, '/echo' ]
+no content: [ 204, '' ]
+head: [ 200, '' ]
+streamed: [ 5000, true ]
+destroy: throws Error ECONNRESET socket hang up
+destroy with an error: "mine"
+abort in the body: [ [ 'aborted', 'ECONNRESET', 'close' ], false ]
+signal: [ 'AbortError', 'ABORT_ERR' ]
+timeout: true
+refused: "ECONNREFUSED"
+bad: [ 'TypeError ERR_INVALID_PROTOCOL Protocol "https:" not supported. Expected "http:"', 'TypeError ERR_INVALID_PROTOCOL Protocol "http:" not supported. Expected "https:"', 'TypeError ERR_UNESCAPED_CHARACTERS Request path contains unescaped characters', 'TypeError ERR_INVALID_HTTP_TOKEN Method must be a valid HTTP token ["A B"]', 'TypeError ERR_INVALID_ARG_TYPE' ]
+agents: [ 'http:', 443, true, 3, 'Not Found', true ]

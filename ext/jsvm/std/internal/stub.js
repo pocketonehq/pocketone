@@ -2,7 +2,6 @@
 "use strict"
 const { codes: { ERR_FEATURE_UNAVAILABLE_ON_PLATFORM } } = require("internal/errors")
 const values = {
-	http: { METHODS: ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"], maxHeaderSize: 16384 },
 	worker_threads: { isMainThread: true, parentPort: null, workerData: null, threadId: 0 },
 	cluster: { isMaster: true, isPrimary: true, isWorker: false },
 	http2: { constants: {} },

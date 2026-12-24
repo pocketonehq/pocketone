@@ -128,8 +128,11 @@ func (vm *VM) runHandler(h *jsRef, app core.App, args ...any) error {
 	on, goid := vm.whereAmI()
 	if on {
 		o = vm.cur // a hook fired by a sync Go call from JS belongs to the call that made it
-	} else if ctx != nil {
-		defer vm.endRequest(o)
+	} else {
+		defer o.end()
+		if ctx != nil {
+			defer vm.endRequest(o)
+		}
 	}
 	derr := vm.do(on, goid, func() {
 		vm.cur = o

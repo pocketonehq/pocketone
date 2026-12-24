@@ -175,3 +175,59 @@ openai: [
     'assistants\r\n' +
     '--...\r\n'
 ]
+jose: [
+  'eyJhbGciOiJIUzI1NiJ9.eyJpZCI6NywiaWF0IjoxNzAwMDAwMDAwLCJpc3MiOiJwMSJ9.Ah_HJKIn1baJ-eQuZd-WWu_-1s6hBvArBhvciRQiENs',
+  { id: 7, iat: 1700000000, iss: 'p1' },
+  { alg: 'RS256' },
+  { alg: 'PS384' },
+  { alg: 'ES256' },
+  { alg: 'EdDSA' },
+  { b: 2 },
+  '0123456789abcdef0123456789abcdef',
+  'ERR_JWS_SIGNATURE_VERIFICATION_FAILED'
+]
+form-data: [
+  200,
+  '--...\r\n' +
+    'Content-Disposition: form-data; name="a"\r\n' +
+    '\r\n' +
+    '1\r\n' +
+    '--...\r\n' +
+    'Content-Disposition: form-data; name="file"; filename="x.txt"\r\n' +
+    'Content-Type: text/plain\r\n' +
+    '\r\n' +
+    'hello\r\n' +
+    '--...\r\n' +
+    'Content-Disposition: form-data; name="stream"; filename="s.bin"\r\n' +
+    'Content-Type: application/octet-stream\r\n' +
+    '\r\n' +
+    'one two\r\n' +
+    '--...\r\n',
+  'multipart/form-data; boundary=...'
+]
+node-fetch: [
+  200,
+  true,
+  'application/json',
+  '{"é":1}',
+  '--...\r\nContent-Disposition: form-data; name="k"\r\n\r\nv\r\n--...',
+  [ 'AbortError', true ],
+  'data: {"choices":[{"index":0,"delta":{"content":"Hel"}}]}\n' +
+    '\n' +
+    'data: {"choices":[{"index":0,"delta":{"content":"lo "}}]}\n' +
+    '\n' +
+    'data: {"choices":[{"index":0,"delta":{"content":"wörld"}}]}\n' +
+    '\n' +
+    'data: [DONE]\n' +
+    '\n',
+  [ 'FetchError', 'ECONNREFUSED' ]
+]
+axios: [
+  200,
+  'POST',
+  '{"a":[1,"é"]}',
+  [ 'AxiosError', 'ERR_BAD_REQUEST', 401, 'bad key' ],
+  194,
+  '--...\r\nContent-Disposition: form-data; name="x"\r\n\r\n1\r\n--...\r\n',
+  'ECONNREFUSED'
+]

@@ -114,4 +114,60 @@ ta("openai", async () => {
 	return [words, failed, file.method, file.url, file.body]
 })
 
+ta("jose", async () => {
+	const jose = await import("jose"), key = new TextEncoder().encode("0123456789abcdef0123456789abcdef")
+	const token = await new jose.SignJWT({ id: 7 }).setProtectedHeader({ alg: "HS256" }).setIssuedAt(1700000000).setIssuer("p1").sign(key)
+	const list = [token, (await jose.jwtVerify(token, key, { issuer: "p1" })).payload]
+	for (const alg of ["RS256", "PS384", "ES256", "EdDSA"]) {
+		const { publicKey, privateKey } = await jose.generateKeyPair(alg, { extractable: true })
+		const jwk = await jose.exportJWK(publicKey)
+		const jwks = jose.createLocalJWKSet({ keys: [{ ...jwk, alg, kid: "k" }] })
+		const again = await jose.importPKCS8(await jose.exportPKCS8(privateKey), alg)
+		list.push((await jose.jwtVerify(await new jose.SignJWT({ alg }).setProtectedHeader({ alg, kid: "k" }).sign(again), jwks)).payload)
+	}
+	const secret = new Uint8Array(32).fill(7)
+	const box = await new jose.EncryptJWT({ b: 2 }).setProtectedHeader({ alg: "dir", enc: "A256GCM" }).encrypt(secret)
+	const kw = await new jose.CompactEncrypt(key).setProtectedHeader({ alg: "PBES2-HS256+A128KW", enc: "A128CBC-HS256" }).encrypt(secret)
+	return [...list, (await jose.jwtDecrypt(box, secret)).payload, Buffer.from((await jose.compactDecrypt(kw, secret, { keyManagementAlgorithms: ["PBES2-HS256+A128KW"] })).plaintext).toString(), await jose.jwtVerify(token + "x", key).catch((e) => e.code)]
+})
+
+const api = () => globalThis.__api
+const FormData2 = require("form-data")
+ta("form-data", async () => {
+	const form = new FormData2()
+	form.append("a", "1")
+	form.append("file", Buffer.from("hello"), { filename: "x.txt", contentType: "text/plain" })
+	form.append("stream", Readable.from(["one ", "two"]), { filename: "s.bin", knownLength: 7 })
+	const res = await new Promise((resolve, reject) => form.submit(api() + "/form", (e, r) => (e ? reject(e) : resolve(r))))
+	let s = ""
+	for await (const c of res) s += c
+	return [res.statusCode, JSON.parse(s).body, res.headers["x-type"]]
+})
+
+ta("node-fetch", async () => {
+	const { default: fetch, FormData, AbortError } = await import("node-fetch")
+	const r = await fetch(api() + "/echo", { method: "POST", body: JSON.stringify({ é: 1 }), headers: { "Content-Type": "application/json" } })
+	const list = [r.status, r.ok, r.headers.get("x-type"), (await r.json()).body]
+	const f = new FormData()
+	f.set("k", "v")
+	list.push((await (await fetch(api() + "/echo", { method: "POST", body: f })).json()).body)
+	const ac = new AbortController()
+	setTimeout(() => ac.abort(), 1)
+	list.push(await fetch(api() + "/v1/chat/completions", { method: "POST", body: '{"stream":true}', signal: ac.signal }).then((r) => r.text()).catch((e) => [e.name, e instanceof AbortError]))
+	const s = await fetch(api() + "/v1/chat/completions", { method: "POST", body: '{"stream":true}' })
+	let n = ""
+	for await (const c of s.body) n += c
+	return [...list, n, await fetch("http://127.0.0.1:1/").catch((e) => [e.name, e.code])]
+})
+
+ta("axios", async () => {
+	const axios = require("axios")
+	const r = await axios.post(api() + "/echo", { a: [1, "é"] }, { params: { q: "x y" }, headers: { "X-T": 1 } })
+	const bad = await axios.get(api() + "/v1/models").catch((e) => [e.name, e.code, e.response.status, e.response.data.error.message])
+	const s = await axios.post(api() + "/v1/chat/completions", { stream: true }, { responseType: "stream" })
+	let n = 0
+	for await (const c of s.data) n += c.length
+	return [r.status, r.data.method, r.data.body, bad, n, (await axios.postForm(api() + "/f", { x: 1 })).data.body, await axios.get("http://127.0.0.1:1/").catch((e) => e.code)]
+})
+
 globalThis.__finished = (async () => { for (const f of later) await f() })()
