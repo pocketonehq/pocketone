@@ -214,15 +214,18 @@ pocketone dev</code></pre>
             One <code>pocketone</code> process can run hundreds of apps, each at its own hostname with its own data, hooks and
             dashboard. An app starts on its first request. In our test on a Mac that took 31 to 49 ms.
           </p>
+          <p>
+            List your apps in a file and point <code>pocketone.yaml</code> at it.
+          </p>
           <p><a href="/docs/isolates">PocketBase isolates</a></p>
         </div>
         <div class="window">
-          <header>pocketone.yaml</header>
-          <pre><code class="language-yaml"># dev mode: each new *.localhost hostname becomes an app
-server: { http: "127.0.0.1:8090" }
-multisite: {}
-instances: { dev: true }
-pocker: { root: ./pb_root }</code></pre>
+          <header>instances.yaml</header>
+          <pre><code class="language-yaml">instances:
+  - id: blog                  # its folder: pb_root/blog
+    hosts: [blog.example.com]
+  - id: shop
+    hosts: [shop.example.com, www.shop.example.com]</code></pre>
         </div>
       </div>
     </div>
