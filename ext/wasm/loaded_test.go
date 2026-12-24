@@ -170,7 +170,9 @@ func TestUnloadWhileRunning(t *testing.T) {
 func TestLoadedTogether(t *testing.T) {
 	t.Parallel()
 	names := []string{"a", "b", "c"}
-	e := newApp(t, wasm.Config{MaxModulesMB: 4}, func(_ core.App, dir string) {
+	// Timeout also limits how long a call waits for room. Two fit at a time and most load their module again, which on a
+	// slow machine under -race takes longer than the default lets the last ones wait.
+	e := newApp(t, wasm.Config{MaxModulesMB: 4, Timeout: time.Minute}, func(_ core.App, dir string) {
 		for _, name := range names {
 			install(t, dir, name, tiny(false, 3<<19))
 		}
