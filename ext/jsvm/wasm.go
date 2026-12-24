@@ -593,7 +593,7 @@ type wasmCallEngine struct {
 }
 
 const (
-	wasmMaxStacks  = 32 << 20 // of the calls a call into WebAssembly is inside of
+	wasmMaxStacks  = 8 << 20  // of the calls a call into WebAssembly is inside of
 	wasmSpareStack = 64 << 10 // a larger one isn't kept for the next call
 )
 
