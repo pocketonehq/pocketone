@@ -74,6 +74,7 @@ set there: Amazon SES returns one while the app's SMTP server is SES's. The one 
 | [creem](../../../../ext/creem/README.md) | works with |
 | [litestream](../../../../ext/litestream/README.md) | works with |
 | [llm](../../../../ext/llm/README.md) | works with |
+| [llm-search](../../../../ext/llm-search/README.md) | works with |
 | [llms-txt](../../../../ext/llms-txt/README.md) | works with |
 | [mailrelay](../../../../ext/mailrelay/README.md) | works with |
 | [paddle](../../../../ext/paddle/README.md) | works with |

@@ -102,7 +102,7 @@ while a model works; there are no blocking versions to reach for. Each call name
 | `$llm.music.createAsync({ model, prompt, lyrics?, seconds?, wait? })`, `getAsync(id)`, `contentAsync(id, index)` | Music, as a job (below). |
 | `$llm.video.createAsync({ model, prompt, image?, seconds?, size?, aspectRatio?, wait? })`, `getAsync(id)`, `contentAsync(id, index)` | Video, as a job. |
 | `$llm.embed.embedAsync({ model, input, dimensions? })` | One vector per text: `{ vectors, model, usage }`. |
-| `$llm.<kind>.modelsAsync({ provider? })` | The models your providers offer of that kind, with their prices, size, features and languages where known (below). |
+| `$llm.<kind>.modelsAsync({ provider? })` | The models your providers offer of that kind, with their prices, size, features and languages where known (below), `setupUrl`, the dashboard page where providers are added, and `failed`, the providers that couldn't be asked (`[{ provider, error }]`). |
 | `$llm.file(file)`, `$llm.fileAsync(file)` | A generated file as a PocketBase file, for `record.set("field", ...)`; `fileAsync` also downloads one the provider gave only a URL for. |
 | `$llm.fromRecord(record, field)` | The other way: a record's stored file as a file with its bytes, to send to a model (a voice clip, audio to transcribe). |
 | `$llm.chat.*` | Stored conversations, from the [LLM Chat](https://pocketone.dev/docs/extensions/llm-chat) extension. |

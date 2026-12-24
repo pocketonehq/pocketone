@@ -832,6 +832,8 @@ type LlmUsage = { inputTokens?: number; outputTokens?: number; cachedTokens?: nu
 | Member | Type | |
 |---|---|---|
 | `models` | `{ id: string; provider: string; type: string; name?: string; kinds: string[]; inputs?: string[]; reasoning?: boolean; contextTokens?: number; /** USD per unit ("1M input tokens", "1M output tokens", "1M cached input tokens", "1M tokens", "second", "megapixel", * "image", "1K characters", "request"): listed by the provider, or measured from this app's billed calls (calls: how * many). None: the price isn't known. */ prices?: { unit: string; usd: number; source?: "listed" \| "measured"; calls?: number }[]; description?: string; /** parameters, as its maker names them: "1.7B", "30B (3B active)" */ size?: string; /** "tools", "structured output", "vision", "audio input", "voice cloning", "voice design", "built-in voices", "lyrics" */ features?: string[]; /** ISO 639-1 codes */ languages?: string[] }[]` |  |
+| `setupUrl?` | `string` | The dashboard page where providers are added, to send an admin to when models is empty. |
+| `failed?` | `{ provider: string; error: string }[]` | The providers that couldn't be asked, and why: their models are missing from the list. |
 
 ### LlmJob
 

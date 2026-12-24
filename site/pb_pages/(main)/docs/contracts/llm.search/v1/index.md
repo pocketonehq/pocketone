@@ -18,7 +18,7 @@ itself; llm.text/v1 and llm.chat/v1 calls take `enrich` to add a search's passag
 [`Enrich`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/search/v1/enrich.go) helper every provider of those contracts uses.
 
 A wire contract at `/api/_c/llm.search/v1` ([search.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/search/v1/search.go)), one provider. The [llm-search](/docs/extensions/llm-search)
-extension provides it. It brings the dashboard's **Search** screen ([ui/main.js](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/search/v1/ui/main.js)), which calls only this
+extension provides it. It brings the dashboard's **Settings → Extensions → Search** page ([ui/main.js](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/search/v1/ui/main.js)), which calls only this
 contract (and llm.embed/v1's model list), so it works whoever provides it.
 
 ## Use

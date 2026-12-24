@@ -41,7 +41,8 @@ own page, listed by its `Title` under **Extensions** in the Settings sidebar.
 When a form can't hold it, an extension draws its page from a dashboard script: it sets
 `window.pocketone.settingsPages["<extension>"]` to `{ title, draw }`, and the page is listed under **Extensions** too
 ([A page you draw yourself](https://pocketone.dev/docs/writing-an-extension#a-page-you-draw-yourself)). It needs a section, without fields,
-only if it has settings.
+only if it has settings. A feature that keeps its settings on its own screens sets `{ title, href }` instead, and the
+list links to them.
 
 To show more than fields, such as when something last ran, add a script to the dashboard that listens for
 `mount:settingsSection:<extension>` and appends to the section's element (`e.detail`). The element fires `saved` after
@@ -131,6 +132,7 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | [creem](https://pocketone.dev/docs/extensions/creem) | works with |
 | [litestream](https://pocketone.dev/docs/extensions/litestream) | works with |
 | [llm](https://pocketone.dev/docs/extensions/llm) | works with |
+| [llm-search](https://pocketone.dev/docs/extensions/llm-search) | works with |
 | [llms-txt](https://pocketone.dev/docs/extensions/llms-txt) | works with |
 | [mailrelay](https://pocketone.dev/docs/extensions/mailrelay) | works with |
 | [paddle](https://pocketone.dev/docs/extensions/paddle) | works with |

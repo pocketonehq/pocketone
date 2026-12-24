@@ -42,7 +42,7 @@ base is one page or ten thousand.
 ## 1. Make a bucket
 
 A bucket is a knowledge base: content that's searched together. Your app makes the bucket it needs, once at startup.
-The description is what your admins see on the dashboard's Search screen, so say what belongs there:
+The description is what your admins see in Settings → Extensions → Search, so say what belongs there:
 
 ```ts
 // pb_hooks/search.pb.js
@@ -57,13 +57,12 @@ onBootstrap((e) => {
 })
 ```
 
-Calling it again changes nothing, so your admins' changes stick. You can also make a bucket on the Search screen.
+Calling it again changes nothing, so your admins' changes stick. You can also make a bucket in Settings → Extensions → Search.
 
 ## 2. Add your content
 
-Open the dashboard and choose **Search** in the header. A sidebar lists **Chat**, **Search**, **Settings** and every
-bucket. Open yours and add **sources**. Each one is a single row you can refresh, replace or remove, however many
-documents it brings:
+In the dashboard, open **Settings → Extensions → Search**. The **Buckets** tab lists every bucket. Open yours and add
+**sources**. Each one is a single row you can refresh, replace or remove, however many documents it brings:
 
 - **Drop files, folders or zips** on it (Markdown, text or code inside), or choose files.
 - **Paste text.**
@@ -79,8 +78,8 @@ longer has are removed. For a new version under another name (`guide-v2.zip`), u
 one's row. Each source goes from `reading` to `ready`, and its documents from `in line` to `embedding` to `ready`; open
 a row to see its documents.
 
-To try a bucket out, use **Chat** in the sidebar: pick buckets and a model, ask questions in words, and read the
-answers with the passages they're grounded in (follow-ups keep the conversation). **Search** shows the raw hybrid
+To test a bucket, use the **Try a chat** tab: pick buckets and a model, ask questions in words, and read the
+answers with the passages they're grounded in (follow-ups keep the conversation). **Try a search** shows the raw hybrid
 search results instead: exactly what `$llm.search` and `enrich` get.
 
 ### From code
@@ -154,7 +153,7 @@ Without `viewer`, a search sees everything, as your own server code does. Always
 
 ## The embedding model
 
-One embedding model embeds every bucket, so any of them can be searched together. **Settings** on the Search screen
+One embedding model embeds every bucket, so any of them can be searched together. The **Embedding model** tab
 shows it and lets you change it; every bucket is then embedded again in the background, with its progress shown.
 Search keeps working meanwhile: chunks not yet re-embedded are still found by keyword search.
 

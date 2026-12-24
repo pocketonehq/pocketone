@@ -33,6 +33,10 @@ Over HTTP (a superuser, or a token with the scope shown):
 | Content | `POST /api/_c/llm.music/v1/content` | `{"id": "...", "index": 0}` | `llm:read` |
 | Models | `GET /api/_c/llm.music/v1/models` | `?provider=` (optional) | `llm:read` |
 
+Models answers `{"models": [...], "setupUrl", "failed": [{"provider", "error"}]}`: `setupUrl` is the dashboard page
+where providers are added, for when the list is empty, and `failed` the providers that couldn't be asked, whose models
+are missing. A provider that fails isn't an error of the call.
+
 `create` and `get` answer a job: `{"id", "status" (queued, running, done, failed), "progress", "files", "outputs",
 "error", "model", "usage"}`. With `wait` (`"5m"`) `create` returns once the job stops, its files included; without it,
 at once. The id carries the provider (`vultr:music_02a2…`), and the provider keeps the job. `content` returns one of a
@@ -48,6 +52,8 @@ Implement `musicv1.Music` and provide it in `Register` (`musicv1.Contract.Provid
 `provider/` prefix, answer `not_supported` for a provider that can't do this kind, `unknown_model` for a missing model
 or provider, and `provider` with the cloud's own message (never its key) when the cloud refuses. Fill `model` with the
 full `provider/model` that answered, and `usage` with what the provider reports.
+In `Models`, set `setupUrl` to the dashboard page where your providers are added, if you have one.
+List a provider you couldn't ask in `failed` instead of returning an error.
 
 ## Commands and APIs
 

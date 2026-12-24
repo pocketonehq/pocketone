@@ -24,7 +24,7 @@ import llmcalltypesv1 "pocketone.dev/ext/contracts/types/llm/call/v1"
 | `SplitModel` | A model reference (`provider/model`) and its parts. `Kind*` names each kind of call. |
 | `File` | A file a call returns. |
 | `Usage`, `Price`, `MicroUSD`, `Unit*`, `Source*` | What a call used and cost. |
-| `ModelInfo`, `Models`, `ModelsInput`, `Feature*` | What a provider offers. |
+| `ModelInfo`, `Models`, `ModelsInput`, `ProviderFailure`, `Feature*` | What a provider offers, the dashboard page where providers are added (`setupUrl`), and the providers that couldn't be asked (`failed`). |
 | `Job`, `JobRef`, `ContentInput`, `Job*` | Calls that run as jobs. |
 | `Options` | Provider-specific options passed through. |
 | `Enrich`, `CompleteResult` | Search hits added to a prompt as passages, and a text call's result. |
@@ -344,6 +344,12 @@ ModelInfo is one model, as each contract's models operation lists it. Every fiel
 ```go
 type Models struct {
 	Models []ModelInfo `json:"models"`
+	// SetupURL is the dashboard page where the app's admins add providers ("#/settings/extensions/llm"), to send someone
+	// to when Models is empty; "" when there's none.
+	SetupURL string `json:"setupUrl,omitempty"`
+	// Failed are the providers whose models couldn't be listed, so Models is missing theirs. It's not an error: Models
+	// holds what the others offer, which may be nothing.
+	Failed []ProviderFailure `json:"failed,omitempty"`
 }
 ```
 
@@ -388,6 +394,19 @@ type Price struct {
 ```
 
 Price is one of a model's prices: USD per Unit, one of the Unit constants. A price is a rate on one meter of a call; a model may list several (input and output tokens), and a call's cost is each meter's use times its rate, added up.
+
+<a id="go-providerfailure"></a>
+
+#### ProviderFailure
+
+```go
+type ProviderFailure struct {
+	Provider string `json:"provider"` // its name in Settings → Extensions → LLM
+	Error    string `json:"error"`    // what went wrong, for a person to read
+}
+```
+
+ProviderFailure is a provider that couldn't be asked, and why.
 
 <a id="go-usage"></a>
 

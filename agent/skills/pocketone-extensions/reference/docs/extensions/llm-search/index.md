@@ -7,9 +7,9 @@ LLM Search is retrieval-augmented generation (RAG) for PocketOne apps, part of [
 keeps **buckets**, knowledge bases of your content, and runs the pipeline: **ingestion** (sources become documents,
 documents become chunks that remember their section, lines and record), **embeddings** with the app's one embedding
 model (picked for you from Settings → Extensions → LLM), and **hybrid search** (semantic search by vector similarity and keyword
-search by BM25, merged). Your app makes the bucket it needs; you fill it on the dashboard's **Search** screen with
+search by BM25, merged). Your app makes the bucket it needs; you fill it in the dashboard, **Settings → Extensions → Search**, with
 **sources**: files, folders and zips you drop, pasted text, web pages and Git repositories it keeps current, or
-collections it keeps in sync. **Chat** on that screen lets you try it out.
+collections it keeps in sync. Its **Try a search** and **Try a chat** tabs show what your app gets.
 
 The usual use is grounding a model's answer in your content. Name the buckets on a model call (`enrich`) and the best
 passages go into the prompt:
@@ -57,7 +57,7 @@ nothing else to set:
 
 - **The embedding model** is one for the whole app, so every bucket can be searched together. The first time anything
   needs it, Search picks the cheapest embedding model your providers list and keeps it (in kv, `_llm_search/model`).
-  Change it on the Search screen: every bucket is embedded again in the background, with its progress shown there, and
+  Change it on the page's **Embedding model** tab: every bucket is embedded again in the background, with its progress shown there, and
   search keeps working meanwhile (chunks not yet done are still found by their words). Content added before there's a
   provider waits, and is embedded once there is one.
 - **Each bucket** has a title, a description of what belongs in it, and limits: at most 2,000 documents and 50 MB of
@@ -189,6 +189,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 | [LLM](https://pocketone.dev/docs/extensions/llm) | Embeds chunks and queries (llm.embed/v1), and adds passages to text calls with `enrich`. Search's own HTTP and MCP API is the [llm.search/v1](https://pocketone.dev/docs/contracts/llm.search/v1) contract. |
 | [LLM Chat](https://pocketone.dev/docs/extensions/llm-chat) | `enrich` on a chat or a send. |
 | [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Keeps the app's embedding model. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Shows Search's page, Settings → Extensions → Search. Without it there's no page; the API and `$llm.search` still work. |
 | [Sandbox](https://pocketone.dev/docs/extensions/sandbox) | On a Pocker host, its egress guard covers page and repository fetches. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Each instance keeps its own buckets and model in its own database. |
 
@@ -196,7 +197,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 ```go
 // Command example is a PocketBase app with search buckets: the llm extension embeds, search keeps the buckets. Add a
-// provider with embedding models in Settings → Extensions → LLM, run `go run . serve`, open the dashboard's Search screen, make a
+// provider with embedding models in Settings → Extensions → LLM, run `go run . serve`, open Settings → Extensions → Search, make a
 // bucket and drop Markdown files on it. Or over HTTP as a superuser:
 //
 //	POST /api/_c/search/v1/ensure   {"name": "docs"}

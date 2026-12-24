@@ -33,7 +33,7 @@ Then, in the dashboard (http://127.0.0.1:8090/_/):
 1. **Settings → Extensions → LLM:** add a provider with chat and embedding models (Vultr has both), and a limit for **all guests
    together**, such as $1 a day. Answers to visitors who aren't signed in are refused until there is one.
 2. Open http://127.0.0.1:8090 and ask something. The first question after a start waits a moment while the docs are
-   embedded; **Search** in the dashboard shows the `docs` bucket and its progress.
+   embedded; **Settings → Extensions → Search** in the dashboard shows the `docs` bucket and its progress.
 
 Make it yours:
 
