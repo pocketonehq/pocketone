@@ -189,9 +189,6 @@ func Register(app core.App, cfg Config) (*BulkMail, error) {
 		}
 		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: "bulkmail", FS: ui})
 		bm.bindScreens(se)
-		if err := bm.moveAPIURL(); err != nil {
-			se.App.Logger().Error("bulkmail: moving its API URL to the app's setting", "error", err)
-		}
 		bm.StartSender()
 		return se.Next()
 	})
@@ -319,24 +316,6 @@ func (bm *BulkMail) apiBase() string {
 		return strings.TrimRight(bm.app.Settings().Meta.AppURL, "/")
 	}
 	return base
-}
-
-// moveAPIURL hands the address these settings used to hold to the app's API URL setting.
-func (bm *BulkMail) moveAPIURL() error {
-	s, err := bm.Settings() // first: it moves settings saved before kv/v1
-	if err != nil {
-		return err
-	}
-	var old struct {
-		APIURL string `json:"apiUrl"`
-	}
-	if _, err := kvv1.Get(bm.app, settingsName, &old); err != nil {
-		return err
-	}
-	if moved, err := apiurlv1.Move(bm.app, Name, old.APIURL); err != nil || !moved {
-		return err
-	}
-	return bm.SaveSettings(s)
 }
 
 // defaultFooter is the footer when the Footer setting is empty: Config.Footer (pocketone.yaml), else [DefaultFooter].

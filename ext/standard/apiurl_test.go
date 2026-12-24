@@ -8,16 +8,13 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"pocketone.dev/ext/bulkmail"
-	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
-	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/standard"
 )
 
-// The addresses Mail and Amazon SES used to keep themselves move to the app's API URL the next time it serves: the first
-// one, when they differ.
-func TestAPIURLsMove(t *testing.T) {
+// Mail and Amazon SES build their addresses from the Application URL, and from the app's API URL when it's set.
+func TestAPIURL(t *testing.T) {
 	app, _ := newApp(t, standard.New(), nil)
 	su := extkit.Auth{Kind: "superuser"}
 	s := settingsv1.Contract.Must(app)
@@ -77,31 +74,13 @@ func TestAPIURLsMove(t *testing.T) {
 			t.Errorf("notice: %q, want %s", got, want)
 		}
 	}
-	old := func(name, url string) { // as the previous version stored it
-		t.Helper()
-		v := map[string]any{}
-		if _, err := kvv1.Get(app, name, &v); err != nil {
-			t.Fatal(err)
-		}
-		v["apiUrl"] = url
-		if err := kvv1.Set(app, name, v); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	old("_bulkmail/settings", "https://mail.test")
-	old("_ses/settings", "https://ses.test")
+	app.Settings().Meta.AppURL = "https://site.test"
 	serve()
-	u, err := apiurlv1.Get(app)
-	if err != nil || (u != "https://mail.test" && u != "https://ses.test") {
-		t.Fatalf("the app's: %q %v", u, err)
+	if got := bulkmail.For(app).UnsubscribeURL("a@b.test", ""); !strings.HasPrefix(got, "https://site.test/api/") {
+		t.Errorf("mail uses %s, want the Application URL", got)
 	}
-	inUse(u)
-	for _, name := range []string{"_bulkmail/settings", "_ses/settings"} {
-		v := map[string]any{}
-		if _, err := kvv1.Get(app, name, &v); err != nil || v["apiUrl"] != nil {
-			t.Errorf("%s still has it: %v %v", name, v, err)
-		}
+	if got := values("ses")["endpoint"].(string); !strings.HasPrefix(got, "https://site.test/api/") {
+		t.Errorf("ses uses %s, want the Application URL", got)
 	}
 
 	save("api-url", "apiUrl", "https://new.test")

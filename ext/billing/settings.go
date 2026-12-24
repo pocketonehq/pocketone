@@ -6,7 +6,6 @@ import (
 	"net/url"
 	"strings"
 
-	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	paymentsv1 "pocketone.dev/ext/contracts/payments/v1"
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
@@ -77,24 +76,6 @@ func (b *Billing) SaveSettings(s Settings) error {
 		return &extkit.Error{Code: "bad_request", Message: "no collection named " + s.OwnerCollection, Status: 400}
 	}
 	s.defaults()
-	return kvv1.Set(b.app, settingsName, s)
-}
-
-// moveAPIURL hands the address these settings used to hold to the app's API URL setting.
-func (b *Billing) moveAPIURL() error {
-	var old struct {
-		APIURL string `json:"apiUrl"`
-	}
-	if _, err := kvv1.Get(b.app, settingsName, &old); err != nil {
-		return err
-	}
-	if moved, err := apiurlv1.Move(b.app, Name, old.APIURL); err != nil || !moved {
-		return err
-	}
-	s, err := b.Settings()
-	if err != nil {
-		return err
-	}
 	return kvv1.Set(b.app, settingsName, s)
 }
 

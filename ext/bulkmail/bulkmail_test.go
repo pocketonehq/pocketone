@@ -988,8 +988,7 @@ func TestAPIURL(t *testing.T) {
 // sharedURL is the app's API URL setting (api-url/v1).
 type sharedURL string
 
-func (u sharedURL) Get() (string, error)       { return string(u), nil }
-func (u sharedURL) Adopt(string) (bool, error) { return false, nil }
+func (u sharedURL) Get() (string, error) { return string(u), nil }
 
 // A report with neither the campaign header nor a known Message-ID (SES without original headers) is credited to the
 // campaign that last mailed the address in the past week, so the complaint brake still pauses it.

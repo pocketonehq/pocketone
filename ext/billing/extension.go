@@ -77,9 +77,6 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	})
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
-		if err := b.moveAPIURL(); err != nil {
-			se.App.Logger().Error("billing: moving its API URL to the app's setting", "error", err)
-		}
 		extkit.Cron(se.App, Name, "reconcile", "17 4 * * *", func() {
 			s, err := b.Settings()
 			if err != nil || !s.Reconcile {

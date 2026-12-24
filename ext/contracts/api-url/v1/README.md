@@ -26,9 +26,6 @@ contract. `Get` returns only what an admin set. Ask each time you build an addre
 
 Use the Application URL (`app.Settings().Meta.AppURL`) for links to the site itself.
 
-An extension that had an address setting of its own hands it over with `apiurlv1.Move` when the app starts, and
-forgets it when that returns true.
-
 So admins know where the address comes from, say in `Register` what you use it for. Your settings page then shows a
 line such as "Webhook URLs start with https://api.example.com" with a link to the setting:
 
@@ -40,9 +37,8 @@ Declare `WorksWith: extkit.IDs("api-url/v1")`.
 
 ## Provide
 
-Implement `apiurlv1.Address`. `Get` returns the address without a trailing slash, or `""` when none is set. `Adopt`
-saves the address only if the setting was never saved, so it can't undo an admin's choice, and returns true when the
-address is the one in use. `apiurlv1.Clean` checks what a person typed.
+Implement `apiurlv1.Address`. `Get` returns the address without a trailing slash, or `""` when none is set.
+`apiurlv1.Clean` checks what a person typed.
 Show each of `apiurlv1.Uses(app)` on its extension's settings page, followed by the address, with a link to change it.
 
 ## Extensions
