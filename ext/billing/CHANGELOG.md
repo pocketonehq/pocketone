@@ -9,7 +9,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 ### Upgrading
 
 - The cron job `billing_reconcile` is now `__p1_ext_billing_reconcile__`. If a script of yours runs it by name, use the new name.
-- The API URL is now one setting for the whole app, **Settings → Extensions → API URL** ([API URL](../api-url/README.md)). The first start moves the address saved here to it. If Mail, Billing and Amazon SES held different ones, the first one found is used for all of them and the others are logged, so check it after upgrading. A script that saves `apiUrl` in Billing's settings should save it in `api-url`'s instead. A Go build that lists its extensions itself adds `apiurl.New()`; without it Billing uses the Application URL.
+- The API URL is now one setting for the whole app, **Settings → Extensions → API URL** ([API URL](../api-url/README.md)). An address saved here before is ignored: if the Application URL is a separate site, enter this app's own address there after upgrading. A script that saves `apiUrl` in Billing's settings should save it in `api-url`'s instead. A Go build that lists its extensions itself adds `apiurl.New()`; without it Billing uses the Application URL.
 
 ### Added
 

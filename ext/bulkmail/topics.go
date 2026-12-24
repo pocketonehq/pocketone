@@ -271,10 +271,11 @@ func (bm *BulkMail) SettingsURL(email string) string {
 
 var slugRe = regexp.MustCompile(`[^a-z0-9]+`)
 
-// listID is the List-Id header for a topic's mail (RFC 2919): its name and a slug under the app's host.
+// listID is the List-Id header for a topic's mail (RFC 2919): its name and a slug under the Application URL's host. It
+// names the list and is never fetched, so it doesn't follow the API URL: readers' mail filters match on it.
 func (bm *BulkMail) listID(topic *core.Record) string {
 	host := "localhost"
-	if u, err := url.Parse(bm.apiBase()); err == nil && u.Hostname() != "" {
+	if u, err := url.Parse(bm.app.Settings().Meta.AppURL); err == nil && u.Hostname() != "" {
 		host = u.Hostname()
 	}
 	slug := strings.Trim(slugRe.ReplaceAllString(strings.ToLower(topic.GetString("name")), "-"), "-")

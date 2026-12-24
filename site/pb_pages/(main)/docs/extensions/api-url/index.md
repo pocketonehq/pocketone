@@ -43,12 +43,6 @@ PocketBase's own emails (password reset, verification) keep using the Applicatio
 An app turns the extension off with `api-url: {enabled: false}` in its `pocketone.yaml`. Extensions then use the
 Application URL.
 
-### Addresses saved before this setting
-
-Bulk Mail, Billing and Amazon SES each had an API URL of their own. The first start with this extension moves the
-address here. If they held different ones, the first one found is used for all of them, and the others are dropped with a
-line in the app's log.
-
 ## Use
 
 Go code asks for the address with `apiurlv1.Base(app)` each time it builds a link:

@@ -61,31 +61,3 @@ func TestBase(t *testing.T) {
 		t.Fatalf("notices: %+v %v", n, err)
 	}
 }
-
-func TestMove(t *testing.T) {
-	app := newApp(t, New())
-	move := func(own string, want bool) {
-		t.Helper()
-		if got, err := apiurlv1.Move(app, "test", own); err != nil || got != want {
-			t.Fatalf("move %q: %v %v, want %v", own, got, err, want)
-		}
-	}
-	move("", false)
-	move("https://a.test/", true)
-	move("https://a.test", true) // a second extension with the same one
-	move("https://b.test", true) // another one: dropped, the first stays
-	if moved, err := apiurlv1.Move(newApp(t), "test", "https://a.test"); err != nil || moved {
-		t.Fatalf("moved without a provider: %v", err)
-	}
-	if u := base(t, app); u != "https://a.test" {
-		t.Fatalf("base: %s", u)
-	}
-	// an admin emptied it: nothing fills it again
-	if _, err := (section{address{app}}).Save(t.Context(), json.RawMessage(`{"apiUrl":""}`)); err != nil {
-		t.Fatal(err)
-	}
-	move("https://b.test", true)
-	if u := base(t, app); u != "https://site.test" {
-		t.Fatalf("base after emptying: %s", u)
-	}
-}

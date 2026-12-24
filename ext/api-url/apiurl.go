@@ -59,18 +59,6 @@ func (a address) Get() (string, error) {
 	return s.APIURL, err
 }
 
-func (a address) Adopt(own string) (bool, error) {
-	var s settings
-	saved, err := kvv1.Get(a.app, settingsName, &s)
-	if err != nil {
-		return false, err
-	}
-	if saved {
-		return s.APIURL == own, nil
-	}
-	return true, kvv1.Set(a.app, settingsName, settings{APIURL: own})
-}
-
 type section struct{ address }
 
 func (s section) Info() settingsv1.Info {

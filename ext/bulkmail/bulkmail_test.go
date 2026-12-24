@@ -979,13 +979,16 @@ func TestAPIURL(t *testing.T) {
 	if u := bm.UnsubscribeURL("a@b.test", "c1"); !strings.HasPrefix(u, "https://api.test/api/_c/") {
 		t.Fatalf("with the app's API URL: %s", u)
 	}
+	// List-Id names the list: it keeps the Application URL's host
+	if id := bm.listID(newTopic(t, bm, "News")); id != `"News" <news.app.test>` {
+		t.Fatalf("List-Id with an API URL: %s", id)
+	}
 }
 
 // sharedURL is the app's API URL setting (api-url/v1).
 type sharedURL string
 
-func (u sharedURL) Get() (string, error)       { return string(u), nil }
-func (u sharedURL) Adopt(string) (bool, error) { return false, nil }
+func (u sharedURL) Get() (string, error) { return string(u), nil }
 
 // A report with neither the campaign header nor a known Message-ID (SES without original headers) is credited to the
 // campaign that last mailed the address in the past week, so the complaint brake still pauses it.

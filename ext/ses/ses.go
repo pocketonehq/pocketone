@@ -67,9 +67,6 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: UI()})
 		s.bindScreens(se)
-		if err := s.moveAPIURL(); err != nil {
-			se.App.Logger().Error("ses: moving its API URL to the app's setting", "error", err)
-		}
 		return se.Next()
 	})
 	feedbackv1.Contract.Provide(app, source{s})

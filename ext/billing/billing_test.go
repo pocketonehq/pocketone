@@ -12,12 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	apiurl "pocketone.dev/ext/api-url"
 	"pocketone.dev/ext/billing"
-	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	billingv1 "pocketone.dev/ext/contracts/billing/v1"
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	paymentsv1 "pocketone.dev/ext/contracts/payments/v1"
@@ -639,7 +637,7 @@ func TestReconcile(t *testing.T) {
 	}
 }
 
-// Webhook URLs start with the app's API URL. An address Billing used to keep itself moves there when the app serves.
+// Webhook URLs start with the app's API URL, else the Application URL.
 func TestAPIURL(t *testing.T) {
 	app, err := tests.NewTestApp()
 	if err != nil {
@@ -658,22 +656,8 @@ func TestAPIURL(t *testing.T) {
 		}
 	}
 	webhook("https://site.test")
-	if err := kvv1.Set(app, "_billing/settings", map[string]any{"apiUrl": "https://api.test", "payFirst": true}); err != nil {
+	if err := kvv1.Set(app, "_api-url/settings", map[string]any{"apiUrl": "https://api.test"}); err != nil {
 		t.Fatal(err)
-	}
-	r, err := apis.NewRouter(app)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := app.OnServe().Trigger(&core.ServeEvent{App: app, Router: r}, func(*core.ServeEvent) error { return nil }); err != nil {
-		t.Fatal(err)
-	}
-	var stored map[string]any
-	if _, err := kvv1.Get(app, "_billing/settings", &stored); err != nil || stored["apiUrl"] != nil || stored["payFirst"] != true {
-		t.Fatalf("billing's settings: %v %v", stored, err)
-	}
-	if u, err := apiurlv1.Get(app); err != nil || u != "https://api.test" {
-		t.Fatalf("the app's: %q %v", u, err)
 	}
 	webhook("https://api.test")
 }

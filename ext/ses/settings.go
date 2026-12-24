@@ -101,21 +101,3 @@ func (x section) Save(_ context.Context, values json.RawMessage) (json.RawMessag
 	}
 	return x.view(st)
 }
-
-// moveAPIURL hands the address these settings used to hold to the app's API URL setting.
-func (s *SES) moveAPIURL() error {
-	var old struct {
-		APIURL string `json:"apiUrl"`
-	}
-	if _, err := kvv1.Get(s.app, settingsName, &old); err != nil {
-		return err
-	}
-	if moved, err := apiurlv1.Move(s.app, Name, old.APIURL); err != nil || !moved {
-		return err
-	}
-	st, err := load(s.app)
-	if err != nil {
-		return err
-	}
-	return kvv1.Set(s.app, settingsName, st)
-}

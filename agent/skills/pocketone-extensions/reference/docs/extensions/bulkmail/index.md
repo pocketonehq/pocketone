@@ -201,7 +201,8 @@ unsubscribe per topic:
 
 - The footer has two links: **Unsubscribe** (also the `List-Unsubscribe` header), which removes the reader from that
   topic only, and **Settings**, a page listing the reader's topics with a checkbox each, **Save**, and **Unsubscribe
-  from everything**. Your postal address follows, when set. Messages also carry `List-Id: "<topic>" <slug.host>`.
+  from everything**. Your postal address follows, when set. Messages also carry `List-Id: "<topic>" <slug.host>`,
+  with the Application URL's host.
 - Before queueing and before each send, an address unsubscribed from the campaign's topic is skipped (ledger reason
   `unsubscribed from this topic`). **Count recipients** counts it as suppressed.
 - Everyone gets every topic until they unsubscribe from it.
