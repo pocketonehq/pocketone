@@ -60,8 +60,8 @@ A prefix covers whole path segments: `/account` covers `/account` and `/account/
 
 ## Keep a staging app out of search
 
-On a staging or preview copy of your app, turn on **Keep this app out of search results** in the [robots.txt
-settings](#where-the-settings-are). Every response then says `noindex`, robots.txt says `search=no` and the sitemap is
+On a staging or preview copy of your app, set **Search engines** to **Keep it out completely** in the
+[robots.txt settings](#where-the-settings-are). Every response then says `noindex`, robots.txt says `search=no` and the sitemap is
 empty. Apps started with `--dev` always do this.
 
 robots.txt itself stays open on purpose: a crawler has to fetch a page to see its `noindex`, and that's how pages it
@@ -71,15 +71,26 @@ already found leave search results.
 
 They can fetch your pages by default, like any other crawler, and the `Content-Signal` line asks them not to train on
 them (`ai-train=no`). Not every crawler reads that line. To close your app to crawlers that collect pages to train AI
-models (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent), turn on **Block
-AI training crawlers** in the [robots.txt settings](#where-the-settings-are). Assistants that fetch a page because
+models (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent), set **AI
+training** to **Block training crawlers** in the [robots.txt settings](#where-the-settings-are). Assistants that fetch a page because
 someone asked about it are still let in.
 
 ## Content signals
 
-In the dashboard's [robots.txt settings](#where-the-settings-are), tick or untick **search**, **ai-input** and
-**ai-train** (ticked is `yes`), and list the crawlers the line is for under **Content signals: user agents**, one per line (`*` is every
-crawler).
+The first three choices in the dashboard's [robots.txt settings](#where-the-settings-are) write this line:
+
+| Setting | Choice | The line says |
+|---|---|---|
+| **Search engines** | List this app | `search=yes` |
+| | Ask not to be indexed | `search=no` |
+| | Keep it out completely | `search=no`, and [more](#keep-a-staging-app-out-of-search) |
+| **AI answers** | Allowed | `ai-input=yes` |
+| | Ask them not to | `ai-input=no` |
+| **AI training** | Allowed | `ai-train=yes` |
+| | Ask them not to | `ai-train=no` |
+| | Block training crawlers | `ai-train=no`, and [more](#ai-training-crawlers) |
+
+**Crawlers these choices are for** lists who the line is for, one per line (`*` is every crawler).
 
 You can also set them in `pocketone.yaml`; any key you leave out keeps its default:
 
@@ -93,9 +104,6 @@ When a signal is set in both places, the value saved in the dashboard is used. T
 `pocketone.yaml` (or the defaults). Change a field and save, and that field uses your value from then on; a field you
 didn't change keeps following `pocketone.yaml`.
 
-Two switches override both: while the app is kept out of search, `search` is `no`, and while AI training crawlers
-are blocked, `ai-train` is `no`, whatever the dashboard or the file says.
-
 ## Add rules from your code
 
 ```js
@@ -106,12 +114,12 @@ $robotsTxt.add({ sitemap: '/feeds/sitemap.xml' })
 ```
 
 Each call adds one line: `disallow` or `allow` a path prefix, or another `sitemap`. `userAgent` picks the crawler
-(default: every crawler). The dashboard's **Extra disallow** field does the same as `disallow` without code.
+(default: every crawler). The dashboard's **Paths crawlers shouldn't open** field does the same as `disallow` without code.
 
 ## Write the whole file yourself
 
 Put a `robots.txt` in `pb_public` (or `pb_pages`) and it answers instead of the generated one. Private paths and the
-staging switch still apply to the `noindex` header, the sitemap and llms.txt.
+**Keep it out completely** choice still apply to the `noindex` header, the sitemap and llms.txt.
 
 ## Turn it off
 

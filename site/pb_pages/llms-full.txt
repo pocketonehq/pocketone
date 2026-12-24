@@ -3164,8 +3164,8 @@ A prefix covers whole path segments: `/account` covers `/account` and `/account/
 
 ## Keep a staging app out of search
 
-On a staging or preview copy of your app, turn on **Keep this app out of search results** in the [robots.txt
-settings](#where-the-settings-are). Every response then says `noindex`, robots.txt says `search=no` and the sitemap is
+On a staging or preview copy of your app, set **Search engines** to **Keep it out completely** in the
+[robots.txt settings](#where-the-settings-are). Every response then says `noindex`, robots.txt says `search=no` and the sitemap is
 empty. Apps started with `--dev` always do this.
 
 robots.txt itself stays open on purpose: a crawler has to fetch a page to see its `noindex`, and that's how pages it
@@ -3175,15 +3175,26 @@ already found leave search results.
 
 They can fetch your pages by default, like any other crawler, and the `Content-Signal` line asks them not to train on
 them (`ai-train=no`). Not every crawler reads that line. To close your app to crawlers that collect pages to train AI
-models (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent), turn on **Block
-AI training crawlers** in the [robots.txt settings](#where-the-settings-are). Assistants that fetch a page because
+models (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent), set **AI
+training** to **Block training crawlers** in the [robots.txt settings](#where-the-settings-are). Assistants that fetch a page because
 someone asked about it are still let in.
 
 ## Content signals
 
-In the dashboard's [robots.txt settings](#where-the-settings-are), tick or untick **search**, **ai-input** and
-**ai-train** (ticked is `yes`), and list the crawlers the line is for under **Content signals: user agents**, one per line (`*` is every
-crawler).
+The first three choices in the dashboard's [robots.txt settings](#where-the-settings-are) write this line:
+
+| Setting | Choice | The line says |
+|---|---|---|
+| **Search engines** | List this app | `search=yes` |
+| | Ask not to be indexed | `search=no` |
+| | Keep it out completely | `search=no`, and [more](#keep-a-staging-app-out-of-search) |
+| **AI answers** | Allowed | `ai-input=yes` |
+| | Ask them not to | `ai-input=no` |
+| **AI training** | Allowed | `ai-train=yes` |
+| | Ask them not to | `ai-train=no` |
+| | Block training crawlers | `ai-train=no`, and [more](#ai-training-crawlers) |
+
+**Crawlers these choices are for** lists who the line is for, one per line (`*` is every crawler).
 
 You can also set them in `pocketone.yaml`; any key you leave out keeps its default:
 
@@ -3197,9 +3208,6 @@ When a signal is set in both places, the value saved in the dashboard is used. T
 `pocketone.yaml` (or the defaults). Change a field and save, and that field uses your value from then on; a field you
 didn't change keeps following `pocketone.yaml`.
 
-Two switches override both: while the app is kept out of search, `search` is `no`, and while AI training crawlers
-are blocked, `ai-train` is `no`, whatever the dashboard or the file says.
-
 ## Add rules from your code
 
 ```js
@@ -3210,12 +3218,12 @@ $robotsTxt.add({ sitemap: '/feeds/sitemap.xml' })
 ```
 
 Each call adds one line: `disallow` or `allow` a path prefix, or another `sitemap`. `userAgent` picks the crawler
-(default: every crawler). The dashboard's **Extra disallow** field does the same as `disallow` without code.
+(default: every crawler). The dashboard's **Paths crawlers shouldn't open** field does the same as `disallow` without code.
 
 ## Write the whole file yourself
 
 Put a `robots.txt` in `pb_public` (or `pb_pages`) and it answers instead of the generated one. Private paths and the
-staging switch still apply to the `noindex` header, the sitemap and llms.txt.
+**Keep it out completely** choice still apply to the `noindex` header, the sitemap and llms.txt.
 
 ## Turn it off
 
@@ -5739,7 +5747,7 @@ export const sitemap = ({ app }) =>
 
 ## Keep a staging app out of search
 
-On a staging or preview copy, turn on **Settings → Extensions → robots.txt → Keep this app out of search results**.
+On a staging or preview copy, open **Settings → Extensions → robots.txt** and set **Search engines** to **Keep it out completely**.
 Every page then says `noindex` and the sitemap is empty. Apps run with `--dev` do this on their own, so a local copy
 never ends up in search results.
 
@@ -5747,7 +5755,7 @@ never ends up in search results.
 
 Crawlers that collect pages to train AI models can fetch pages by default, and robots.txt's `Content-Signal` line
 asks them not to train on them (`ai-train=no`; change it on the same settings page or in `pocketone.yaml`).
-**Block AI training crawlers** closes the app to them (GPTBot, ClaudeBot, Google-Extended and others), while assistants fetching a page
+Setting **AI training** to **Block training crawlers** closes the app to them (GPTBot, ClaudeBot, Google-Extended and others), while assistants fetching a page
 because someone asked are still let in.
 
 ## Write a file yourself
@@ -25783,6 +25791,8 @@ When a form can't hold it, an extension draws its page from a dashboard script: 
 only if it has settings. A feature that keeps its settings on its own screens sets `{ title, href }` instead, and the
 list links to them; `window.pocketone.settings.mount("<extension>")` draws the form there.
 
+`ViewPath` is a path on the app that shows what the settings produce, such as `/robots.txt`; the form links to it.
+
 To show more than fields, such as when something last ran, add a script to the dashboard that listens for
 `mount:settingsSection:<extension>` and appends to the section's element (`e.detail`). The element fires `saved` after
 each save. A section without a `Save` method is read-only: the form shows its values and says the host sets them.
@@ -26140,6 +26150,9 @@ type Info struct {
 	Description string `json:"description,omitempty"`
 	Testable    bool   `json:"testable"`
 	ReadOnly    bool   `json:"readOnly"` // shown, not changed here (a host sets them)
+
+	// ViewPath is a path on the app that shows what the settings produce, such as "/robots.txt". The page links to it.
+	ViewPath string `json:"viewPath,omitempty"`
 
 	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
 	// Each field's Key is a top-level key of Values. A section without fields has
@@ -35095,8 +35108,8 @@ and `ai-train` while AI training crawlers are blocked. Set them in Settings or `
 - **Private paths.** A prefix marked private gets a `Disallow` line, is left out of the sitemap and llms.txt, and every
   response under it carries `X-Robots-Tag: noindex, nofollow`, which keeps it out of search even when it's linked from
   elsewhere.
-- **Staging and dev apps stay out of search.** In dev mode (`--dev`), or with **Keep this app out of search results**
-  on, every response says `noindex` and the sitemap is empty. robots.txt itself stays open, so crawlers can see the
+- **Staging and dev apps stay out of search.** In dev mode (`--dev`), or with **Search engines** set to **Keep it out
+  completely**, every response says `noindex` and the sitemap is empty. robots.txt itself stays open, so crawlers can see the
   header and drop pages they already have.
 - **It's public, and it's a request.** Anyone can read it, and only polite crawlers follow it. It protects nothing:
   use API rules for that.
@@ -35123,12 +35136,15 @@ page has these fields:
 
 | Field | What it does |
 |---|---|
-| **Keep this app out of search results** | Every response says `X-Robots-Tag: noindex, nofollow` and the sitemap is empty. For staging and preview apps. Dev mode always does this. |
-| **Block AI training crawlers** | Adds a group closing the app to crawlers that collect pages to train AI models: GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent. Assistants fetching a page because someone asked are still let in. |
+| **Search engines** | **List this app** (default), **Ask not to be indexed** (`search=no`), or **Keep it out completely**: every response says `X-Robots-Tag: noindex, nofollow`, `search=no`, and the sitemap is empty. For staging and preview apps. Dev mode always does this. |
+| **AI answers** | **Allowed** (default, `ai-input=yes`) or **Ask them not to** (`ai-input=no`). |
+| **AI training** | **Allowed** (`ai-train=yes`), **Ask them not to** (default, `ai-train=no`), or **Block training crawlers**: `ai-train=no`, plus a group closing the app to crawlers that collect pages to train AI models: GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent. Assistants fetching a page because someone asked are still let in. |
+| **Crawlers these choices are for** | The crawlers the `Content-Signal` line is for, one per line. Default `*`. Other agents get a group of their own, with every crawler's rules copied in. |
 | **Private paths** | One prefix per line (`/account`): `Disallow`, left out of the sitemap and llms.txt, `noindex`. |
-| **Extra disallow** | One prefix per line crawlers shouldn't fetch. Unlike private paths, a page there may still show up in search if it's linked from elsewhere. |
-| **Content signals: user agents** | The crawlers the `Content-Signal` line is for, one per line. Default `*`. Other agents get a group of their own, with every crawler's rules copied in. Overrides `pocketone.yaml`. |
-| **search**, **ai-input**, **ai-train** | Ticked is `yes`, unticked `no`. Defaults: `search` and `ai-input` ticked, `ai-train` not. Each overrides `pocketone.yaml`. |
+| **Paths crawlers shouldn't open** | One prefix per line. Unlike private paths, a page there may still show up in search if it's linked from elsewhere. |
+
+Over the API, [settings/v1](https://pocketone.dev/docs/contracts/settings/v1) saves them as `searchEngines` (`list`, `ask`, `hide`),
+`aiAnswers` (`allow`, `ask`), `aiTraining` (`allow`, `ask`, `block`), `signalUserAgents`, `private` and `disallow`.
 
 They're kept in the [key-value store](https://pocketone.dev/docs/extensions/kv) as `_robots-txt/settings`, so they ride along in backups.
 When the app serves its own `robots.txt`, the form says so: the fields then only change the `noindex` header and
@@ -35766,7 +35782,7 @@ answers it when your app has no `sitemap.xml` of its own, from every source that
 - **Extensions and pb_hooks.** `$sitemapXml.add(...)` and `sitemapxmlv1.Add`.
 
 Private paths ([robots.txt](https://pocketone.dev/docs/extensions/robots-txt)) are left out of all of them, duplicates are dropped, and when
-the app isn't indexable (dev mode, or **Keep this app out of search results**) the sitemap is empty. An empty sitemap
+the app isn't indexable (dev mode, or robots.txt's **Keep it out completely**) the sitemap is empty. An empty sitemap
 answers 404 and robots.txt doesn't point at it.
 
 - **Your own file always wins.** Put `sitemap.xml` in `pb_public` or `pb_pages` (or serve the path from a route) and

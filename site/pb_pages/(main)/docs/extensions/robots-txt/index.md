@@ -39,8 +39,8 @@ and `ai-train` while AI training crawlers are blocked. Set them in Settings or `
 - **Private paths.** A prefix marked private gets a `Disallow` line, is left out of the sitemap and llms.txt, and every
   response under it carries `X-Robots-Tag: noindex, nofollow`, which keeps it out of search even when it's linked from
   elsewhere.
-- **Staging and dev apps stay out of search.** In dev mode (`--dev`), or with **Keep this app out of search results**
-  on, every response says `noindex` and the sitemap is empty. robots.txt itself stays open, so crawlers can see the
+- **Staging and dev apps stay out of search.** In dev mode (`--dev`), or with **Search engines** set to **Keep it out
+  completely**, every response says `noindex` and the sitemap is empty. robots.txt itself stays open, so crawlers can see the
   header and drop pages they already have.
 - **It's public, and it's a request.** Anyone can read it, and only polite crawlers follow it. It protects nothing:
   use API rules for that.
@@ -67,12 +67,15 @@ page has these fields:
 
 | Field | What it does |
 |---|---|
-| **Keep this app out of search results** | Every response says `X-Robots-Tag: noindex, nofollow` and the sitemap is empty. For staging and preview apps. Dev mode always does this. |
-| **Block AI training crawlers** | Adds a group closing the app to crawlers that collect pages to train AI models: GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent. Assistants fetching a page because someone asked are still let in. |
+| **Search engines** | **List this app** (default), **Ask not to be indexed** (`search=no`), or **Keep it out completely**: every response says `X-Robots-Tag: noindex, nofollow`, `search=no`, and the sitemap is empty. For staging and preview apps. Dev mode always does this. |
+| **AI answers** | **Allowed** (default, `ai-input=yes`) or **Ask them not to** (`ai-input=no`). |
+| **AI training** | **Allowed** (`ai-train=yes`), **Ask them not to** (default, `ai-train=no`), or **Block training crawlers**: `ai-train=no`, plus a group closing the app to crawlers that collect pages to train AI models: GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent. Assistants fetching a page because someone asked are still let in. |
+| **Crawlers these choices are for** | The crawlers the `Content-Signal` line is for, one per line. Default `*`. Other agents get a group of their own, with every crawler's rules copied in. |
 | **Private paths** | One prefix per line (`/account`): `Disallow`, left out of the sitemap and llms.txt, `noindex`. |
-| **Extra disallow** | One prefix per line crawlers shouldn't fetch. Unlike private paths, a page there may still show up in search if it's linked from elsewhere. |
-| **Content signals: user agents** | The crawlers the `Content-Signal` line is for, one per line. Default `*`. Other agents get a group of their own, with every crawler's rules copied in. Overrides `pocketone.yaml`. |
-| **search**, **ai-input**, **ai-train** | Ticked is `yes`, unticked `no`. Defaults: `search` and `ai-input` ticked, `ai-train` not. Each overrides `pocketone.yaml`. |
+| **Paths crawlers shouldn't open** | One prefix per line. Unlike private paths, a page there may still show up in search if it's linked from elsewhere. |
+
+Over the API, [settings/v1](/docs/contracts/settings/v1) saves them as `searchEngines` (`list`, `ask`, `hide`),
+`aiAnswers` (`allow`, `ask`), `aiTraining` (`allow`, `ask`, `block`), `signalUserAgents`, `private` and `disallow`.
 
 They're kept in the [key-value store](/docs/extensions/kv) as `_robots-txt/settings`, so they ride along in backups.
 When the app serves its own `robots.txt`, the form says so: the fields then only change the `noindex` header and
