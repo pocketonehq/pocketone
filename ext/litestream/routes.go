@@ -43,7 +43,7 @@ func (s settingsSection) Info() settingsv1.Info {
 			{Key: "bucket", Label: "Bucket", Type: settingsv1.FieldText, ShowIf: "enabled"},
 			{Key: "region", Label: "Region", Type: settingsv1.FieldText, ShowIf: "enabled"},
 			{Key: "accessKey", Label: "Access key", Type: settingsv1.FieldText, ShowIf: "enabled"},
-			{Key: "secret", Label: "Secret", Type: settingsv1.FieldSecret, ShowIf: "enabled", OnRemove: "Without it, the history can't be kept in the bucket."},
+			{Key: "secret", Label: "Secret", Type: settingsv1.FieldSecret, ShowIf: "enabled", OnRemove: "It can only be removed while Keep the history in my own S3 bucket is off."},
 			{Key: "prefix", Label: "Key prefix", Type: settingsv1.FieldText, Placeholder: DefaultS3Prefix, ShowIf: "enabled"},
 			{Key: "forcePathStyle", Label: "Force path-style addressing", Type: settingsv1.FieldBool, Help: "For MinIO and similar servers.", ShowIf: "enabled"},
 		}}

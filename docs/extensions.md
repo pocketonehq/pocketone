@@ -576,15 +576,15 @@ Register an `href` in place of `draw`, and **Settings → Extensions** links to 
 
 Take the first that fits:
 
-1. **Part of another extension's feature** (a payment processor for Billing): a section
-   [on that extension's page](#on-another-page).
-2. **A setting, or something an admin does rarely:** your extension's page under **Settings → Extensions**
-   ([Admin settings](#admin-settings)). Most need no JavaScript. That includes a tool for the app's own pages, however
+1. **A setting, or something an admin does rarely:** your extension's page under **Settings → Extensions**
+   ([Admin settings](#admin-settings)). Most need no JavaScript. An extension that plugs into another's feature, such as
+   a payment processor for Billing, has its page here too
+   ([how the two meet](#an-extension-for-another-ones-feature)). That includes a tool for the app's own pages, however
    much there is to set up: LLM and Search each have one page with tabs.
-3. **A place people work and come back to** (campaigns, invoices): a page of its own with a link in the header, as
+2. **A place people work and come back to** (campaigns, invoices): a page of its own with a link in the header, as
    below. Its settings are one of its screens, and Settings → Extensions
    [links to them](#a-page-you-draw-yourself).
-4. Otherwise, leave it out of the dashboard.
+3. Otherwise, leave it out of the dashboard.
 
 As well as any of these, an extension that changes what **Settings → Application** or **Settings → Mail settings** does, or needs
 setting up because of what's set there, can show [one line on it](#a-line-on-a-pocketbase-page).
