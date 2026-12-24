@@ -1,6 +1,7 @@
 "use strict"
 const isWasmBuffer = native("wasmIsBuffer")
 const { DOMException } = require("internal/errors")
+const { isBlob, copyOf } = require("internal/blob")
 const goKind = native("goKind"), toBuffer = native("toBuffer")
 const errors = { Error, EvalError, RangeError, ReferenceError, SyntaxError, TypeError, URIError }
 const brand = (get) => (v) => { try { get.call(v); return true } catch { return false } }
@@ -9,6 +10,8 @@ const isMap = brand(Object.getOwnPropertyDescriptor(Map.prototype, "size").get)
 const isSet = brand(Object.getOwnPropertyDescriptor(Set.prototype, "size").get)
 const typedName = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Array.prototype), Symbol.toStringTag).get
 const refuse = (what) => { throw new DOMException(what + " could not be cloned.", "DataCloneError") }
+const handleParts = (v) => (/^\[object FileSystem(File|Directory)Handle\]$/.test(Object.prototype.toString.call(v)) ? require("internal/webfs").handleParts(v) : undefined)
+const handleFrom = (...a) => require("internal/webfs").handleFrom(...a)
 
 // structuredClone copies data. A Go map, slice or []byte becomes a plain object, an array or a Uint8Array.
 function structuredClone(value, options = undefined) {
@@ -70,6 +73,9 @@ function structuredClone(value, options = undefined) {
 			if (Object.hasOwn(v, "cause")) hide("cause", clone(v.cause))
 			return out
 		}
+		if (isBlob(v)) return keep(copyOf(v))
+		const handle = handleParts(v)
+		if (handle) return keep(handleFrom(...handle))
 		if (v instanceof Promise || v instanceof WeakMap || v instanceof WeakSet || v instanceof WeakRef) refuse("#<" + v.constructor.name + ">")
 		return members(v, keep({}))
 	}

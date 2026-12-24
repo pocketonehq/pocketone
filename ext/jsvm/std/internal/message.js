@@ -13,6 +13,8 @@ const isMap = brand(Object.getOwnPropertyDescriptor(Map.prototype, "size").get)
 const isSet = brand(Object.getOwnPropertyDescriptor(Set.prototype, "size").get)
 const typedName = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Array.prototype), Symbol.toStringTag).get
 const refuse = (what) => { throw new DOMException(what + " could not be cloned.", "DataCloneError") }
+const handleParts = (v) => (/^\[object FileSystem(File|Directory)Handle\]$/.test(Object.prototype.toString.call(v)) ? require("internal/webfs").handleParts(v) : undefined)
+const handleFrom = (...a) => require("internal/webfs").handleFrom(...a)
 const wasmModule = (v) => Object.prototype.toString.call(v) === "[object WebAssembly.Module]" ? require("internal/wasm").moduleOf(v) : undefined
 
 // pack turns value into a table and the Go values that go with it. ports are those to transfer, with their handles.
@@ -68,6 +70,8 @@ function pack(value, transfer, ports) {
 			return ["error", Object.hasOwn(errors, v.name) ? v.name : "Error", String(v.message), typeof v.stack === "string" ? v.stack : "", Object.hasOwn(v, "cause") ? slot(v.cause) : null]
 		}
 		if (isBlob(v)) return ["blob", bytesOf(v).slice().buffer, v.type, v instanceof File ? v.name : null, v.lastModified ?? 0]
+		const handle = handleParts(v)
+		if (handle) return ["file", ...handle]
 		const module = wasmModule(v)
 		if (module) return ["module", refs.push(wasmShare(module)) - 1]
 		const kind = Object.prototype.toString.call(v).slice(8, -1)
@@ -108,6 +112,7 @@ function unpack([nodes, root], refs, ports) {
 				return e
 			}
 			case "blob": return keep(c === null ? new Blob([a], { type: b }) : new File([a], c, { type: b, lastModified: d }))
+			case "file": return keep(handleFrom(a, b))
 			case "module": return keep(require("internal/wasm").moduleFrom(refs[a]))
 			case "port": return keep(ports[a])
 		}

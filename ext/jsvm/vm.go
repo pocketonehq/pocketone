@@ -158,6 +158,10 @@ type VM struct {
 	wasmInterpret bool    // run it without compiling (tests)
 	// WasmCacheDir is the folder compiled WebAssembly is kept in (nil = it isn't kept).
 	WasmCacheDir func() (string, error)
+	// StorageDir is the folder of the web's file system, navigator.storage ("" = there is none).
+	StorageDir string
+	fileLocks  *fileLocks // shared with its workers
+	locksOnce  sync.Once
 
 	slow      chan struct{} // held by the slow calculation that runs (stdkdf.go)
 	open      openFiles

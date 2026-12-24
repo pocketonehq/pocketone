@@ -394,7 +394,7 @@ func (cshim) avm_is_promise(ctx *JSContext, v JSValue) int32 {
 
 // avm_eval_module compiles code as the ES module file, sets its import.meta and runs it: the result is a promise (top-level
 // await) or an exception.
-func (c cshim) avm_eval_module(ctx *JSContext, code, file string, meta map[string]string) JSValue {
+func (c cshim) avm_eval_module(ctx *JSContext, code, file string, meta importMeta) JSValue {
 	cc, cf := mustCString(code), mustCString(file)
 	defer c.free(cc)
 	defer c.free(cf)
@@ -406,12 +406,12 @@ func (c cshim) avm_eval_module(ctx *JSContext, code, file string, meta map[strin
 	return lib.XJS_EvalFunction(ctx.tls, ctx.p, v) // takes v
 }
 
-func (c cshim) setImportMeta(ctx *JSContext, m uintptr, meta map[string]string) {
+func (c cshim) setImportMeta(ctx *JSContext, m uintptr, meta importMeta) {
 	mv := lib.XJS_GetImportMeta(ctx.tls, ctx.p, m)
-	if valTag(mv) == lib.EJS_TAG_OBJECT {
-		for k, val := range meta {
+	if valTag(mv) == lib.EJS_TAG_OBJECT && meta != nil {
+		for k, val := range meta() {
 			ck := mustCString(k)
-			lib.XJS_SetPropertyStr(ctx.tls, ctx.p, mv, ck, c.JS_NewStringLen(ctx, val))
+			lib.XJS_SetPropertyStr(ctx.tls, ctx.p, mv, ck, val)
 			c.free(ck)
 		}
 	}
@@ -420,7 +420,7 @@ func (c cshim) setImportMeta(ctx *JSContext, m uintptr, meta map[string]string) 
 
 // avm_compile_module compiles code as the ES module name (not run yet: QuickJS links and runs it with its importer)
 // and sets its import.meta; 0 when it throws.
-func (c cshim) avm_compile_module(ctx *JSContext, code, name string, meta map[string]string) uintptr {
+func (c cshim) avm_compile_module(ctx *JSContext, code, name string, meta importMeta) uintptr {
 	cc, cf := mustCString(code), mustCString(name)
 	defer c.free(cc)
 	defer c.free(cf)

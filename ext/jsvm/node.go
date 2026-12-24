@@ -58,6 +58,16 @@ const nodeJS = `
 	Object.defineProperty(globalThis, "__makeRequire", { value: makeRequire, configurable: true })
 
 	Object.defineProperty(globalThis, "process", { value: __process, writable: true, configurable: true })
+	// import.meta.resolve in a module of the folder dir
+	Object.defineProperty(globalThis, "__metaResolve", { configurable: true, value: (dir) => function resolve(spec) {
+		spec = String(spec)
+		if (/^[a-z][a-z0-9+.-]+:/i.test(spec)) return spec.startsWith("node:") ? spec : new URL(spec).href
+		const { pathToFileURL } = load(dir, "node:url")
+		if (/^\.{0,2}\//.test(spec)) return new URL(spec, pathToFileURL(dir + "/")).href
+		const m = __resolveModule(dir, spec, true)
+		if (!m) throw notFound(dir, spec)
+		return m.path.startsWith("node:") ? m.path : pathToFileURL(m.path).href
+	} })
 })();
 `
 
@@ -75,6 +85,12 @@ func bindNode(vm *VM, root string, load func(string) ([]byte, error)) error {
 	vm.installLoading()
 	vm.setHidden("__resolveModule", vm.nativeValue(func(c *call) (any, error) {
 		dir, spec := c.str(0), c.str(1)
+		if c.truthy(2) { // as an import, the path only
+			if found, _, ok := vm.mods.resolve(dir, spec, true); ok {
+				return &resolvedModule{Path: found}, nil
+			}
+			return nil, nil
+		}
 		found, src, ok := vm.mods.resolve(dir, spec, false)
 		if !ok {
 			return nil, nil

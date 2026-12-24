@@ -173,6 +173,7 @@ func (p *plugin) setup(vm *VM) error {
 	}
 
 	vm.WasmCacheDir = func() (string, error) { return extkit.CacheDir(p.app, "wasm") }
+	vm.StorageDir = filepath.Join(p.app.DataDir(), "opfs")
 
 	rt := jsRuntime{vm}
 	for _, e := range p.config.Extensions {

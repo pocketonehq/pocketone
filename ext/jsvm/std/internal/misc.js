@@ -13,6 +13,7 @@ class Performance {
 
 class Navigator {
 	get userAgent() { return "PocketOne" }
+	get storage() { return require("internal/webfs").storage }
 	get [Symbol.toStringTag]() { return "Navigator" }
 }
 

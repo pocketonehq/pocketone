@@ -22,6 +22,7 @@
 		"comlink": "^4.4.2",
 		"hash-wasm": "^4.13.0",
 		"sql.js": "^1.17.0",
-		"yoga-layout": "^3.2.1"
+		"yoga-layout": "^3.2.1",
+		"@sqlite.org/sqlite-wasm": "3.55.0-build1"
 	}
 }

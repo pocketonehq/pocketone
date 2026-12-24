@@ -2,17 +2,48 @@
 "use strict"
 const { TextEncoder, TextDecoder } = require("internal/encoding")
 const { isAnyArrayBuffer } = require("internal/types")
-const { codes: { ERR_MISSING_ARGS } } = require("internal/errors")
+const { DOMException, codes: { ERR_MISSING_ARGS } } = require("internal/errors")
 
-const concat = (parts, size) => {
+const unreadable = (cause) => new DOMException("The file could not be read: it changed or is gone", { name: "NotReadableError", cause })
+// DiskPart is a range of a file, read each time it's needed. A file that has changed since can't be read, as in browsers.
+class DiskPart {
+	constructor(path, start, length, stats) { Object.assign(this, { path, start, length, stats }) }
+	subarray(from, to) { return new DiskPart(this.path, this.start + from, to - from, this.stats) }
+	#check(s) { if (s.mtimeMs !== this.stats.mtimeMs || s.size !== this.stats.size) throw unreadable() }
+	#full(out, n) { if (n !== out.length) throw unreadable(); return out }
+	loadSync() {
+		const fs = require("fs"), out = new Uint8Array(this.length)
+		let fd
+		try {
+			fd = fs.openSync(this.path, "r")
+			this.#check(fs.fstatSync(fd))
+			return this.#full(out, out.length && fs.readSync(fd, out, 0, out.length, this.start))
+		} catch (e) { throw e instanceof DOMException ? e : unreadable(e) } finally { if (fd !== undefined) fs.closeSync(fd) }
+	}
+	async load() {
+		const out = new Uint8Array(this.length)
+		let file
+		try {
+			file = await require("fs").promises.open(this.path, "r")
+			this.#check(await file.stat())
+			return this.#full(out, out.length && (await file.read(out, 0, out.length, this.start)).bytesRead)
+		} catch (e) { throw e instanceof DOMException ? e : unreadable(e) } finally { await file?.close() }
+	}
+}
+const join = (parts, size) => {
 	const out = new Uint8Array(size)
 	let at = 0
 	for (const p of parts) { out.set(p, at); at += p.length }
 	return out
 }
+const concat = async (parts, size) => {
+	const loaded = []
+	for (const p of parts) loaded.push(p instanceof DiskPart ? await p.load() : p)
+	return join(loaded, size)
+}
 const typeOf = (t) => (t === undefined || /[^\x20-\x7e]/.test(t = String(t)) ? "" : t.toLowerCase())
 const chunkSize = 65536
-let partsOf, sliced
+let partsOf, sliced, asFile
 
 class Blob {
 	#parts = []
@@ -26,6 +57,11 @@ class Blob {
 			b.#size = size
 			b.#type = type
 			return b
+		}
+		asFile = (f, parts, size) => {
+			f.#parts = parts
+			f.#size = size
+			return f
 		}
 	}
 	constructor(parts = [], options = {}) {
@@ -55,9 +91,9 @@ class Blob {
 		}
 		return sliced(parts, end - start, typeOf(type))
 	}
-	async bytes() { return concat(this.#parts, this.#size) }
-	async arrayBuffer() { return concat(this.#parts, this.#size).buffer }
-	async text() { return new TextDecoder().decode(concat(this.#parts, this.#size)) }
+	async bytes() { return await concat(this.#parts, this.#size) }
+	async arrayBuffer() { return (await concat(this.#parts, this.#size)).buffer }
+	async text() { return new TextDecoder().decode(await concat(this.#parts, this.#size)) }
 	stream() {
 		const { ReadableStream } = require("internal/webstreams")
 		const parts = this.#parts
@@ -71,7 +107,9 @@ class Blob {
 					controller.byobRequest?.respond(0)
 					return
 				}
-				controller.enqueue(parts[i].slice(at, at += chunkSize)) // a copy: the reader may take the buffer
+				const p = parts[i], from = at, to = at = Math.min(at + chunkSize, p.length)
+				if (p instanceof DiskPart) return p.subarray(from, to).load().then((b) => controller.enqueue(b))
+				controller.enqueue(p.slice(from, to)) // a copy: the reader may take the buffer
 			},
 		}, { highWaterMark: 0 })
 	}
@@ -93,6 +131,15 @@ class File extends Blob {
 }
 
 module.exports = {
-	Blob, File, isBlob: (v) => v instanceof Blob,
-	bytesOf: (blob) => { const p = partsOf(blob); return p.length === 1 ? p[0] : concat(p, blob.size) },
+	Blob, File, isBlob: (v) => v instanceof Blob, DiskPart,
+	blobOf: (parts, size, type) => sliced(parts, size, typeOf(type)),
+	fileOf: (parts, size, type, name, lastModified) => asFile(new File([], name, { type, lastModified }), parts, size),
+	bytesOf: (blob) => {
+		const p = partsOf(blob).map((p) => (p instanceof DiskPart ? p.loadSync() : p))
+		return p.length === 1 ? p[0] : join(p, blob.size)
+	},
+	copyOf: (v) => {
+		const b = sliced(partsOf(v), v.size, v.type)
+		return v instanceof File ? asFile(new File([], v.name, { type: v.type, lastModified: v.lastModified }), partsOf(v), v.size) : b
+	},
 }

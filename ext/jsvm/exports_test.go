@@ -56,3 +56,21 @@ esm,esm sub,esm sub,esm sub`
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+func TestImportMetaResolve(t *testing.T) {
+	dir := t.TempDir()
+	writeFiles(t, dir, map[string]string{
+		"node_modules/p/package.json": `{"exports": {".": {"import": "./i.mjs", "default": "./c.js"}, "./data": "./d a.json"}}`,
+		"node_modules/p/i.mjs":        ``, "node_modules/p/d a.json": `{}`,
+		"lib/m.mjs": `const r = import.meta.resolve
+			const root = r("../").slice(0, -1)
+			__print([r("p"), r("p/data"), r("./not there.js"), r("../x.js")].map((s) => s.replace(root, "")).join(" "))
+			__print([r("fs"), r("node:path"), r("https://example.com/a")].join(" "))
+			try { r("missing") } catch (e) { __print(e.code) }`,
+	})
+	vm, lines := nodeVM(t, dir)
+	runFinished(t, vm, `globalThis.__finished = import("./lib/m.mjs")`)
+	if got := strings.Join(*lines, "|"); got != "/node_modules/p/i.mjs /node_modules/p/d%20a.json /lib/not%20there.js /x.js|node:fs node:path https://example.com/a|MODULE_NOT_FOUND" {
+		t.Error(got)
+	}
+}

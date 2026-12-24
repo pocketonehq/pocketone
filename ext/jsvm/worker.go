@@ -263,6 +263,7 @@ func (vm *VM) newWorker(path, name, process string, p *port) *worker {
 	parent := vm
 	cfg := workerLimits(vm.cfg, vm.shared)
 	client, files, hider, mods, cache, log := vm.httpClient(), vm.FileSystem, vm.Hider, vm.mods, vm.WasmCacheDir, vm.Log
+	storage, locks := vm.StorageDir, vm.locks()
 	vm.workers.Add(1)
 	liveWorkers.Add(1)
 	go func() {
@@ -271,6 +272,7 @@ func (vm *VM) newWorker(path, name, process string, p *port) *worker {
 		defer p.close()
 		fail := func(err error) { _ = p.send(uncaughtMessage(err)) }
 		child, err := New(cfg, func(vm *VM) error {
+			vm.StorageDir, vm.fileLocks = storage, locks
 			vm.Log, vm.HTTPClient, vm.FileSystem, vm.Hider, vm.WasmCacheDir = log, client, files, hider, cache
 			vm.process = process
 			vm.uncaught = fail

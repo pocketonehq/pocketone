@@ -495,7 +495,10 @@ for (const [name, flag] of [["writeFile", "w"], ["appendFile", "a"]]) {
 		}
 	})
 }
-fs.openAsBlob = async (path, options) => new (require("internal/blob").Blob)([await promises.readFile(path)], options)
+fs.openAsBlob = async (path, options) => {
+	const { DiskPart, blobOf } = require("internal/blob"), s = await promises.stat(path)
+	return blobOf([new DiskPart(pathOf(path), 0, s.size, s)], s.size, options?.type)
+}
 fs.createReadStream = (path, options) => new fs.ReadStream(path, options)
 fs.createWriteStream = (path, options) => new fs.WriteStream(path, options)
 for (const name of ["ReadStream", "WriteStream"]) {

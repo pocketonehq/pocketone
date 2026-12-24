@@ -196,7 +196,7 @@ func (vm *VM) loadModule(path string) (uintptr, error) {
 				return 0, err
 			}
 		}
-		if m := C.avm_compile_module(vm.ctx, code, path, importMeta(path)); m != 0 {
+		if m := C.avm_compile_module(vm.ctx, code, path, vm.importMeta(path)); m != 0 {
 			return m, nil
 		}
 		return 0, errThrown
@@ -246,7 +246,7 @@ func (vm *VM) evalModuleHere(code, label, dir string) error {
 	vm.mods.base[label] = dir
 	var r JSValue
 	if err := vm.importing(func() {
-		r = C.avm_eval_module(vm.ctx, code, label, importMeta(filepath.Join(dir, filepath.Base(label))))
+		r = C.avm_eval_module(vm.ctx, code, label, vm.importMeta(filepath.Join(dir, filepath.Base(label))))
 	}); err != nil {
 		return err
 	}
@@ -270,9 +270,24 @@ func (vm *VM) awaitHere(v JSValue) error {
 	return s.err
 }
 
-// importMeta is import.meta for the module file at path: url, filename and dirname, as in Node.
-func importMeta(path string) map[string]string {
-	return map[string]string{"url": "file://" + filepath.ToSlash(path), "filename": path, "dirname": filepath.Dir(path)}
+// importMeta makes the members of a module's import.meta.
+type importMeta func() map[string]JSValue
+
+// importMeta is import.meta for the module file at path: url, filename, dirname and resolve, as in Node.
+func (vm *VM) importMeta(path string) importMeta {
+	return func() map[string]JSValue {
+		text := func(s string) JSValue { return C.JS_NewStringLen(vm.ctx, s) }
+		dir, g, name := text(filepath.Dir(path)), C.JS_GetGlobalObject(vm.ctx), C.CString("__metaResolve")
+		make := C.JS_GetPropertyStr(vm.ctx, g, name)
+		C.free(name)
+		vm.free_(g)
+		defer vm.free_(dir)
+		defer vm.free_(make)
+		return map[string]JSValue{
+			"url": text("file://" + filepath.ToSlash(path)), "filename": text(path), "dirname": C.avm_dup(vm.ctx, dir),
+			"resolve": C.avm_call(vm.ctx, make, C.avm_undefined(), 1, &dir),
+		}
+	}
 }
 
 // isModuleFile reports a hook or migration file that runs as an ES module.

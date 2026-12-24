@@ -117,6 +117,7 @@ const stdBootJS = `
 	lazy("internal/blob", "Blob File")
 	lazy("internal/websocket", "WebSocket MessageEvent CloseEvent ErrorEvent")
 	lazy("internal/wasm", "WebAssembly")
+	lazy("internal/webfs", "FileSystemHandle FileSystemFileHandle FileSystemDirectoryHandle FileSystemWritableFileStream FileSystemSyncAccessHandle StorageManager")
 	lazy("internal/worker", "Worker MessageChannel MessagePort")
 	hide("__startWorker", (path, name, port) => { delete globalThis.__startWorker; load("internal/worker").begin(path, name, port) })
 	lazy("internal/subtle", "CryptoKey SubtleCrypto")
