@@ -7,7 +7,7 @@ source: "ext/stripe/README.md"
 
 # Stripe
 
-Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.3 · Owners: [@benallfree](https://github.com/benallfree)
 
 Stripe is a payment processor for [Billing](/docs/extensions/billing). Buyers pay on Stripe's hosted Checkout page,
 Stripe's webhooks keep Billing's items current, and owners manage cards and invoices in Stripe's Customer Portal.

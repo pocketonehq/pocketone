@@ -7,7 +7,7 @@ source: "ext/check/README.md"
 
 # Check
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 `pocketone check` reads an app folder and lists what won't work, or might not, once the app runs on PocketOne and the
 newest PocketBase: code written for PocketBase 0.22, the retired PocketPages 0.x (0.9 and older don't start), calls

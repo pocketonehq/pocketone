@@ -7,7 +7,7 @@ source: "ext/sitemap-xml/README.md"
 
 # sitemap.xml
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [sitemap.xml](/docs/sitemap-xml). This page is the technical reference.
 

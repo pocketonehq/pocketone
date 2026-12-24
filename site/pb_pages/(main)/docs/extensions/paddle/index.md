@@ -7,7 +7,7 @@ source: "ext/paddle/README.md"
 
 # Paddle
 
-Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.3 · Owners: [@benallfree](https://github.com/benallfree)
 
 Paddle is a payment processor for [Billing](/docs/extensions/billing). Paddle sells as merchant of record: buyers pay
 Paddle, Paddle collects and files sales tax and VAT, and it handles refunds' approval and disputes. Paddle's webhooks

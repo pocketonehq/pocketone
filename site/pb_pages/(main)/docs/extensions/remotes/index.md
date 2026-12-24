@@ -7,7 +7,7 @@ source: "ext/remotes/README.md"
 
 # Remotes
 
-Version 0.1.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [Remote CLI](/docs/remote). This page is the technical reference.
 

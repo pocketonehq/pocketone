@@ -7,7 +7,7 @@ source: "ext/llms-txt/README.md"
 
 # llms.txt
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [llms.txt for AI agents](/docs/llms-txt). This page is the technical reference.
 
