@@ -6,6 +6,12 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Upgrading
+
+- The cron job `__pbOAuthCleanup__` is now `__p1_ext_oauth-server_cleanup__`. If a script of yours runs it by name, use the new name.
+
+### Changed
+
 - The OAuth server is its own extension, `oauth-server`, split out of `api-tokens`. It provides oauth/v1 and requires
   api-tokens/v1 and the new api-tokens.issue/v1, through which it issues its access tokens. Turn it off on its own with
   `oauth-server: {enabled: false}` in pocketone.yaml (`extensions.oauth-server.enabled: false` for a Pocker instance);

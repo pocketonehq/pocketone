@@ -9,6 +9,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 ### Upgrading
 
 - Search moved in the dashboard, from its own item in the top menu to **Settings → Extensions → Search**. Update bookmarks: addresses that start with `#/search` are gone.
+- The cron job `__pocketoneLlmSearchRefresh__` is now `__p1_ext_llm-search_refresh__`. If a script of yours runs it by name, use the new name.
 
 ### Changed
 

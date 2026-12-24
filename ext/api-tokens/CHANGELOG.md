@@ -11,6 +11,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 - API tokens moved in the dashboard, from **Settings → Access** to **Settings → Extensions → API tokens**. Update bookmarks: the old address, `#/settings/api-tokens`, is gone.
 - The screen now needs the Settings extension, which every `pocketone` binary has. To keep the screen, turn it back on if you turned it off (`settings: {enabled: false}`). In your own Go build, add `extkit.Setup(app, []extkit.Extension{settings.New()}, nil, nil)` after every `MustRegister` call (or add `settings.New()` to the `Setup` call you have). The token API and the `token` command work without it.
+- The cron job `__pbTokensCleanup__` is now `__p1_ext_api-tokens_cleanup__`. If a script of yours runs it by name, use the new name.
 
 ### Changed
 

@@ -150,7 +150,7 @@ func Register(app core.App, cfg Config) (*Tokens, error) {
 		return e.Next()
 	})
 
-	app.Cron().MustAdd("__pbTokensCleanup__", "17 3 * * *", func() {
+	extkit.Cron(app, Name, "cleanup", "17 3 * * *", func() {
 		if n, err := t.DeleteExpired(); err != nil {
 			app.Logger().Warn("api-tokens: delete expired", "error", err)
 		} else if n > 0 {

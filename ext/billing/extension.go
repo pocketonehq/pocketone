@@ -75,7 +75,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	})
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
-		se.App.Cron().MustAdd("billing_reconcile", "17 4 * * *", func() {
+		extkit.Cron(se.App, Name, "reconcile", "17 4 * * *", func() {
 			s, err := b.Settings()
 			if err != nil || !s.Reconcile {
 				return

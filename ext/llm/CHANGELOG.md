@@ -10,6 +10,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - LLM's settings moved in the dashboard, from **Settings → System** to **Settings → Extensions → LLM**. Update bookmarks: the old address, `#/settings/llm`, is gone.
 - `$llm.<kind>.modelsAsync()` and the `models` operations no longer fail when no provider can be reached. They return an empty list, with each provider and its error in `failed`. If your code caught that error, check `failed` instead. On dashboard screens, `window.pocketone.llm.models()` returns an empty list too; `llm.list()` returns `{ models, failed }`.
+- The cron job `__llmLedgerPrune__` is now `__p1_ext_llm_ledger_prune__`. If a script of yours runs it by name, use the new name.
 
 ### Added
 

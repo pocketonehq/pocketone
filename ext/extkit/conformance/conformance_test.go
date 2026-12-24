@@ -18,12 +18,22 @@ type extension struct {
 	collection string // created on bootstrap
 	touchUsers bool   // edits PocketBase's own users collection
 	leak       bool   // starts a goroutine that never stops
+	crons      []string
+	served     []string // cron jobs added when the app serves
 }
 
 func (p *extension) Name() string { return p.name }
 
 func (p *extension) Register(app core.App, _ extkit.Config) error {
-	app.OnServe().BindFunc(func(e *core.ServeEvent) error { return e.Next() })
+	for _, id := range p.crons {
+		app.Cron().MustAdd(id, "0 0 * * *", func() {})
+	}
+	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
+		for _, id := range p.served {
+			app.Cron().MustAdd(id, "0 0 * * *", func() {})
+		}
+		return e.Next()
+	})
 	app.OnBootstrap().BindFunc(func(e *core.BootstrapEvent) error {
 		if err := e.Next(); err != nil {
 			return err
@@ -244,6 +254,32 @@ func TestTableNames(t *testing.T) {
 	})
 	if r.Failed() {
 		t.Fatalf("_my_ext_items reported for my-ext: %v", r.errors)
+	}
+}
+
+func TestCronNames(t *testing.T) {
+	if got := extkit.CronName("my-ext", "ledger_prune"); got != "__p1_ext_my-ext_ledger_prune__" {
+		t.Fatalf("CronName: %s", got)
+	}
+	r := check(t, func(tb conformance.TB) {
+		conformance.CheckCrons(tb, &extension{name: "my-ext", crons: []string{extkit.CronName("my-ext", "prune")},
+			served: []string{extkit.CronName("my-ext", "ledger_prune")}}, conformance.Options{})
+	})
+	if r.Failed() {
+		t.Fatalf("good names reported: %v", r.errors)
+	}
+	bad := []string{"cleanup", "__pbCleanup__", "__p1_ext_other_prune__", "__p1_ext_my_ext_prune__", "__p1_ext_my-ext_prune",
+		"__p1_ext_my-ext_Prune__", "__p1_ext_my-ext___"}
+	r = check(t, func(tb conformance.TB) {
+		conformance.CheckCrons(tb, &extension{name: "my-ext", crons: bad[:4], served: bad[4:]}, conformance.Options{})
+	})
+	for _, id := range bad {
+		if !r.has(`cron job "` + id + `"`) {
+			t.Errorf("not reported: %s", id)
+		}
+	}
+	if len(r.errors) != len(bad) {
+		t.Errorf("want %d problems, got %d: %v", len(bad), len(r.errors), r.errors)
 	}
 }
 

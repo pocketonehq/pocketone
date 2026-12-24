@@ -220,7 +220,7 @@ func Register(app core.App, cfg Config) (*Server, error) {
 		s.bindRoutes(se)
 		return se.Next()
 	})
-	app.Cron().MustAdd("__pbOAuthCleanup__", "*/30 * * * *", func() {
+	extkit.Cron(app, Name, "cleanup", "*/30 * * * *", func() {
 		if err := s.deleteExpired(); err != nil {
 			app.Logger().Warn("oauth-server: cleanup", "error", err)
 		}

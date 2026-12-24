@@ -1,7 +1,7 @@
 // Package conformance is the shared test every PocketOne extension runs. It checks what any [extkit.Extension] must get
 // right whatever it does: it registers and runs on a fresh app and shuts down cleanly, it leaves PocketBase's own
 // collections alone and names its own `_<name>_<table>` (hyphens in the name as underscores), applies, re-applies and reverts its migrations cleanly, one extension value can serve many apps at once (as under an isolate runtime)
-// without one app's registration reaching another, and any MCP tools it adds are named `<name>_<verb>_<noun>` and
+// without one app's registration reaching another, its cron jobs are named `__p1_ext_<name>_<job>__`, and any MCP tools it adds are named `<name>_<verb>_<noun>` and
 // described.
 //
 // An extension's test file calls it once:
@@ -110,6 +110,7 @@ func Run(t *testing.T, newExtension func() extkit.Extension, opts ...Options) {
 	})
 	t.Run("ManyApps", func(t *testing.T) { CheckManyApps(t, newExtension(), withApps(o)) })
 	t.Run("Routes", func(t *testing.T) { CheckRoutes(t, newExtension(), o) })
+	t.Run("Crons", func(t *testing.T) { CheckCrons(t, newExtension(), o) })
 	t.Run("MCPTools", func(t *testing.T) {
 		if o.Setup == nil {
 			t.Skip("no Options.Setup: the extension adds no MCP tools")
@@ -441,6 +442,42 @@ func CheckRoutes(t TB, p extkit.Extension, o Options) {
 			continue
 		}
 		t.Errorf("route %q: an extension's API is contracts, under %s<id>/ (ext/contracts), or its own unpublished API under %s; or list it in AllowRoutes with a reason", route, extkit.ContractPrefix, extkit.ExtPath(p.Name(), ""))
+	}
+}
+
+// cronJob is the part of a cron job's name that says what it does: lowercase words joined by underscores.
+var cronJob = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)*$`)
+
+// CheckCrons: every cron job the extension adds is named `__p1_ext_<name>_<job>__`, as [extkit.Cron] names it, so
+// Settings → Crons says whose it is and two extensions can't replace each other's.
+func CheckCrons(t TB, p extkit.Extension, o Options) {
+	without := newApp(t, o)
+	if err := start(without, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	before := map[string]bool{}
+	for _, j := range without.Cron().Jobs() {
+		before[j.Id()] = true
+	}
+	_ = stop(without)
+
+	app := newApp(t, o)
+	if err := start(app, p, o.Layers); err != nil {
+		t.Fatal(err)
+	}
+	defer stop(app)
+	for _, j := range app.Cron().Jobs() {
+		if before[j.Id()] {
+			continue
+		}
+		job, ok := strings.CutPrefix(j.Id(), extkit.CronPrefix+p.Name()+"_")
+		if ok {
+			job, ok = strings.CutSuffix(job, "__")
+		}
+		if !ok || !cronJob.MatchString(job) {
+			t.Errorf("cron job %q: add it with extkit.Cron, which names it %s (<job> is lowercase words joined by _)", j.Id(),
+				extkit.CronName(p.Name(), "<job>"))
+		}
 	}
 }
 

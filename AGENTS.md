@@ -85,6 +85,8 @@ Rules every extension follows:
 - Environment variables are named for the layer that reads them: `PB_` is PocketBase core's (leave those alone),
   `P1_` is PocketOne's in every build (`extkit.EnvVar("TOKEN")` is `P1_TOKEN`), and a build on top uses its own
   prefix for its own variables. Never name a variable after the binary.
+- An extension adds a cron job with `extkit.Cron`, which names it `__p1_ext_<name>_<job>__`; the conformance test refuses
+  any other name.
 - **Trust contracts; guard edges.** Be defensive only where data can really be wrong: request bodies, imported files,
   settings a person typed, what a model writes back, the network. Trust what an API documents (a contract's result, a
   core type, `ctx.auth` being a record or `null`): no `typeof` checks, no `|| []` around an always-list result, no

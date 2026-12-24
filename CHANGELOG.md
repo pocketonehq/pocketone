@@ -55,6 +55,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - PITR is now [Litestream](ext/litestream/README.md), with its own page, contract and names: rename the `pitr` section in `pocketone.yaml` and follow the steps in [its changelog](ext/litestream/CHANGELOG.md).
 - The Backups extension (`ext/backups`) and its contract, restore/v1, are gone, and with them restoring to a moment from PocketBase's backups. Restore a backup on Settings → Backups. Remove a `backups` section and a `restore/v1` line under `providers` from `pocketone.yaml`; the app doesn't start with either. In Go, `set.Backups` is gone.
 - Go code with contracts of its own: `contractgen` now needs a `//contract:title <name>` and a `//contract:allows <text>` line for each token scope a contract's operations have, naming it and saying what it allows ([What it allows](ext/contracts/ADDING.md#access-and-scopes)). Its error names the lines to add. Contracts already generated keep working.
+- Go code with an extension of its own that adds cron jobs: add them with `extkit.Cron(app, Name, "job", schedule, fn)`, which names them `__p1_ext_<name>_<job>__`. The shared conformance test now fails any other name.
 
 ### Changed
 

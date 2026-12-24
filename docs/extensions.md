@@ -56,6 +56,10 @@ func (p *Extension) TypeScript() string { return `declare var $hello: { greet(na
   fallback `/llms.txt`, `/robots.txt` and `/sitemap.xml` (extensions llms-txt, robots-txt and sitemap-xml), which an
   app's own files replace). The
   conformance test fails any other route unless `conformance.Options.AllowRoutes` lists it with a reason.
+- **Scheduled work** is a cron job added with `extkit.Cron(app, Name, "ledger_prune", "41 3 * * *", fn)`, in `Register` or
+  when the app serves. It's named `__p1_ext_<name>_<job>__`, with your extension's name as it is, hyphens included
+  (`__p1_ext_llm-search_refresh__`), so **Settings → Crons** shows whose job it is. The conformance test fails any other
+  name.
 - **Process-wide settings** come from a `pocketone.yaml` section your extension owns (`extkit.NewSection`).
 - **State per app:** keep it in `app.Store()`. Something shared across apps (a pool, a client) closes through
   `extkit.Closer`. Data that must survive a restart goes in your own collections
@@ -751,7 +755,7 @@ ext/<name>/
   ```
 
   It checks that the extension registers, migrates, serves and shuts down on a fresh app with no goroutines left
-  behind; that its only routes are contracts' (`/api/_c/<id>/`); that PocketBase's own collections are unchanged and every collection it adds is named `_<name>` or `_<name>_…`; and
+  behind; that its only routes are contracts' (`/api/_c/<id>/`); that PocketBase's own collections are unchanged and every collection it adds is named `_<name>_<table>`; that its cron jobs are named `__p1_ext_<name>_<job>__`; and
   that one extension value serves several apps at once (as on a multisite host) without registering on one app
   touching another's hooks. An extension that requires another (`Contracts().Requires`) lists it in
   `conformance.Options{Deps: ...}`. An extension that adds MCP tools ([`ext/mcp`](../ext/mcp/README.md#tools-from-an-extension)) also passes

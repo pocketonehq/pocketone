@@ -14,6 +14,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Upgrading
+
+- The cron job `billing_reconcile` is now `__p1_ext_billing_reconcile__`. If a script of yours runs it by name, use the new name.
+
 ## 0.1.0 (2026-12-20)
 
 ### Upgrading

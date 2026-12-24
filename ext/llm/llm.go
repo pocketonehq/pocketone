@@ -77,7 +77,7 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 	// the limits in Settings → Extensions → LLM: the built-in limits middleware, after custom handlers
 	llmc.OnCall(app).Bind(&hook.Handler[*llmc.CallEvent]{Id: llmc.LimitsHandlerID, Priority: llmc.LimitsPriority, Func: r.limitsHandler})
 	// the ledger keeps 13 months
-	app.Cron().MustAdd("__llmLedgerPrune__", "41 3 * * *", func() {
+	extkit.Cron(app, Name, "ledger_prune", "41 3 * * *", func() {
 		if err := pruneLedger(app); err != nil {
 			app.Logger().Warn("llm: ledger prune failed", "error", err)
 		}
