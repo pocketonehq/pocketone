@@ -3,6 +3,7 @@
 const { codes: { ERR_INVALID_ARG_TYPE } } = require("internal/errors")
 
 const now = native("now")
+let report = (e) => console.error("event listener failed:", String(e), e?.stack ?? "")
 let start, stop, listenersOf // private state, reached from outside its class
 
 class Event {
@@ -102,7 +103,7 @@ class EventTarget {
 					if (typeof l.callback === "function") l.callback.call(this, event)
 					else l.callback.handleEvent(event)
 				} catch (e) {
-					console.error("event listener failed:", String(e), e?.stack ?? "") // the others still run
+					report(e) // the others still run
 				}
 				if (s.stopped()) break
 			}
@@ -139,4 +140,4 @@ function eventHandlers(proto, names) {
 	}
 }
 
-module.exports = { Event, CustomEvent, EventTarget, eventHandlers, hasListener }
+module.exports = { Event, CustomEvent, EventTarget, eventHandlers, hasListener, reportTo: (f) => { report = f } }

@@ -85,6 +85,9 @@ type VM struct {
 	objects map[identity]JSValue
 	free    []uint32
 	goBytes int64
+	// the part of the app's memory limit this VM may fill, once it has workers or is one (budget.go)
+	shared       *budget
+	lease, floor int64
 
 	top           *stack // the JS call running now
 	stacks        int    // JS calls in progress, running or waiting
@@ -140,6 +143,21 @@ type VM struct {
 
 	// Hider, when set, hides Go members from JS (an extension's js.Hider, e.g. the sandbox's).
 	Hider js.Hider
+
+	// see worker.go
+	workers    sync.WaitGroup
+	worker     *worker // when this is one's VM
+	killed     atomic.Bool
+	process    string // JSON for process, instead of the host's
+	ports      map[*port]struct{}
+	rejections []rejection     // nobody handles yet; nil unless they are tracked
+	uncaught   func(err error) // what no JS catches
+
+	watch         wasmWatch
+	wasm          *wasmVM // nil until WebAssembly is used
+	wasmInterpret bool    // run it without compiling (tests)
+	// WasmCacheDir is the folder compiled WebAssembly is kept in (nil = it isn't kept).
+	WasmCacheDir func() (string, error)
 
 	slow      chan struct{} // held by the slow calculation that runs (stdkdf.go)
 	open      openFiles
@@ -367,6 +385,9 @@ type settled struct {
 // New starts a VM. setup runs with the turn before New returns.
 func New(cfg VMConfig, setup func(vm *VM) error) (*VM, error) {
 	cfg.defaults()
+	if cfg.shared != nil && !cfg.shared.take(2*leaseStep) {
+		return nil, errors.New("out of memory: no room for another worker")
+	}
 	vm := &VM{
 		cfg:         cfg,
 		quit:        make(chan struct{}),
@@ -381,13 +402,19 @@ func New(cfg VMConfig, setup func(vm *VM) error) (*VM, error) {
 		timers:      map[int64]*jsTimer{},
 		waitingOn:   map[uint64]*stack{},
 		waitsFor:    map[uint64]*loading{},
+		ports:       map[*port]struct{}{},
 		Log:         func(args ...any) { fmt.Println(args...) },
 	}
 	vm.base, vm.stopBase = context.WithCancelCause(context.Background())
+	vm.uncaught = func(err error) { vm.Log("uncaught error: " + err.Error()) }
 	vm.self = registerVM(vm)
 	<-vm.turn.queue(last).ready
 	vm.a = C.avm_new(vm.self, uint64(cfg.MemoryLimit), uint64(cfg.StackSize))
 	vm.ctx, vm.baseTLS = vm.a.ctx, vm.a.tls
+	if vm.shared = cfg.shared; vm.shared != nil {
+		vm.lease = 2 * leaseStep
+		vm.leaseMemory()
+	}
 	vm.checkLayout()
 	vm.begin(0)
 	vm.hookContinuations()
@@ -410,6 +437,15 @@ func (vm *VM) teardown() {
 		return
 	}
 	vm.clearTimers(func(*jsTimer) bool { return true })
+	for p := range vm.ports {
+		p.close()
+		p.leave(vm)
+	}
+	for _, r := range vm.rejections {
+		vm.free_(r.promise)
+		vm.free_(r.reason)
+	}
+	vm.rejections = nil
 	vm.free_(vm.sliceProto)
 	vm.free_(vm.objProto)
 	vm.free_(vm.errProto)
@@ -425,9 +461,24 @@ func (vm *VM) teardown() {
 		vm.release(o.app)
 	}
 	vm.origins, vm.stopped = nil, nil // the finalizers below find nothing left to free
+	if vm.wasm != nil {
+		for _, v := range vm.wasm.refs {
+			vm.free_(v)
+		}
+		vm.wasm.refs = nil
+	}
 	C.JS_RunGC(vm.a)
 	C.avm_free(vm.a)
 	vm.a = nil
+	if vm.shared != nil {
+		vm.shared.give(vm.lease)
+	}
+	if vm.wasm != nil {
+		for _, m := range vm.wasm.small {
+			_ = m.Close(context.Background())
+		}
+		_ = vm.wasm.rt.Close(context.Background())
+	}
 	for _, tls := range vm.spareTLS {
 		tls.Close()
 	}
@@ -461,7 +512,9 @@ func (vm *VM) Close() {
 	case <-vm.done:
 	case <-t.C:
 		vm.forced.Store(true)
+		return
 	}
+	vm.waitWorkers(t.C)
 }
 
 // guard runs f with a fresh CPU budget and turns panics into errors.
@@ -591,7 +644,7 @@ func (vm *VM) waitSettled(ch chan settled) settled {
 // room makes sure JS may hold n more bytes of Go objects.
 func (vm *VM) room(n int64) error {
 	vm.collectGo(n)
-	if vm.goBytes+n > vm.cfg.MemoryLimit {
+	if !vm.holds(n) {
 		vm.outOfMemory = true // unreachable JS objects may hold the Go objects: collect after this task
 		return fmt.Errorf("out of memory: Go objects held by JS would exceed %d bytes", vm.cfg.MemoryLimit)
 	}
@@ -630,11 +683,17 @@ func (vm *VM) raiseMemoryLimit(n int64) (restore func()) {
 		old = vm.cfg.MemoryLimit
 		if n > old {
 			vm.cfg.MemoryLimit = n
+			if vm.shared != nil {
+				vm.shared.give(n - old)
+			}
 			C.JS_SetMemoryLimit(vm.a, uint64(vm.jsLimit()))
 		}
 	})
 	return func() {
 		_ = vm.Do(func() {
+			if vm.shared != nil {
+				vm.shared.give(old - vm.cfg.MemoryLimit)
+			}
 			vm.cfg.MemoryLimit = old
 			C.JS_SetMemoryLimit(vm.a, uint64(vm.jsLimit()))
 		})
@@ -644,6 +703,9 @@ func (vm *VM) raiseMemoryLimit(n int64) (restore func()) {
 // jsLimit is the QuickJS heap cap: the memory limit less what Go objects held by JS are charged.
 func (vm *VM) jsLimit() int64 {
 	limit := vm.cfg.MemoryLimit - vm.goBytes
+	if vm.shared != nil {
+		limit = vm.lease - vm.goBytes
+	}
 	if limit < 1<<20 {
 		limit = 1 << 20
 	}
@@ -668,7 +730,12 @@ func avmGoFinalize(id uintptr, h uint32) {
 	if e.bytes != 0 {
 		vm.charge(-e.bytes)
 	}
+	if e.kind == kindObj && (e.v.Type() == wasmInstType || e.v.Type() == wasmModuleType) {
+		e.v.Interface().(interface{ jsFreed() }).jsFreed()
+	}
 }
+
+var wasmInstType, wasmModuleType = reflect.TypeFor[*wasmInst](), reflect.TypeFor[*wasmModule]()
 
 func vmOf(ctx *JSContext) *VM { return lookupVM(ctx.a.id) }
 

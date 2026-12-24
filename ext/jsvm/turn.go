@@ -336,7 +336,7 @@ func (vm *VM) withApp(app core.App, v JSValue, f func()) *handlerApp {
 // aside runs a Go call that may wait, without the turn. isNext: it is a hook event's next(), whose time (a realtime
 // connection's, say) counts toward no limit, and a handler that called it isn't given up when the client leaves.
 func (vm *VM) aside(isNext bool, call func() []reflect.Value) (out []reflect.Value, err error) {
-	if heap := int64(vm.runtime().Fmalloc_ctx.Fmalloc_state.Fmalloc_size); heap+vm.goBytes+vm.waitCost() > vm.cfg.MemoryLimit {
+	if !vm.fits(vm.waitCost()) {
 		if vm.waitingStacks == 0 {
 			return nil, fmt.Errorf("out of memory: no room for a call that waits (the limit is %d bytes)", vm.cfg.MemoryLimit)
 		}
@@ -397,12 +397,14 @@ func (vm *VM) runTop(f func(), wait time.Duration, last bool) (inTime bool) {
 	err := vm.guard(func() error {
 		f()
 		vm.runJobs()
+		vm.reportRejections()
 		return nil
 	})
 	if err != nil {
 		vm.top.broken = true
 	} else {
 		vm.collectIfFull()
+		vm.trimLease()
 	}
 	return
 }

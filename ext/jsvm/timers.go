@@ -72,7 +72,7 @@ func (vm *VM) setTimer(name string, args []JSValue, repeat bool) JSValue {
 	if len(vm.timers) >= vm.cfg.MaxTimers {
 		return vm.throw(fmt.Errorf("%s: too many timers pending (%d)", name, vm.cfg.MaxTimers))
 	}
-	if vm.goBytes+timerBytes > vm.cfg.MemoryLimit {
+	if !vm.holds(timerBytes) {
 		return vm.throw(fmt.Errorf("out of memory: Go objects held by JS would exceed %d bytes", vm.cfg.MemoryLimit))
 	}
 	d := time.Duration(0)
@@ -141,7 +141,11 @@ func (vm *VM) fireTimer(id int64) {
 	var ret JSValue
 	vm.inApp(t.app, func() { ret = C.avm_call(vm.ctx, t.fn, C.avm_undefined(), int32(len(t.args)), argp) })
 	if C.avm_is_exception(ret) != 0 {
-		vm.Log(fmt.Sprintf("timer callback failed: %v", vm.exception()))
+		if err := vm.exception(); vm.worker != nil {
+			vm.uncaught(err)
+		} else {
+			vm.Log(fmt.Sprintf("timer callback failed: %v", err))
+		}
 	} else {
 		vm.free_(ret)
 	}

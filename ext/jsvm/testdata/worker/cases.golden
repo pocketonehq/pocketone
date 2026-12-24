@@ -1,0 +1,26 @@
+primitives [ undefined, null, true, 1, -0, 1.5, NaN, 'é€😀', 12345678901234567890n, -5n ]
+object { '10': 'x', a: 1, b: { c: [ 1, <1 empty item>, 3 ] }, toJSON: 5 }
+cycle true
+shared true
+map Map(2) { 'k' => { v: 1 }, { o: 1 } => Set(2) { 1, '2' } }
+dates [ 1970-01-01T00:00:00.005Z, Invalid Date, /a\/b/gi, [Number: 1], [String: 's'], [Boolean: true], [BigInt: 5n] ]
+binary [ Uint8Array(2) [ 2, 3 ], Float64Array(1) [ 1.5 ], BigInt64Array(1) [ -1n ], DataView { [byteLength]: 2, [byteOffset]: 1, [buffer]: ArrayBuffer { [Uint8Contents]: <00 00 00 00>, [byteLength]: 4 } }, ArrayBuffer { [Uint8Contents]: <00 00>, [byteLength]: 2 }, Uint8ClampedArray(1) [ 255 ] ]
+one buffer true
+errors RangeError,r,1,,true,RangeError,true | Error,e,,,true,Error,true | AbortError,d,,,true,DOMException,true
+instance { x: 1 }
+getter { z: 3 }
+null prototype { a: 1 }
+symbol keys { a: 1 }
+array with a name [ 1, name: 'n' ]
+function DataCloneError
+symbol DataCloneError
+proto key { ['__proto__']: 1, a: 2 }
+blob 6 text/plain héllo
+transferred 0 Uint8Array(2) [ 7, 8 ]
+not transferable DataCloneError
+same port DataCloneError
+port outside the list DataCloneError
+ports 1 true false port
+got ping
+before start 1,2
+after start 1,2,3

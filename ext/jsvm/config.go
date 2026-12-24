@@ -81,6 +81,7 @@ type VMConfig struct {
 	MaxTimers int
 	// MaxAsync caps the async Go calls in flight per VM (default 256). e.next.async() doesn't count.
 	MaxAsync int
+	shared   *budget // a worker's: the memory limit it has with its app
 	// Shared types are alive anyway (the app, DB pools): handles to them aren't charged for what they reach.
 	Shared func(t reflect.Type) bool
 	// Blocking says whether a Go method on a receiver of this type may wait (I/O, a lock, JS): other JS runs during

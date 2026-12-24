@@ -231,3 +231,20 @@ axios: [
   '--...\r\nContent-Disposition: form-data; name="x"\r\n\r\n1\r\n--...\r\n',
   'ECONNREFUSED'
 ]
+sql.js: [
+  { a: 2, b: 'héllo' },
+  [
+    { columns: [ 'twice(21)' ], values: [ [ 42 ] ] }
+  ],
+  [
+    { columns: [ 'count(*)', 'max(b)' ], values: [ [ 2, 'x' ] ] }
+  ]
+]
+hash-wasm: [
+  '6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85',
+  '2c3678a9cfff75d9d9cd43293c4fbe09',
+  'd24ec4f1a98c6e5b',
+  '240f197bab9d86d25a7b12ab903acd0df93cc8eb25f61eb4a3a24a7d710a3ee28c19a1a7b70dcc25ed8003ee5f96adf864b4d101405888d28980c44597feefc1'
+]
+yoga-layout: { left: 0, right: 0, top: 0, bottom: 0, width: 100, height: 50 }
+comlink: [ 7, 7, [ 1, 2 ], [ 10, 20 ], [ 'RangeError', 'no' ], 6, 0 ]

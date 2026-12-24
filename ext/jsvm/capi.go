@@ -615,6 +615,10 @@ func (cshim) avm_new(id uintptr, memLimit, stackSlots uint64) *AVM {
 	tls := libc.NewTLS()
 	a := &AVM{tls: tls, id: id, obj_class: classes.obj, fn_class: classes.fn}
 	a.rt = lib.XJS_NewRuntime(tls)
+	allocator.Do(func() {
+		f := (*lib.TJSRuntime)(ptr(a.rt)).Fmalloc_ctx.Fmf
+		defaultMalloc, defaultRealloc = f.Fjs_malloc, f.Fjs_realloc
+	})
 	lib.XJS_SetRuntimeOpaque(tls, a.rt, id)
 	lib.XJS_SetMaxStackSize(tls, a.rt, tsize(stackSlots))
 	if memLimit > 0 {
@@ -636,6 +640,8 @@ func (cshim) avm_free(a *AVM) {
 	a.tls.Close()
 }
 
+var allocator sync.Once
+
 // fp is a Go function as a function pointer for translated C code.
 func fp(f any) uintptr {
 	type iface [2]uintptr
@@ -650,6 +656,9 @@ func interruptHandler(tls *libc.TLS, rt, opaque uintptr) int32 {
 	vm := lookupVM(opaque)
 	if vm == nil || vm.a == nil {
 		return 0
+	}
+	if vm.killed.Load() {
+		return 1
 	}
 	a := vm.a
 	if atomic.LoadInt32(&a.interrupt) != 0 || vm.forced.Load() { // forced: Close stopped waiting for this JS

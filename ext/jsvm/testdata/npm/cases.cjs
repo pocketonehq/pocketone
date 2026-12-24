@@ -170,4 +170,54 @@ ta("axios", async () => {
 	return [r.status, r.data.method, r.data.body, bad, n, (await axios.postForm(api() + "/f", { x: 1 })).data.body, await axios.get("http://127.0.0.1:1/").catch((e) => e.code)]
 })
 
+// packages with WebAssembly of their own
+ta("sql.js", async () => {
+	const SQL = await require("sql.js")()
+	const db = new SQL.Database()
+	db.run("create table t (a int, b text); insert into t values (1, 'x'), (2, 'héllo')")
+	const s = db.prepare("select * from t where a > $a")
+	s.bind({ $a: 1 })
+	s.step()
+	db.create_function("twice", (x) => x * 2)
+	const again = new SQL.Database(db.export())
+	const got = [s.getAsObject(), db.exec("select twice(21)"), again.exec("select count(*), max(b) from t")]
+	s.free()
+	db.close()
+	again.close()
+	return got
+})
+
+ta("hash-wasm", async () => {
+	const h = require("hash-wasm")
+	const argon = { password: "p", salt: "saltsalt", parallelism: 1, iterations: 2, memorySize: 512, hashLength: 16, outputType: "hex" }
+	return [await h.blake3("abc"), await h.argon2id(argon), await h.xxhash64("a"), await h.sha3("é")]
+})
+
+ta("yoga-layout", async () => {
+	const { loadYoga } = await import("yoga-layout/load")
+	const Y = await loadYoga()
+	const root = Y.Node.create(), child = Y.Node.create()
+	root.setWidth(100)
+	root.setHeight(50)
+	child.setFlexGrow(1)
+	root.insertChild(child, 0)
+	child.setMeasureFunc(() => ({ width: 5, height: 5 }))
+	root.calculateLayout(undefined, undefined)
+	return child.getComputedLayout()
+})
+
+ta("comlink", async () => {
+	const Comlink = require("comlink")
+	const { port1, port2 } = new MessageChannel()
+	class Counter { constructor(n) { this.n = n } add(k) { return (this.n += k) } }
+	Comlink.expose({ Counter, list: { a: [1, 2] }, async each(items, f) { const out = []; for (const i of items) out.push(await f(i)); return out }, fail() { throw new RangeError("no") }, sum: (b) => new Uint8Array(b).reduce((x, y) => x + y) }, port1)
+	const it = Comlink.wrap(port2)
+	const c = await new it.Counter(5)
+	const b = new Uint8Array([1, 2, 3]).buffer
+	const got = [await c.add(2), await c.n, await it.list.a, await it.each([1, 2], Comlink.proxy((x) => x * 10)), await it.fail().catch((e) => [e.name, e.message]), await it.sum(Comlink.transfer(b, [b])), b.byteLength]
+	port1.close()
+	port2.close()
+	return got
+})
+
 globalThis.__finished = (async () => { for (const f of later) await f() })()

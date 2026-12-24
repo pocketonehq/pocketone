@@ -20,7 +20,13 @@ import (
 // nodeVM is a VM with require, process and the built-ins, as Register sets one up. __print collects into the result.
 func nodeVM(t testing.TB, dir string) (*VM, *[]string) {
 	t.Helper()
-	vm := newVM(t, VMConfig{Blocking: PBBlocking, Shared: PBShared})
+	return nodeVMWith(t, dir, VMConfig{})
+}
+
+func nodeVMWith(t testing.TB, dir string, cfg VMConfig) (*VM, *[]string) {
+	t.Helper()
+	cfg.Blocking, cfg.Shared = PBBlocking, PBShared
+	vm := newVM(t, cfg)
 	vm.Log = func(a ...any) { t.Log(a...) }
 	lines := &[]string{}
 	if err := vm.Do(func() {
@@ -183,8 +189,22 @@ func runFinished(t *testing.T, vm *VM, code string) {
 }
 
 // Real npm packages work: uuid, nanoid, joi, markdown-it, js-yaml, gray-matter, mime-types, csv-parse, jsonwebtoken, xml2js,
-// iconv-lite, pdfkit and openai, with everything they depend on, do in the engine what they do in Node (testdata/npm; pack.cjs says how it is made).
+// iconv-lite, pdfkit, openai, sql.js, yoga-layout and comlink among them, with everything they depend on, do in the engine what they do in Node (testdata/npm; pack.cjs says how it is made).
 func TestNpmPackages(t *testing.T) {
+	dir := npmDir(t)
+	cases, err := os.ReadFile("testdata/npm/cases.cjs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFiles(t, dir, map[string]string{"cases.cjs": string(cases)})
+	vm, lines := nodeVMWith(t, dir, VMConfig{MemoryLimit: 128 << 20}) // two of them take 16 MB and more for their WebAssembly
+	runFinished(t, vm, `globalThis.__api = "`+npmAPI(t)+`"; require("./cases.cjs")`)
+	compareLines(t, *lines, "testdata/npm/cases.golden")
+}
+
+// npmDir is a folder with testdata/npm's node_modules.
+func npmDir(t *testing.T) string {
+	t.Helper()
 	dir := t.TempDir()
 	z, err := zip.OpenReader("testdata/npm/node_modules.zip")
 	if err != nil {
@@ -194,14 +214,7 @@ func TestNpmPackages(t *testing.T) {
 	if err := os.CopyFS(dir, z); err != nil {
 		t.Fatal(err)
 	}
-	cases, err := os.ReadFile("testdata/npm/cases.cjs")
-	if err != nil {
-		t.Fatal(err)
-	}
-	writeFiles(t, dir, map[string]string{"cases.cjs": string(cases)})
-	vm, lines := nodeVM(t, dir)
-	runFinished(t, vm, `globalThis.__api = "`+npmAPI(t)+`"; require("./cases.cjs")`)
-	compareLines(t, *lines, "testdata/npm/cases.golden")
+	return dir
 }
 
 // npmAPI is testdata/npm/api.cjs.

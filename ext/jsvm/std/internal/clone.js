@@ -1,4 +1,5 @@
 "use strict"
+const isWasmBuffer = native("wasmIsBuffer")
 const { DOMException } = require("internal/errors")
 const goKind = native("goKind"), toBuffer = native("toBuffer")
 const errors = { Error, EvalError, RangeError, ReferenceError, SyntaxError, TypeError, URIError }
@@ -13,7 +14,7 @@ const refuse = (what) => { throw new DOMException(what + " could not be cloned."
 function structuredClone(value, options = undefined) {
 	const seen = new Map()
 	const transfer = options?.transfer ? [...options.transfer] : []
-	for (const b of transfer) if (!(b instanceof ArrayBuffer)) refuse("Value to transfer")
+	for (const b of transfer) if (!(b instanceof ArrayBuffer) || isWasmBuffer(b)) refuse("Value to transfer")
 
 	const clone = (v) => {
 		if (typeof v === "symbol") refuse(String(v))

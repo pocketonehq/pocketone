@@ -23,6 +23,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/template"
 	"github.com/fatih/color"
 	"github.com/fsnotify/fsnotify"
+	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
 )
 
@@ -170,6 +171,8 @@ func (p *plugin) setup(vm *VM) error {
 	if err := bindNode(vm, root, load); err != nil {
 		return err
 	}
+
+	vm.WasmCacheDir = func() (string, error) { return extkit.CacheDir(p.app, "wasm") }
 
 	rt := jsRuntime{vm}
 	for _, e := range p.config.Extensions {

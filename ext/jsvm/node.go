@@ -138,6 +138,9 @@ func bindNode(vm *VM, root string, load func(string) ([]byte, error)) error {
 			env[k] = v
 		}
 	}
+	if vm.process != "" {
+		env = map[string]any{}
+	}
 	argv := make([]any, len(os.Args))
 	for i, a := range os.Args {
 		argv[i] = a
@@ -149,6 +152,11 @@ func bindNode(vm *VM, root string, load func(string) ([]byte, error)) error {
 		return err
 	}
 	vm.setHidden("__process", proc)
+	if vm.process != "" { // a worker's env and argv are copies of its app's
+		if err := vm.evalHere("Object.assign(__process, "+vm.process+")", "<worker>"); err != nil {
+			return err
+		}
+	}
 	if err := vm.evalHere(nodeJS, "<node>"); err != nil {
 		return err
 	}

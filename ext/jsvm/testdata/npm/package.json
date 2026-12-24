@@ -18,6 +18,10 @@
 		"jose": "^6.3.1",
 		"node-fetch": "^3.3.2",
 		"form-data": "^4.0.7",
-		"axios": "^1.23.0"
+		"axios": "^1.23.0",
+		"comlink": "^4.4.2",
+		"hash-wasm": "^4.13.0",
+		"sql.js": "^1.17.0",
+		"yoga-layout": "^3.2.1"
 	}
 }

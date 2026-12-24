@@ -1,0 +1,15 @@
+(module
+  (import "env" "f" (func $f))
+  (memory (export "memory") 1)
+  (func (export "spin") (loop $l (br $l)))
+  (func (export "spinCalls") (loop $l (call $f) (br $l)))
+  (func (export "call") (call $f))
+  (func (export "one") (result i32) (i32.const 1))
+  (func (export "grow") (param i32) (result i32) (memory.grow (local.get 0)))
+  (func (export "sum") (param i32) (result i32) (local $i i32) (local $s i32)
+    (loop $l
+      (local.set $s (i32.add (local.get $s) (i32.load8_u (i32.and (local.get $i) (i32.const 65535)))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $l (i32.lt_u (local.get $i) (local.get 0))))
+    (local.get $s))
+)

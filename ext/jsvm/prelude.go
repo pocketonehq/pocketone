@@ -48,6 +48,7 @@ const preludeJS = `
 	const fn = Object.create(Function.prototype)
 	// Any Go function or method can run off the loop: await $app.findRecordById.async("posts", id)
 	Object.defineProperty(fn, "async", { value: function (...args) { return __goAsync(this, args) } })
+	Object.setPrototypeOf(__log, fn) // it was made before Go functions had a prototype
 	hide("console", { log: __log, error: __log, warn: __log, info: __log, debug: __log, trace: __log })
 	hide("__protos", [obj, fn, arr, GoError.prototype])
 	hide("queueMicrotask", function queueMicrotask(cb) {

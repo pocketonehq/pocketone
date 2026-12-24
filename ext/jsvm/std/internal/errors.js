@@ -71,6 +71,7 @@ const messages = {
 		'The value of "' + name + '" is out of range. It must be ' + range + ". Received " + String(v)],
 	ERR_BUFFER_OUT_OF_BOUNDS: [RangeError, () => "Attempt to access memory outside buffer bounds"],
 	ERR_INVALID_BUFFER_SIZE: [RangeError, (s) => "Buffer size must be a multiple of " + s],
+	ERR_WASI_ALREADY_STARTED: [Error, () => "WASI instance has already started"],
 	ERR_UNKNOWN_ENCODING: [TypeError, (e) => "Unknown encoding: " + e],
 	ERR_CRYPTO_TIMING_SAFE_EQUAL_LENGTH: [RangeError, () => "Input buffers must have the same byte length"],
 	ERR_CRYPTO_INVALID_DIGEST: [TypeError, (name) => "Invalid digest: " + name],

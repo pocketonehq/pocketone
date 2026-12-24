@@ -310,15 +310,7 @@ func BindCore(vm *VM) {
 		}
 	})
 
-	maxSleep := vm.cfg.MaxSleep
-	sh, _ := vm.newHandle(entry{v: reflect.ValueOf(func(milliseconds int64) {
-		d := time.Duration(milliseconds) * time.Millisecond
-		if maxSleep > 0 && d > maxSleep {
-			d = maxSleep
-		}
-		time.Sleep(d)
-	}), kind: kindFn, bytes: handleBase, blocking: true})
-	vm.setGlobal("sleep", C.avm_new_func(vm.a, uint32(sh), 0))
+	vm.bindSleep()
 
 	vm.setFunc("arrayOf", func(c *call) (any, error) {
 		mv, ok := c.goValue(0)
@@ -1124,3 +1116,16 @@ type shapeFieldInfo struct {
 }
 
 var _ = slices.Contains[[]string]
+
+// bindSleep sets the sleep global: the call waits, other JS runs.
+func (vm *VM) bindSleep() {
+	maxSleep := vm.cfg.MaxSleep
+	sh, _ := vm.newHandle(entry{v: reflect.ValueOf(func(milliseconds int64) {
+		d := time.Duration(milliseconds) * time.Millisecond
+		if maxSleep > 0 && d > maxSleep {
+			d = maxSleep
+		}
+		time.Sleep(d)
+	}), kind: kindFn, bytes: handleBase, blocking: true})
+	vm.setGlobal("sleep", C.avm_new_func(vm.a, uint32(sh), 0))
+}

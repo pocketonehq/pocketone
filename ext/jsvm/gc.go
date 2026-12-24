@@ -22,7 +22,7 @@ const gcRest = 20
 // collection. Loop only. It is as safe with JS on the stack (a nested task) as creating an object, which may collect too.
 func (vm *VM) collectIfFull() {
 	used := C.avm_heap_size(vm.a)
-	if !vm.outOfMemory && used < vm.jsLimit()/4*3 {
+	if !vm.outOfMemory && used < (vm.limit()-vm.goBytes)/4*3 {
 		return
 	}
 	start := time.Now()

@@ -185,7 +185,7 @@ func (vm *VM) toJSWith(v reflect.Value, deep bool) (JSValue, error) {
 	}
 	bytes := estimate(v)
 	if deep {
-		if d := handleBase + deepSize(v, vm.cfg.MemoryLimit-vm.goBytes, vm.cfg.Shared); d > bytes {
+		if d := handleBase + deepSize(v, vm.limit()-vm.goBytes, vm.cfg.Shared); d > bytes {
 			bytes = d
 		}
 	}
