@@ -44,6 +44,10 @@
 
     const NONE = "-"; // the "No access" choice
 
+    // the drop-down's color by level: blue to read, green for the rest, the usual gray for no access
+    const tint = (color) => `--inputColor:var(${color});--inputFocusColor:var(${color})`;
+    const TINTS = { R: tint("--surfaceInfoColor"), W: tint("--surfaceSuccessColor") };
+
     function draw() {
         const data = store({
             loading: true,
@@ -171,7 +175,7 @@
                         t.input({ type: "text", placeholder: "Every one. Or list some, separated by commas",
                             value: () => data.form.values[scope()?.name] || "",
                             oninput: (e) => (data.form.values = { ...data.form.values, [scope().name]: e.target.value }) })) : null),
-                t.div({ className: "field", style: "width:160px;flex-shrink:0", role: "group", ariaLabel: `Access to ${row.title}` },
+                t.div({ className: "field", style: () => `width:160px;flex-shrink:0;${TINTS[level()] || ""}`, role: "group", ariaLabel: `Access to ${row.title}` },
                     pick(choices, () => level() || NONE,
                         (v) => (data.form.levels = { ...data.form.levels, [row.name]: v === NONE ? "" : v }))));
         }
