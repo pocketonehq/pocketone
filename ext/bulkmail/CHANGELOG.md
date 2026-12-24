@@ -13,6 +13,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Changed
 
+- **`List-Id` uses the Application URL's host**, not the API URL's, so setting an API URL doesn't rename a list and break readers' mail filters.
+
 - **The bounce reporting link opens the provider's own setup page** (for Amazon SES, Settings → Extensions → Amazon SES), and its text no longer names Settings → Mail settings.
 
 - **The preferences page shows only the reader's topics.** It lists the topics the address has received mail about,
