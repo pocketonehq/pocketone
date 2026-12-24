@@ -20,11 +20,11 @@ left.
 
 ## Setting a limit
 
-Open the dashboard, go to **Settings → Extensions → LLM**, and find **Who can use it, and how much**. It has a row each for the whole
+Open the dashboard, go to **Settings → Extensions → LLM**, and open the **Limits** tab. It has a row each for the whole
 app, signed-in users and guests. Press **Add limit** in the row of the people it's for, fill it in and press **Save**.
 Limits apply from the next call, with no restart.
 
-![Settings → Extensions → LLM: today's and this month's spend, two providers, and four limits: the whole app $25 a month and 20 video calls a month, all guests together $1 a day, and each guest $0.10 a day](limits-settings.webp)
+![Settings → Extensions → LLM: today's and this month's spend over the Limits tab, with four limits: the whole app $25 a month and 20 video calls a month, all guests together $1 a day, and each guest $0.10 a day](limits-settings.webp)
 
 Each limit reads as a sentence, such as "$25.00 a month". One that many callers share, on the whole app or all guests
 together, also shows how much of it is used.

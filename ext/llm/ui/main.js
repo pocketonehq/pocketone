@@ -1,5 +1,5 @@
 // Settings → Extensions → LLM for the PocketBase dashboard (PocketOne ext/llm): the providers $llm calls name as provider/model,
-// what the app has spent, and the limits every call passes first, grouped by who they're for. Each provider and limit is edited in a dialog that saves
+// their models with prices, and the limits every call passes first, a tab each under what the app has spent. Each provider and limit is edited in a dialog that saves
 // by itself. Loaded as a UI extension (/_/extensions/llm/main.js). A view over llm's settings/v1 section.
 (() => {
     // window.pocketone.llm: models and their prices for any dashboard screen (this one's model browser, an app's own
@@ -233,14 +233,12 @@
         required: true, options, value, onchange: (sel) => sel?.[0] && sel[0].value !== value() && onpick(sel[0].value),
     });
 
-    // modal opens a dialog and takes it off the page once it's closed. body and footer are its parts; onsubmit makes it
-    // a form. It stays open while state is saving, so what the server says is always seen.
-    function modal({ title, size = "", body, footer, onsubmit, state }) {
+    // modal opens a dialog with a form, and takes it off the page once it's closed. It stays open while state is saving, so
+    // what the server says is always seen.
+    function modal({ title, body, footer, onsubmit, state }) {
         const head = t.header({ className: "modal-header" }, t.h5({ className: "m-auto" }, title));
-        const el = t.div({ className: `modal popup ${size}`, onbeforeclose: (_, forced) => forced || !state?.saving, onafterclose: (m) => m?.remove() }, head,
-            onsubmit
-                ? t.form({ id: "llm-dialog", className: "modal-content", onsubmit: (e) => { e.preventDefault(); onsubmit(); } }, body)
-                : t.div({ className: "modal-content" }, body),
+        const el = t.div({ className: "modal popup", onbeforeclose: (_, forced) => forced || !state.saving, onafterclose: (m) => m?.remove() }, head,
+            t.form({ id: "llm-dialog", className: "modal-content", onsubmit: (e) => { e.preventDefault(); onsubmit(); } }, body),
             t.footer({ className: "modal-footer" }, ...footer(() => app.modals.close(el))));
         document.body.appendChild(el);
         app.modals.open(el);
@@ -470,16 +468,6 @@
                 iconButton("ri-delete-bin-7-line", `Remove ${p.name}`, () => removeProvider(p), true));
         }
 
-        const browseModels = () => modal({
-            title: "Models",
-            size: "lg",
-            body: t.div(null,
-                t.p({ className: "m-t-0 txt-hint" }, "Every model your providers offer, named as calls name it. ",
-                    "Prices are in each kind's own unit: text per million tokens, audio per minute, pictures per picture or megapixel."),
-                llm.browser()),
-            footer: (close) => [t.button({ type: "button", className: "btn transparent secondary", onclick: close }, t.span({ className: "txt" }, "Close"))],
-        });
-
         // ---- Limits
 
         // limitDialog edits the i-th limit, or adds one (-1) for a group's scope.
@@ -569,8 +557,37 @@
             t.div({ style: "height:100%;padding:12px 15px;border-radius:var(--borderRadius);background:var(--surfaceAlt1Color);border:1px solid var(--surfaceAlt3Color)" },
                 t.div({ className: "txt-hint txt-sm" }, label), t.div({ style: "font-size:1.5em;line-height:1.5" }, value), t.div({ className: "txt-hint txt-sm" }, hint)));
         const calls = (n) => `${n.toLocaleString("en-US")} call${n === 1 ? "" : "s"}`;
-        const heading = (title, ...buttons) => t.div({ className: "flex m-b-sm", style: "align-items:center;gap:10px" },
-            t.h6({ style: "margin:0 auto 0 0" }, title), ...buttons);
+
+        const hint = (...text) => t.p({ className: "m-t-0 m-b-base txt-hint" }, ...text);
+
+        const TABS = {
+            providers: { label: "Providers", draw: () => t.div(null,
+                t.div({ className: "flex m-b-base", style: "align-items:center;gap:15px" },
+                    t.p({ className: "m-0 txt-hint", style: "flex:1" }, "The companies whose AI models your pages can call with ", t.code(null, "$llm"), ", on your own keys."),
+                    t.button({ type: "button", className: "btn sm secondary", onclick: () => providerDialog(-1) },
+                        t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "Add provider"))),
+                t.div({ className: "list" }, ...(data.view.providers.length ? data.view.providers.map(providerRow)
+                    : [t.div({ className: "list-item txt-hint" }, "No providers yet. Add one to call its models.")]))) },
+            models: { label: "Models", draw: () => (data.view.providers.length
+                ? t.div(null,
+                    hint("Every model your providers offer, named as calls name it. ",
+                        "Prices are in each kind's own unit: text per million tokens, audio per minute, pictures per picture or megapixel."),
+                    llm.browser())
+                : hint("Add a provider to see its models.")) },
+            limits: { label: "Limits", draw: () => t.div(null,
+                hint("Who can use the models, and how much."),
+                t.div({ className: "list" }, ...GROUPS.map(groupRow)),
+                t.p({ className: "txt-hint" }, "Page code says whom a call is for with ", t.code(null, "$llm.for(e)"), "; plain ", t.code(null, "$llm"),
+                    " counts only toward the whole app. Limits are checked before a call and counted after it, so the last one can go over by its own cost.")) },
+        };
+
+        // the open tab is in the address (?tab=limits), so a reload or a link opens it
+        const asked = app.utils.getHashQueryParams().tab;
+        const ui = store({ tab: TABS[asked] ? asked : "providers" });
+        function openTab(key) {
+            ui.tab = key;
+            app.utils.replaceHashQueryParams({ tab: key });
+        }
 
         load();
 
@@ -579,22 +596,14 @@
             if (!data.view) return null; // the error is in a toast
             const sp = data.view.spend;
             return t.div(null,
-                t.p({ className: "m-t-0 m-b-base txt-hint" }, "The AI models behind ", t.code(null, "$llm"), " in your pages, on your own keys."),
                 t.div({ className: "grid m-b-base" },
                     stat("Spent today", money(sp.todayMicroUSD / 1e6), calls(sp.todayCalls)),
                     stat("Spent this month", money(sp.monthMicroUSD / 1e6), "Since the 1st (UTC)"),
                     stat("Refused today", calls(sp.refusedToday), "Before reaching a provider")),
-                heading("Providers",
-                    data.view.providers.length ? t.button({ type: "button", className: "btn sm transparent secondary", onclick: browseModels }, t.span({ className: "txt" }, "Browse models")) : null,
-                    t.button({ type: "button", className: "btn sm secondary", onclick: () => providerDialog(-1) },
-                        t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "Add provider"))),
-                data.view.providers.length
-                    ? t.div({ className: "list m-b-base" }, ...data.view.providers.map(providerRow))
-                    : t.div({ className: "list m-b-base" }, t.div({ className: "list-item txt-hint" }, "No providers yet. Add one to call its models.")),
-                heading("Who can use it, and how much"),
-                t.div({ className: "list" }, ...GROUPS.map(groupRow)),
-                t.p({ className: "txt-hint" }, "Page code says whom a call is for with ", t.code(null, "$llm.for(e)"), "; plain ", t.code(null, "$llm"),
-                    " counts only toward the whole app. Limits are checked before a call and counted after it, so the last one can go over by its own cost."));
+                t.nav({ className: "tabs-header m-b-base" }, ...Object.entries(TABS).map(([key, tab]) =>
+                    t.button({ type: "button", className: () => `tab-item ${ui.tab === key ? "active" : ""}`, onclick: () => openTab(key) },
+                        t.span({ className: "txt" }, tab.label)))),
+                () => TABS[ui.tab].draw());
         });
     }
 
