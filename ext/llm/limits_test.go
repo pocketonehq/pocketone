@@ -181,7 +181,6 @@ func TestLimitSettings(t *testing.T) {
 	var v struct {
 		Limits []llm.Limit
 		Kinds  []string
-		Spend  struct{ TodayCalls int }
 	}
 	if err := json.Unmarshal(out, &v); err != nil {
 		t.Fatal(err)

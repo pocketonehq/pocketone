@@ -24,7 +24,7 @@ Open the dashboard, go to **Settings → Extensions → LLM**, and open the **Li
 app, signed-in users and guests. Press **Add limit** in the row of the people it's for, fill it in and press **Save**.
 Limits apply from the next call, with no restart.
 
-![Settings → Extensions → LLM: today's and this month's spend over the Limits tab, with four limits: the whole app $25 a month and 20 video calls a month, all guests together $1 a day, and each guest $0.10 a day](limits-settings.webp)
+![Settings → Extensions → LLM: the Limits tab with four limits: the whole app $25 a month and 20 video calls a month, all guests together $1 a day, and each guest $0.10 a day](limits-settings.webp)
 
 Each limit reads as a sentence, such as "$25.00 a month". One that many callers share, on the whole app or all guests
 together, also shows how much of it is used.
@@ -41,8 +41,7 @@ together, also shows how much of it is used.
 A limit with a kind or a model counts only those calls toward its amount, and refuses only those calls. Add as many
 limits as you like: a call has to pass every one that counts it.
 
-The top of the screen shows what the whole app has spent today and this month, and how many calls today a limit
-refused. The numbers come from [the ledger](spend.md).
+The **Usage** tab shows what the app has spent and which calls were refused ([Spend and the ledger](spend.md#in-the-dashboard)).
 
 ## When a limit is used up
 

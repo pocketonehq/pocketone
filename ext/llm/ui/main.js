@@ -1,5 +1,5 @@
 // Settings → Extensions → LLM for the PocketBase dashboard (PocketOne ext/llm): the providers $llm calls name as provider/model,
-// their models with prices, and the limits every call passes first, a tab each under what the app has spent. Each provider and limit is edited in a dialog that saves
+// their models with prices, the limits every call passes first, and what the calls used, a tab each. Each provider and limit is edited in a dialog that saves
 // by itself. Loaded as a UI extension (/_/extensions/llm/main.js). A view over llm's settings/v1 section.
 (() => {
     // window.pocketone.llm: models and their prices for any dashboard screen (this one's model browser, an app's own
@@ -289,7 +289,7 @@
     function draw() {
         const data = store({
             loading: true,
-            view: null, // the section's settings/v1 values: { providers, limits, types, kinds, spend }
+            view: null, // the section's settings/v1 values: { providers, limits, types, kinds }
             tests: {}, // provider name → { testing } or { kind, text }, for this visit
         });
 
@@ -301,7 +301,6 @@
             } catch (err) {
                 app.checkApiError(err);
             }
-            data.loading = false;
         }
 
         // sent is a provider or limit as /save takes it, without what only the page shows. A provider sent without a key
@@ -553,14 +552,192 @@
 
         // ---- The page
 
-        const stat = (label, value, hint) => t.div({ className: "col-md-4" },
+        const stat = (label, value) => t.div({ className: "col-md-4" },
             t.div({ style: "height:100%;padding:12px 15px;border-radius:var(--borderRadius);background:var(--surfaceAlt1Color);border:1px solid var(--surfaceAlt3Color)" },
-                t.div({ className: "txt-hint txt-sm" }, label), t.div({ style: "font-size:1.5em;line-height:1.5" }, value), t.div({ className: "txt-hint txt-sm" }, hint)));
-        const calls = (n) => `${n.toLocaleString("en-US")} call${n === 1 ? "" : "s"}`;
+                t.div({ className: "txt-hint txt-sm" }, label), t.div({ style: "font-size:1.5em;line-height:1.5" }, value)));
+
+        // ---- Usage: what the calls in the ledger used, from llm.ledger/v1
+
+        // PERIODS are the ranges to report on; since gives a range's first UTC day. Months make a year readable.
+        const utcDay = (y, m, d) => new Date(Date.UTC(y, m, d));
+        const dayKey = (d) => d.toISOString().slice(0, 10);
+        const PERIODS = [
+            { value: "today", label: "Today", since: (y, m, d) => utcDay(y, m, d) },
+            { value: "7d", label: "Last 7 days", since: (y, m, d) => utcDay(y, m, d - 6) },
+            { value: "30d", label: "Last 30 days", since: (y, m, d) => utcDay(y, m, d - 29) },
+            { value: "month", label: "This month", since: (y, m) => utcDay(y, m, 1) },
+            { value: "12m", label: "Last 12 months", since: (y, m) => utcDay(y, m - 11, 1), months: true },
+        ];
+        const SHOWN = [{ value: "cost", label: "Dollars" }, { value: "calls", label: "Calls" }, { value: "tokens", label: "Tokens" }];
+        const BY = [{ value: "model", label: "Model" }, { value: "kind", label: "Kind" }, { value: "subject", label: "Person" }, { value: "day", label: "Day" }];
+        const TOP = 100, PAGE = 20;
+
+        const number = (n) => n.toLocaleString("en-US");
+        const dollars = (row) => row.costMicroUSD / 1e6;
+        const amountOf = (row, shown) => (shown === "cost" ? dollars(row) : shown === "calls" ? row.calls : row.input + row.output);
+        const usage = store({ period: "30d", shown: "cost", by: "model", status: "",
+            totals: null, days: [], rows: [], calls: [], more: false, names: {}, loading: false, error: "" });
+        const periodOf = () => PERIODS.find((p) => p.value === usage.period);
+        const sinceDate = () => { const n = new Date(); return periodOf().since(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()); };
+        const ledger = (op, query) => app.pb.send(`/api/_c/llm.ledger/v1/${op}`, { query, requestKey: null });
+        const callsQuery = (offset) => ({ since: dayKey(sinceDate()), status: usage.status, limit: PAGE, offset });
+
+        // person is a subject's kind and id: "user:users/abc" is a record, "guest:…" a visitor, "" nobody in particular.
+        const userOf = (subject) => { const m = /^user:([^/]+)\/(.+)$/.exec(subject); return m && { collection: m[1], id: m[2] }; };
+
+        // loadNames finds what to call the users in subjects: their email or name. One who's gone keeps their id.
+        async function loadNames(subjects) {
+            const wanted = {};
+            for (const s of new Set(subjects)) {
+                const u = userOf(s);
+                if (u && !usage.names[s]) (wanted[u.collection] ||= []).push(u.id);
+            }
+            for (const [collection, ids] of Object.entries(wanted)) {
+                if (!app.store.collections.some((c) => c.name === collection)) continue; // a deleted collection
+                const found = await app.pb.collection(collection).getFullList({ requestKey: null,
+                    filter: ids.map((id) => app.pb.filter("id = {:id}", { id })).join(" || ") });
+                usage.names = { ...usage.names, ...Object.fromEntries(found.map((r) => [`user:${collection}/${r.id}`, r.email || r.name || r.id])) };
+            }
+        }
+
+        // loadUsage asks for the chosen period. A choice made while an older one is still on its way wins.
+        let asking = 0;
+        async function loadUsage() {
+            const id = ++asking;
+            usage.loading = true;
+            usage.error = "";
+            try {
+                const since = dayKey(sinceDate());
+                const [totals, days, rows, list] = await Promise.all([ledger("spent", { since }), ledger("summary", { since, by: "day", limit: 1000 }),
+                    ledger("summary", { since, by: usage.by, limit: TOP }), ledger("calls", callsQuery(0))]);
+                if (id !== asking) return;
+                Object.assign(usage, { totals, days: days.rows, rows: rows.rows, calls: list.calls, more: list.more });
+                await loadNames([...(usage.by === "subject" ? rows.rows.map((r) => r.key) : []), ...list.calls.map((c) => c.subject)]);
+            } catch (err) {
+                if (id === asking) usage.error = errText(err);
+            }
+            if (id === asking) usage.loading = false;
+        }
+
+        async function moreCalls() {
+            const id = asking;
+            try {
+                const list = await ledger("calls", callsQuery(usage.calls.length));
+                if (id !== asking) return;
+                // a call made meanwhile moves the pages along by one
+                const have = new Set(usage.calls.map((c) => c.id));
+                usage.calls = [...usage.calls, ...list.calls.filter((c) => !have.has(c.id))];
+                usage.more = list.more;
+                await loadNames(list.calls.map((c) => c.subject));
+            } catch (err) {
+                app.checkApiError(err);
+            }
+        }
+
+        const choose = (key) => (v) => { usage[key] = v; loadUsage(); };
+
+        function person(subject) {
+            const u = userOf(subject);
+            if (u) {
+                return t.a({ href: `#/collections?collection=${encodeURIComponent(u.collection)}&recordId=${encodeURIComponent(u.id)}`, title: subject },
+                    () => usage.names[subject] || u.id);
+            }
+            if (!subject) return t.span({ className: "txt-hint", title: "Calls made with plain $llm" }, "The app itself");
+            if (subject.startsWith("guest:ip:")) return t.span(null, `Guest at ${subject.slice(9)}`);
+            if (subject.startsWith("guest:")) return t.span({ title: subject }, `Guest ${subject.slice(6, 14)}`);
+            return t.span(null, subject); // a name an onCall handler gave it
+        }
+
+        const dateText = (key, months) => new Date(`${key}${months ? "-01" : ""}T00:00:00Z`)
+            .toLocaleDateString("en-US", { timeZone: "UTC", month: "short", ...(months ? { year: "numeric" } : { day: "numeric" }) });
+
+        // bars is the period's days (or months), those without calls included, oldest first.
+        function bars() {
+            const { months } = periodOf();
+            const width = months ? 7 : 10;
+            const sums = {};
+            for (const row of usage.days) sums[row.key.slice(0, width)] = (sums[row.key.slice(0, width)] || 0) + amountOf(row, usage.shown);
+            const out = [];
+            for (const d = sinceDate(); d <= new Date(); months ? d.setUTCMonth(d.getUTCMonth() + 1) : d.setUTCDate(d.getUTCDate() + 1)) {
+                const key = dayKey(d).slice(0, width);
+                out.push({ label: dateText(key, months), n: sums[key] || 0 });
+            }
+            return out;
+        }
+
+        function chart() {
+            const list = bars();
+            const most = Math.max(...list.map((b) => b.n));
+            const text = (n) => (usage.shown === "cost" ? money(n) : `${number(n)} ${usage.shown === "calls" ? "call" : "token"}${n === 1 ? "" : "s"}`);
+            if (!most) return t.p({ className: "txt-hint" }, usage.shown === "cost" ? "Nothing spent in this period." : "Nothing in this period.");
+            // the axis ends at a round number: 1, 2 or 5 times a power of ten
+            const unit = 10 ** Math.floor(Math.log10(most));
+            const top = [1, 2, 5, 10].map((k) => k * unit).find((n) => n >= most * 0.9999);
+            const short = (n) => (usage.shown === "cost" ? "$" + Number(n.toPrecision(3)) : n.toLocaleString("en-US", { notation: n >= 10000 ? "compact" : "standard" }));
+            const line = (at, n) => t.div({ ariaHidden: true, style: `position:absolute;left:0;right:0;bottom:${at}%;border-top:1px solid var(--surfaceAlt3Color)` },
+                t.span({ className: "txt-hint txt-sm", style: "position:absolute;right:100%;margin-right:8px;transform:translateY(-50%);white-space:nowrap" }, short(n)));
+            const marks = [...new Set([0, Math.floor((list.length - 1) / 2), list.length - 1])];
+            return t.div({ style: "padding:10px 0 0 60px" },
+                t.div({ style: "position:relative;height:160px;display:flex;gap:2px" }, line(0, 0), line(50, top / 2), line(100, top),
+                    ...list.map((b) => t.div({ tabIndex: 0, role: "img", className: "llm-usage-bar", ariaLabel: app.attrs.tooltip(`${b.label}: ${text(b.n)}`),
+                        style: "position:relative;flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center" },
+                        b.n ? t.div({ style: `width:100%;max-width:24px;height:${(b.n / top) * 100}%;min-height:2px;border-radius:4px 4px 0 0;background:var(--infoColor)` }) : null))),
+                t.div({ ariaHidden: true, className: "txt-hint txt-sm", style: "display:flex;justify-content:space-between;margin-top:5px" },
+                    ...marks.map((i) => t.span(null, list[i].label))));
+        }
+
+        const right = { style: "text-align:right;white-space:nowrap" };
+        const tokens = (row) => (row.input || row.output ? `${number(row.input)} in, ${number(row.output)} out` : row.seconds ? `${number(Math.round(row.seconds))} seconds` : "–");
+        const nameOf = (key) => ({ model: () => t.code(null, key), kind: () => kindLabel(key), subject: () => person(key), day: () => dateText(key) }[usage.by]());
+
+        const breakdown = () => t.div({ style: "overflow-x:auto" }, t.table({ className: "table" },
+            t.thead(null, t.tr(null, t.th(null, BY.find((b) => b.value === usage.by).label), t.th(right, "Spent"), t.th(right, "Calls"), t.th(right, "Used"), t.th(right, "Refused"))),
+            t.tbody(null, ...usage.rows.map((row) => t.tr(null, t.td(null, nameOf(row.key)), t.td(right, money(dollars(row))), t.td(right, number(row.calls)),
+                t.td(right, tokens(row)), t.td(right, row.refused ? number(row.refused) : "–"))))));
+
+        const callTable = () => t.div({ style: "overflow-x:auto" }, t.table({ className: "table" },
+            t.thead(null, t.tr(null, t.th(null, "When (UTC)"), t.th(null, "Model"), t.th(null, "Person"), t.th(right, "Used"), t.th(right, "Cost"))),
+            t.tbody(null, ...usage.calls.map((c) => t.tr(null,
+                t.td({ style: "white-space:nowrap", title: c.created }, new Date(c.created).toLocaleString("en-US", { timeZone: "UTC", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })),
+                t.td(null, t.code(null, c.model), t.div({ className: "txt-hint txt-sm" }, kindLabel(c.kind)),
+                    c.refused ? t.div({ className: "txt-danger txt-sm" }, c.refused) : null),
+                t.td(null, person(c.subject)), t.td(right, c.refused ? "–" : tokens(c)),
+                t.td(right, c.refused ? t.span({ className: "label danger" }, "Refused")
+                    : t.span({ title: c.estimated ? "Worked out from the model's listed price" : null }, `${c.estimated ? "≈ " : ""}${money(dollars(c))}`)))))));
+
+        const section = (title, ...controls) => t.div({ className: "flex m-b-sm m-t-base", style: "align-items:center;gap:10px" },
+            t.h6({ style: "margin:0 auto 0 0" }, title), ...controls);
+        const small = (label, options, key, onpick) => t.div({ className: "field", style: "width:170px;margin:0" }, t.label({}, label), pick(() => options, () => usage[key], onpick));
+
+        const usageTab = () => t.div(null,
+            t.div({ className: "flex m-b-base", style: "align-items:center;gap:10px" },
+                t.p({ className: "m-0 txt-hint", style: "flex:1" }, "What your app's calls used and cost. Days and months are in UTC."),
+                () => (usage.loading ? t.span({ className: "loader sm" }) : null),
+                small("Period", PERIODS, "period", choose("period"))),
+            () => {
+                if (usage.error) return alertBox({ kind: "danger", text: usage.error });
+                if (!usage.totals) return null;
+                const s = usage.totals;
+                return t.div({ className: "grid m-b-base" },
+                    stat("Spent", money(dollars(s))), stat("Calls", number(s.calls)), stat("Refused", number(s.refused)));
+            },
+            () => (!usage.totals || usage.totals.calls + usage.totals.refused ? null : t.p({ className: "txt-hint" }, "No calls in this period.")),
+            () => (usage.totals && usage.totals.calls + usage.totals.refused
+                ? t.div(null,
+                    () => (usage.period === "today" ? null : t.div(null, section(periodOf().months ? "By month" : "By day", small("Show", SHOWN, "shown", (v) => (usage.shown = v))), chart)),
+                    section("Where it goes", small("Group by", BY, "by", choose("by"))),
+                    breakdown,
+                    () => (usage.rows.length === TOP ? t.p({ className: "txt-hint txt-sm" }, `Only the first ${TOP} are listed.`) : null),
+                    section("Latest calls", small("Show", [{ value: "", label: "All calls" }, { value: "ok", label: "Answered" }, { value: "refused", label: "Refused" }], "status", choose("status"))),
+                    () => (usage.calls.length ? callTable() : t.p({ className: "txt-hint" }, "None in this period.")),
+                    () => (usage.more ? t.div({ className: "txt-center m-t-sm" }, t.button({ type: "button", className: "btn sm secondary", onclick: moreCalls },
+                        t.span({ className: "txt" }, "Show more"))) : null))
+                : null));
 
         const hint = (...text) => t.p({ className: "m-t-0 m-b-base txt-hint" }, ...text);
 
         const TABS = {
+            usage: { label: "Usage", draw: usageTab },
             providers: { label: "Providers", draw: () => t.div(null,
                 t.div({ className: "flex m-b-base", style: "align-items:center;gap:15px" },
                     t.p({ className: "m-0 txt-hint", style: "flex:1" }, "The companies whose AI models your pages can call with ", t.code(null, "$llm"), ", on your own keys."),
@@ -583,23 +760,25 @@
 
         // the open tab is in the address (?tab=limits), so a reload or a link opens it
         const asked = app.utils.getHashQueryParams().tab;
-        const ui = store({ tab: TABS[asked] ? asked : "providers" });
+        const ui = store({ tab: "providers" });
         function openTab(key) {
             ui.tab = key;
+            if (key === "usage") loadUsage();
             app.utils.replaceHashQueryParams({ tab: key });
         }
 
-        load();
+        load().then(() => {
+            // an app without providers starts by adding one
+            const key = TABS[asked] ? asked : data.view?.providers.length ? "usage" : "providers";
+            ui.tab = key;
+            if (key === "usage") loadUsage();
+            data.loading = false;
+        });
 
         return t.div({}, () => {
             if (data.loading) return t.div({ className: "block txt-center" }, t.span({ className: "loader lg" }));
             if (!data.view) return null; // the error is in a toast
-            const sp = data.view.spend;
             return t.div(null,
-                t.div({ className: "grid m-b-base" },
-                    stat("Spent today", money(sp.todayMicroUSD / 1e6), calls(sp.todayCalls)),
-                    stat("Spent this month", money(sp.monthMicroUSD / 1e6), "Since the 1st (UTC)"),
-                    stat("Refused today", calls(sp.refusedToday), "Before reaching a provider")),
                 t.nav({ className: "tabs-header m-b-base" }, ...Object.entries(TABS).map(([key, tab]) =>
                     t.button({ type: "button", className: () => `tab-item ${ui.tab === key ? "active" : ""}`, onclick: () => openTab(key) },
                         t.span({ className: "txt" }, tab.label)))),

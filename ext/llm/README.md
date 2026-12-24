@@ -51,7 +51,7 @@ The module is `pocketone.dev/ext/llm`.
 
 ## Configure
 
-**Settings → Extensions → LLM** (superusers) shows what the app has spent, over tabs for your providers, their models and your limits. In **Providers**, press **Add provider**, pick its type, give it a name (the part
+**Settings → Extensions → LLM** (superusers) has tabs for what the app has used and spent, your providers, their models and your limits. In **Providers**, press **Add provider**, pick its type, give it a name (the part
 before the slash in a model) and enter its key: an endpoint for `openai` providers (with its version path, like
 `https://api.groq.com/openai/v1`), the account ID for Cloudflare (with a token that has Workers AI permission). Vultr,
 Cloudflare and OpenRouter providers can't be saved without a key; an `openai` one can (a local Ollama has none). **Test**,
@@ -67,7 +67,7 @@ together, at most so many US dollars, output tokens, input tokens or calls a UTC
 or model. Every call passes them before it reaches a provider, and a used-up limit refuses it with code `limit` (429).
 Page code says whom a call is for with `$llm.for(ctx)` (a page's `ctx` or a route's `e`): its signed-in user, or else a
 guest told apart by a signed cookie. Guest calls are refused until there's a limit for all guests together. Every call
-is recorded in the `_llm_calls` collection, and the screen shows today's and this month's spend from it
+is recorded in the `_llm_calls` collection, and the **Usage** tab reports on it
 ([Limits](docs/guides/limits.md), [Users and guests](docs/guides/users-and-guests.md)). `$llm.ledger` reads it: what's left of
 each limit, what someone spent, totals by model or person ([Spend and the ledger](docs/guides/spend.md)). The screen's
 limits are the built-in handler on `$llm.onCall`; your own handlers there add plan tiers, credits or anything else

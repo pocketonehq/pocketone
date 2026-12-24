@@ -110,8 +110,17 @@
       "retake": "pocketone pages create /tmp/tsx --starter tsx, serve it, then node site/screenshot.mjs --url <its page> --out <file>"
     },
     {
+      "file": "ext/llm/docs/guides/usage.webp",
+      "shows": "Settings → Extensions → LLM: the Usage tab over the last 30 days, with a bar for each day and totals by model",
+      "pages": [
+        "/docs/ai/guides/spend"
+      ],
+      "feature": "dashboard: Settings → Extensions → LLM, usage (ext/llm ui)",
+      "retake": "dashboard /_/, Settings → Extensions → LLM, Usage tab, with a month of sample calls to three models in _llm_calls"
+    },
+    {
       "file": "ext/llm/docs/guides/limits-settings.webp",
-      "shows": "Settings → Extensions → LLM: today's and this month's spend over the Limits tab, with four limits grouped by who they're for",
+      "shows": "Settings → Extensions → LLM: the Limits tab, with four limits grouped by who they're for",
       "pages": [
         "/docs/ai/guides/limits"
       ],

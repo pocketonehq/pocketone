@@ -147,7 +147,6 @@ type settingsView struct {
 	Limits    []limitView    `json:"limits"`
 	Types     []TypeInfo     `json:"types"`
 	Kinds     []string       `json:"kinds"`
-	Spend     spend          `json:"spend"` // from the ledger: shown, never saved
 }
 
 func (s settingsSection) Get(ctx context.Context) (json.RawMessage, error) {
@@ -155,11 +154,7 @@ func (s settingsSection) Get(ctx context.Context) (json.RawMessage, error) {
 	if err != nil {
 		return nil, err
 	}
-	sp, err := s.r.spend(ctx)
-	if err != nil {
-		return nil, err
-	}
-	v := settingsView{Types: Types, Kinds: kinds, Providers: []providerView{}, Limits: []limitView{}, Spend: sp}
+	v := settingsView{Types: Types, Kinds: kinds, Providers: []providerView{}, Limits: []limitView{}}
 	now := time.Now()
 	for _, l := range cur.Limits {
 		lv := limitView{Limit: l}

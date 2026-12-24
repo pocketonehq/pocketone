@@ -10,9 +10,13 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - LLM's settings moved in the dashboard, from **Settings → System** to **Settings → Extensions → LLM**. Update bookmarks: the old address, `#/settings/llm`, is gone.
 
+### Added
+
+- A **Usage** tab in **Settings → Extensions → LLM**: dollars spent, calls and refused calls over a period from today to the last 12 months, a bar for each day or month, totals by model, kind, person or day, and the latest calls ([Spend and the ledger](docs/guides/spend.md#in-the-dashboard)).
+
 ### Changed
 
-- **Settings → Extensions → LLM** has a new layout: what the app has spent on top, then a tab each for **Providers**, **Models** and **Limits**. Limits are grouped by who they're for (the whole app, signed-in users, guests). Each limit reads as a sentence, and one on the whole app or all guests together shows how much of it is used. Providers and limits are added and edited in a dialog that saves by itself, so there's no **Save changes** button.
+- **Settings → Extensions → LLM** has a new layout, with a tab each for **Usage**, **Providers**, **Models** and **Limits**. Limits are grouped by who they're for (the whole app, signed-in users, guests). Each limit reads as a sentence, and one on the whole app or all guests together shows how much of it is used. Providers and limits are added and edited in a dialog that saves by itself, so there's no **Save changes** button.
 - The Guests row says when guest calls are off, and **Allow guests** adds the limit that turns them on.
 
 ## 0.1.1 (2026-12-20)
