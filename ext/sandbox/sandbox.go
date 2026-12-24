@@ -32,7 +32,7 @@ import (
 
 // Sandbox confines an app's JS hooks and migrations so several apps can share one process:
 //
-//   - file access ($os, $filepath, $filesystem, $template, $apis.static, require) is limited to Dir, enforced with
+//   - file access ($os, Node's fs, $filepath, $filesystem, $template, $apis.static, require) is limited to Dir, enforced with
 //     an [os.Root] (the kernel resolves every path beneath Dir; ".." and escaping symlinks are refused);
 //   - host primitives are disabled: $os.cmd/exec, $os.exit, $os.args, $filesystem.local;
 //   - $os.getenv and process.env see only Env;
@@ -250,10 +250,7 @@ func (s *Sandbox) OnInit(rt js.Runtime) {
 			}
 			return fs.ReadDir(s.root.FS(), r)
 		},
-		"tempDir": func() string {
-			_ = s.root.MkdirAll(filepath.Join("pb_data", ".pocker_tmp"), 0o755)
-			return s.abs("pb_data/.pocker_tmp")
-		},
+		"tempDir": s.tempDir,
 		"truncate": func(p string, size int64) error {
 			r, err := s.rel(p)
 			if err != nil {
@@ -327,13 +324,14 @@ func (s *Sandbox) OnInit(rt js.Runtime) {
 		},
 	})
 
-	// process.env: only Env
+	// process: only Env, and not the host's command line
 	if proc := ns("process"); proc != nil {
 		env := map[string]any{}
 		for k, v := range s.Env {
 			env[k] = v
 		}
 		_ = proc.Set("env", env)
+		_ = proc.Set("argv", []string{})
 	}
 
 	// $filepath: pure helpers stay; the ones that read the disk go through the root

@@ -135,6 +135,8 @@ type VM struct {
 
 	// HTTPClient is what $http.send uses (nil = http.DefaultClient).
 	HTTPClient *http.Client
+	// FileSystem is what Node's fs module reaches (nil = the whole disk).
+	FileSystem js.FileSystem
 
 	// Hider, when set, hides Go members from JS (an extension's js.Hider, e.g. the sandbox's).
 	Hider js.Hider

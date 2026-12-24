@@ -9,6 +9,24 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Upgrading
 
+- `require("events")` and `import "events"` now give Node's module, as in Node, also when an npm package of that name is
+  installed. For the package, write `require("events/")`.
+- On Windows, `process.platform` is `win32`, as in Node; it was `windows`.
+
+### Added
+
+- Web standard globals: `URL`, `URLSearchParams`, `TextEncoder`, `TextDecoder`, `atob`, `btoa`, `structuredClone`,
+  `crypto.getRandomValues`, `crypto.randomUUID`, `performance`, `Event`, `EventTarget`, `DOMException`, `self` and
+  `navigator.userAgent`.
+- Node's built-in modules, by `import` or `require()`, as `fs` or `node:fs`: `fs`, `fs/promises`, `path`, `crypto`
+  (hashes, HMAC, random values), `util`, `events`, `url`, `assert`, `os`, `querystring`, `string_decoder`, `punycode`,
+  `timers` and more. npm packages such as `uuid`, `nanoid`, `joi`, `markdown-it`, `js-yaml`, `gray-matter` and
+  `mime-types` run unchanged. Node's other modules load, and throw an error with their name when they're used.
+- `Buffer` has all of Node's methods, and `process` has `cwd()`, `nextTick`, `hrtime`, `memoryUsage()` and more.
+- `require.resolve`.
+- `js.FileSystemer` in `ext/extkit/js`: an extension can provide the files Node's `fs` reaches.
+- Go functions that take `[]byte` accept an `ArrayBuffer`, typed array or `Buffer`.
+
 - Hook files (`*.pb.js`, `*.pb.cjs`, `*.pb.cts`) run in strict mode. If one fails with `ReferenceError: 'name' is not defined`, declare that variable with `let` or `const`.
 
 ### Added

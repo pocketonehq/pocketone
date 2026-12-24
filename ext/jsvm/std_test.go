@@ -1,0 +1,134 @@
+package jsvm
+
+import (
+	"archive/zip"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+	"time"
+)
+
+// nodeVM is a VM with require, process and the built-ins, as Register sets one up. __print collects into the result.
+func nodeVM(t testing.TB, dir string) (*VM, *[]string) {
+	t.Helper()
+	vm := newVM(t, VMConfig{Blocking: PBBlocking, Shared: PBShared})
+	vm.Log = func(a ...any) { t.Log(a...) }
+	lines := &[]string{}
+	if err := vm.Do(func() {
+		vm.setGo("__hooks", dir)
+		if err := bindNode(vm, dir, os.ReadFile); err != nil {
+			t.Fatal(err)
+		}
+		vm.setFunc("__print", func(c *call) (any, error) { *lines = append(*lines, c.str(0)); return nil, nil })
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return vm, lines
+}
+
+// The web globals and Node modules give what Node gives (testdata/std/cases.cjs says how the expected output is made).
+func TestStdMatchesNode(t *testing.T) {
+	dir, err := filepath.Abs("testdata/std")
+	if err != nil {
+		t.Fatal(err)
+	}
+	vm, lines := nodeVM(t, dir)
+	if err := vm.Eval(`require("./cases.cjs")`, "main.pb.js"); err != nil {
+		t.Fatal(err)
+	}
+	compareLines(t, *lines, "testdata/std/cases.golden")
+}
+
+// Node's fs, in its blocking, promise and callback forms, and what else is asynchronous, does what Node's does.
+func TestFsMatchesNode(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the expected output has POSIX modes and errors")
+	}
+	dir, err := filepath.Abs("testdata/std")
+	if err != nil {
+		t.Fatal(err)
+	}
+	vm, lines := nodeVM(t, dir)
+	runFinished(t, vm, `require("./fs.cjs")`)
+	compareLines(t, *lines, "testdata/std/fs.golden")
+}
+
+// runFinished runs code, which leaves a promise in __finished, and waits for that promise.
+func runFinished(t *testing.T, vm *VM, code string) {
+	t.Helper()
+	done := make(chan string, 1)
+	if err := vm.Do(func() {
+		vm.setFunc("__done1", func(c *call) (any, error) { done <- c.str(0); return nil, nil })
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := vm.Eval(code+"\n__finished.then(() => __done1(''), (e) => __done1(String(e) + e.stack))", "main.pb.js"); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case msg := <-done:
+		if msg != "" {
+			t.Fatal(msg)
+		}
+	case <-time.After(20 * time.Second):
+		t.Fatal("the test script didn't finish in 20 s")
+	}
+}
+
+// Real npm packages work: uuid, nanoid, joi, markdown-it, js-yaml, gray-matter and mime-types, with everything they
+// depend on, do in the engine what they do in Node (testdata/npm; pack.cjs says how it is made).
+func TestNpmPackages(t *testing.T) {
+	dir := t.TempDir()
+	z, err := zip.OpenReader("testdata/npm/node_modules.zip")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer z.Close()
+	if err := os.CopyFS(dir, z); err != nil {
+		t.Fatal(err)
+	}
+	cases, err := os.ReadFile("testdata/npm/cases.cjs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFiles(t, dir, map[string]string{"cases.cjs": string(cases)})
+	vm, lines := nodeVM(t, dir)
+	if err := vm.Eval(`require("./cases.cjs")`, "main.pb.js"); err != nil {
+		t.Fatal(err)
+	}
+	compareLines(t, *lines, "testdata/npm/cases.golden")
+}
+
+// compareLines compares what cases printed with what Node printed. STD_OUT names a file to keep the output in.
+func compareLines(t *testing.T, lines []string, golden string) {
+	t.Helper()
+	b, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Split(strings.Join(lines, "\n"), "\n")
+	want := strings.Split(strings.TrimSuffix(string(b), "\n"), "\n")
+	bad := 0
+	for i := range max(len(got), len(want)) {
+		g, w := "(nothing)", "(nothing)"
+		if i < len(got) {
+			g = got[i]
+		}
+		if i < len(want) {
+			w = want[i]
+		}
+		if g != w {
+			if bad++; bad <= 60 {
+				t.Errorf("line %d\n got  %s\n node %s", i+1, g, w)
+			}
+		}
+	}
+	if bad > 0 {
+		if p := os.Getenv("STD_OUT"); p != "" {
+			_ = os.WriteFile(p, []byte(strings.Join(got, "\n")+"\n"), 0o644)
+		}
+		t.Errorf("%d lines differ", bad)
+	}
+}

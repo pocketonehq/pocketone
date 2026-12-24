@@ -131,7 +131,7 @@ routerAdd("GET", "/post/{slug}", async (e) => {
 - Other requests run while a call waits, with or without `.async`: under load, a plain `sleep(100)` keeps pace with
   `await sleep.async(100)` ([benchmark](docs/index.md#how-it-performs)). `.async` takes less memory for each waiting
   call and lets one handler wait for several things at once.
-- `process.env` and a small `Buffer` (`from`, `toString` with utf8, base64, hex) are there.
+- Web standard globals and Node's built-in modules are there ([below](#web-standards-and-nodes-modules)).
 
 ### Cancelling Go calls
 
@@ -209,6 +209,45 @@ routerAdd("GET", "/hit", (e) => e.json(200, { hits: bump() }))
 - `require()` of an ES module returns its namespace (the same instance `import` gives), as in Node 22, as long as the
   module has no top-level `await`; for one that does, use `await import("./lib/x.mjs")`.
 
+### Web standards and Node's modules
+
+Globals, as in browsers and Node: `URL`, `URLSearchParams`, `TextEncoder`, `TextDecoder`, `atob`, `btoa`,
+`structuredClone`, `crypto.getRandomValues`, `crypto.randomUUID`, `performance`, `Event`, `EventTarget`,
+`DOMException`, `navigator.userAgent`, `self`, and Node's `Buffer`, `process`, `global` and `setImmediate`. A hook file
+can declare its own variable by any of these names.
+
+Built-in modules, by `import` or `require()`, as `fs` or `node:fs`:
+
+| Module | What's there |
+|---|---|
+| `fs`, `fs/promises` | read, write, append, copy, list, `stat`, `mkdir`, `rename`, `rm`, links, permissions, in blocking, callback and promise forms. No open files, streams or watching |
+| `crypto` | hashes, HMAC, random bytes and numbers, UUIDs, `timingSafeEqual`. No ciphers, signatures or key derivation (`$security` has some) |
+| `path`, `util`, `events`, `url`, `assert`, `querystring`, `string_decoder`, `punycode`, `buffer`, `os`, `timers`, `perf_hooks` | as in Node |
+
+```js
+import { readFile } from "node:fs/promises"
+import { createHash } from "node:crypto"
+import path from "node:path"
+
+routerAdd("GET", "/sum/{name}", async (e) => {
+  const body = await readFile(`${__hooks}/../files/${path.basename(e.request.pathValue("name"))}`)
+  return e.string(200, createHash("sha256").update(body).digest("hex"))
+})
+```
+
+- Node's other modules (`http`, `stream`, `zlib`, `child_process`, `worker_threads`, ...) load, so a package that only
+  mentions one works. Using one throws an error with its name: `http.createServer isn't available in PocketOne`.
+  `process.exit` throws too.
+- A built-in module comes before an npm package of the same name, as in Node. `require("events/")`, with a slash, loads
+  the package.
+- Relative paths in `fs` start from the folder the app was started in; `__hooks` is the hooks folder. Under the sandbox
+  extension, `fs` reaches only the app's folder.
+- The blocking forms (`readFileSync`) hold up the app's other requests while they run; the promise and callback forms
+  don't.
+- `import` in a package reads its `exports` for the package itself, not for subpaths (`some-package/sub`), which are
+  looked up as files.
+- Each one loads when it's first used, so an app that uses none pays about 25 KB of memory and 0.2 ms at start.
+
 ### TypeScript
 
 `.ts`, `.mts` and `.cts` files run as they are: esbuild strips the types when the file loads, and each file's source
@@ -229,7 +268,8 @@ When the app starts, `types.d.ts` in the project root (the folder holding `pb_ho
 - PocketBase's API generated from PocketOne's core (its extra hooks included), by PocketBase's own generator.
 - What this engine adds ([`pocketone.d.ts`](pocketone.d.ts)): `.async` on every Go function, fully typed
   (`await $app.findRecordById.async(...)` is a `Promise<core.Record>`, and a `context.Context` first parameter is
-  optional), `CancelContext`, `require`, `process`, `Buffer`, `console`, `import.meta`.
+  optional), `CancelContext`, `require`, `console`, `import.meta`, the web standard globals and Node's modules. You
+  don't need `@types/node`; with it installed, both work together.
 - Each extension's own API, for the extensions on in that app (`$mcp`, `$apiTokens`, `$bulkmail`, `onContracts` and
   the contracts' action hooks).
 
@@ -271,6 +311,8 @@ Extensions plug in through `Config.Extensions` with the engine-neutral types in
   declares what it hides `never`).
 - `OnCall(rt)`: wrap every handler call; an error refuses it.
 - `HTTPClient(rt)`: the client `$http.send` uses.
+- `FileSystem(rt)`: the files Node's `fs` reaches. An app with one shares its host, so `os` and `process` give no
+  details of the machine.
 - `HookFiles`, `MigrationFiles`, `Modules`: hooks, migrations and `require()` modules from somewhere other than disk.
 - `OnLoad(rt, root, file, content)`: wrap loading each hook file.
 

@@ -353,6 +353,12 @@ func (vm *VM) fromJS(v JSValue, t reflect.Type) (reflect.Value, error) {
 		}
 		return convertPrim(reflect.ValueOf(s), t)
 	case C.JS_TAG_OBJECT:
+		if t.Kind() == reflect.Slice && t.Elem().Kind() == reflect.Uint8 {
+			// an ArrayBuffer or a typed array where Go wants bytes
+			if b, ok := vm.bytesOf(v); ok {
+				return reflect.ValueOf(b).Convert(t), nil
+			}
+		}
 		st := vm.top
 		if st.nested >= maxNested {
 			return reflect.Value{}, fmt.Errorf("an object that refers to itself, or nested more than %d levels deep, can't be passed to Go", maxNested)

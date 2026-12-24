@@ -1,0 +1,101 @@
+uuid: [
+  'fdda765f-fc57-5604-a269-52a7df8164ec',
+  '60a7f89c-e446-309c-8b4f-460bfdfd0dee',
+  true,
+  7,
+  1,
+  true,
+  true
+]
+nanoid: [ 21, 5, true, 500 ]
+joi ok: {
+  value: {
+    name: 'Ben',
+    email: 'ben@example.com',
+    age: 42,
+    site: 'https://example.com/x',
+    tags: [ 'a', 'b' ],
+    when: 2026-12-23T00:00:00.000Z,
+    ip: '10.0.0.1',
+    id: '550e8400-e29b-41d4-a716-446655440000',
+    kind: 'a'
+  }
+}
+joi bad: [
+  '"name" length must be at least 2 characters long',
+  '"email" must be a valid email',
+  '"age" must be an integer',
+  '"age" must be greater than or equal to 0',
+  '"site" must be a valid uri',
+  '"tags[1]" contains a duplicate value',
+  '"when" must be in ISO 8601 date format',
+  '"ip" must be a valid ip address with a optional CIDR',
+  '"extra" is required',
+  '"more" is not allowed'
+]
+joi attempt: throws ValidationError: "value" must be a number
+markdown-it: <h1>Hi <em>there</em></h1>
+<ul>
+<li>a</li>
+<li>b <code>c</code></li>
+</ul>
+<blockquote>
+<p>“quoted” – <a href="https://example.com/%C3%A4?b=%C3%BC">https://example.com/ä?b=ü</a></p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>a</th>
+<th style="text-align:center">b</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td style="text-align:center">2</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-js">const a = 1 &lt; 2
+</code></pre>
+<p><a href="http://xn--mnchen-3ya.de/a%20b" title="t">x</a> © <s>no</s> 😀</p>
+
+js-yaml: [
+  {
+    a: 1,
+    b: [ 'x', 2.5, true, null ],
+    c: { d: '2026-12-23', e: 'two\nlines\n' },
+    f: { d: '2026-12-23', e: 'two\nlines\n' },
+    h: 31
+  },
+  'list:\n' +
+    '  - 1\n' +
+    "  - a: 'é: x'\n" +
+    'text: |\n' +
+    '  a\n' +
+    '  b\n' +
+    'none: null\n' +
+    'date: 1970-01-01T00:00:00.000Z\n',
+  [ 'a', 'b' ]
+]
+js-yaml bad: throws YAMLException: deficient indentation (2:1)
+
+ 1 | a: [1, 2
+ 2 | b: 3
+-----^
+gray-matter: [
+  { title: 'Hello', tags: [ 'a', 'b' ] },
+  'Some *body*\n<!-- more -->\nrest\n',
+  'Some *body*\n',
+  '---\ntitle: New\ntags:\n  - a\n  - b\n---\nSome *body*\n<!-- more -->\nrest\n',
+  { a: 1 },
+  true
+]
+mime-types: [
+  'application/json',
+  'text/markdown',
+  false,
+  'text/html; charset=utf-8',
+  'png',
+  'UTF-8'
+]

@@ -9,6 +9,12 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Added
 
+- Node's `fs` module, new in `ext/jsvm`, reaches only the app's folder, through the same `os.Root` as `$os`.
+
+### Changed
+
+- `process.argv` is empty in a sandboxed app; it held the host's command line.
+
 - For Go code: `Sandbox.Close()` closes the handle on the app's folder. Call it once the app has stopped; before, the handle stayed open until the process ended.
 
 ## 0.0.6 (2026-12-24)

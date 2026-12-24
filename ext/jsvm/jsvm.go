@@ -176,6 +176,9 @@ func (p *plugin) setup(vm *VM) error {
 		if h, ok := e.(js.HTTPClienter); ok && vm.HTTPClient == nil {
 			vm.HTTPClient = h.HTTPClient(rt)
 		}
+		if f, ok := e.(js.FileSystemer); ok && vm.FileSystem == nil {
+			vm.FileSystem = f.FileSystem(rt)
+		}
 		if h, ok := e.(js.Hider); ok && vm.Hider == nil {
 			vm.Hider = h
 		}

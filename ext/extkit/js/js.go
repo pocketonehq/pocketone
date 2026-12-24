@@ -9,8 +9,11 @@ package js
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"net/http"
+	"os"
 	"reflect"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -162,6 +165,11 @@ type (
 	HTTPClienter interface {
 		HTTPClient(rt Runtime) *http.Client
 	}
+	// FileSystemer supplies the files Node's fs module reaches on rt, instead of the whole disk. Its presence also
+	// tells the engine the app shares its host: the os and process modules then say nothing about the machine.
+	FileSystemer interface {
+		FileSystem(rt Runtime) FileSystem
+	}
 	// HookFiler supplies the hook files instead of HooksDir (name -> source).
 	HookFiler interface {
 		HookFiles(pattern string) (map[string][]byte, error)
@@ -203,6 +211,28 @@ type (
 		FilterTypes(decl string) string
 	}
 )
+
+// FileSystem is what Node's fs module calls. Names are as the app's code wrote them: absolute, or relative to Getwd.
+// Methods behave like the os package's functions and must be safe for concurrent calls.
+type FileSystem interface {
+	OpenFile(name string, flag int, perm fs.FileMode) (*os.File, error)
+	Stat(name string) (fs.FileInfo, error)
+	Lstat(name string) (fs.FileInfo, error)
+	ReadDir(name string) ([]fs.DirEntry, error)
+	Mkdir(name string, perm fs.FileMode) error
+	MkdirAll(name string, perm fs.FileMode) error
+	Remove(name string) error
+	RemoveAll(name string) error
+	Rename(from, to string) error
+	Link(from, to string) error
+	Symlink(target, name string) error
+	Readlink(name string) (string, error)
+	RealPath(name string) (string, error)
+	Chmod(name string, perm fs.FileMode) error
+	Chtimes(name string, atime, mtime time.Time) error
+	Getwd() (string, error)
+	TempDir() string
+}
 
 // ErrNoModule is what a [Moduler]'s load returns for a module it doesn't have.
 var ErrNoModule = errors.New("js: no such module")

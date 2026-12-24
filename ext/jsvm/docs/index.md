@@ -127,6 +127,9 @@ curl "http://127.0.0.1:8090/slug/Hello%20World%21"
 
 - `.mjs` files are ES modules; `.js` and `.cjs` files are CommonJS. Both kinds can load each other.
 - `import` and `require()` find files the same way: relative paths first, then packages in `node_modules`.
+- Node's `fs`, `path`, `crypto`, `util`, `events`, `url`, `assert`, `os` and others are built in, and so are web standards
+  such as `URL`, `TextEncoder` and `structuredClone`. The JSVM extension's page lists
+  [what each one has](/docs/extensions/jsvm#web-standards-and-nodes-modules).
 - A module loads once per app, so every file that imports it shares the same instance and its state. If two requests need
   a new module at the same moment, the second one waits until it's loaded.
 

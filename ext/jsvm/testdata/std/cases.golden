@@ -1,0 +1,975 @@
+url "https://user:pa%20ss@example.com:8080/a/b/../c/./d?x=1&y=2#frag": "https://user:pa%20ss@example.com:8080/a/c/d?x=1&y=2#frag | https://example.com:8080 | https: | user | pa%20ss | example.com:8080 | example.com | 8080 | /a/c/d | ?x=1&y=2 | #frag"
+url "HTTP://EXAMPLE.com:80/": "http://example.com/ | http://example.com | http: |  |  | example.com | example.com |  | / |  | "
+url "https://example.com:443": "https://example.com/ | https://example.com | https: |  |  | example.com | example.com |  | / |  | "
+url "http://ex.com/a b?q=a b#h i": "http://ex.com/a%20b?q=a%20b#h%20i | http://ex.com | http: |  |  | ex.com | ex.com |  | /a%20b | ?q=a%20b | #h%20i"
+url "mailto:ben@example.com": "mailto:ben@example.com | null | mailto: |  |  |  |  |  | ben@example.com |  | "
+url "data:text/plain,hello world": "data:text/plain,hello world | null | data: |  |  |  |  |  | text/plain,hello world |  | "
+url "file:///C:/a/../b": "file:///C:/b | null | file: |  |  |  |  |  | /C:/b |  | "
+url "file://host/x": "file://host/x | null | file: |  |  | host | host |  | /x |  | "
+url "file:///a/./b//c": "file:///a/b//c | null | file: |  |  |  |  |  | /a/b//c |  | "
+url "javascript:alert(1)": "javascript:alert(1) | null | javascript: |  |  |  |  |  | alert(1) |  | "
+url "about:blank": "about:blank | null | about: |  |  |  |  |  | blank |  | "
+url "http://[::1]:3000/x": "http://[::1]:3000/x | http://[::1]:3000 | http: |  |  | [::1]:3000 | [::1] | 3000 | /x |  | "
+url "http://[2001:db8:0:0:1:0:0:1]/": "http://[2001:db8::1:0:0:1]/ | http://[2001:db8::1:0:0:1] | http: |  |  | [2001:db8::1:0:0:1] | [2001:db8::1:0:0:1] |  | / |  | "
+url "http://192.168.0.1/": "http://192.168.0.1/ | http://192.168.0.1 | http: |  |  | 192.168.0.1 | 192.168.0.1 |  | / |  | "
+url "http://0x7f.1/": "http://127.0.0.1/ | http://127.0.0.1 | http: |  |  | 127.0.0.1 | 127.0.0.1 |  | / |  | "
+url "http://256.1.1.1/": throws TypeError ERR_INVALID_URL
+url "http://1.2.3/": "http://1.2.0.3/ | http://1.2.0.3 | http: |  |  | 1.2.0.3 | 1.2.0.3 |  | / |  | "
+url "http://münchen.de/ä?ö#ü": "http://xn--mnchen-3ya.de/%C3%A4?%C3%B6#%C3%BC | http://xn--mnchen-3ya.de | http: |  |  | xn--mnchen-3ya.de | xn--mnchen-3ya.de |  | /%C3%A4 | ?%C3%B6 | #%C3%BC"
+url "http://xn--mnchen-3ya.de/": "http://xn--mnchen-3ya.de/ | http://xn--mnchen-3ya.de | http: |  |  | xn--mnchen-3ya.de | xn--mnchen-3ya.de |  | / |  | "
+url "http://a.b.c./": "http://a.b.c./ | http://a.b.c. | http: |  |  | a.b.c. | a.b.c. |  | / |  | "
+url "http://ex ample.com": throws TypeError ERR_INVALID_URL
+url "http://": throws TypeError ERR_INVALID_URL
+url "//x": throws TypeError ERR_INVALID_URL
+url "": throws TypeError ERR_INVALID_URL
+url "http://example.com:99999/": throws TypeError ERR_INVALID_URL
+url "http://a%00b/": throws TypeError ERR_INVALID_URL
+url "http://a@b@c/": "http://a%40b@c/ | http://c | http: | a%40b |  | c | c |  | / |  | "
+url "  https://trim.me/  ": "https://trim.me/ | https://trim.me | https: |  |  | trim.me | trim.me |  | / |  | "
+url "https://ex\nample.com/a\tb": "https://example.com/ab | https://example.com | https: |  |  | example.com | example.com |  | /ab |  | "
+url "http:\\\\x\\y": "http://x/y | http://x | http: |  |  | x | x |  | /y |  | "
+url "blob:https://example.com/id": "blob:https://example.com/id | https://example.com | blob: |  |  |  |  |  | https://example.com/id |  | "
+url "foo://bar/baz?q#h": "foo://bar/baz?q#h | null | foo: |  |  | bar | bar |  | /baz | ?q | #h"
+url "foo:/bar": "foo:/bar | null | foo: |  |  |  |  |  | /bar |  | "
+url "foo:bar/../x": "foo:bar/../x | null | foo: |  |  |  |  |  | bar/../x |  | "
+url "ws://example.com:80/x": "ws://example.com/x | ws://example.com | ws: |  |  | example.com | example.com |  | /x |  | "
+url "http://example.com/%7Efoo/%zz": "http://example.com/%7Efoo/%zz | http://example.com | http: |  |  | example.com | example.com |  | /%7Efoo/%zz |  | "
+url "http://example.com/a'b\"c<d>e`f{g}h|i^j": "http://example.com/a'b%22c%3Cd%3Ee%60f%7Bg%7Dh|i%5Ej | http://example.com | http: |  |  | example.com | example.com |  | /a'b%22c%3Cd%3Ee%60f%7Bg%7Dh|i%5Ej |  | "
+url "http://example.com/?a'b\"c<d>e`f{g}": "http://example.com/?a%27b%22c%3Cd%3Ee`f{g} | http://example.com | http: |  |  | example.com | example.com |  | / | ?a%27b%22c%3Cd%3Ee`f{g} | "
+url "foo://h/?a'b": "foo://h/?a'b | null | foo: |  |  | h | h |  | / | ?a'b | "
+url "http://[::ffff:1.2.3.4]/": "http://[::ffff:102:304]/ | http://[::ffff:102:304] | http: |  |  | [::ffff:102:304] | [::ffff:102:304] |  | / |  | "
+url "http://[1:2]/": throws TypeError ERR_INVALID_URL
+url "http://ＧＯ.com/": "http://go.com/ | http://go.com | http: |  |  | go.com | go.com |  | / |  | "
+url "http://faß.de/": "http://xn--fa-hia.de/ | http://xn--fa-hia.de | http: |  |  | xn--fa-hia.de | xn--fa-hia.de |  | / |  | "
+url "http://example.com/..": "http://example.com/ | http://example.com | http: |  |  | example.com | example.com |  | / |  | "
+url "http://example.com/a/%2e%2E/b": "http://example.com/b | http://example.com | http: |  |  | example.com | example.com |  | /b |  | "
+url "non-special://%41/x": "non-special://%41/x | null | non-special: |  |  | %41 | %41 |  | /x |  | "
+url "http://user@/x": throws TypeError ERR_INVALID_URL
+url "http://:80": throws TypeError ERR_INVALID_URL
+url "http://1e2.com": "http://1e2.com/ | http://1e2.com | http: |  |  | 1e2.com | 1e2.com |  | / |  | "
+url "http://09.1/": throws TypeError ERR_INVALID_URL
+url "http://a_b.com/": "http://a_b.com/ | http://a_b.com | http: |  |  | a_b.com | a_b.com |  | / |  | "
+url "http://-a-.com/": "http://-a-.com/ | http://-a-.com | http: |  |  | -a-.com | -a-.com |  | / |  | "
+url "https://🍣.example/": "https://xn--9i8h.example/ | https://xn--9i8h.example | https: |  |  | xn--9i8h.example | xn--9i8h.example |  | / |  | "
+url base ["../x","http://a.com/b/c/d"]: "http://a.com/b/x | http://a.com | http: |  |  | a.com | a.com |  | /b/x |  | "
+url base ["?q","http://a.com/b?z#h"]: "http://a.com/b?q | http://a.com | http: |  |  | a.com | a.com |  | /b | ?q | "
+url base ["#h","http://a.com/b?z"]: "http://a.com/b?z#h | http://a.com | http: |  |  | a.com | a.com |  | /b | ?z | #h"
+url base ["","http://a.com/b?z#q"]: "http://a.com/b?z | http://a.com | http: |  |  | a.com | a.com |  | /b | ?z | "
+url base ["//b.com/x","https://a.com/"]: "https://b.com/x | https://b.com | https: |  |  | b.com | b.com |  | /x |  | "
+url base ["/abs","http://a.com/b/c"]: "http://a.com/abs | http://a.com | http: |  |  | a.com | a.com |  | /abs |  | "
+url base ["x:y","http://a.com"]: "x:y | null | x: |  |  |  |  |  | y |  | "
+url base ["http:foo","http://a.com/b/c"]: "http://a.com/b/foo | http://a.com | http: |  |  | a.com | a.com |  | /b/foo |  | "
+url base ["https:foo","http://a.com/b/c"]: "https://foo/ | https://foo | https: |  |  | foo | foo |  | / |  | "
+url base ["#x","mailto:a@b"]: "mailto:a@b#x | null | mailto: |  |  |  |  |  | a@b |  | #x"
+url base ["x","mailto:a@b"]: throws TypeError ERR_INVALID_URL
+url base ["..","file:///a/b/c"]: "file:///a/ | null | file: |  |  |  |  |  | /a/ |  | "
+url base ["C|/x","file:///D:/y"]: "file:///C:/x | null | file: |  |  |  |  |  | /C:/x |  | "
+url base ["/x","file:///D:/y"]: "file:///D:/x | null | file: |  |  |  |  |  | /D:/x |  | "
+url base ["a\\b","http://h/c/"]: "http://h/c/a/b | http://h | http: |  |  | h | h |  | /c/a/b |  | "
+url base ["./a/./b/../c/","foo://h/x/y"]: "foo://h/x/a/c/ | null | foo: |  |  | h | h |  | /x/a/c/ |  | "
+url set ["protocol","http"]: "http://u:p@a.com:81/x/y?q=1#h | http://a.com:81 | http: | u | p | a.com:81 | a.com | 81 | /x/y | ?q=1 | #h"
+url set ["protocol","foo"]: "https://u:p@a.com:81/x/y?q=1#h | https://a.com:81 | https: | u | p | a.com:81 | a.com | 81 | /x/y | ?q=1 | #h"
+url set ["protocol","1"]: "https://u:p@a.com:81/x/y?q=1#h | https://a.com:81 | https: | u | p | a.com:81 | a.com | 81 | /x/y | ?q=1 | #h"
+url set ["host","b.com:99"]: "https://u:p@b.com:99/x/y?q=1#h | https://b.com:99 | https: | u | p | b.com:99 | b.com | 99 | /x/y | ?q=1 | #h"
+url set ["host","b.com:bad"]: "https://u:p@b.com:81/x/y?q=1#h | https://b.com:81 | https: | u | p | b.com:81 | b.com | 81 | /x/y | ?q=1 | #h"
+url set ["hostname","c.com:1"]: "https://u:p@a.com:81/x/y?q=1#h | https://a.com:81 | https: | u | p | a.com:81 | a.com | 81 | /x/y | ?q=1 | #h"
+url set ["hostname",""]: "https://u:p@a.com:81/x/y?q=1#h | https://a.com:81 | https: | u | p | a.com:81 | a.com | 81 | /x/y | ?q=1 | #h"
+url set ["port","8080x"]: "https://u:p@a.com:8080/x/y?q=1#h | https://a.com:8080 | https: | u | p | a.com:8080 | a.com | 8080 | /x/y | ?q=1 | #h"
+url set ["port",""]: "https://u:p@a.com/x/y?q=1#h | https://a.com | https: | u | p | a.com | a.com |  | /x/y | ?q=1 | #h"
+url set ["port","443"]: "https://u:p@a.com/x/y?q=1#h | https://a.com | https: | u | p | a.com | a.com |  | /x/y | ?q=1 | #h"
+url set ["port","x"]: "https://u:p@a.com:81/x/y?q=1#h | https://a.com:81 | https: | u | p | a.com:81 | a.com | 81 | /x/y | ?q=1 | #h"
+url set ["port","70000"]: "https://u:p@a.com:81/x/y?q=1#h | https://a.com:81 | https: | u | p | a.com:81 | a.com | 81 | /x/y | ?q=1 | #h"
+url set ["pathname","a b/../c"]: "https://u:p@a.com:81/c?q=1#h | https://a.com:81 | https: | u | p | a.com:81 | a.com | 81 | /c | ?q=1 | #h"
+url set ["pathname",""]: "https://u:p@a.com:81/?q=1#h | https://a.com:81 | https: | u | p | a.com:81 | a.com | 81 | / | ?q=1 | #h"
+url set ["pathname","?x#y"]: "https://u:p@a.com:81/%3Fx%23y?q=1#h | https://a.com:81 | https: | u | p | a.com:81 | a.com | 81 | /%3Fx%23y | ?q=1 | #h"
+url set ["search","a=b c"]: "https://u:p@a.com:81/x/y?a=b%20c#h | https://a.com:81 | https: | u | p | a.com:81 | a.com | 81 | /x/y | ?a=b%20c | #h"
+url set ["search","?"]: "https://u:p@a.com:81/x/y?#h | https://a.com:81 | https: | u | p | a.com:81 | a.com | 81 | /x/y |  | #h"
+url set ["search",""]: "https://u:p@a.com:81/x/y#h | https://a.com:81 | https: | u | p | a.com:81 | a.com | 81 | /x/y |  | #h"
+url set ["hash","x y"]: "https://u:p@a.com:81/x/y?q=1#x%20y | https://a.com:81 | https: | u | p | a.com:81 | a.com | 81 | /x/y | ?q=1 | #x%20y"
+url set ["hash","#"]: "https://u:p@a.com:81/x/y?q=1# | https://a.com:81 | https: | u | p | a.com:81 | a.com | 81 | /x/y | ?q=1 | "
+url set ["hash",""]: "https://u:p@a.com:81/x/y?q=1 | https://a.com:81 | https: | u | p | a.com:81 | a.com | 81 | /x/y | ?q=1 | "
+url set ["username","a:b"]: "https://a%3Ab:p@a.com:81/x/y?q=1#h | https://a.com:81 | https: | a%3Ab | p | a.com:81 | a.com | 81 | /x/y | ?q=1 | #h"
+url set ["password","p@w"]: "https://u:p%40w@a.com:81/x/y?q=1#h | https://a.com:81 | https: | u | p%40w | a.com:81 | a.com | 81 | /x/y | ?q=1 | #h"
+url set ["href","http://z/"]: "http://z/ | http://z | http: |  |  | z | z |  | / |  | "
+url href bad: throws TypeError ERR_INVALID_URL
+canParse: [ false, true, null, 'http://b/' ]
+url json: "{\"u\":\"http://a/b\"}"
+params link: [ 'http://a/?y=a+b%26c', 'z=9', 'http://a/', true ]
+params "a=1&b=2&a=3": [ [ [ 'a', '1' ], [ 'b', '2' ], [ 'a', '3' ] ], 'a=1&b=2&a=3' ]
+params "?x=%20+%zz&&=v&k": [ [ [ 'x', '  %zz' ], [ '', 'v' ], [ 'k', '' ] ], 'x=++%25zz&=v&k=' ]
+params "é=ü": [ [ [ 'é', 'ü' ] ], '%C3%A9=%C3%BC' ]
+params "a=b=c": [ [ [ 'a', 'b=c' ] ], 'a=b%3Dc' ]
+params "a=%F0%9F%8D%A3&b=%ff": [ [ [ 'a', '🍣' ], [ 'b', '�' ] ], 'a=%F0%9F%8D%A3&b=%EF%BF%BD' ]
+params init: [ 'a=1&b=null', 'x=1&x=2', 'm=n' ]
+params bad init: throws TypeError ERR_INVALID_TUPLE
+params ops: [
+  '2',
+  [ '2', '3' ],
+  true,
+  true,
+  null,
+  4,
+  [ 'b', 'a', 'b', 'c' ],
+  'a=1&b=9&c=%7E%21*%28%29%27'
+]
+params inspect: "URLSearchParams { 'a' => '1', 'b' => '2' }"
+url inspect: "URL {\n  href: 'http://a.com/x?y=1',\n  origin: 'http://a.com',\n  protocol: 'http:',\n  username: '',\n  password: '',\n  host: 'a.com',\n  hostname: 'a.com',\n  port: '',\n  pathname: '/x',\n  search: '?y=1',\n  searchParams: URLSearchParams { 'y' => '1' },\n  hash: ''\n}"
+encode "": Uint8Array(0) []
+encode "héllo": Uint8Array(6) [ 104, 195, 169, 108, 108, 111 ]
+encode "🍣": Uint8Array(4) [ 240, 159, 141, 163 ]
+encode "\ud800x": Uint8Array(4) [ 239, 191, 189, 120 ]
+encode "a\u0000b": Uint8Array(3) [ 97, 0, 98 ]
+encodeInto: [ { read: 2, written: 3 }, Uint8Array(5) [ 97, 195, 169, 0, 0 ] ]
+decode [104,195,169]: "hé"
+decode [239,187,191,65]: "A"
+decode [255,65,195]: "�A�"
+decode [240,159,141]: "�"
+decode [226,130,65]: "�A"
+decode [237,160,128]: "���"
+decode [192,128]: "��"
+decode [244,144,128,128]: "����"
+decode fatal: throws TypeError ERR_ENCODING_INVALID_ENCODED_DATA
+decode bom: "﻿A"
+decoder label "utf8": "utf-8"
+decoder label " UTF-8 ": "utf-8"
+decoder label "latin1": "windows-1252"
+decoder label "ascii": "windows-1252"
+decoder label "utf-16": "utf-16le"
+decoder label "utf-16le": "utf-16le"
+decoder label "windows-1252": "windows-1252"
+decoder label "nope": throws RangeError ERR_ENCODING_NOT_SUPPORTED
+decode latin1: "é€A"
+decode utf16: "A🍣"
+decode stream: [
+  '', '',  '', 'a',
+  '', '',  '', '🍣',
+  '', 'é', ''
+]
+decode stream cut: [ '', '�' ]
+btoa "": ""
+btoa "hello": "aGVsbG8="
+btoa "ÿþ": "//4="
+btoa "é": "6Q=="
+btoa "ü🍣": throws InvalidCharacterError 5
+atob "aGVsbG8=": "hello"
+atob "aGVsbG8": "hello"
+atob " aG Vs\nbG8= ": "hello"
+atob "a": throws InvalidCharacterError 5
+atob "aGVs=": throws InvalidCharacterError 5
+atob "a-_b": throws InvalidCharacterError 5
+atob "====": throws InvalidCharacterError 5
+atob "//4=": "ÿþ"
+buffer round "utf8": [ '\x00\x01h��é�', <Buffer 00 01 68 ef bf bd ef bf bd c3 a9 ef bf bd> ]
+buffer round "latin1": [ '\x00\x01hÈÿÃ©\x80', <Buffer 00 01 68 c8 ff c3 a9 80> ]
+buffer round "ascii": [ '\x00\x01hH\x7FC)\x00', <Buffer 00 01 68 48 7f 43 29 00> ]
+buffer round "hex": [ '000168c8ffc3a980', <Buffer 00 01 68 c8 ff c3 a9 80> ]
+buffer round "base64": [ 'AAFoyP/DqYA=', <Buffer 00 01 68 c8 ff c3 a9 80> ]
+buffer round "base64url": [ 'AAFoyP_DqYA', <Buffer 00 01 68 c8 ff c3 a9 80> ]
+buffer round "utf16le": [ 'Ā졨쏿肩', <Buffer 00 01 68 c8 ff c3 a9 80> ]
+buffer from ["zz","hex"]: <Buffer >
+buffer from ["abc","hex"]: <Buffer ab>
+buffer from ["aGk","base64"]: <Buffer 68 69>
+buffer from ["a-_+/9","base64url"]: <Buffer 6b ef fe ff>
+buffer from ["YQ==YQ==","base64"]: <Buffer 61>
+buffer from ["é🍣","latin1"]: <Buffer e9 3c 63>
+buffer from ["é🍣","ucs2"]: <Buffer e9 00 3c d8 63 df>
+buffer from ["\ud83c","utf16le"]: <Buffer 3c d8>
+buffer from ["x","bad"]: throws TypeError ERR_UNKNOWN_ENCODING
+buffer from others: [
+  <Buffer 01 00 ff 01>,
+  <Buffer 01 2c>,
+  <Buffer 61 62>,
+  <Buffer 01 02>,
+  <Buffer 68 69>,
+  <Buffer 07 00>
+]
+buffer from bad [5]: throws TypeError ERR_INVALID_ARG_TYPE
+buffer from bad [null]: throws TypeError ERR_INVALID_ARG_TYPE
+buffer from bad [{}]: throws TypeError ERR_INVALID_ARG_TYPE
+buffer from bad [true]: throws TypeError ERR_INVALID_ARG_TYPE
+buffer share: [
+  Uint8Array(8) [
+    0, 0, 9, 8,
+    0, 0, 0, 0
+  ],
+  3,
+  2,
+  2
+]
+buffer old: 5
+buffer alloc: [
+  <Buffer 00 00 00>,
+  <Buffer 61 62 61 62 61>,
+  <Buffer 07 07 07 07>,
+  <Buffer 61 62 61 62>,
+  <Buffer 01 02 01>
+]
+buffer alloc bad: throws RangeError ERR_OUT_OF_RANGE
+buffer concat: [ <Buffer 61 62>, <Buffer 61 62>, <Buffer 61 00 00>, <Buffer > ]
+buffer compare: [ -1, 1, true, 0 ]
+buffer byteLength: [ 6, 1, 2, 2, 4, 3 ]
+buffer search: [
+  2, 5,     17, 5,
+  8, false, 0,  17,
+  8, -1,    5
+]
+buffer write: [ 6, 2, 2, 1, 2, <Buffer ff 61 62 6c 6c c3 a9 7a> ]
+buffer fill: [
+  <Buffer 00 61 62 63 61 00>,
+  <Buffer 01 01 01 01>,
+  <Buffer c3 a9 c3>,
+  <Buffer 00 00 00>
+]
+buffer copy: [ 3, <Buffer 66 63 64 65>, 1, <Buffer 66 63 64 65>, 0 ]
+buffer ints: [
+  1,
+  <Buffer c8 00 00 00 00 00 00 00>,
+  200,
+  1,
+  <Buffer fb 00 00 00 00 00 00 00>,
+  -5,
+  2,
+  <Buffer e8 fd 00 00 00 00 00 00>,
+  65000,
+  2,
+  <Buffer fe d4 00 00 00 00 00 00>,
+  -300,
+  4,
+  <Buffer ee 6b 28 00 00 00 00 00>,
+  4000000000,
+  4,
+  <Buffer 00 6c ca 88 00 00 00 00>,
+  -2000000000,
+  4,
+  <Buffer 00 00 c0 3f 00 00 00 00>,
+  1.5,
+  8,
+  <Buffer 40 09 21 fb 54 44 2d 18>,
+  3.141592653589793,
+  8,
+  <Buffer fb ff ff ff ff ff ff ff>,
+  -5n,
+  8,
+  <Buffer 10 00 00 00 00 00 00 00>,
+  1152921504606846976n,
+  6,
+  78187493530,
+  3,
+  -70000,
+  <Buffer 90 ee fe 56 78 9a 00 00>
+]
+buffer range: throws RangeError ERR_BUFFER_OUT_OF_BOUNDS
+buffer range offset: throws RangeError ERR_OUT_OF_RANGE
+buffer value range: throws RangeError ERR_OUT_OF_RANGE
+buffer swap: [ <Buffer 02 01 04 03>, <Buffer 04 03 02 01> ]
+buffer json: [ '{"type":"Buffer","data":[104,105]}', <Buffer 68 69> ]
+buffer slices: [
+  <Buffer 64 65>,
+  <Buffer >,
+  <Buffer 62 63 64 65 66>,
+  'bc',
+  'cdef',
+  true,
+  true,
+  false
+]
+buffer isEncoding: [ true, true, false, false, true, true ]
+buffer keys: [ '0', '1' ]
+buffer inspect: [
+  '<Buffer 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 ... 10 more bytes>',
+  '<Buffer >'
+]
+posix one "/a/b/c.txt": [
+  '/a/b/c.txt',
+  '/a/b',
+  'c.txt',
+  '.txt',
+  true,
+  { root: '/', dir: '/a/b', base: 'c.txt', ext: '.txt', name: 'c' }
+]
+posix one "a/b/": [
+  'a/b/',
+  'a',
+  'b',
+  '',
+  false,
+  { root: '', dir: 'a', base: 'b', ext: '', name: 'b' }
+]
+posix one "": [
+  '.',
+  '.',
+  '',
+  '',
+  false,
+  { root: '', dir: '', base: '', ext: '', name: '' }
+]
+posix one "/": [
+  '/',
+  '/',
+  '',
+  '',
+  true,
+  { root: '/', dir: '/', base: '', ext: '', name: '' }
+]
+posix one "..": [
+  '..',
+  '.',
+  '..',
+  '',
+  false,
+  { root: '', dir: '', base: '..', ext: '', name: '..' }
+]
+posix one "a/../../b": [
+  '../b',
+  'a/../..',
+  'b',
+  '',
+  false,
+  { root: '', dir: 'a/../..', base: 'b', ext: '', name: 'b' }
+]
+posix one "//x//y/./z": [
+  '/x/y/z',
+  '//x//y/.',
+  'z',
+  '',
+  true,
+  { root: '/', dir: '//x//y/.', base: 'z', ext: '', name: 'z' }
+]
+posix one "C:\\a\\..\\b.js": [
+  'C:\\a\\..\\b.js',
+  '.',
+  'C:\\a\\..\\b.js',
+  '.js',
+  false,
+  {
+    root: '',
+    dir: '',
+    base: 'C:\\a\\..\\b.js',
+    ext: '.js',
+    name: 'C:\\a\\..\\b'
+  }
+]
+posix one "\\\\srv\\share\\x": [
+  '\\\\srv\\share\\x',
+  '.',
+  '\\\\srv\\share\\x',
+  '',
+  false,
+  {
+    root: '',
+    dir: '',
+    base: '\\\\srv\\share\\x',
+    ext: '',
+    name: '\\\\srv\\share\\x'
+  }
+]
+posix one ".bashrc": [
+  '.bashrc',
+  '.',
+  '.bashrc',
+  '',
+  false,
+  { root: '', dir: '', base: '.bashrc', ext: '', name: '.bashrc' }
+]
+posix one "a.b.c": [
+  'a.b.c',
+  '.',
+  'a.b.c',
+  '.c',
+  false,
+  { root: '', dir: '', base: 'a.b.c', ext: '.c', name: 'a.b' }
+]
+posix one "c:x": [
+  'c:x',
+  '.',
+  'c:x',
+  '',
+  false,
+  { root: '', dir: '', base: 'c:x', ext: '', name: 'c:x' }
+]
+posix join ["a","..","b"]: "b"
+posix join ["/a","/b"]: "/a/b"
+posix join ["",""]: "."
+posix join ["a","","c/"]: "a/c/"
+win32 one "/a/b/c.txt": [
+  '\\a\\b\\c.txt',
+  '/a/b',
+  'c.txt',
+  '.txt',
+  true,
+  { root: '/', dir: '/a/b', base: 'c.txt', ext: '.txt', name: 'c' }
+]
+win32 one "a/b/": [
+  'a\\b\\',
+  'a',
+  'b',
+  '',
+  false,
+  { root: '', dir: 'a', base: 'b', ext: '', name: 'b' }
+]
+win32 one "": [
+  '.',
+  '.',
+  '',
+  '',
+  false,
+  { root: '', dir: '', base: '', ext: '', name: '' }
+]
+win32 one "/": [
+  '\\',
+  '/',
+  '',
+  '',
+  true,
+  { root: '/', dir: '/', base: '', ext: '', name: '' }
+]
+win32 one "..": [
+  '..',
+  '.',
+  '..',
+  '',
+  false,
+  { root: '', dir: '', base: '..', ext: '', name: '..' }
+]
+win32 one "a/../../b": [
+  '..\\b',
+  'a/../..',
+  'b',
+  '',
+  false,
+  { root: '', dir: 'a/../..', base: 'b', ext: '', name: 'b' }
+]
+win32 one "//x//y/./z": [
+  '\\\\x\\y\\z',
+  '//x//y/.',
+  'z',
+  '',
+  true,
+  { root: '//x//y/', dir: '//x//y/.', base: 'z', ext: '', name: 'z' }
+]
+win32 one "C:\\a\\..\\b.js": [
+  'C:\\b.js',
+  'C:\\a\\..',
+  'b.js',
+  '.js',
+  true,
+  {
+    root: 'C:\\',
+    dir: 'C:\\a\\..',
+    base: 'b.js',
+    ext: '.js',
+    name: 'b'
+  }
+]
+win32 one "\\\\srv\\share\\x": [
+  '\\\\srv\\share\\x',
+  '\\\\srv\\share\\',
+  'x',
+  '',
+  true,
+  {
+    root: '\\\\srv\\share\\',
+    dir: '\\\\srv\\share\\',
+    base: 'x',
+    ext: '',
+    name: 'x'
+  }
+]
+win32 one ".bashrc": [
+  '.bashrc',
+  '.',
+  '.bashrc',
+  '',
+  false,
+  { root: '', dir: '', base: '.bashrc', ext: '', name: '.bashrc' }
+]
+win32 one "a.b.c": [
+  'a.b.c',
+  '.',
+  'a.b.c',
+  '.c',
+  false,
+  { root: '', dir: '', base: 'a.b.c', ext: '.c', name: 'a.b' }
+]
+win32 one "c:x": [
+  'c:x',
+  'c:',
+  'x',
+  '',
+  false,
+  { root: 'c:', dir: 'c:', base: 'x', ext: '', name: 'x' }
+]
+win32 join ["a","..","b"]: "b"
+win32 join ["/a","/b"]: "\\a\\b"
+win32 join ["",""]: "."
+win32 join ["a","","c/"]: "a\\c\\"
+path misc: [
+  '/a/c', '../../d',
+  '',     '/x/f.t',
+  'a',    '..\\c',
+  '/',    ':'
+]
+path bad: throws TypeError ERR_INVALID_ARG_TYPE
+qs parse "a=1&b=2&a=3": { a: [ '1', '3' ], b: '2' }
+qs parse "a=%20+b&&c": { a: '  b', c: '' }
+qs parse "": {}
+qs parse "a:1;b:2": { 'a:1;b:2': '' }
+qs parse "x=%zz": { x: '%zz' }
+qs parse "__proto__=1": { ['__proto__']: '1' }
+qs stringify: [ 'a=1&a=x%20y&b=true&c=&d=%C3%A9&e=1', 'a:1', 'a%26b', 'a&b' ]
+punycode: [
+  'maana-pta',
+  'mañana',
+  'xn--maana-pta.com',
+  'mañana.com',
+  [ 127843, 97 ]
+]
+url.parse "http://user:pass@Host.com:8080/p/a/t/h?query=string#hash": {
+  protocol: 'http:',
+  slashes: true,
+  auth: 'user:pass',
+  host: 'host.com:8080',
+  port: '8080',
+  hostname: 'host.com',
+  hash: '#hash',
+  search: '?query=string',
+  query: 'query=string',
+  pathname: '/p/a/t/h',
+  path: '/p/a/t/h?query=string',
+  href: 'http://user:pass@host.com:8080/p/a/t/h?query=string#hash'
+}
+url.parse "/a?b=c": {
+  protocol: null,
+  slashes: null,
+  auth: null,
+  host: null,
+  port: null,
+  hostname: null,
+  hash: null,
+  search: '?b=c',
+  query: 'b=c',
+  pathname: '/a',
+  path: '/a?b=c',
+  href: '/a?b=c'
+}
+url.parse "//x/y": {
+  protocol: null,
+  slashes: null,
+  auth: null,
+  host: null,
+  port: null,
+  hostname: null,
+  hash: null,
+  search: null,
+  query: null,
+  pathname: '//x/y',
+  path: '//x/y',
+  href: '//x/y'
+}
+url.parse "mailto:a@b.c": {
+  protocol: 'mailto:',
+  slashes: null,
+  auth: 'a',
+  host: 'b.c',
+  port: null,
+  hostname: 'b.c',
+  hash: null,
+  search: null,
+  query: null,
+  pathname: null,
+  path: null,
+  href: 'mailto:a@b.c'
+}
+url.parse "http://ex.com/a b": {
+  protocol: 'http:',
+  slashes: true,
+  auth: null,
+  host: 'ex.com',
+  port: null,
+  hostname: 'ex.com',
+  hash: null,
+  search: null,
+  query: null,
+  pathname: '/a%20b',
+  path: '/a%20b',
+  href: 'http://ex.com/a%20b'
+}
+url.parse "javascript:x": {
+  protocol: 'javascript:',
+  slashes: null,
+  auth: null,
+  host: null,
+  port: null,
+  hostname: null,
+  hash: null,
+  search: null,
+  query: null,
+  pathname: 'x',
+  path: 'x',
+  href: 'javascript:x'
+}
+url.parse "x": {
+  protocol: null,
+  slashes: null,
+  auth: null,
+  host: null,
+  port: null,
+  hostname: null,
+  hash: null,
+  search: null,
+  query: null,
+  pathname: 'x',
+  path: 'x',
+  href: 'x'
+}
+url.parse "http://ex.com?x=1": {
+  protocol: 'http:',
+  slashes: true,
+  auth: null,
+  host: 'ex.com',
+  port: null,
+  hostname: 'ex.com',
+  hash: null,
+  search: '?x=1',
+  query: 'x=1',
+  pathname: '/',
+  path: '/?x=1',
+  href: 'http://ex.com/?x=1'
+}
+url.parse query: {
+  protocol: null,
+  slashes: true,
+  auth: null,
+  host: 'h',
+  port: null,
+  hostname: 'h',
+  hash: null,
+  search: '?a=1&a=2',
+  query: [Object: null prototype] { a: [ '1', '2' ] },
+  pathname: '/p',
+  path: '/p?a=1&a=2',
+  href: '//h/p?a=1&a=2'
+}
+url.format: [ 'http://a.com/x?q=1', 'http://測試.com/p' ]
+url.resolve ["/one/two/three","four"]: "/one/two/four"
+url.resolve ["http://example.com/","/one"]: "http://example.com/one"
+url.resolve ["http://example.com/one","/two"]: "http://example.com/two"
+url.resolve ["http://a/b/c","../../d"]: "http://a/d"
+file urls: [ '/a b/c', 'file:///a%20b/%23c%3F%25', 'C:\\x', 'file:///C:/a%20b' ]
+file url bad "http://x/": throws TypeError ERR_INVALID_URL_SCHEME
+file url bad "file://host/x": throws TypeError ERR_INVALID_FILE_URL_HOST
+file url bad "file:///a%2fb": throws TypeError ERR_INVALID_FILE_URL_PATH
+domains: [ 'xn--espaol-zwa.com', 'español.com', '' ]
+urlToHttpOptions: { hostname: '::1', port: 8, auth: 'a:b', path: '/x?y' }
+inspect primitives: [
+  1,         -0,
+  1n,        "a'b",
+  `a"b'`,    'a\nb',
+  true,      null,
+  undefined, Symbol(s),
+  NaN
+]
+inspect objects: [
+  {},
+  { a: 1, 'b-c': 2, Symbol(k): 3 },
+  [Object: null prototype] {},
+  [Object: null prototype] { z: 1 },
+  Foo { x: 1 },
+  [],
+  [ [] ],
+  [ 1, <1 empty item>, 3 ],
+  [ <2 empty items> ],
+  [ 1, k: 2 ]
+]
+inspect functions: [
+  [Function: f],
+  [Function (anonymous)],
+  [class A],
+  [class B extends Foo],
+  [AsyncFunction (anonymous)],
+  [GeneratorFunction: g],
+  [Function: h] { p: 1 }
+]
+inspect builtins: [
+  1970-01-01T00:00:00.000Z,
+  Invalid Date,
+  /x/gi,
+  Map(1) { 'a' => { b: 1 } },
+  Set(2) { 1, '2' },
+  Bar(1) [Map] { 1 => 2 },
+  Map(0) {},
+  Uint8Array(3) [ 0, 0, 0 ],
+  ArrayBuffer { [Uint8Contents]: <00 00>, [byteLength]: 2 },
+  [Number: 3],
+  [String: 'abc'],
+  WeakMap { <items unknown> },
+  [BigInt: 1n],
+  [Symbol: Symbol(q)]
+]
+inspect deep: { a: { b: { c: [Object] } }, e: [ [ [Array] ] ] }
+inspect accessors: { a: [Getter], b: [Setter], c: [Getter/Setter] }
+inspect circular: <ref *1> { name: 'c', list: [ [Circular *1] ], self: [Circular *1] }
+inspect long: [
+   0,  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11,
+  12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+  24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
+  36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,
+  48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59,
+  60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71,
+  72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83,
+  84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95,
+  96, 97, 98, 99,
+  ... 20 more items
+]
+inspect words: [
+  'word0',   'word7',   'word14',
+  'word21',  'word28',  'word35',
+  'word42',  'word49',  'word56',
+  'word63',  'word70',  'word77',
+  'word84',  'word91',  'word98',
+  'word105', 'word112', 'word119',
+  'word126', 'word133', 'word140',
+  'word147', 'word154', 'word161',
+  'word168', 'word175', 'word182',
+  'word189', 'word196', 'word203'
+]
+inspect wide: {
+  alpha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+  beta: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+  gamma: 'cccccccccccccccccccccccccccccccccccccccc',
+  delta: [
+    'dddddddddddddddddddddddddddddddddddddddd',
+    'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
+  ]
+}
+inspect nested: {
+  users: [
+    { id: 1, name: 'Ben', tags: [Array] },
+    { id: 2, name: 'Ann', tags: [] }
+  ],
+  total: 2,
+  meta: { page: 1, more: { deep: [Object] } }
+}
+inspect multiline: {
+  s: 'line one is here\n' +
+    'line two is here\n' +
+    'line three is here and it goes on for a while so that it wraps over the width of it'
+}
+inspect tagged: { a: 1, Symbol(Symbol.toStringTag): 'T' }
+inspect custom: <custom 2>
+inspect options: { a: [Object], e: [Array] }
+{
+  a: { b: { c: { d: 1 } } },
+  e: [
+    [ [ [ 1 ] ] ]
+  ]
+}
+{
+  users: [
+    {
+      id: 1,
+      name: 'Ben',
+      tags: [Array]
+    },
+    {
+      id: 2,
+      name: 'Ann',
+      tags: []
+    }
+  ],
+  total: 2,
+  meta: {
+    page: 1,
+    more: {
+      deep: [Object]
+    }
+  }
+}
+{ a: 2, b: 1 }
+[ 1, ... 2 more items ]
+'ab'... 4 more characters
+{ a: [33m1[39m, b: [32m'x'[39m, c: [1mnull[22m, d: [ [90mundefined[39m ] }
+{ a: [Getter: 1], b: [Setter], c: [Getter/Setter: 1] }
+{ alpha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', beta: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', gamma: 'cccccccccccccccccccccccccccccccccccccccc', delta: [ 'dddddddddddddddddddddddddddddddddddddddd', 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' ] }
+format: a 42 42 1.5 {"a":1} [ 1, [length]: 1 ] { b: { c: {} } }  % %x more
+{ a: [Object] }
+Symbol(a)
+-0
+a b { c: 1 }
+1 2 3
+%s
+NaN
+[ 1, [Array] ]
+5n
+1970-01-01T00:00:00.000Z
+100% 1
+null undefined
+
+deep strict: [
+  true,  false, true,
+  false, true,  false,
+  false, true,  false,
+  false, true,  true,
+  false, false, true
+]
+types: [
+  true,  false, true, true,
+  false, true,  true, true,
+  true,  true,  true, true,
+  true,  false, true, true,
+  true,  true
+]
+util misc: [
+  true,
+  true,
+  'x',
+  'x',
+  '�',
+  '[Function: promisify] { custom: Symbol(nodejs.util.promisify.custom) }'
+]
+events: [
+  'new x', 'new x',
+  'new x', 'first',
+  'f',     1,
+  2,       'once 1',
+  'first', 'f',
+  3,       true,
+  true,    false,
+  2,       [ 'newListener', 'x' ],
+  2,       'first',
+  true,    false,
+  true,    10,
+  true,    true
+]
+events error: throws RangeError
+events error value: throws Error ERR_UNHANDLED_ERROR
+events remove in emit: [ 'a', 'b', 'a' ]
+event target: [
+  'obj x', true,     true,
+  true,    true,     'obj x',
+  true,    false,    true,
+  0,       null,     true,
+  'y1',    { a: 1 }
+]
+dispatch bad: throws TypeError ERR_INVALID_ARG_TYPE
+clone: [
+  <ref *1> {
+    d: 1970-01-01T00:00:00.005Z,
+    r: /a/g,
+    m: Map(1) { { k: 1 } => Set(1) { 1 } },
+    b: Uint8Array(2) [ 1, 2 ],
+    a: [ 1, <1 empty item>, 3 ],
+    n: null,
+    u: undefined,
+    x: { s: 1 },
+    y: { s: 1 },
+    big: 5n,
+    e: [Number: 1],
+    f: { x: 1 },
+    self: [Circular *1]
+  },
+  true,
+  true,
+  true,
+  true,
+  false
+]
+clone error: [ true, 'bad', 'RangeError', { a: 1 } ]
+clone bad "f": throws DataCloneError 25
+clone bad "s": throws DataCloneError 25
+clone bad "w": throws DataCloneError 25
+clone buffer: [ Uint8Array(3) [ 2, 3, 4 ], Uint8Array(2) [ 3, 4 ], true, 1 ]
+clone transfer: [ 0, 4 ]
+DOMException: [
+  'AbortError',
+  'm',
+  20,
+  true,
+  20,
+  'AbortError: m',
+  '[object DOMException]',
+  'Error',
+  1
+]
+hash "md5": "750af6bc9cdcad13b7578a6c1edda9dd"
+hash "sha1": "da3f8f2c6c66a925e95ab9230bb481c0bb5f43f7"
+hash "SHA256": "2583a7b945407c99df03c63d02b59f8aef88e814d11c19c2e58d9fa361eb3124"
+hash "sha384": "21b4765b3b7369a57fc5ce9e91e51c98f835143f480b741c9dcd8adf4d2e70d413540b367a9194d3b2cb111f41ac88b1"
+hash "sha512": "da147b65e976290ff7c4d85e9edb087359b0292d84ecd57923462170e3dc878f839c27fab3219f2c49f38856be50d9ddc4767cc4d12b49cabc07cfce62cd60a1"
+hash "sha512-256": "bdbdb120fd95ddee7a49a2617895a5b11f121d84da113c677018aedce0c4a383"
+hash "sha3-256": "fdb76e7342fe4c04df24294506483f747a57c2fd63dbb43fc0fc66c4aba9f812"
+hash "RSA-SHA256": "2583a7b945407c99df03c63d02b59f8aef88e814d11c19c2e58d9fa361eb3124"
+hash "nope": throws Error
+hash more: [
+  'ypeBEsobvcr6wjGzmiPcTaeG7/gUfE5yuYB3ha/uSLs=',
+  '-44g_C5MPySMYMOb1lLzwTRymLuXe4tNWQO4UFViBgM',
+  <Buffer 49 f6 8a 5c 84 93 ec 2c 0b f4 89 82 1c 21 fc 3b>,
+  '11f6ad8ec52a2984abaafd7c3b516503785c2072'
+]
+hash twice: throws Error ERR_CRYPTO_HASH_FINALIZED
+hash bad data: throws TypeError ERR_INVALID_ARG_TYPE
+hmac: [
+  '5031fe3d989c6d1537a013fa6e739da23463fdaec3b70137d828e36ace221bd0',
+  'OoSiGO5mZSCbtw6EUl3YN2RaGWU='
+]
+timingSafeEqual: [ true, false ]
+timingSafeEqual length: throws RangeError ERR_CRYPTO_TIMING_SAFE_EQUAL_LENGTH
+random: [ 5, true, true, true, true, 3, <Buffer 00 00 00 00> ]
+getRandomValues big: throws QuotaExceededError 22
+getRandomValues float: throws TypeMismatchError 17
+randomInt bad: throws RangeError ERR_OUT_OF_RANGE
+string_decoder "utf8": [
+  'a', '', '', '€',
+  '',  '', '', '🍣',
+  ''
+]
+string_decoder "base64": [
+  '', '', 'YeKC',
+  '', '', 'rPCf',
+  '', '', 'jaM='
+]
+string_decoder "hex": [
+  '61', 'e2', '82',
+  'ac', 'f0', '9f',
+  '8d', 'a3', ''
+]
+string_decoder "latin1": [
+  'a',    'â', '\x82',
+  '¬',    'ð', '\x9F',
+  '\x8D', '£', ''
+]
+string_decoder cut: [ '', '�', 'x' ]
+assert ok: undefined
+assert fails "ok": throws AssertionError ERR_ASSERTION
+assert fails "equal": throws AssertionError ERR_ASSERTION
+assert fails "deepStrictEqual": throws AssertionError ERR_ASSERTION
+assert fails "throws": throws AssertionError ERR_ASSERTION
+assert fails "notStrictEqual": throws AssertionError ERR_ASSERTION
+assert fails "fail": throws AssertionError ERR_ASSERTION
+assert fails "ifError": throws AssertionError ERR_ASSERTION
+assert message: [
+  'Expected values to be strictly equal:\n\n1 !== 2',
+  1,
+  2,
+  'strictEqual',
+  true,
+  'AssertionError'
+]
+assert own message: [ 'mine', false ]
+assert own error: throws SyntaxError
+os: [ '\n', 15, 'number', 'string', 2 ]
+require: [
+  true,  true, true,
+  false, true, true,
+  true,  true, true,
+  true
+]
+require missing: throws Error ERR_UNKNOWN_BUILTIN_MODULE
+globals: 0
+process: [
+  true, 'number',
+  2,    'bigint',
+  'v',  'number',
+  true, true,
+  true
+]

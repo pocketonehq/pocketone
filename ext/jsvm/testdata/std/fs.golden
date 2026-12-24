@@ -1,0 +1,255 @@
+sync write: undefined
+sync read: <Buffer 68 c3 a9 6c 6c 6f>
+sync readText: "héllo"
+sync readHex: "68c3a96c6c6f"
+sync readURL: "héllo"
+sync readBufferPath: "héllo"
+sync append: undefined
+sync appendNew: undefined
+sync readAppended: "héllo more"
+sync writeBase64: undefined
+sync writeView: undefined
+sync readView: <Buffer 01 00 02 01>
+sync writeExclusive: throws Error EEXIST open DIR/a.txt  EEXIST: file already exists, open 'DIR/a.txt'
+sync writeBadData: throws TypeError ERR_INVALID_ARG_TYPE    The "data" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received type number (5)
+sync writeBadFlag: throws TypeError ERR_INVALID_ARG_VALUE    The argument 'flags' is invalid. Received 'nope'
+sync readMissing: throws Error ENOENT open DIR/nope  ENOENT: no such file or directory, open 'DIR/nope'
+sync readDir: throws Error EISDIR read   EISDIR: illegal operation on a directory, read
+sync readNull: throws TypeError ERR_INVALID_ARG_VALUE    The argument 'path' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b'
+sync readNumber: throws TypeError ERR_INVALID_ARG_TYPE    The "path" argument must be of type string or an instance of Buffer or URL. Received an instance of Object
+sync writeNoFolder: throws Error ENOENT open DIR/no/x  ENOENT: no such file or directory, open 'DIR/no/x'
+sync stat: [ 11, true, false, true, '644', true, 'Stats' ]
+sync statMissing: throws Error ENOENT stat DIR/nope  ENOENT: no such file or directory, stat 'DIR/nope'
+sync mkdir: undefined
+sync mkdirAgain: throws Error EEXIST mkdir DIR/d  EEXIST: file already exists, mkdir 'DIR/d'
+sync mkdirDeep: "DIR/x"
+sync mkdirDeepAgain: undefined
+sync mkdirNoParent: throws Error ENOENT mkdir DIR/q/r  ENOENT: no such file or directory, mkdir 'DIR/q/r'
+sync mkdirOverFile: throws Error EEXIST mkdir DIR/a.txt  EEXIST: file already exists, mkdir 'DIR/a.txt'
+sync copy: undefined
+sync copyExclusive: throws Error EEXIST copyfile DIR/a.txt DIR/x/copy.txt EEXIST: file already exists, copyfile 'DIR/a.txt' -> 'DIR/x/copy.txt'
+sync copyOnItself: undefined
+sync stillThere: "héllo more"
+sync copyMissing: throws Error ENOENT copyfile DIR/nope DIR/z ENOENT: no such file or directory, copyfile 'DIR/nope' -> 'DIR/z'
+sync rename: undefined
+sync renameMissing: throws Error ENOENT rename DIR/nope DIR/z ENOENT: no such file or directory, rename 'DIR/nope' -> 'DIR/z'
+sync symlink: undefined
+sync readlink: "a.txt"
+sync lstat: [ true, false ]
+sync realpath: "DIR/a.txt"
+sync readdir: [ 'a.txt', 'b.bin', 'c.bin', 'd', 'link', 'x' ]
+sync readdirTypes: [
+  [ 'a.txt', true, false, false, true ],
+  [ 'b.bin', true, false, false, true ],
+  [ 'c.bin', true, false, false, true ],
+  [ 'd', false, true, false, true ],
+  [ 'link', false, false, true, true ],
+  [ 'x', false, true, false, true ]
+]
+sync readdirRecursive: [
+  'a.txt',
+  'b.bin',
+  'c.bin',
+  'd',
+  'link',
+  'x',
+  'x/copy.txt',
+  'x/y',
+  'x/y/moved.txt',
+  'x/y/z'
+]
+sync readdirFile: throws Error ENOTDIR scandir DIR/a.txt  ENOTDIR: not a directory, scandir 'DIR/a.txt'
+sync access: undefined
+sync accessMissing: throws Error ENOENT access DIR/nope  ENOENT: no such file or directory, access 'DIR/nope'
+sync chmod: undefined
+sync chmodded: "600"
+sync utimes: undefined
+sync utimed: [ 1000000, 2000000, 1970-01-01T00:33:20.000Z ]
+sync truncate: undefined
+sync truncated: <Buffer 68 c3 a9>
+sync unlinkDir: true
+sync rmdirFile: throws Error ENOTDIR rmdir DIR/a.txt  ENOTDIR: not a directory, rmdir 'DIR/a.txt'
+sync rmdirFull: "ENOTEMPTY"
+sync rmDir: "ERR_FS_EISDIR"
+sync rmMissing: "ENOENT"
+sync rmForce: undefined
+sync rmRecursive: undefined
+sync rmLink: undefined
+sync unlink: undefined
+sync unlinkMissing: throws Error ENOENT unlink DIR/a.txt  ENOENT: no such file or directory, unlink 'DIR/a.txt'
+sync rmdir: undefined
+sync left: [ 'b.bin', 'c.bin' ]
+sync clean: undefined
+promises write: undefined
+promises read: <Buffer 68 c3 a9 6c 6c 6f>
+promises readText: "héllo"
+promises readHex: "68c3a96c6c6f"
+promises readURL: "héllo"
+promises readBufferPath: "héllo"
+promises append: undefined
+promises appendNew: undefined
+promises readAppended: "héllo more"
+promises writeBase64: undefined
+promises writeView: undefined
+promises readView: <Buffer 01 00 02 01>
+promises writeExclusive: throws Error EEXIST open DIR/a.txt  EEXIST: file already exists, open 'DIR/a.txt'
+promises writeBadData: throws TypeError ERR_INVALID_ARG_TYPE    The "data" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received type number (5)
+promises writeBadFlag: throws TypeError ERR_INVALID_ARG_VALUE    The argument 'flags' is invalid. Received 'nope'
+promises readMissing: throws Error ENOENT open DIR/nope  ENOENT: no such file or directory, open 'DIR/nope'
+promises readDir: throws Error EISDIR read   EISDIR: illegal operation on a directory, read
+promises readNull: throws TypeError ERR_INVALID_ARG_VALUE    The argument 'path' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b'
+promises readNumber: throws TypeError ERR_INVALID_ARG_TYPE    The "path" argument must be of type string or an instance of Buffer or URL. Received an instance of Object
+promises writeNoFolder: throws Error ENOENT open DIR/no/x  ENOENT: no such file or directory, open 'DIR/no/x'
+promises stat: [ 11, true, false, true, '644', true, 'Stats' ]
+promises statMissing: throws Error ENOENT stat DIR/nope  ENOENT: no such file or directory, stat 'DIR/nope'
+promises mkdir: undefined
+promises mkdirAgain: throws Error EEXIST mkdir DIR/d  EEXIST: file already exists, mkdir 'DIR/d'
+promises mkdirDeep: "DIR/x"
+promises mkdirDeepAgain: undefined
+promises mkdirNoParent: throws Error ENOENT mkdir DIR/q/r  ENOENT: no such file or directory, mkdir 'DIR/q/r'
+promises mkdirOverFile: throws Error EEXIST mkdir DIR/a.txt  EEXIST: file already exists, mkdir 'DIR/a.txt'
+promises copy: undefined
+promises copyExclusive: throws Error EEXIST copyfile DIR/a.txt DIR/x/copy.txt EEXIST: file already exists, copyfile 'DIR/a.txt' -> 'DIR/x/copy.txt'
+promises copyOnItself: undefined
+promises stillThere: "héllo more"
+promises copyMissing: throws Error ENOENT copyfile DIR/nope DIR/z ENOENT: no such file or directory, copyfile 'DIR/nope' -> 'DIR/z'
+promises rename: undefined
+promises renameMissing: throws Error ENOENT rename DIR/nope DIR/z ENOENT: no such file or directory, rename 'DIR/nope' -> 'DIR/z'
+promises symlink: undefined
+promises readlink: "a.txt"
+promises lstat: [ true, false ]
+promises realpath: "DIR/a.txt"
+promises readdir: [ 'a.txt', 'b.bin', 'c.bin', 'd', 'link', 'x' ]
+promises readdirTypes: [
+  [ 'a.txt', true, false, false, true ],
+  [ 'b.bin', true, false, false, true ],
+  [ 'c.bin', true, false, false, true ],
+  [ 'd', false, true, false, true ],
+  [ 'link', false, false, true, true ],
+  [ 'x', false, true, false, true ]
+]
+promises readdirRecursive: [
+  'a.txt',
+  'b.bin',
+  'c.bin',
+  'd',
+  'link',
+  'x',
+  'x/copy.txt',
+  'x/y',
+  'x/y/moved.txt',
+  'x/y/z'
+]
+promises readdirFile: throws Error ENOTDIR scandir DIR/a.txt  ENOTDIR: not a directory, scandir 'DIR/a.txt'
+promises access: undefined
+promises accessMissing: throws Error ENOENT access DIR/nope  ENOENT: no such file or directory, access 'DIR/nope'
+promises chmod: undefined
+promises chmodded: "600"
+promises utimes: undefined
+promises utimed: [ 1000000, 2000000, 1970-01-01T00:33:20.000Z ]
+promises truncate: undefined
+promises truncated: <Buffer 68 c3 a9>
+promises unlinkDir: true
+promises rmdirFile: throws Error ENOTDIR rmdir DIR/a.txt  ENOTDIR: not a directory, rmdir 'DIR/a.txt'
+promises rmdirFull: "ENOTEMPTY"
+promises rmDir: "ERR_FS_EISDIR"
+promises rmMissing: "ENOENT"
+promises rmForce: undefined
+promises rmRecursive: undefined
+promises rmLink: undefined
+promises unlink: undefined
+promises unlinkMissing: throws Error ENOENT unlink DIR/a.txt  ENOENT: no such file or directory, unlink 'DIR/a.txt'
+promises rmdir: undefined
+promises left: [ 'b.bin', 'c.bin' ]
+promises clean: undefined
+callback write: undefined
+callback read: <Buffer 68 c3 a9 6c 6c 6f>
+callback readText: "héllo"
+callback readHex: "68c3a96c6c6f"
+callback readURL: "héllo"
+callback readBufferPath: "héllo"
+callback append: undefined
+callback appendNew: undefined
+callback readAppended: "héllo more"
+callback writeBase64: undefined
+callback writeView: undefined
+callback readView: <Buffer 01 00 02 01>
+callback writeExclusive: throws Error EEXIST open DIR/a.txt  EEXIST: file already exists, open 'DIR/a.txt'
+callback writeBadData: throws TypeError ERR_INVALID_ARG_TYPE    The "data" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received type number (5)
+callback writeBadFlag: throws TypeError ERR_INVALID_ARG_VALUE    The argument 'flags' is invalid. Received 'nope'
+callback readMissing: throws Error ENOENT open DIR/nope  ENOENT: no such file or directory, open 'DIR/nope'
+callback readDir: throws Error EISDIR read   EISDIR: illegal operation on a directory, read
+callback readNull: throws TypeError ERR_INVALID_ARG_VALUE    The argument 'path' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b'
+callback readNumber: throws TypeError ERR_INVALID_ARG_TYPE    The "path" argument must be of type string or an instance of Buffer or URL. Received an instance of Object
+callback writeNoFolder: throws Error ENOENT open DIR/no/x  ENOENT: no such file or directory, open 'DIR/no/x'
+callback stat: [ 11, true, false, true, '644', true, 'Stats' ]
+callback statMissing: throws Error ENOENT stat DIR/nope  ENOENT: no such file or directory, stat 'DIR/nope'
+callback mkdir: undefined
+callback mkdirAgain: throws Error EEXIST mkdir DIR/d  EEXIST: file already exists, mkdir 'DIR/d'
+callback mkdirDeep: "DIR/x"
+callback mkdirDeepAgain: undefined
+callback mkdirNoParent: throws Error ENOENT mkdir DIR/q/r  ENOENT: no such file or directory, mkdir 'DIR/q/r'
+callback mkdirOverFile: throws Error EEXIST mkdir DIR/a.txt  EEXIST: file already exists, mkdir 'DIR/a.txt'
+callback copy: undefined
+callback copyExclusive: throws Error EEXIST copyfile DIR/a.txt DIR/x/copy.txt EEXIST: file already exists, copyfile 'DIR/a.txt' -> 'DIR/x/copy.txt'
+callback copyOnItself: undefined
+callback stillThere: "héllo more"
+callback copyMissing: throws Error ENOENT copyfile DIR/nope DIR/z ENOENT: no such file or directory, copyfile 'DIR/nope' -> 'DIR/z'
+callback rename: undefined
+callback renameMissing: throws Error ENOENT rename DIR/nope DIR/z ENOENT: no such file or directory, rename 'DIR/nope' -> 'DIR/z'
+callback symlink: undefined
+callback readlink: "a.txt"
+callback lstat: [ true, false ]
+callback realpath: "DIR/a.txt"
+callback readdir: [ 'a.txt', 'b.bin', 'c.bin', 'd', 'link', 'x' ]
+callback readdirTypes: [
+  [ 'a.txt', true, false, false, true ],
+  [ 'b.bin', true, false, false, true ],
+  [ 'c.bin', true, false, false, true ],
+  [ 'd', false, true, false, true ],
+  [ 'link', false, false, true, true ],
+  [ 'x', false, true, false, true ]
+]
+callback readdirRecursive: [
+  'a.txt',
+  'b.bin',
+  'c.bin',
+  'd',
+  'link',
+  'x',
+  'x/copy.txt',
+  'x/y',
+  'x/y/moved.txt',
+  'x/y/z'
+]
+callback readdirFile: throws Error ENOTDIR scandir DIR/a.txt  ENOTDIR: not a directory, scandir 'DIR/a.txt'
+callback access: undefined
+callback accessMissing: throws Error ENOENT access DIR/nope  ENOENT: no such file or directory, access 'DIR/nope'
+callback chmod: undefined
+callback chmodded: "600"
+callback utimes: undefined
+callback utimed: [ 1000000, 2000000, 1970-01-01T00:33:20.000Z ]
+callback truncate: undefined
+callback truncated: <Buffer 68 c3 a9>
+callback unlinkDir: true
+callback rmdirFile: throws Error ENOTDIR rmdir DIR/a.txt  ENOTDIR: not a directory, rmdir 'DIR/a.txt'
+callback rmdirFull: "ENOTEMPTY"
+callback rmDir: "ERR_FS_EISDIR"
+callback rmMissing: "ENOENT"
+callback rmForce: undefined
+callback rmRecursive: undefined
+callback rmLink: undefined
+callback unlink: undefined
+callback unlinkMissing: throws Error ENOENT unlink DIR/a.txt  ENOENT: no such file or directory, unlink 'DIR/a.txt'
+callback rmdir: undefined
+callback left: [ 'b.bin', 'c.bin' ]
+callback clean: undefined
+exists: true,false,false,true,
+promisify: 
+timers: 4,v
+events once: 1,2
+events on: 1,2 0
+callbackify: ,2
+rejects: ERR_ASSERTION
+randomBytes: ,4
+done

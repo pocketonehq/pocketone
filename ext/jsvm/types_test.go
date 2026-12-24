@@ -121,6 +121,35 @@ func TestTypesCheckWithTSC(t *testing.T) {
 			})
 		`,
 	}
+	files["pb_hooks/std.pb.ts"] = `
+		import fs, { readFileSync, type Stats } from "node:fs"
+		import * as fsp from "fs/promises"
+		import path from "path"
+		import EventEmitter from "node:events"
+		import assert from "assert"
+		import { createHash, timingSafeEqual } from "crypto"
+		import { URL as NodeURL } from "url"
+		import { Buffer as B } from "node:buffer"
+		import util from "util"
+		const text: string = readFileSync("a.txt", "utf8")
+		const bytes: Buffer = await fsp.readFile("a.txt")
+		const st: Stats = fs.statSync(path.join("a", "b"))
+		fs.readdir(".", { withFileTypes: true }, (err, list) => console.log(list[0].isFile()))
+		const names: string[] = fs.readdirSync(".")
+		class Bus extends EventEmitter { hi(): boolean { return this.emit("hi", 1) } }
+		new Bus().on("hi", (n) => console.log(n)).hi()
+		assert(st.size > 0)
+		assert.deepStrictEqual(names, [])
+		const hex: string = createHash("sha256").update(text).digest("hex")
+		const same: boolean = timingSafeEqual(bytes, B.from(hex, "hex"))
+		const u: URL = new URL("/x?a=1", "https://example.com")
+		const a: string | null = u.searchParams.get("a")
+		for (const [k, v] of new NodeURL(u).searchParams) console.log(k, v)
+		const copy: { d: Date } = structuredClone({ d: new Date() })
+		const id: string = crypto.randomUUID()
+		new EventTarget().dispatchEvent(new Event("x"))
+		console.log(same, a, copy, id, util.inspect(u), new TextDecoder("latin1").decode(new TextEncoder().encode(btoa("a"))), performance.now(), bytes.readUInt16BE(0))
+	`
 	out, err := runTSC(t, ext, files)
 	if err != nil {
 		t.Fatalf("tsc: %v\n%s", err, out)

@@ -1,27 +1,36 @@
 package jsvm
 
 import (
-	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 )
 
 // What goja_nodejs gives plugins/jsvm, on this engine: CommonJS require() (relative paths, node_modules, .json,
-// index.js, package.json "main"), its built-in modules (nodemods.go), process.env/argv/platform, and Buffer.
+// index.js, package.json "main") and process. std.go adds Node's built-in modules, Buffer and the web standard globals.
 
 const nodeJS = `
 (() => {
 	const cache = Object.create(null)
-	const makeRequire = (dir) => function require(spec) {
-		const m = __resolveModule(dir, String(spec))
-		if (!m) throw new Error("Cannot find module '" + spec + "' from '" + dir + "'")
+	const makeRequire = (dir) => {
+		const require = (spec) => load(dir, String(spec))
+		require.resolve = (spec) => {
+			const m = __resolveModule(dir, String(spec))
+			if (!m) throw notFound(dir, spec)
+			return m.path.startsWith("node:") ? String(spec) : m.path
+		}
+		return require
+	}
+	const notFound = (dir, spec) => String(spec).startsWith("node:")
+		? Object.assign(new Error("No such built-in module: " + spec), { code: "ERR_UNKNOWN_BUILTIN_MODULE" })
+		: Object.assign(new Error("Cannot find module '" + spec + "' from '" + dir + "'"), { code: "MODULE_NOT_FOUND" })
+	const load = (dir, spec) => {
+		const b = __builtin(spec)
+		if (b) return b.exports
+		const m = __resolveModule(dir, spec)
+		if (!m) throw notFound(dir, spec)
 		if (m.esm) return __requireESM(m.path)
 		for (let c; (c = cache[m.path]); ) {
 			if (c.loaded) return c.exports
@@ -46,46 +55,8 @@ const nodeJS = `
 	Object.defineProperty(globalThis, "require", { value: makeRequire(__hooks), writable: true, configurable: true })
 	// import of a CommonJS module: the same instance require() returns
 	Object.defineProperty(globalThis, "__requireAbs", { value: makeRequire("/"), configurable: true })
+	Object.defineProperty(globalThis, "__makeRequire", { value: makeRequire, configurable: true })
 
-	const encodings = new Set(["utf8", "utf-8", "ascii", "base64", "base64url", "hex", "latin1", "binary"])
-	class Buffer extends Uint8Array {
-		static from(v, enc) {
-			if (typeof v === "string") return Buffer.__wrap(__bufDecode(v, String(enc || "utf8")))
-			if (v instanceof ArrayBuffer) return new Buffer(v)
-			return Buffer.__wrap(Array.from(v))
-		}
-		static alloc(n, fill, enc) {
-			const b = new Buffer(n)
-			if (typeof fill !== "string") return fill === undefined ? b : b.fill(fill)
-			const from = Buffer.from(fill, enc)
-			if (from.length > 0) for (let i = 0; i < n; i++) b[i] = from[i % from.length]
-			return b
-		}
-		static isBuffer(v) { return v instanceof Buffer }
-		static byteLength(s, enc) { return __bufDecode(String(s), enc || "utf8").length }
-		static concat(list, total) {
-			const out = new Buffer(total === undefined ? list.reduce((a, b) => a + b.length, 0) : total)
-			let o = 0
-			for (const b of list) {
-				if (o >= out.length) break
-				out.set(b.length > out.length - o ? b.subarray(0, out.length - o) : b, o)
-				o += b.length
-			}
-			return out
-		}
-		static __wrap(bytes) { const b = new Buffer(bytes.length); for (let i = 0; i < bytes.length; i++) b[i] = bytes[i]; return b }
-		toString(enc, start, end) {
-			if (enc !== undefined && !encodings.has(String(enc).toLowerCase())) {
-				throw Object.assign(new TypeError("Unknown encoding: " + enc), { code: "ERR_UNKNOWN_ENCODING" })
-			}
-			const from = Math.max(Math.trunc(start) || 0, 0)
-			const to = end === undefined ? this.length : Math.max(Math.trunc(end) || 0, 0)
-			return __bufEncode(Array.from(from > 0 || to < this.length ? this.subarray(from, Math.max(from, to)) : this), String(enc || "utf8"))
-		}
-		toJSON() { return { type: "Buffer", data: Array.from(this) } }
-	}
-	__bufferMethods(Buffer)
-	Object.defineProperty(globalThis, "Buffer", { value: Buffer, writable: true, configurable: true })
 	Object.defineProperty(globalThis, "process", { value: __process, writable: true, configurable: true })
 })();
 `
@@ -97,7 +68,7 @@ type resolvedModule struct {
 	ESM    bool   `json:"esm"`
 }
 
-// bindNode installs require, process and Buffer. load reads a module file by its path (disk by default, or an
+// bindNode installs require, process, Node's built-in modules and the web standard globals. load reads a module file by its path (disk by default, or an
 // extension's js.Moduler source); root is __hooks.
 func bindNode(vm *VM, root string, load func(string) ([]byte, error)) error {
 	vm.mods = &moduleState{root: root, load: load, base: map[string]string{}, loading: map[string]*loading{}}
@@ -107,6 +78,9 @@ func bindNode(vm *VM, root string, load func(string) ([]byte, error)) error {
 		found, src, ok := vm.mods.resolve(dir, spec, false)
 		if !ok {
 			return nil, nil
+		}
+		if strings.HasPrefix(found, "node:") {
+			return &resolvedModule{Path: found}, nil
 		}
 		if vm.mods.isESM(found) {
 			return &resolvedModule{Path: found, Dir: filepath.Dir(found), ESM: true}, nil
@@ -158,60 +132,6 @@ func bindNode(vm *VM, root string, load func(string) ([]byte, error)) error {
 		return r, nil
 	}, false))
 
-	vm.setHidden("__bufDecode", vm.nativeValue(func(c *call) (any, error) {
-		s, enc := c.str(0), strings.ToLower(c.str(1))
-		var b []byte
-		switch enc {
-		case "base64", "base64url":
-			b = decodeBase64(s)
-		case "hex":
-			b, _ = hex.DecodeString(s) // up to the first byte that isn't hex, as Node does
-		case "latin1", "binary":
-			for _, r := range s {
-				b = append(b, byte(r))
-			}
-		default:
-			b = []byte(s)
-		}
-		out := make([]any, len(b))
-		for i, x := range b {
-			out[i] = int64(x)
-		}
-		return vm.jsArray(out)
-	}, false))
-
-	vm.setHidden("__bufEncode", vm.nativeValue(func(c *call) (any, error) {
-		v, err := c.into(0, nil)
-		if err != nil {
-			return nil, err
-		}
-		items, _ := v.Interface().([]any)
-		b := make([]byte, len(items))
-		for i, x := range items {
-			switch n := x.(type) {
-			case int64:
-				b[i] = byte(n)
-			case float64:
-				b[i] = byte(n)
-			}
-		}
-		switch strings.ToLower(c.str(1)) {
-		case "base64":
-			return base64.StdEncoding.EncodeToString(b), nil
-		case "base64url":
-			return base64.RawURLEncoding.EncodeToString(b), nil
-		case "hex":
-			return hex.EncodeToString(b), nil
-		case "latin1", "binary":
-			r := make([]rune, len(b))
-			for i, x := range b {
-				r[i] = rune(x)
-			}
-			return string(r), nil
-		}
-		return string(b), nil
-	}, false))
-
 	env := map[string]any{}
 	for _, kv := range os.Environ() {
 		if k, v, ok := strings.Cut(kv, "="); ok {
@@ -222,17 +142,17 @@ func bindNode(vm *VM, root string, load func(string) ([]byte, error)) error {
 	for i, a := range os.Args {
 		argv[i] = a
 	}
-	proc, err := vm.jsPlain(map[string]any{"env": env, "argv": argv, "platform": runtime.GOOS})
+	proc, err := vm.jsPlain(map[string]any{"env": env, "argv": argv, "platform": nodePlatform(), "arch": nodeArch(),
+		"title": "pocketone", "version": "v" + nodeVersion, "versions": map[string]any{"node": nodeVersion},
+		"release": map[string]any{"name": "node"}, "execArgv": []any{}, "execPath": ""})
 	if err != nil {
 		return err
 	}
 	vm.setHidden("__process", proc)
-	buf, err := vm.evalValue(bufferJS, "<buffer>")
-	if err != nil {
+	if err := vm.evalHere(nodeJS, "<node>"); err != nil {
 		return err
 	}
-	vm.setHidden("__bufferMethods", buf)
-	return vm.evalHere(nodeJS, "<node>")
+	return vm.bindStd()
 }
 
 // decodeBase64 reads base64 as Node does: either alphabet, with or without padding, line breaks skipped, up to the
@@ -285,8 +205,3 @@ func (vm *VM) jsPlain(v any) (JSValue, error) {
 	}
 	return r, nil
 }
-
-func (vm *VM) jsArray(items []any) (JSValue, error) { return vm.jsPlain(items) }
-
-var _ = errors.New
-var _ fs.FS
