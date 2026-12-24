@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"pocketone.dev/wazero"
+	"pocketone.dev/wazero/experimental"
 )
 
 // Compiled WebAssembly is kept on disk, in wazero's file cache: a module's first use compiles it (about 0.3 s for each
@@ -109,6 +110,12 @@ const wasmLarge = 1 << 20
 
 // wasmCompileCode compiles code in w's runtime, or loads it from its cache.
 func (w *wasmVM) compileCode(ctx context.Context, code []byte) (wazero.CompiledModule, error) {
+	if w.wall > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeoutCause(ctx, w.wall, fmt.Errorf("compiling took over %s", w.wall))
+		defer cancel()
+	}
+	ctx = experimental.WithCompilationWorkers(ctx, 2) // with more than one it can stop between two functions
 	if len(code) >= wasmLarge {
 		select {
 		case wasmLargeTurn <- struct{}{}:
@@ -118,7 +125,7 @@ func (w *wasmVM) compileCode(ctx context.Context, code []byte) (wazero.CompiledM
 		}
 	}
 	if w.cache == nil {
-		return w.rt.CompileModule(context.Background(), code)
+		return w.compileNow(ctx, code)
 	}
 	sum := sha256.Sum256(code)
 	wasmCompilingMu.Lock()
@@ -143,7 +150,15 @@ func (w *wasmVM) compileCode(ctx context.Context, code []byte) (wazero.CompiledM
 		return nil, context.Cause(ctx)
 	}
 	defer w.cache.compiled(len(code))
-	return w.rt.CompileModule(context.Background(), code)
+	return w.compileNow(ctx, code)
+}
+
+func (w *wasmVM) compileNow(ctx context.Context, code []byte) (wazero.CompiledModule, error) {
+	m, err := w.rt.CompileModule(ctx, code)
+	if err != nil && ctx.Err() != nil {
+		err = context.Cause(ctx)
+	}
+	return m, err
 }
 
 // wasmCompile compiles a module for JS, whose errors are CompileErrors.
@@ -151,7 +166,7 @@ func (vm *VM) wasmCompile(ctx context.Context, w *wasmVM, code []byte) (*wasmMod
 	if most := vm.cfg.MemoryLimit / 4; int64(len(code)) > most {
 		return nil, fmt.Errorf("the module is %d bytes, over the limit of %d (a quarter of the app's memory)", len(code), most)
 	}
-	info, code, err := parseWasm(code)
+	info, code, err := parseWasm(code, uint64(vm.cfg.MemoryLimit)/4/8)
 	if err != nil {
 		return nil, err
 	}

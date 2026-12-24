@@ -30,6 +30,11 @@ import (
 // *ecdh.PublicKey or the private key of one of those.
 type cryptoKey struct{ key any }
 
+func (k *cryptoKey) JSSize() int64 {
+	b, _ := k.key.([]byte)
+	return 1024 + int64(len(b))
+}
+
 // cryptoResult is what each call gives back. Code is a Node error code, "" when it worked.
 type cryptoResult struct {
 	Code, Message string

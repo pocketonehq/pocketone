@@ -263,8 +263,9 @@ routerAdd("GET", "/sum/{name}", async (e) => {
 - The blocking forms (`readFileSync`) hold up the app's other requests while they run; the promise and callback forms
   don't.
 - `fetch`, `http`, `https` and `WebSocket` go out as `$http.send` does, so the sandbox extension's network rules apply
-  to them. A request belongs to the call that made it, and ends when that call is given up. An app can have 256
-  WebSockets open at once; one opened at the top of a hook file stays open.
+  to them. A request belongs to the call that made it, and ends when that call is given up. An app and its
+  workers can have 256 WebSockets, 256 files and 512 responses open at once; a response is open until its body is read
+  to the end or cancelled. A WebSocket opened at the top of a hook file stays open.
 - `http.request` refuses what PocketOne can't do for it (an agent for a proxy, `createConnection`, `socketPath`, TLS
   options of its own, `rejectUnauthorized: false`) with an error that names the option.
 - RSA keys are 1024 to 4096 bits, with the usual exponent, 65537. The curve secp256k1 and classic Diffie-Hellman aren't

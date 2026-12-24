@@ -180,6 +180,8 @@ A program that crashes throws a `WebAssembly.RuntimeError` your code can catch, 
 - **A module compiles once.** The first `new WebAssembly.Module(bytes)` takes 13 to 140 ms for the C, Rust and Zig programs here and about 1.2 s for a Go one. The machine code is saved in `pb_cache/wasm`, so after a restart it loads in a few milliseconds (Go: 42 ms). Keep the module in a variable, as the helper does.
 - **Every run starts fresh.** `WASI.run` gives the program new, empty memory. When it needs to remember something, your code keeps it and passes it in: see [Keeping state in JS](guides/state.md).
 - **Its memory counts toward your app's.** A module may be up to a quarter of the app's memory limit in size (16 MB of the default 64), and what it allocates comes out of the same limit.
+- **Build without WebAssembly exceptions.** A module that uses them doesn't compile. With Emscripten that means leaving out `-fwasm-exceptions`; `-fexceptions` works.
+- **Compiling has limits.** It may take 30 seconds, and one function may have 10,000 blocks, loops and `if`s. SQLite's largest has under 900.
 - **Modules deploy with your app** when they're in `pb_hooks/`.
 
 ## When to use it

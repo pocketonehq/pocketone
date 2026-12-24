@@ -52,6 +52,7 @@ func (vm *VM) isPlain(v JSValue) bool {
 		return valPtr(*(*JSValue)(ptr(c.Fclass_proto + class*uintptr(jsValueSize))))
 	}
 	objProto, arrProto, atoms := proto(lib.EJS_CLASS_OBJECT), proto(lib.EJS_CLASS_ARRAY), atomTable(vm.ctx.p)
+	objects, seen := 0, map[uintptr]struct{}{} // by address, once there are many: one that comes up again is done
 	var plain func(v JSValue, depth int) bool
 	plain = func(v JSValue, depth int) bool {
 		switch valTag(v) {
@@ -66,6 +67,12 @@ func (vm *VM) isPlain(v JSValue) bool {
 			return false // or it refers to itself
 		}
 		p := valPtr(v)
+		if objects++; objects > 100 {
+			if _, ok := seen[p]; ok {
+				return true
+			}
+			seen[p] = struct{}{}
+		}
 		switch id := (*lib.TJSObject)(ptr(p)).Fclass_id; {
 		case id == lib.EJS_CLASS_ARRAY:
 			elems, ok := denseArray(p)

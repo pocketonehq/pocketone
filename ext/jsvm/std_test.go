@@ -197,7 +197,7 @@ func TestNpmPackages(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeFiles(t, dir, map[string]string{"cases.cjs": string(cases)})
-	vm, lines := nodeVMWith(t, dir, VMConfig{MemoryLimit: 128 << 20}) // two of them take 16 MB and more for their WebAssembly
+	vm, lines := nodeVMWith(t, dir, VMConfig{MemoryLimit: 128 << 20, TaskBudget: time.Minute, TaskWall: time.Minute}) // two take 16 MB and more for their WebAssembly; the race detector is slow
 	runFinished(t, vm, `globalThis.__api = "`+npmAPI(t)+`"; require("./cases.cjs")`)
 	compareLines(t, *lines, "testdata/npm/cases.golden")
 }

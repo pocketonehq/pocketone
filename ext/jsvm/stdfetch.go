@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/andybalholm/brotli"
@@ -34,7 +35,8 @@ type fetchCall struct {
 	pw      *io.PipeWriter // a streamed request body
 	res     *http.Response
 	body    io.ReadCloser
-	raw     bool // leave a compressed body as it is
+	open    *atomic.Int64 // the app's open responses
+	raw     bool          // leave a compressed body as it is
 }
 
 type fetchHandle struct{ c *fetchCall }
@@ -58,7 +60,10 @@ type fetchResult struct {
 	Proto      string
 }
 
-const fetchChunk = 64 << 10
+const (
+	fetchChunk   = 64 << 10
+	fetchMaxOpen = 512 // responses an app and its workers have open at once: with a body not read to its end
+)
 
 var errFetchIdle = errors.New("the server sent nothing for too long")
 
@@ -66,7 +71,7 @@ var errFetchIdle = errors.New("the server sent nothing for too long")
 // that fetchWrite streams.
 func fetchNew(c *call) (any, error) {
 	vm := c.vm
-	call := &fetchCall{client: *vm.httpClient(), raw: c.truthy(5)}
+	call := &fetchCall{client: *vm.httpClient(), raw: c.truthy(5), open: &vm.inUse.responses}
 	call.timeout, call.client.Timeout = call.client.Timeout, 0
 	var body io.Reader
 	size := int64(-1)
@@ -190,6 +195,13 @@ func fetchSend(ctx context.Context, h *fetchHandle) (*fetchResult, error) {
 	if out.HasBody = !noBody; noBody {
 		_ = res.Body.Close()
 		c.cancel(nil)
+	} else if !takeOne(c.open, fetchMaxOpen) {
+		err := fmt.Errorf("too many responses open (%d): read each one's body, or cancel it", fetchMaxOpen)
+		_ = res.Body.Close()
+		c.end(err)
+		return nil, err
+	} else {
+		context.AfterFunc(c.ctx, func() { c.open.Add(-1) }) // at the body's end, or when it is given up
 	}
 	return out, nil
 }

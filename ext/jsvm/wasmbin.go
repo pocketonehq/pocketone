@@ -88,6 +88,8 @@ type wasmInfo struct {
 	globals  []wasmExtern
 	custom   []wasmCustom
 	refs     []uint32 // the functions a reference may be to
+
+	importedTables, elements, data int // how many: elements and data segments
 	// exportOf is a name each exported function has
 	exportOf map[int]string
 }
@@ -174,7 +176,7 @@ func (r *wasmReader) name() string {
 
 func (r *wasmReader) valType() byte {
 	t := r.byte()
-	if r.err == nil && (t < wasmV128 || t > wasmI32) && t != wasmFuncref && t != wasmExternref && t != 0x69 {
+	if r.err == nil && (t < wasmV128 || t > wasmI32) && t != wasmFuncref && t != wasmExternref {
 		r.fail(fmt.Errorf("invalid value type 0x%x", t))
 	}
 	return t
@@ -248,11 +250,11 @@ func (r *wasmReader) constExpr(ref func(uint32)) {
 	}
 }
 
-func (r *wasmReader) element(ref func(uint32)) {
+func (r *wasmReader) element(ref func(uint32)) (n int) {
 	flag := r.u32()
 	if flag > 7 {
 		r.fail(errors.New("invalid element segment"))
-		return
+		return 0
 	}
 	if flag&1 == 0 { // active
 		if flag&2 != 0 {
@@ -263,13 +265,15 @@ func (r *wasmReader) element(ref func(uint32)) {
 	if flag&3 != 0 {
 		r.byte() // the kind or type of its elements
 	}
-	for range r.count() {
+	n = r.count()
+	for range n {
 		if flag&4 != 0 {
 			r.constExpr(ref)
 		} else {
 			ref(r.u32())
 		}
 	}
+	return n + 1
 }
 
 type wasmSection struct {
@@ -282,8 +286,9 @@ var wasmHeader = []byte("\x00asm\x01\x00\x00\x00")
 // wasmOrder is where a section belongs among the others: not everywhere the order of their ids.
 var wasmOrder = [...]int{0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 13: 6, 6: 7, 7: 8, 8: 9, 9: 10, 12: 11, 10: 12, 11: 13}
 
-// parseWasm reads a module and returns it rewritten.
-func parseWasm(code []byte) (*wasmInfo, []byte, error) {
+// parseWasm reads a module and returns it rewritten. maxTable is how many elements a table may have before its instance
+// exists, when a start function can grow it already.
+func parseWasm(code []byte, maxTable uint64) (*wasmInfo, []byte, error) {
 	if len(code) < 4 || string(code[:4]) != "\x00asm" {
 		return nil, nil, errors.New("expected magic word 00 61 73 6d")
 	}
@@ -341,14 +346,29 @@ func parseWasm(code []byte) (*wasmInfo, []byte, error) {
 				m.funcs = append(m.funcs, r.u32())
 			}
 		case 4:
-			for range r.count() {
-				if len(r.b) > 0 && r.b[0] == 0x40 { // a table with an initial value
-					r.take(2)
-					m.tables = append(m.tables, r.table())
-					r.constExpr(ref)
-					continue
+			n := r.count()
+			body = binary.AppendUvarint(nil, uint64(n))
+			for range n {
+				initial := len(r.b) > 0 && r.b[0] == 0x40
+				if initial {
+					body = append(body, r.take(2)...)
 				}
-				m.tables = append(m.tables, r.table())
+				t := r.table()
+				m.tables = append(m.tables, t)
+				if t.limits.min > maxTable {
+					r.fail(fmt.Errorf("a table of %d elements doesn't fit in the app's memory", t.limits.min))
+				}
+				most := maxTable
+				if t.limits.hasMax {
+					most = min(most, t.limits.max)
+				}
+				body = append(body, t.typ, 1)
+				body = binary.AppendUvarint(binary.AppendUvarint(body, t.limits.min), most)
+				if initial {
+					expr := r.b
+					r.constExpr(ref)
+					body = append(body, expr[:len(expr)-len(r.b)]...)
+				}
 			}
 		case 5:
 			for range r.count() {
@@ -366,8 +386,16 @@ func parseWasm(code []byte) (*wasmInfo, []byte, error) {
 			}
 		case 9:
 			for range r.count() {
-				r.element(ref)
+				m.elements += r.element(ref)
 			}
+		case 10:
+			if err := r.checkCode(); err != nil {
+				return nil, nil, err
+			}
+			r.b, r.err = nil, nil
+		case 11:
+			m.data = r.count()
+			r.b = nil
 		default:
 			r.b = nil
 		}
@@ -408,6 +436,7 @@ func (m *wasmInfo) readImports(r *wasmReader) []byte {
 		case wasmTableKind:
 			im.wasmExtern = r.table()
 			m.tables = append(m.tables, im.wasmExtern)
+			m.importedTables++
 		case wasmMemoryKind:
 			im.wasmExtern = wasmExtern{kind: kind, limits: r.limits()}
 			m.memories = append(m.memories, im.wasmExtern)

@@ -164,8 +164,9 @@ type VM struct {
 	locksOnce  sync.Once
 
 	slow      chan struct{} // held by the slow calculation that runs (stdkdf.go)
+	bigRead   chan struct{} // held by the async read of a file that runs, until JS has its result
 	open      openFiles
-	sockets   atomic.Int64 // WebSockets open
+	inUse     *appCounts // shared with its workers
 	openOnce  sync.Once
 	formData  *jsRef // turns a JS FormData into a formBody (stdform.go); nil until the app makes one
 	origParse *jsRef // QuickJS's own JSON.parse, for a call with a reviver
@@ -407,6 +408,8 @@ func New(cfg VMConfig, setup func(vm *VM) error) (*VM, error) {
 		waitingOn:   map[uint64]*stack{},
 		waitsFor:    map[uint64]*loading{},
 		ports:       map[*port]struct{}{},
+		inUse:       &appCounts{},
+		bigRead:     make(chan struct{}, 1),
 		Log:         func(args ...any) { fmt.Println(args...) },
 	}
 	vm.base, vm.stopBase = context.WithCancelCause(context.Background())
@@ -671,6 +674,14 @@ func (vm *VM) newHandle(e entry) (uint32, error) {
 	vm.charge(e.bytes)
 	vm.statHandles.Add(1)
 	return h, nil
+}
+
+// resize charges what JS's handle v keeps in memory now.
+func (vm *VM) resize(v JSValue, s Sizer) {
+	e := &vm.handles[C.avm_handle_of(vm.a, v)]
+	n := handleBase + s.JSSize()
+	vm.charge(n - e.bytes)
+	e.bytes = n
 }
 
 func (vm *VM) charge(n int64) {

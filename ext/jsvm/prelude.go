@@ -307,6 +307,17 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 	if err != nil {
 		return vm.throw(err)
 	}
+	held := int64(0) // the bytes it was given are Go's until it returns
+	for _, a := range in {
+		if a.IsValid() && a.Type() == bytesType {
+			held += int64(a.Len())
+		}
+	}
+	if held < 64<<10 {
+		held = 0
+	} else if !vm.wasmRoom(held) {
+		return vm.throw(fmt.Errorf("out of memory: no room for a call with %d bytes", held))
+	}
 	if isNext {
 		if err := o.startNext(); err != nil {
 			return vm.throw(err)
@@ -314,6 +325,8 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 	} else {
 		vm.asyncInFlight++
 	}
+	vm.charge(held)
+	reads := readsFile(in)
 	cancel := func(error) {}
 	var unlink []func() bool
 	unlinkOwner := func() bool { return true }
@@ -382,6 +395,14 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 					perr = fmt.Errorf("%v", r)
 				}
 			}()
+			if reads {
+				select {
+				case vm.bigRead <- struct{}{}:
+				case <-vm.base.Done():
+					perr, reads = context.Cause(vm.base), false
+					return
+				}
+			}
 			out = fn.Call(in)
 		}()
 		for _, u := range unlink {
@@ -391,6 +412,10 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 		vm.post(func() {
 			returned = true
 			unlinkOwner()
+			vm.charge(-held)
+			if reads {
+				defer func() { <-vm.bigRead }()
+			}
 			if isNext {
 				o.endNext()
 			} else {
@@ -424,6 +449,23 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 		})
 	}()
 	return p
+}
+
+var bytesType = reflect.TypeFor[[]byte]()
+
+// readsFile says whether a call (of fsOp or fdOp) reads a file, whose bytes are Go's until JS takes them: one at a time.
+func readsFile(in []reflect.Value) bool {
+	if len(in) != 8 || in[0].Kind() != reflect.String {
+		return false
+	}
+	switch in[0].String() {
+	case "readAll":
+		return true
+	case "read":
+		n, ok := in[6].Interface().(float64)
+		return ok && (n == 0 || n > 64<<10) // a whole file has no length
+	}
+	return false
 }
 
 func nativeJSON(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {

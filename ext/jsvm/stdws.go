@@ -18,7 +18,7 @@ import (
 // level is open until the app's VM closes.
 
 const (
-	wsMaxOpen   = 256 // sockets an app has open at once
+	wsMaxOpen   = 256 // sockets an app and its workers have open at once
 	wsHandshake = 30 * time.Second
 )
 
@@ -77,10 +77,9 @@ var errSocketOver = errors.New("the call that opened the WebSocket ended")
 
 func wsNew(c *call) (any, error) {
 	vm := c.vm
-	if vm.sockets.Load() >= wsMaxOpen {
+	if !takeOne(&vm.inUse.sockets, wsMaxOpen) {
 		return nil, errors.New("too many WebSockets open (256)")
 	}
-	vm.sockets.Add(1)
 	h := &wsHandle{client: vm.httpClient(), max: max(vm.cfg.MemoryLimit/2, 1<<20)}
 	h.ctx, h.cancel = context.WithCancelCause(vm.base)
 	forget := vm.onEnd(func() {
@@ -89,7 +88,7 @@ func wsNew(c *call) (any, error) {
 			h.cancel(errSocketOver)
 		}()
 	})
-	h.closed = sync.OnceFunc(func() { vm.sockets.Add(-1); forget() })
+	h.closed = sync.OnceFunc(func() { vm.inUse.sockets.Add(-1); forget() })
 	context.AfterFunc(h.ctx, h.closed)
 	return h, nil
 }

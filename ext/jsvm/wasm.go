@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -37,6 +38,8 @@ type wasmVM struct {
 	cache   *wasmCache // nil for none
 	insts   map[*wasmInst]struct{}
 	depth   int                              // calls in progress, waiting ones included
+	running []*wasmCallEngine                // their stacks
+	wall    time.Duration                    // how long compiling a module may take
 	small   map[string]wazero.CompiledModule // our own modules, by their code
 	fns     map[wasmFnKey]wasmFnAt           // what a function reference refers to, for the instances indexed
 	refs    map[uint64]JSValue               // the JS values WebAssembly has, by their externref
@@ -60,8 +63,10 @@ type wasmModule struct {
 	code     []byte // rewritten, to compile it for another VM
 }
 
-func (m *wasmModule) JSSize() int64 { return int64(len(m.code)) + 4096 }
-func (m *wasmModule) jsFreed()      { _ = m.compiled.Close(context.Background()) }
+func (m *wasmModule) JSSize() int64 {
+	return int64(len(m.code)+100*len(m.info.funcs)+64*m.info.data+48*m.info.elements) + 4096
+}
+func (m *wasmModule) jsFreed() { _ = m.compiled.Close(context.Background()) }
 
 type wasmInst struct {
 	vm     *VM
@@ -277,8 +282,9 @@ var canceled = func() context.Context {
 
 // ---- the VM's side ----
 
-const wasmFeatures = api.CoreFeaturesV2 | experimental.CoreFeaturesTailCall | experimental.CoreFeaturesExtendedConst |
-	experimental.CoreFeaturesExceptionHandling
+// No exception handling: wazero v0.1.2 keeps only the last exception thrown from Go's collector, so an exnref a module
+// holds on to can point at freed memory, and each try_table copies the whole stack.
+const wasmFeatures = api.CoreFeaturesV2 | experimental.CoreFeaturesTailCall | experimental.CoreFeaturesExtendedConst
 
 func (vm *VM) wasmState() *wasmVM {
 	if vm.wasm == nil {
@@ -290,11 +296,16 @@ func (vm *VM) wasmState() *wasmVM {
 		var cache *wasmCache
 		if vm.WasmCacheDir != nil {
 			dir, err := vm.WasmCacheDir()
+			if err == nil && vm.FileSystem != nil {
+				if _, ferr := vm.FileSystem.Lstat(dir); ferr == nil { // a confined app must not write the machine code we run
+					err = errors.New("the app can write to it")
+				}
+			}
 			if err == nil {
 				cache, err = wasmCacheIn(dir)
 			}
 			if err != nil {
-				vm.Log("WebAssembly modules compile again after a restart: there is no cache folder: " + err.Error())
+				vm.Log("WebAssembly modules compile again after a restart: the cache folder can't be used: " + err.Error())
 			} else {
 				cfg = cfg.WithCompilationCache(cache.CompilationCache)
 			}
@@ -303,6 +314,7 @@ func (vm *VM) wasmState() *wasmVM {
 			rt:      wazero.NewRuntimeWithConfig(context.Background(), cfg),
 			cache:   cache,
 			watch:   &vm.watch,
+			wall:    vm.cfg.TaskWall,
 			insts:   map[*wasmInst]struct{}{},
 			small:   map[string]wazero.CompiledModule{},
 			fns:     map[wasmFnKey]wasmFnAt{},
@@ -341,7 +353,6 @@ var wasmTraps = map[string]string{
 	"out of bounds memory access":   "memory access out of bounds",
 	"invalid table access":          "null function or table index is out of bounds",
 	"indirect call type mismatch":   "null function or function signature mismatch",
-	"uncaught exception":            "uncaught WebAssembly exception",
 	"null reference":                "dereferencing a null pointer",
 	errWasmMemory.Error():           "could not allocate memory",
 }
@@ -502,19 +513,39 @@ func (in *wasmInst) attach(mod api.Module) {
 	if in.mem != nil && in.mem.mem == nil {
 		in.mem.mem = mod.Memory()
 	}
-	// a table may grow to what is left of the memory limit
-	if n := len(in.info.tables); n > 0 {
-		vm := in.vm
-		room := max(vm.limit()-vm.used(), 0) / 2 / 8 / int64(n)
-		tables := wasmFields(mod).FieldByName("Tables")
-		for i := range n {
-			t := tables.Index(i).Elem()
-			most := uint32(min(int64(t.FieldByName("References").Len())+room, math.MaxInt32))
-			if f := t.FieldByName("Max"); f.IsNil() || uint32(f.Elem().Uint()) > most {
-				f.Set(reflect.ValueOf(&most))
-			}
-		}
+	if len(in.info.tables) > 0 {
 		in.chargeTables()
+		in.vm.wasm.capTables()
+	}
+}
+
+// capTables lets the tables grow to what is left of the memory limit, all of them together: WebAssembly grows its own
+// without asking.
+func (w *wasmVM) capTables() {
+	var own []reflect.Value
+	var declared []wasmLimits
+	var vm *VM
+	for in := range w.insts {
+		if in.mod == nil || len(in.info.tables) == 0 {
+			continue
+		}
+		vm = in.vm
+		tables := wasmFields(in.mod).FieldByName("Tables")
+		for i := in.info.importedTables; i < len(in.info.tables); i++ {
+			own, declared = append(own, tables.Index(i).Elem()), append(declared, in.info.tables[i].limits)
+		}
+	}
+	if len(own) == 0 {
+		return
+	}
+	room := max(vm.limit()-vm.used(), 0) / 2 / 8 / int64(len(own))
+	for i, t := range own {
+		most := min(uint64(t.FieldByName("References").Len())+uint64(room), math.MaxInt32)
+		if declared[i].hasMax {
+			most = min(most, declared[i].max)
+		}
+		m := uint32(most)
+		t.FieldByName("Max").Set(reflect.ValueOf(&m))
 	}
 }
 
@@ -527,12 +558,15 @@ func (in *wasmInst) chargeTables() {
 	if n != in.tables {
 		in.vm.charge(n - in.tables)
 		in.tables = n
+		if in.mod != nil {
+			in.vm.wasm.capTables()
+		}
 	}
 }
 
 // keyOf identifies the function a reference refers to: two references to one function needn't be the same address.
 func (w *wasmVM) keyOf(in *wasmInst, ref uintptr) wasmFnKey {
-	p := ptr(ref)
+	p := *(*unsafe.Pointer)(unsafe.Pointer(&ref)) // Go memory, which the engine keeps
 	word := func(i uintptr) uintptr { return *(*uintptr)(unsafe.Add(p, i*unsafe.Sizeof(uintptr(0)))) }
 	if strings.HasPrefix(reflect.TypeOf(in.engine).String(), "*wazevo") {
 		return wasmFnKey{word(0), word(1)} // its code and its instance
@@ -553,8 +587,29 @@ type wasmFn struct {
 
 // wasmCallEngine is wazero's stack for one call at a time.
 type wasmCallEngine struct {
-	fn   api.Function
-	vals []uint64
+	fn     api.Function
+	vals   []uint64
+	stacks reflect.Value // fn's stack; none for a function that is JS's own, reached through a table
+}
+
+const (
+	wasmMaxStacks  = 32 << 20 // of the calls a call into WebAssembly is inside of
+	wasmSpareStack = 64 << 10 // a larger one isn't kept for the next call
+)
+
+// stack is how large the engine's stack is, in bytes: it grows as calls nest, and never shrinks.
+func (e *wasmCallEngine) stack() int {
+	if !e.stacks.IsValid() {
+		return 0
+	}
+	return e.stacks.Len() * int(e.stacks.Type().Elem().Size())
+}
+
+func (e *wasmCallEngine) keep() *wasmCallEngine {
+	if e.stack() > wasmSpareStack {
+		return nil
+	}
+	return e
 }
 
 var wasmCallPtr uintptr // wasmCall's address
@@ -624,18 +679,33 @@ func (vm *VM) wasmFnAt(data uintptr) *wasmFn {
 }
 
 // wasmCall is every exported function: QuickJS calls it with the function's data.
-func wasmCall(tls *libc.TLS, ctx uintptr, _ JSValue, argc int32, argv uintptr, _ int32, data uintptr) JSValue {
+func wasmCall(tls *libc.TLS, ctx uintptr, _ JSValue, argc int32, argv uintptr, _ int32, data uintptr) (ret JSValue) {
 	vm := vmOfCtx(tls, ctx)
+	defer func() {
+		if r := recover(); r != nil { // it must not unwind QuickJS
+			ret = vm.throw(fmt.Errorf("%v", r))
+		}
+	}()
 	f := vm.wasmFnAt(data)
 	w := vm.wasm
 	if f.sig.has(wasmV128) {
 		return vm.wasmThrow("TypeError", "type incompatibility when transforming from/to JS", "")
 	}
+	stacks := 0
+	for _, e := range w.running {
+		stacks += e.stack()
+	}
+	if stacks > wasmMaxStacks {
+		return vm.wasmThrow("RangeError", "Maximum call stack size exceeded", "")
+	}
 	e := f.spare
 	f.spare = nil
 	if e == nil {
-		e = &wasmCallEngine{f.in.engine.NewFunction(uint32(f.index)), make([]uint64, max(len(f.sig.params), len(f.sig.results)))}
+		fn := f.in.engine.NewFunction(uint32(f.index))
+		e = &wasmCallEngine{fn, make([]uint64, max(len(f.sig.params), len(f.sig.results))), reflect.ValueOf(fn).Elem().FieldByName("stack")}
 	}
+	w.depth++ // converting one argument can run JS: no sweep of those before it
+	defer func() { w.depth--; vm.wasmSweep() }()
 	for i, t := range f.sig.params {
 		arg := C.avm_undefined()
 		if i < int(argc) {
@@ -652,12 +722,14 @@ func wasmCall(tls *libc.TLS, ctx uintptr, _ JSValue, argc int32, argv uintptr, _
 		f.spare = e
 		return vm.wasmThrow("RuntimeError", err.Error(), "")
 	}
+	w.running = append(w.running, e)
 	err := e.fn.CallWithStack(context.Background(), e.vals)
+	w.running = slices.DeleteFunc(w.running, func(x *wasmCallEngine) bool { return x == e }) // not always the last: others may wait in an import
 	w.leave(f.in)
 	if err != nil {
 		return vm.wasmFail(err)
 	}
-	ret := C.avm_undefined()
+	ret = C.avm_undefined()
 	switch len(f.sig.results) {
 	case 0:
 	case 1:
@@ -668,8 +740,7 @@ func wasmCall(tls *libc.TLS, ctx uintptr, _ JSValue, argc int32, argv uintptr, _
 			C.avm_array_push(vm.ctx, ret, uint32(i), vm.fromWasm(t, e.vals[i]))
 		}
 	}
-	f.spare = e
-	vm.wasmSweep()
+	f.spare = e.keep()
 	return ret
 }
 
@@ -844,7 +915,7 @@ func (vm *VM) newWasmInst(info *wasmInfo, imports JSValue) (*wasmInst, JSValue, 
 	w := vm.wasm
 	in := &wasmInst{vm: vm, info: info, imports: imports}
 	in.group = &wasmGroup{members: map[*wasmInst]struct{}{in: {}}}
-	size := int64(8<<10 + 16*len(info.funcs) + 16*len(info.globals))
+	size := int64(8<<10 + 16*len(info.funcs) + 16*len(info.globals) + 24*info.data + 48*info.elements)
 	h, err := vm.newHandle(entry{v: reflect.ValueOf(in), kind: kindObj, bytes: size})
 	if err != nil {
 		return nil, C.avm_undefined(), err
@@ -1304,6 +1375,7 @@ func init() {
 		}
 		defer vm.wasmSweep()
 		if c.str(1) == "grow" {
+			vm.wasm.capTables()
 			had := r.in.growTable(r.index, uint32(i), uintptr(bits))
 			if had == math.MaxUint32 {
 				return vm.wasmThrow("RangeError", "WebAssembly.Table.grow(): failed to grow table by "+strconv.Itoa(i), ""), nil

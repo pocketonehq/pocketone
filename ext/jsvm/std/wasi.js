@@ -188,11 +188,8 @@ class System {
 		fd_filestat_set_size: (fd, size) => { const e = this.#file(fd); if (e.type !== FILE) fail(INVAL); fs.ftruncateSync(e.fd, Number(size)) },
 		fd_filestat_set_times: (fd, atim, mtim, flags) => {
 			const e = this.#entry(fd)
-			if (e.dir === undefined && e.type !== FILE) fail(INVAL)
-			const old = e.dir !== undefined ? fs.statSync(e.dir) : fs.fstatSync(e.fd)
-			const [a, m] = times(old, atim, mtim, flags)
-			if (e.dir !== undefined) fs.utimesSync(e.dir, a, m)
-			else fs.futimesSync(e.fd, a, m)
+			if (e.dir === undefined) fail(e.type === FILE ? NOTSUP : INVAL) // Go sets times by path only
+			fs.utimesSync(e.dir, ...times(fs.statSync(e.dir), atim, mtim, flags))
 		},
 		fd_read: (fd, iovs, n, out) => {
 			const e = this.#file(fd)
@@ -293,7 +290,8 @@ class System {
 		},
 		path_filestat_set_times: (fd, flags, p, n, atim, mtim, set) => {
 			const full = this.#path(fd, p, n, (flags & 1) !== 0), old = fs.lstatSync(full)
-			fs.lutimesSync(full, ...times(old, atim, mtim, set))
+			if (old.isSymbolicLink()) fail(NOTSUP)
+			fs.utimesSync(full, ...times(old, atim, mtim, set))
 		},
 		path_link: (from, flags, p, n, to, p2, n2) => {
 			fs.linkSync(this.#path(from, p, n, (flags & 1) !== 0), this.#path(to, p2, n2, false))

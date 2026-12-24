@@ -7,6 +7,7 @@ import (
 	"crypto/cipher"
 	"crypto/subtle"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -41,7 +42,9 @@ type cipherState struct {
 	done   bool
 }
 
-func (s *cipherState) JSSize() int64 { return 1024 + int64(cap(s.plain)) }
+func (s *cipherState) JSSize() int64 { return 1024 + int64(cap(s.plain)+cap(s.aad)) }
+
+var errCipherRoom = errors.New("out of memory: no room for the cipher's data")
 
 // ecb is each block by itself.
 type ecb struct {
@@ -361,6 +364,10 @@ func init() {
 			return nil, err
 		}
 		defer free()
+		if s.aead != nil && !c.vm.wasmRoom(int64(len(b))) { // it keeps the text, for the tag
+			return nil, errCipherRoom
+		}
+		defer c.vm.resize(c.args[0], s)
 		return ret(s.update(b, c.vm.cfg.MemoryLimit)), nil
 	}
 	stdFuncs["cipherFinal"] = func(s *cipherState) *cryptoResult { return ret(s.final()) }
@@ -379,7 +386,11 @@ func init() {
 		}
 		defer free()
 		if c.str(1) == "aad" {
+			if !c.vm.wasmRoom(int64(len(b))) {
+				return nil, errCipherRoom
+			}
 			s.aad = append(s.aad, b...)
+			c.vm.resize(c.args[0], s)
 		} else {
 			s.tag = bytes.Clone(b)
 		}

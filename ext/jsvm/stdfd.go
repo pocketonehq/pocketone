@@ -5,12 +5,14 @@ import (
 	"io"
 	"os"
 	"sync"
+	"sync/atomic"
 	"syscall"
 
 	"pocketone.dev/ext/extkit/js"
 )
 
-// maxOpenFiles is how many files an app's JS may hold open at once, so one app can't use up the process's.
+// maxOpenFiles is how many files an app's JS, its workers' included, may hold open at once, so one app can't use up the
+// process's.
 const maxOpenFiles = 256
 
 // openFiles are the files JS opened with fs.open, by the number JS knows them as (not the system's). What an app
@@ -18,6 +20,7 @@ const maxOpenFiles = 256
 type openFiles struct {
 	mu   sync.Mutex
 	m    map[int]*openFile
+	app  *atomic.Int64 // how many the app has
 	done bool
 }
 
@@ -29,7 +32,7 @@ type openFile struct {
 func (o *openFiles) add(f *os.File, appending bool) (int, error) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	if o.done || len(o.m) >= maxOpenFiles {
+	if o.done || !takeOne(o.app, maxOpenFiles) {
 		_ = f.Close()
 		return 0, syscall.EMFILE
 	}
@@ -53,6 +56,7 @@ func (o *openFiles) get(fd int, remove bool) (*openFile, error) {
 	}
 	if remove {
 		delete(o.m, fd)
+		o.app.Add(-1)
 	}
 	return f, nil
 }
@@ -63,13 +67,14 @@ func (o *openFiles) closeAll() {
 	o.done = true
 	for _, f := range o.m {
 		_ = f.Close()
+		o.app.Add(-1)
 	}
 	o.m = nil
 }
 
 // fdFiles is the VM's open files, made at the first fs.open.
 func (vm *VM) fdFiles() *openFiles {
-	vm.openOnce.Do(func() { context.AfterFunc(vm.base, vm.open.closeAll) })
+	vm.openOnce.Do(func() { vm.open.app = &vm.inUse.files; context.AfterFunc(vm.base, vm.open.closeAll) })
 	return &vm.open
 }
 

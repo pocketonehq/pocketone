@@ -38,6 +38,7 @@ type port struct {
 	queue   []*message
 	started bool // it takes messages
 	busy    bool // deliver runs, or is about to
+	moves   int  // how often it went to another VM: a deliver from before that does nothing
 	closed  bool
 	ending  bool // the other side closed: it closes once its queue is empty
 
@@ -88,7 +89,8 @@ func (p *port) move() error {
 		return errors.New("the MessagePort is closed or was transferred")
 	}
 	p.leave(p.vm)
-	p.vm, p.started = nil, false
+	p.vm, p.started, p.busy = nil, false, false
+	p.moves++
 	return nil
 }
 
@@ -105,8 +107,8 @@ func (p *port) wake() {
 		return
 	}
 	p.busy = true
-	vm := p.vm
-	vm.post(func() { p.deliver(vm) })
+	vm, moves := p.vm, p.moves
+	vm.post(func() { p.deliver(vm, moves) })
 }
 
 // send gives the other side m; a closed channel swallows it.
@@ -135,9 +137,13 @@ func (p *port) give(m *message) {
 }
 
 // deliver runs with vm's turn: one message, whose handler ends before the next is taken.
-func (p *port) deliver(vm *VM) {
+func (p *port) deliver(vm *VM, moves int) {
 	p.ch.mu.Lock()
-	if p.closed || p.vm != vm || len(p.queue) == 0 {
+	if p.moves != moves {
+		p.ch.mu.Unlock()
+		return
+	}
+	if p.closed || len(p.queue) == 0 {
 		p.busy = false
 		p.ch.mu.Unlock()
 		return
@@ -148,12 +154,15 @@ func (p *port) deliver(vm *VM) {
 	p.ch.mu.Unlock()
 	defer func() {
 		p.ch.mu.Lock()
+		defer p.ch.mu.Unlock()
+		if p.moves != moves { // the handler sent it on
+			return
+		}
 		p.busy = false
 		if p.ending && len(p.queue) == 0 {
 			p.shut()
 		}
 		p.wake()
-		p.ch.mu.Unlock()
 	}()
 	if !p.owner.live() {
 		p.give(m)
@@ -258,12 +267,14 @@ func workerLimits(c VMConfig, mem *budget) VMConfig {
 // newWorker starts a worker that runs the module at path; p is its end of the channel to this VM.
 func (vm *VM) newWorker(path, name, process string, p *port) *worker {
 	w := &worker{}
+	w.mu.Lock() // the call may have ended already: end waits for both
 	w.forget = vm.onEnd(w.end)
 	w.detach = context.AfterFunc(vm.base, w.end)
+	w.mu.Unlock()
 	parent := vm
 	cfg := workerLimits(vm.cfg, vm.shared)
 	client, files, hider, mods, cache, log := vm.httpClient(), vm.FileSystem, vm.Hider, vm.mods, vm.WasmCacheDir, vm.Log
-	storage, locks := vm.StorageDir, vm.locks()
+	storage, locks, inUse := vm.StorageDir, vm.locks(), vm.inUse
 	vm.workers.Add(1)
 	liveWorkers.Add(1)
 	go func() {
@@ -272,7 +283,7 @@ func (vm *VM) newWorker(path, name, process string, p *port) *worker {
 		defer p.close()
 		fail := func(err error) { _ = p.send(uncaughtMessage(err)) }
 		child, err := New(cfg, func(vm *VM) error {
-			vm.StorageDir, vm.fileLocks = storage, locks
+			vm.StorageDir, vm.fileLocks, vm.inUse = storage, locks, inUse
 			vm.Log, vm.HTTPClient, vm.FileSystem, vm.Hider, vm.WasmCacheDir = log, client, files, hider, cache
 			vm.process = process
 			vm.uncaught = fail

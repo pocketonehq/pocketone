@@ -115,6 +115,7 @@ func newZlib(mode, level, window int, huffmanOnly bool, dict []byte) *zlibHandle
 	default:
 		z.size = 64 << 10
 	}
+	z.size += int64(len(dict))
 	h := &zlibHandle{z}
 	runtime.AddCleanup(h, func(z *zlibStream) { z.close() }, z)
 	return h

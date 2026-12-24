@@ -26963,11 +26963,9 @@ declare module "wasi" {
     getImportObject(): WebAssembly.Imports;
     start(instance: WebAssembly.Instance): number;
     initialize(instance: WebAssembly.Instance): void;
-  }
-  export namespace WASI {
     /** Runs a program to its end with `input` as its standard input, and returns what it wrote. PocketOne's own. */
-    function run(module: WebAssembly.Module, options: RunOptions & { encoding: BufferEncoding }): RunResult<string>;
-    function run(module: WebAssembly.Module, options?: RunOptions): RunResult<Buffer>;
+    static run(module: WebAssembly.Module, options: RunOptions & { encoding: BufferEncoding }): RunResult<string>;
+    static run(module: WebAssembly.Module, options?: RunOptions): RunResult<Buffer>;
   }
   interface RunOptions {
     /** The program's arguments, its own name first. */

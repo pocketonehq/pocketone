@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 )
 
 // The web's file system (std/internal/webfs.js): where its files are, and which are open.
@@ -15,6 +16,18 @@ import (
 type fileLocks struct {
 	mu sync.Mutex
 	m  map[string]*fileLock
+}
+
+// appCounts is what an app has open, in its VM and its workers'.
+type appCounts struct{ files, sockets, responses atomic.Int64 }
+
+// takeOne counts one more, unless there are most already.
+func takeOne(n *atomic.Int64, most int64) bool {
+	if n.Add(1) > most {
+		n.Add(-1)
+		return false
+	}
+	return true
 }
 
 type fileLock struct {
