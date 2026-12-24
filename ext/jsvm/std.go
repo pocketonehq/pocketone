@@ -118,8 +118,12 @@ const stdBootJS = `
 	lazy("internal/websocket", "WebSocket MessageEvent CloseEvent ErrorEvent")
 	lazy("internal/wasm", "WebAssembly")
 	lazy("internal/webfs", "FileSystemHandle FileSystemFileHandle FileSystemDirectoryHandle FileSystemWritableFileStream FileSystemSyncAccessHandle StorageManager")
+	lazy("internal/storage", "Storage sessionStorage")
 	lazy("internal/worker", "Worker MessageChannel MessagePort")
-	hide("__startWorker", (path, name, port) => { delete globalThis.__startWorker; load("internal/worker").begin(path, name, port) })
+	hide("__startWorker", (path, name, port) => {
+		for (const name of ["__startWorker", "Storage", "sessionStorage"]) delete globalThis[name] // as in browsers, no storage in a worker
+		load("internal/worker").begin(path, name, port)
+	})
 	lazy("internal/subtle", "CryptoKey SubtleCrypto")
 	lazy("internal/fetch", "fetch Headers Request Response")
 	lazy("internal/formdata", "FormData")

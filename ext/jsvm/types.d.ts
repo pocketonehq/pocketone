@@ -25597,6 +25597,27 @@ interface Navigator {
 /** @group PocketOne */
 declare var navigator: Navigator;
 
+/** Text kept under keys. An item can be read and written as a property too. @group PocketOne */
+interface Storage {
+  readonly length: number;
+  key(index: number): string | null;
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+  clear(): void;
+  [name: string]: any;
+}
+/** @group PocketOne */
+declare var Storage: { prototype: Storage };
+/**
+ * Text kept in memory until the app stops or its hooks reload. Everyone who uses the app shares it, so never keep one
+ * visitor's data in it. Workers don't have it.
+ * @example
+ * sessionStorage.setItem("started", new Date().toISOString())
+ * @group PocketOne
+ */
+declare var sessionStorage: Storage;
+
 /** @group PocketOne */
 interface DOMException extends Error {
   readonly code: number;

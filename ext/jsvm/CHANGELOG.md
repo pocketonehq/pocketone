@@ -25,6 +25,7 @@ Sections named after a PocketOne release are from before extensions had versions
 - `WebAssembly`, and Node's `node:wasi` with a `WASI.run` of PocketOne's own ([WebAssembly](wasm/docs/index.md)). They
   replace the WASM extension.
 - The web file system, `navigator.storage.getDirectory()`. Its files are in `pb_data/opfs`.
+- `sessionStorage`, kept in memory until the app stops or its hooks reload. Every visitor shares it.
 - Web streams, with `CompressionStream` and `DecompressionStream`.
 - `crypto.subtle`: keys, signatures, encryption and hashes.
 - More web standard globals: `URL`, `URLSearchParams`, `TextEncoder`, `TextDecoder`, `atob`, `btoa`, `structuredClone`,

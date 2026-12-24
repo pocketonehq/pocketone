@@ -85,26 +85,6 @@ entries, err := kvv1.List(app, "storytime/") // each has Name, Value (a string),
 
 `$kv.list()` with no prefix returns every value in the store.
 
-## Packages that want localStorage
-
-Some npm packages keep their state in a browser's `localStorage`. `$kv.localStorage` is one that writes to the store;
-make it the global at the top of a hook file and packages find it:
-
-```js
-globalThis.localStorage = $kv.localStorage
-
-localStorage.setItem("theme", "dark")
-localStorage.getItem("theme") // "dark"
-```
-
-It works as in a browser: keys and values are text, and an item can be read as a property (`localStorage.theme`). Each
-item is the value named `localStorage/<key>`, so it stays after a restart and is in your backups. A value over 1 MiB
-throws a `QuotaExceededError`.
-
-In a browser, `localStorage` belongs to one visitor. Here **every visitor shares it**, so check what a package keeps
-there before you set the global: a login package that saves the current user's session would give it to everyone.
-That's why it isn't set for you.
-
 ## Names
 
 The store is one flat list, shared with your app's extensions. Start your names with a

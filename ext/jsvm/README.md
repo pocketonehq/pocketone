@@ -226,10 +226,11 @@ Globals, as in browsers and Node:
 | Other threads | `Worker`, `MessageChannel`, `MessagePort` ([Workers](docs/index.md#workers)) |
 | WebAssembly | `WebAssembly` ([WebAssembly](wasm/docs/index.md)) |
 | Files | `navigator.storage.getDirectory()`, the web file system |
+| Text under keys | `sessionStorage`, kept in memory until the app stops or its hooks reload |
 | The rest | `Event`, `EventTarget`, `CustomEvent`, `DOMException`, `performance`, `navigator.userAgent`, `self`, and Node's `Buffer`, `process`, `global` and `setImmediate` |
 
-A hook file can declare its own variable by any of these names. `localStorage` comes from the
-[Key-Value Store](../kv/README.md#use), when an app asks for it.
+A hook file can declare its own variable by any of these names. In a browser, `sessionStorage` belongs to one visitor;
+here every visitor shares it, so don't keep one user's data in it. Workers don't have it.
 
 Built-in modules, by `import` or `require()`, as `fs` or `node:fs`:
 
