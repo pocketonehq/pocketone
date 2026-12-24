@@ -30,6 +30,11 @@ pocketone remote litestream status
 pocketone remote litestream restore --at -2h
 ```
 
+Sign in as one of the app's superusers: deploys, logs and restarts need one. `login` opens your browser if the app has
+PocketOne's [OAuth server](/docs/extensions/oauth-server), which is on by default. Otherwise, as with stock PocketBase,
+it asks in the terminal for the superuser's email and password, and for a one-time code by email if they have
+multi-factor authentication on. [Remotes](/docs/extensions/remotes#log-in) covers each way to sign in, tokens included.
+
 `remote litestream restore` calls [litestream/v1](/docs/contracts/litestream/v1) on the app, which puts its database
 back as it was two hours ago ([Point-in-time restore](/docs/restore)).
 

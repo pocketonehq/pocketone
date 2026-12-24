@@ -286,7 +286,7 @@ func isTerminal(r io.Reader) bool {
 
 func logoutCommand() *cobra.Command {
 	return &cobra.Command{
-		Use: "logout [remote]", Short: "Forgets the saved login (and revokes it, for a browser login)",
+		Use: "logout [remote]", Short: "Forgets the saved login (and revokes it, for an OAuth login)",
 		Args: cobra.MaximumNArgs(1), SilenceUsage: true,
 		RunE: func(c *cobra.Command, args []string) error {
 			p, err := remoteclient.LoadProject(cwd())

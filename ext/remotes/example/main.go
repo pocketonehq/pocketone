@@ -3,7 +3,7 @@
 //
 //	go run ./example serve --http=127.0.0.1:8090                # the "remote"
 //	go run ./example remote add local http://127.0.0.1:8090    # in a project folder
-//	go run ./example login local                               # browser sign-in: admin@example.com / password
+//	go run ./example login local                               # opens your browser: admin@example.com / password
 //	go run ./example remote whoami
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.

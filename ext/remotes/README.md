@@ -34,7 +34,7 @@ app.Start()
 ```
 
 The module is `pocketone.dev/ext/remotes`. Add [Tokens](../api-tokens/README.md) for API tokens and
-[the OAuth server](../oauth-server/README.md) for browser login.
+[the OAuth server](../oauth-server/README.md) for OAuth login.
 
 ## Configure
 
@@ -104,7 +104,7 @@ users, on the browser pages). `login` tries, in order:
    pass `--token <token>` or `--token-stdin`. For a superuser's own token, open the superuser in the dashboard's
    `_superusers` collection, choose **Impersonate** and generate one.
 
-A browser login keeps a refresh token and renews itself when it's within a day of expiring.
+An OAuth login keeps a refresh token and renews itself when it's within a day of expiring.
 
 You'll see `Logged in to https://myapp.example.com as admin@example.com (oauth).`
 
@@ -124,7 +124,7 @@ the same login flags.
 pocketone logout prod
 ```
 
-Forgets the saved login. A browser login is also revoked on the remote (its refresh token); a pasted token stays
+Forgets the saved login. An OAuth login is also revoked on the remote (its refresh token); a pasted token stays
 valid until you revoke it in the dashboard. If the remote can't be reached, it tells you to revoke it in the dashboard.
 
 ## Integrations
@@ -169,7 +169,7 @@ only that instance).
 - **Go client.** The CLI client lives with the contract, in
   [`remoteclient`](../contracts/remote/v1/remoteclient) (ext/contracts/remote/v1/remoteclient), so other extensions'
   commands use it without importing this one. `remoteclient.Open(dir, name)` resolves a remote and its credential
-  (environment first, then the saved login, renewing a browser login when due) and returns a `*remoteclient.Client`:
+  (environment first, then the saved login, renewing an OAuth login when due) and returns a `*remoteclient.Client`:
   base URL, bearer token, an HTTP client with short connect timeouts, and `JSON`, `NewRequest`, `Do` and `Whoami`.
   It also holds the linked project (`LoadProject`), saved logins (`LoadCredentials`) and the sign-ins
   (`LoginWithToken`, `OAuthLogin`, `PasswordLogin`). Deploy's commands build on it.
@@ -189,7 +189,7 @@ only that instance).
 //
 //	go run ./example serve --http=127.0.0.1:8090                # the "remote"
 //	go run ./example remote add local http://127.0.0.1:8090    # in a project folder
-//	go run ./example login local                               # browser sign-in: admin@example.com / password
+//	go run ./example login local                               # opens your browser: admin@example.com / password
 //	go run ./example remote whoami
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
