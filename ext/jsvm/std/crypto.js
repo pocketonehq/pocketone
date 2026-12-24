@@ -3,7 +3,7 @@ const { Buffer } = require("buffer")
 const { crypto: webcrypto } = require("internal/misc")
 const { callbackLast } = require("internal/util")
 const { validateString, validateFunction, validateInteger } = require("internal/validators")
-const { codes: { ERR_INVALID_ARG_TYPE, ERR_OUT_OF_RANGE, ERR_CRYPTO_TIMING_SAFE_EQUAL_LENGTH, ERR_CRYPTO_HASH_FINALIZED } } = require("internal/errors")
+const { codes: { ERR_INVALID_ARG_TYPE, ERR_OUT_OF_RANGE, ERR_CRYPTO_TIMING_SAFE_EQUAL_LENGTH, ERR_CRYPTO_HASH_FINALIZED, ERR_CRYPTO_INVALID_DIGEST, ERR_CRYPTO_INVALID_KEYLEN, ERR_CRYPTO_INVALID_SCRYPT_PARAMS, ERR_INCOMPATIBLE_OPTION_PAIR } } = require("internal/errors")
 const hashNew = native("hashNew"), hashUpdate = native("hashUpdate"), hashSum = native("hashSum"), hashCopy = native("hashCopy")
 const random = native("randomBytes"), fillRandom = native("randomFill"), sameBytes = native("timingSafeEqual"), names = native("hashes")
 
@@ -101,7 +101,71 @@ function timingSafeEqual(a, b) {
 	return sameBytes(a, b)
 }
 
+// ---- key derivation (stdkdf.go) ----
+
+const deriveSync = native("kdfSync"), derive = native("kdf"), toBuffer = native("toBuffer")
+const none = Buffer.alloc(0), MAX = 2 ** 31 - 1
+const derived = (r) => {
+	switch (r.code) {
+	case "": return Buffer.from(toBuffer(r.data))
+	case "ERR_CRYPTO_INVALID_KEYLEN": throw new ERR_CRYPTO_INVALID_KEYLEN()
+	case "memory": throw new ERR_CRYPTO_INVALID_SCRYPT_PARAMS("N * r * 128 bytes is over this app's memory limit")
+	case "work": throw new ERR_CRYPTO_INVALID_SCRYPT_PARAMS("N * r * p * 128 is over 1 GB, the most one call may do in PocketOne")
+	default: throw new ERR_CRYPTO_INVALID_SCRYPT_PARAMS()
+	}
+}
+const validateDigest = (name) => {
+	validateString(name, "digest")
+	try { hashNew(name) } catch { throw new ERR_CRYPTO_INVALID_DIGEST(name) }
+}
+// args checks a function's arguments and gives those of the Go call
+const pair = (args, finish = (b) => b) => [
+	(...a) => finish(derived(deriveSync(...args(...a)))),
+	(...a) => {
+		const callback = a.pop()
+		const k = args(...a)
+		validateFunction(callback, "callback")
+		callbackLast(derive.async(...k).then((r) => finish(derived(r))), callback)
+	},
+]
+const [pbkdf2Sync, pbkdf2] = pair((password, salt, iterations, keylen, digest) => {
+	validateDigest(digest)
+	password = bytes(password, "password")
+	salt = bytes(salt, "salt")
+	validateInteger(iterations, "iterations", 1, MAX)
+	validateInteger(keylen, "keylen", 0, MAX)
+	return ["pbkdf2", digest, password, salt, none, iterations, 0, 0, keylen]
+})
+const [hkdfSync, hkdf] = pair((digest, ikm, salt, info, length) => {
+	validateDigest(digest)
+	ikm = bytes(ikm, "ikm")
+	salt = bytes(salt, "salt")
+	info = bytes(info, "info")
+	validateInteger(length, "length", 0, MAX)
+	if (info.byteLength > 1024) throw new ERR_OUT_OF_RANGE("info", "must not contain more than 1024 bytes", info.byteLength)
+	return ["hkdf", digest, ikm, salt, info, 0, 0, 0, length]
+}, (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.length))
+const [scryptSync, scrypt] = pair((password, salt, keylen, options) => {
+	password = bytes(password, "password")
+	salt = bytes(salt, "salt")
+	validateInteger(keylen, "keylen", 0, MAX)
+	const option = (long, short, fallback) => {
+		if (options?.[long] !== undefined && options[short] !== undefined) throw new ERR_INCOMPATIBLE_OPTION_PAIR(short, long)
+		const v = options?.[long] ?? options?.[short]
+		if (v !== undefined) validateInteger(v, options[long] !== undefined ? long : short, 0, 2 ** 32 - 1)
+		return v || fallback
+	}
+	const N = option("cost", "N", 16384), r = option("blockSize", "r", 8), p = option("parallelization", "p", 1)
+	const maxmem = options?.maxmem || 32 * 1024 * 1024
+	if (options?.maxmem !== undefined) validateInteger(options.maxmem, "maxmem", 0)
+	if (N < 2 || !Number.isInteger(Math.log2(N)) || p * r >= 2 ** 30) throw new ERR_CRYPTO_INVALID_SCRYPT_PARAMS()
+	// what OpenSSL counts: a block for each p, the table and two more
+	if (128 * r * (p + N + 2) > maxmem) throw new ERR_CRYPTO_INVALID_SCRYPT_PARAMS("memory limit exceeded")
+	return ["scrypt", "", password, salt, none, N, r, p, keylen]
+})
+
 module.exports = {
+	pbkdf2, pbkdf2Sync, hkdf, hkdfSync, scrypt, scryptSync,
 	createHash: (algorithm) => new Hash(algorithm), createHmac: (algorithm, key) => new Hmac(algorithm, key),
 	Hash, Hmac,
 	hash: (algorithm, data, encoding = "hex") => new Hash(algorithm).update(data).digest(encoding),
@@ -114,6 +178,5 @@ module.exports = {
 }
 for (const name of [
 	"createCipheriv", "createDecipheriv", "createSign", "createVerify", "createPrivateKey", "createPublicKey", "createSecretKey", "createDiffieHellman",
-	"createECDH", "generateKeyPair", "generateKeyPairSync", "generateKey", "generateKeySync", "hkdf", "hkdfSync", "pbkdf2", "pbkdf2Sync",
-	"scrypt", "scryptSync", "sign", "verify", "publicEncrypt", "privateDecrypt", "privateEncrypt", "publicDecrypt",
+	"createECDH", "generateKeyPair", "generateKeyPairSync", "generateKey", "generateKeySync", "sign", "verify", "publicEncrypt", "privateDecrypt", "privateEncrypt", "publicDecrypt",
 ]) module.exports[name] = require("internal/stub").unavailable("crypto." + name)

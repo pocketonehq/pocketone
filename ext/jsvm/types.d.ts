@@ -25674,6 +25674,8 @@ declare module "fs" {
     ctime: Date;
     birthtime: Date;
   }
+  export type CopyOptions = { recursive?: boolean; force?: boolean; errorOnExist?: boolean; dereference?: boolean; preserveTimestamps?: boolean; verbatimSymlinks?: boolean; mode?: number; filter?: (from: string, to: string) => boolean };
+  export type CopyOptionsAsync = { recursive?: boolean; force?: boolean; errorOnExist?: boolean; dereference?: boolean; preserveTimestamps?: boolean; verbatimSymlinks?: boolean; mode?: number; filter?: (from: string, to: string) => boolean | Promise<boolean> };
   export interface Dirent {
     name: string;
     parentPath: string;
@@ -25710,6 +25712,9 @@ declare module "fs" {
   export function unlinkSync(path: PathLike): void;
   export function utimesSync(path: PathLike, atime: number | string | Date, mtime: number | string | Date): void;
   export function writeFileSync(path: PathLike, data: string | ArrayBufferView, options?: WriteOptions): void;
+  export function cpSync(from: PathLike, to: PathLike, options?: CopyOptions): void;
+  export function cp(from: PathLike, to: PathLike, callback: (error: any) => void): void;
+  export function cp(from: PathLike, to: PathLike, options: CopyOptionsAsync, callback: (error: any) => void): void;
   export function existsSync(path: PathLike): boolean;
   export function access(path: PathLike, callback: (error: any) => void): void;
   export function access(path: PathLike, mode: number, callback: (error: any) => void): void;
@@ -25749,7 +25754,8 @@ declare module "node:fs" {
   export * from "fs";
 }
 declare module "fs/promises" {
-  import { PathLike, WriteOptions, Stats, Dirent } from "fs";
+  import { PathLike, WriteOptions, Stats, Dirent, CopyOptionsAsync } from "fs";
+  export function cp(from: PathLike, to: PathLike, options?: CopyOptionsAsync): Promise<void>;
   export const constants: { [name: string]: number };
   export function access(path: PathLike, mode?: number): Promise<void>;
   export function appendFile(path: PathLike, data: string | Uint8Array, options?: WriteOptions): Promise<void>;
@@ -25834,6 +25840,14 @@ declare module "crypto" {
   export function randomUUID(): string;
   export function getRandomValues<T extends ArrayBufferView | null>(array: T): T;
   export function timingSafeEqual(a: ArrayBufferView | ArrayBuffer, b: ArrayBufferView | ArrayBuffer): boolean;
+  export function pbkdf2Sync(password: BinaryLike | ArrayBuffer, salt: BinaryLike | ArrayBuffer, iterations: number, keylen: number, digest: string): Buffer;
+  export function pbkdf2(password: BinaryLike | ArrayBuffer, salt: BinaryLike | ArrayBuffer, iterations: number, keylen: number, digest: string, callback: (error: any, key: Buffer) => void): void;
+  export interface ScryptOptions { cost?: number; N?: number; blockSize?: number; r?: number; parallelization?: number; p?: number; maxmem?: number }
+  export function scryptSync(password: BinaryLike | ArrayBuffer, salt: BinaryLike | ArrayBuffer, keylen: number, options?: ScryptOptions): Buffer;
+  export function scrypt(password: BinaryLike | ArrayBuffer, salt: BinaryLike | ArrayBuffer, keylen: number, callback: (error: any, key: Buffer) => void): void;
+  export function scrypt(password: BinaryLike | ArrayBuffer, salt: BinaryLike | ArrayBuffer, keylen: number, options: ScryptOptions, callback: (error: any, key: Buffer) => void): void;
+  export function hkdfSync(digest: string, key: BinaryLike | ArrayBuffer, salt: BinaryLike | ArrayBuffer, info: BinaryLike | ArrayBuffer, length: number): ArrayBuffer;
+  export function hkdf(digest: string, key: BinaryLike | ArrayBuffer, salt: BinaryLike | ArrayBuffer, info: BinaryLike | ArrayBuffer, length: number, callback: (error: any, key: ArrayBuffer) => void): void;
   export const webcrypto: Crypto;
 }
 declare module "node:crypto" {

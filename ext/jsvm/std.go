@@ -168,6 +168,9 @@ func (vm *VM) bindStd() error {
 				return fsOp(vm.files(), vm.cfg.MemoryLimit, op, a, b, data, flag, perm, x, y)
 			}, nil
 		}
+		if name == "kdf" {
+			return vm.kdfAsync(), nil
+		}
 		fn, ok := stdNatives[name]
 		if !ok {
 			return nil, fmt.Errorf("no native %q", name)
@@ -279,6 +282,7 @@ var stdNatives = map[string]nativeGo{
 		defer free()
 		return c.vm.decodeBytes(b, c.str(1))
 	},
+	"kdfSync":    kdfSync,
 	"byteLength": func(c *call) (any, error) { return len(wellFormed(c.str(0))), nil },
 	"decodeText": func(c *call) (any, error) { // (bytes, label, fatal, ignoreBOM) -> string
 		b, free, err := c.view(0)

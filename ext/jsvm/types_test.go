@@ -127,7 +127,7 @@ func TestTypesCheckWithTSC(t *testing.T) {
 		import path from "path"
 		import EventEmitter from "node:events"
 		import assert from "assert"
-		import { createHash, timingSafeEqual } from "crypto"
+		import { createHash, pbkdf2Sync, scrypt, timingSafeEqual } from "crypto"
 		import { URL as NodeURL } from "url"
 		import { Buffer as B } from "node:buffer"
 		import util from "util"
@@ -139,6 +139,11 @@ func TestTypesCheckWithTSC(t *testing.T) {
 		class Bus extends EventEmitter { hi(): boolean { return this.emit("hi", 1) } }
 		new Bus().on("hi", (n) => console.log(n)).hi()
 		assert(st.size > 0)
+		fs.cpSync("a", "b", { recursive: true, filter: (from) => from !== "x" })
+		await fsp.cp("a", "b", { filter: async () => true })
+		scrypt("p", "s", 32, { N: 1024 }, (err, key) => console.log(key.toString("hex")))
+		const derived: Buffer = pbkdf2Sync("p", "s", 1000, 32, "sha256")
+		console.log(derived)
 		assert.deepStrictEqual(names, [])
 		const hex: string = createHash("sha256").update(text).digest("hex")
 		const same: boolean = timingSafeEqual(bytes, B.from(hex, "hex"))

@@ -917,6 +917,28 @@ timingSafeEqual length: throws RangeError ERR_CRYPTO_TIMING_SAFE_EQUAL_LENGTH
 random: [ 5, true, true, true, true, 3, <Buffer 00 00 00 00> ]
 getRandomValues big: throws QuotaExceededError 22
 getRandomValues float: throws TypeMismatchError 17
+pbkdf2 ["password","salt",1,20,"sha1"]: "0c60c80f961f0e71f3a9b524af6012062fe037a6"
+pbkdf2 ["password","salt",4096,20,"sha1"]: "4b007901b765489abead49d926f721d065a429c1"
+pbkdf2 ["passwordPASSWORDpassword",{"type":"Buffer","data":[115,97,108,116,83,65,76,84]},1000,100,"SHA512"]: "a3105b58a2874e87c49bd5a40cd1fae5aa199b16557d913c848102d904e3884e8521a24ee065438b516c8d1343548f0d0dc0cdb9d6bd0661e6fcd845ff50b8f90640d6d37a99616b4f47bd6c53ac29da238480ddbe93dbec52b67db2b4a39dd6852c00b2"
+pbkdf2 ["p","s",1,8,"nope"]: throws TypeError ERR_CRYPTO_INVALID_DIGEST
+pbkdf2 ["p","s",0,8,"sha1"]: throws RangeError ERR_OUT_OF_RANGE
+pbkdf2 ["p","s",1,-1,"sha1"]: throws RangeError ERR_OUT_OF_RANGE
+pbkdf2 ["p","s",1,8]: throws TypeError ERR_INVALID_ARG_TYPE
+pbkdf2 [5,"s",1,8,"sha1"]: throws TypeError ERR_INVALID_ARG_TYPE
+hkdf ["sha256",{"type":"Buffer","data":[11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11]},{"type":"Buffer","data":[0,1,2,3,4,5,6,7,8,9,10,11,12]},{"type":"Buffer","data":[240,241,242,243,244,245,246,247,248,249]},42]: "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865"
+hkdf ["sha512","key","","",64]: "60ed0b819793aba3c33a17021859ac9708e0644e3b78992e6eae96e16465604a482ad7574d682e6be37dfeffbc79d9619d717ebfa2814128c9cd832791e40573"
+hkdf ["sha1","k","s","i",5101]: throws RangeError ERR_CRYPTO_INVALID_KEYLEN
+hkdf ["nope","k","s","i",1]: throws TypeError ERR_CRYPTO_INVALID_DIGEST
+hkdf ["sha1","k","s","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",1]: throws RangeError ERR_OUT_OF_RANGE
+scrypt ["","",64,{"N":16,"r":1,"p":1}]: "77d6576238657b203b19ca42c18a0497f16b4844e3074ae8dfdffa3fede21442fcd0069ded0948f8326a753a0fc81f17e8d3e0fb2e0d3628cf35e20c38d18906"
+scrypt ["password","NaCl",64,{"N":1024,"r":8,"p":16}]: "fdbabe1c9d3472007856e7190d01e9fe7c6ad7cbc8237830e77376634b3731622eaf30d92e22a3886ff109279d9830dac727afb94a83ee6d8360cbdfa2cc0640"
+scrypt ["pleaseletmein","SodiumChloride",64]: "7023bdcb3afd7348461c06cd81fd38ebfda8fbba904f8e3ea9b543f6545da1f2d5432955613f0fcf62d49705242a9af9e61e85dc0d651e40dfcf017b45575887"
+scrypt ["p","s",32,{"cost":4096,"blockSize":4,"parallelization":2}]: "44e0c568ad1da11f87a93efe729d069bc60823e897fab59eb7a66271fe67c988"
+scrypt ["p","s",32,{"N":15}]: throws RangeError ERR_CRYPTO_INVALID_SCRYPT_PARAMS
+scrypt ["p","s",32,{"N":65536}]: throws RangeError ERR_CRYPTO_INVALID_SCRYPT_PARAMS
+scrypt ["p","s",32,{"N":32768,"maxmem":67108864}]: "b6443b147759a95abe793d1868c25a21dbc0677e124de0b11f23e12988edc78f"
+scrypt ["p","s",32,{"N":16,"cost":16}]: throws TypeError ERR_INCOMPATIBLE_OPTION_PAIR
+scrypt ["p","s",0]: ""
 randomInt bad: throws RangeError ERR_OUT_OF_RANGE
 string_decoder "utf8": [
   'a', '', '', '€',

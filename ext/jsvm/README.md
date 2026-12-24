@@ -220,8 +220,8 @@ Built-in modules, by `import` or `require()`, as `fs` or `node:fs`:
 
 | Module | What's there |
 |---|---|
-| `fs`, `fs/promises` | read, write, append, copy, list, `stat`, `mkdir`, `rename`, `rm`, links, permissions, in blocking, callback and promise forms. No open files, streams or watching |
-| `crypto` | hashes, HMAC, random bytes and numbers, UUIDs, `timingSafeEqual`. No ciphers, signatures or key derivation (`$security` has some) |
+| `fs`, `fs/promises` | read, write, append, copy (`cp` for folders), list, `stat`, `mkdir`, `rename`, `rm`, links, permissions, in blocking, callback and promise forms. No open files, streams or watching |
+| `crypto` | hashes, HMAC, random bytes and numbers, UUIDs, `timingSafeEqual`, `pbkdf2`, `scrypt`, `hkdf`. No ciphers, signatures or key pairs (`$security` has some) |
 | `path`, `util`, `events`, `url`, `assert`, `querystring`, `string_decoder`, `punycode`, `buffer`, `os`, `timers`, `perf_hooks` | as in Node |
 
 ```js
@@ -244,6 +244,9 @@ routerAdd("GET", "/sum/{name}", async (e) => {
   extension, `fs` reaches only the app's folder.
 - The blocking forms (`readFileSync`) hold up the app's other requests while they run; the promise and callback forms
   don't.
+- One `scrypt` call may use as much memory as the app's `MemoryLimit` (64 MB by default) and go through 1 GB in all
+  (`N * r * p * 128`); above that it throws. An app's `pbkdf2`, `scrypt` and `hkdf` calls with a callback run one at a
+  time. The `Sync` forms hold up its other requests, so use the callback forms in a sign-in route.
 - `import` in a package reads its `exports` for the package itself, not for subpaths (`some-package/sub`), which are
   looked up as files.
 - Each one loads when it's first used, so an app that uses none pays about 25 KB of memory and 0.2 ms at start.

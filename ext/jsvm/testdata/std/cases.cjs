@@ -226,6 +226,12 @@ t("timingSafeEqual length", () => crypto_.timingSafeEqual(Buffer.from("a"), Buff
 t("random", () => [crypto_.randomBytes(5).length, /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/.test(crypto_.randomUUID()), /4/.test(crypto.randomUUID()[14]), crypto.getRandomValues(new Uint32Array(4)).some((x) => x), crypto_.randomInt(5) < 5, crypto_.randomInt(3, 4), crypto_.randomFillSync(Buffer.alloc(4), 4)])
 t("getRandomValues big", () => crypto.getRandomValues(new Uint8Array(65537)))
 t("getRandomValues float", () => crypto.getRandomValues(new Float32Array(1)))
+const kdfs = {
+	pbkdf2: [["password", "salt", 1, 20, "sha1"], ["password", "salt", 4096, 20, "sha1"], ["passwordPASSWORDpassword", Buffer.from("saltSALT"), 1000, 100, "SHA512"], ["p", "s", 1, 8, "nope"], ["p", "s", 0, 8, "sha1"], ["p", "s", 1, -1, "sha1"], ["p", "s", 1, 8], [5, "s", 1, 8, "sha1"]],
+	hkdf: [["sha256", Buffer.alloc(22, 11), Buffer.from("000102030405060708090a0b0c", "hex"), Buffer.from("f0f1f2f3f4f5f6f7f8f9", "hex"), 42], ["sha512", "key", "", "", 64], ["sha1", "k", "s", "i", 5101], ["nope", "k", "s", "i", 1], ["sha1", "k", "s", "x".repeat(1025), 1]],
+	scrypt: [["", "", 64, { N: 16, r: 1, p: 1 }], ["password", "NaCl", 64, { N: 1024, r: 8, p: 16 }], ["pleaseletmein", "SodiumChloride", 64], ["p", "s", 32, { cost: 4096, blockSize: 4, parallelization: 2 }], ["p", "s", 32, { N: 15 }], ["p", "s", 32, { N: 65536 }], ["p", "s", 32, { N: 32768, maxmem: 2 ** 26 }], ["p", "s", 32, { N: 16, cost: 16 }], ["p", "s", 0]],
+}
+for (const [name, list] of Object.entries(kdfs)) each(name, list, (...a) => Buffer.from(crypto_[name + "Sync"](...a)).toString("hex"))
 t("randomInt bad", () => crypto_.randomInt(3, 3))
 
 // ---- string_decoder, assert, os, others ----

@@ -58,12 +58,12 @@ func TestNodeFsConfined(t *testing.T) {
 		"file://" + secret, "/etc/passwd"}
 	ops := []string{
 		`fs.readFileSync(p)`, `fs.writeFileSync(p, "x")`, `fs.appendFileSync(p, "x")`, `fs.truncateSync(p)`, `fs.statSync(p)`, `fs.accessSync(p)`,
-		`fs.chmodSync(p, 0o777)`, `fs.utimesSync(p, 1, 1)`, `fs.realpathSync(p)`, `fs.copyFileSync(p, "stolen")`, `fs.copyFileSync("mine.txt", p)`,
+		`fs.chmodSync(p, 0o777)`, `fs.utimesSync(p, 1, 1)`, `fs.realpathSync(p)`, `fs.copyFileSync(p, "stolen")`, `fs.copyFileSync("mine.txt", p)`, `fs.cpSync(p, "stolen", { recursive: true, dereference: true })`,
 		`fs.linkSync("mine.txt", p + "2")`, `fs.symlinkSync(p, "l")`, `fs.mkdirSync(p + "d")`, `fs.mkdirSync(p + "d/e", { recursive: true })`, `fs.mkdtempSync(p)`,
 		`fs.readdirSync(path.dirname(p) === "." ? "out" : path.dirname(p))`,
 	}
 	// these act on a link itself, so they are tried only on paths that go through one or around it
-	beyond := []string{`fs.unlinkSync(p)`, `fs.rmSync(p, { recursive: true })`, `fs.renameSync("mine.txt", p)`, `fs.renameSync(p, "stolen")`, `fs.linkSync(p, "stolen")`, `fs.lstatSync(p)`, `fs.readlinkSync(p)`}
+	beyond := []string{`fs.unlinkSync(p)`, `fs.rmSync(p, { recursive: true })`, `fs.renameSync("mine.txt", p)`, `fs.cpSync("mine.txt", p)`, `fs.renameSync(p, "stolen")`, `fs.linkSync(p, "stolen")`, `fs.lstatSync(p)`, `fs.readlinkSync(p)`}
 	attack := func(op, p string) {
 		t.Helper()
 		src := `(() => { const fs = require("fs"), path = require("path"); let p = "` + p + `"; if (p.startsWith("file:")) p = require("url").fileURLToPath(p);

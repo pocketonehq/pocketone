@@ -67,6 +67,10 @@ const messages = {
 	ERR_INVALID_BUFFER_SIZE: [RangeError, (s) => "Buffer size must be a multiple of " + s],
 	ERR_UNKNOWN_ENCODING: [TypeError, (e) => "Unknown encoding: " + e],
 	ERR_CRYPTO_TIMING_SAFE_EQUAL_LENGTH: [RangeError, () => "Input buffers must have the same byte length"],
+	ERR_CRYPTO_INVALID_DIGEST: [TypeError, (name) => "Invalid digest: " + name],
+	ERR_CRYPTO_INVALID_KEYLEN: [RangeError, () => "Invalid key length"],
+	ERR_CRYPTO_INVALID_SCRYPT_PARAMS: [RangeError, (why) => "Invalid scrypt params" + (why ? ": " + why : "")],
+	ERR_INCOMPATIBLE_OPTION_PAIR: [TypeError, (a, b) => `Option "${a}" cannot be used in combination with option "${b}"`],
 	ERR_CRYPTO_HASH_FINALIZED: [Error, () => "Digest already called"],
 	ERR_FEATURE_UNAVAILABLE_ON_PLATFORM: [Error, (what) => what + " isn't available in PocketOne"],
 }

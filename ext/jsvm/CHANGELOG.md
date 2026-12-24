@@ -19,7 +19,7 @@ Sections named after a PocketOne release are from before extensions had versions
   `crypto.getRandomValues`, `crypto.randomUUID`, `performance`, `Event`, `EventTarget`, `DOMException`, `self` and
   `navigator.userAgent`.
 - Node's built-in modules, by `import` or `require()`, as `fs` or `node:fs`: `fs`, `fs/promises`, `path`, `crypto`
-  (hashes, HMAC, random values), `util`, `events`, `url`, `assert`, `os`, `querystring`, `string_decoder`, `punycode`,
+  (hashes, HMAC, random values, `pbkdf2`, `scrypt`, `hkdf`), `util`, `events`, `url`, `assert`, `os`, `querystring`, `string_decoder`, `punycode`,
   `timers` and more. npm packages such as `uuid`, `nanoid`, `joi`, `markdown-it`, `js-yaml`, `gray-matter` and
   `mime-types` run unchanged. Node's other modules load, and throw an error with their name when they're used.
 - `Buffer` has all of Node's methods, and `process` has `cwd()`, `nextTick`, `hrtime`, `memoryUsage()` and more.

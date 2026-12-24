@@ -252,4 +252,53 @@ events on: 1,2 0
 callbackify: ,2
 rejects: ERR_ASSERTION
 randomBytes: ,4
+kdf: HW8fcFG0ILk+I/AQ5IbP6g==,ArCSmp1G6SNuIzIOoqjDtA==,Qyl4d1LnXR3jWaBYBuSS1A==,wO0m09r2XquOTSkyFq8/xg==
+kdf error: thrown ERR_CRYPTO_INVALID_DIGEST
+cpSync file: undefined | a a/sub a/sub/empty a/sub/y=2 a/x=1 new new/x=1
+cpSync folder without recursive: ERR_FS_EISDIR | a a/sub a/sub/empty a/sub/y=2 a/x=1 new new/x=1
+cpSync folder: undefined | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 new new/x=1
+cpSync kept: 2000000,640
+cpSync no force: undefined | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=changed new new/x=1
+cpSync error on exist: ERR_FS_CP_EEXIST | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=changed new new/x=1
+cpSync force: undefined | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 new new/x=1
+cpSync filter: undefined | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 new new/x=1
+cpSync into itself: ERR_FS_CP_EINVAL | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 new new/x=1
+cpSync onto itself: ERR_FS_CP_EINVAL | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 new new/x=1
+cpSync folder onto file: ERR_FS_CP_DIR_TO_NON_DIR | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 new new/x=1
+cpSync file onto folder: ERR_FS_CP_NON_DIR_TO_DIR | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 new new/x=1
+cpSync missing: ENOENT | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 new new/x=1
+cpSync link: undefined | a a/link a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 l l/link l/sub l/sub/empty l/sub/y=2 l/x=1 new new/x=1
+cpSync link: a/x 1
+cp file: undefined | a a/sub a/sub/empty a/sub/y=2 a/x=1 new new/x=1
+cp folder without recursive: ERR_FS_EISDIR | a a/sub a/sub/empty a/sub/y=2 a/x=1 new new/x=1
+cp folder: undefined | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 new new/x=1
+cp kept: 2000000,640
+cp no force: undefined | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=changed new new/x=1
+cp error on exist: ERR_FS_CP_EEXIST | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=changed new new/x=1
+cp force: undefined | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 new new/x=1
+cp filter: undefined | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 new new/x=1
+cp into itself: ERR_FS_CP_EINVAL | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 new new/x=1
+cp onto itself: ERR_FS_CP_EINVAL | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 new new/x=1
+cp folder onto file: ERR_FS_CP_DIR_TO_NON_DIR | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 new new/x=1
+cp file onto folder: ERR_FS_CP_NON_DIR_TO_DIR | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 new new/x=1
+cp missing: ENOENT | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 new new/x=1
+cp link: undefined | a a/link a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 l l/link l/sub l/sub/empty l/sub/y=2 l/x=1 new new/x=1
+cp link: a/x 1
+cp dereference: undefined | a a/link a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 l l/link l/sub l/sub/empty l/sub/y=2 l/x=1 m m/link=1 m/sub m/sub/empty m/sub/y=2 m/x=1 new new/x=1
+promises.cp file: undefined | a a/sub a/sub/empty a/sub/y=2 a/x=1 new new/x=1
+promises.cp folder without recursive: ERR_FS_EISDIR | a a/sub a/sub/empty a/sub/y=2 a/x=1 new new/x=1
+promises.cp folder: undefined | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 new new/x=1
+promises.cp kept: 2000000,640
+promises.cp no force: undefined | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=changed new new/x=1
+promises.cp error on exist: ERR_FS_CP_EEXIST | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=changed new new/x=1
+promises.cp force: undefined | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 new new/x=1
+promises.cp filter: undefined | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 new new/x=1
+promises.cp into itself: ERR_FS_CP_EINVAL | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 new new/x=1
+promises.cp onto itself: ERR_FS_CP_EINVAL | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 new new/x=1
+promises.cp folder onto file: ERR_FS_CP_DIR_TO_NON_DIR | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 new new/x=1
+promises.cp file onto folder: ERR_FS_CP_NON_DIR_TO_DIR | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 new new/x=1
+promises.cp missing: ENOENT | a a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 new new/x=1
+promises.cp link: undefined | a a/link a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 l l/link l/sub l/sub/empty l/sub/y=2 l/x=1 new new/x=1
+promises.cp link: a/x 1
+promises.cp dereference: undefined | a a/link a/sub a/sub/empty a/sub/y=2 a/x=1 b b/sub b/sub/empty b/sub/y=2 b/x=1 f f/x=1 l l/link l/sub l/sub/empty l/sub/y=2 l/x=1 m m/link=1 m/sub m/sub/empty m/sub/y=2 m/x=1 new new/x=1
 done
