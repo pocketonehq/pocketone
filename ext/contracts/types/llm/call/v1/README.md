@@ -22,7 +22,7 @@ import llmcalltypesv1 "pocketone.dev/ext/contracts/types/llm/call/v1"
 | `SplitModel` | A model reference (`provider/model`) and its parts. `Kind*` names each kind of call. |
 | `File` | A file a call returns. |
 | `Usage`, `Price`, `MicroUSD`, `Unit*`, `Source*` | What a call used and cost. |
-| `ModelInfo`, `Models`, `ModelsInput`, `Feature*` | What a provider offers, and the dashboard page where providers are added (`setupUrl`). |
+| `ModelInfo`, `Models`, `ModelsInput`, `ProviderFailure`, `Feature*` | What a provider offers, the dashboard page where providers are added (`setupUrl`), and the providers that couldn't be asked (`failed`). |
 | `Job`, `JobRef`, `ContentInput`, `Job*` | Calls that run as jobs. |
 | `Options` | Provider-specific options passed through. |
 | `Enrich`, `CompleteResult` | Search hits added to a prompt as passages, and a text call's result. |

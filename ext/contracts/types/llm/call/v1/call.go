@@ -149,6 +149,15 @@ type Models struct {
 	// SetupURL is the dashboard page where the app's admins add providers ("#/settings/extensions/llm"), to send someone
 	// to when Models is empty; "" when there's none.
 	SetupURL string `json:"setupUrl,omitempty"`
+	// Failed are the providers whose models couldn't be listed, so Models is missing theirs. It's not an error: Models
+	// holds what the others offer, which may be nothing.
+	Failed []ProviderFailure `json:"failed,omitempty"`
+}
+
+// ProviderFailure is a provider that couldn't be asked, and why.
+type ProviderFailure struct {
+	Provider string `json:"provider"` // its name in Settings → Extensions → LLM
+	Error    string `json:"error"`    // what went wrong, for a person to read
 }
 
 // ModelsInput narrows a models operation to one provider (its name in Settings → Extensions → LLM).

@@ -38,8 +38,9 @@ Over HTTP (a superuser, or a token with the scope shown):
 | Voices | `POST /api/_c/llm.speech/v1/voices` | `{"model": "..."}` | `llm:read` |
 | Models | `GET /api/_c/llm.speech/v1/models` | `?provider=` (optional) | `llm:read` |
 
-Models answers `{"models": [...], "setupUrl"}`: `setupUrl` is the dashboard page where providers are added, for when
-the list is empty.
+Models answers `{"models": [...], "setupUrl", "failed": [{"provider", "error"}]}`: `setupUrl` is the dashboard page
+where providers are added, for when the list is empty, and `failed` the providers that couldn't be asked, whose models
+are missing. A provider that fails isn't an error of the call.
 
 `speak` answers `{"file": File, "model", "usage"}`; `voices` answers `{"voices": [{"id", "name", "language", "mode",
 "description"}]}` (empty when the provider doesn't list them; `mode` is `builtin`, `design` or `clone` when it says).
@@ -55,6 +56,7 @@ Implement `speechv1.Speech` and provide it in `Register` (`speechv1.Contract.Pro
 or provider (and for a `reference` on a provider that can't clone), and `provider` with the cloud's own message (never its key) when the cloud refuses. Fill `model` with the
 full `provider/model` that answered, and `usage` with what the provider reports.
 In `Models`, set `setupUrl` to the dashboard page where your providers are added, if you have one.
+List a provider you couldn't ask in `failed` instead of returning an error.
 
 ## Extensions
 

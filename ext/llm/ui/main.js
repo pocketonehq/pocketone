@@ -12,15 +12,22 @@
     llm.KIND_LABELS = { text: "Text", image: "Pictures", speech: "Speech", transcribe: "Transcription", align: "Word timing",
         music: "Music", video: "Video", embed: "Embeddings" };
 
-    // models is every model of kind across the providers in Settings → Extensions → LLM (cached for the page; fresh: ask again).
-    llm.models = (kind, fresh) => {
+    // list is every model of kind across the providers in Settings → Extensions → LLM, and failed, the providers that
+    // couldn't be asked: { models, failed: [{ provider, error }] }. Cached for the page unless one failed (fresh: ask again).
+    llm.list = (kind, fresh) => {
         if (fresh || !cache[kind]) {
             cache[kind] = app.pb.send(`/api/_c/llm.${kind}/v1/models`, { requestKey: null })
-                .then((r) => r.models || [])
+                .then((r) => { if (r.failed) delete cache[kind]; return { models: r.models, failed: r.failed || [] }; })
                 .catch((err) => { delete cache[kind]; throw err; });
         }
         return cache[kind];
     };
+
+    // models is list's models alone: a screen that says why some are missing uses list
+    llm.models = (kind, fresh) => llm.list(kind, fresh).then((r) => r.models);
+
+    // failures says which providers couldn't be asked, a line each
+    llm.failures = (failed) => failed.map((f) => t.div(null, t.strong(null, f.provider), " didn't list its models: ", f.error));
 
     // forget drops the cached models: the providers changed.
     llm.forget = () => { for (const k of Object.keys(cache)) delete cache[k]; };
@@ -112,8 +119,8 @@
     // by that, cheapest first; a model that lists only one side of a text job's tokens shows "≥" and comes after the
     // fully priced ones, and models whose prices don't cover the job come last.
     llm.select = ({ kind, value, onchange, required = true, job = null, per = "a call" }) => {
-        const state = store({ models: null, error: "", value: value() });
-        llm.models(kind).then((ms) => { state.models = ms.slice().sort((a, b) => llm.rank(a) - llm.rank(b) || a.id.localeCompare(b.id)); })
+        const state = store({ models: null, failed: [], error: "", value: value() });
+        llm.list(kind).then((r) => { state.failed = r.failed; state.models = r.models.slice().sort((a, b) => llm.rank(a) - llm.rank(b) || a.id.localeCompare(b.id)); })
             .catch((err) => { state.error = err?.response?.message || err?.message || String(err); state.models = []; });
         return t.div({ className: "llm-model-select" }, () => {
             const current = state.value;
@@ -140,19 +147,21 @@
                 options: () => options, value: () => state.value,
                 onchange: (sel) => { if (sel?.[0] && sel[0].value !== state.value) { state.value = sel[0].value; onchange(sel[0].value); } },
             });
-        }, () => (state.error ? t.div({ className: "field-help txt-danger" }, state.error) : null));
+        }, () => (state.error ? t.div({ className: "field-help txt-danger" }, state.error)
+            : state.failed.length ? t.div({ className: "field-help" }, ...llm.failures(state.failed)) : null));
     };
 
     // browser is every model across the providers, by kind: search, sort by price or name, with each one's size,
     // features, prices and description.
     llm.browser = ({ kinds = llm.KINDS, kind = kinds[0] } = {}) => {
-        const state = store({ kind, models: null, error: "", search: "", sort: "price", limit: 100 });
+        const state = store({ kind, models: null, failed: [], error: "", search: "", sort: "price", limit: 100 });
         // load takes the kind rather than reading state.kind: a page that draws the browser in a reactive function would
         // otherwise draw it anew, back at its first kind, when another is picked
         const load = (k) => {
             state.models = null;
+            state.failed = [];
             state.error = "";
-            llm.models(k).then((ms) => { state.models = ms; })
+            llm.list(k).then((r) => { state.failed = r.failed; state.models = r.models; })
                 .catch((err) => { state.error = err?.response?.message || err?.message || String(err); state.models = []; });
         };
         load(kind);
@@ -176,6 +185,7 @@
                     app.components.select({ required: true, options: () => [{ value: "price", label: "Cheapest first" }, { value: "name", label: "By name" }],
                         value: () => state.sort, onchange: (sel) => sel?.[0] && (state.sort = sel[0].value) }))),
             ),
+            () => (state.failed.length ? t.div({ className: "alert warning m-b-sm" }, t.div({ className: "content" }, ...llm.failures(state.failed))) : null),
             () => {
                 if (state.error) return t.div({ className: "alert danger" }, t.div({ className: "content" }, state.error));
                 if (!state.models) return t.div({ className: "block txt-center" }, t.span({ className: "loader" }));

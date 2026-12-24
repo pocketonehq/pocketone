@@ -33,8 +33,9 @@ Over HTTP (a superuser, or a token with the scope shown):
 | Count | `POST /api/_c/llm.text/v1/count` | `{"text": "..."}` or `{"system": "...", "messages": [...]}` | `llm:read` |
 | Models | `GET /api/_c/llm.text/v1/models` | `?provider=vultr` (optional) | `llm:read` |
 
-Models answers `{"models": [...], "setupUrl"}`: `setupUrl` is the dashboard page where providers are added, for when
-the list is empty.
+Models answers `{"models": [...], "setupUrl", "failed": [{"provider", "error"}]}`: `setupUrl` is the dashboard page
+where providers are added, for when the list is empty, and `failed` the providers that couldn't be asked, whose models
+are missing. A provider that fails isn't an error of the call.
 
 `complete` takes `prompt` or `messages` (`[{"role": "user", "content": "..."}]`), and optionally `system`, `schema`,
 `maxTokens`, `temperature`, `stop`, `reasoning` (`"off"`, `"low"`, `"medium"`, `"high"`; thinking counts toward
@@ -54,6 +55,7 @@ Implement `textv1.Text` and provide it in `Register` (`textv1.Contract.Provide(a
 or provider, and `provider` with the cloud's own message (never its key) when the cloud refuses. Fill `model` with the
 full `provider/model` that answered, and `usage` with what the provider reports.
 In `Models`, set `setupUrl` to the dashboard page where your providers are added, if you have one.
+List a provider you couldn't ask in `failed` instead of returning an error.
 
 ## Extensions
 

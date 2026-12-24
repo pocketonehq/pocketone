@@ -9,11 +9,12 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 ### Upgrading
 
 - LLM's settings moved in the dashboard, from **Settings → System** to **Settings → Extensions → LLM**. Update bookmarks: the old address, `#/settings/llm`, is gone.
+- `$llm.<kind>.modelsAsync()` and the `models` operations no longer fail when no provider can be reached. They return an empty list, with each provider and its error in `failed`. If your code caught that error, check `failed` instead. On dashboard screens, `window.pocketone.llm.models()` returns an empty list too; `llm.list()` returns `{ models, failed }`.
 
 ### Added
 
 - A **Usage** tab in **Settings → Extensions → LLM**: dollars spent, calls and refused calls over a period from today to the last 12 months, a bar for each day or month, totals by model, kind, person or day, and the latest calls ([Spend and the ledger](docs/guides/spend.md#in-the-dashboard)).
-- Every `models` operation, and `$llm.<kind>.modelsAsync()`, also returns `setupUrl`: the dashboard page where providers are added, to link to when the list is empty.
+- Every `models` operation, and `$llm.<kind>.modelsAsync()`, also returns `setupUrl`: the dashboard page where providers are added, to link to when the list is empty. `failed` names the providers that couldn't be asked, and why. Before, a provider that failed while others worked was left out with no sign of it. The **Models** tab and the dashboard's model drop-down show it too.
 
 ### Changed
 

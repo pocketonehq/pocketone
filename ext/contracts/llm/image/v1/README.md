@@ -41,8 +41,9 @@ Over HTTP (a superuser, or a token with the scope shown):
 | Generate | `POST /api/_c/llm.image/v1/generate` | `{"model": "...", "prompt": "...", "n": 1, "size": "1024x1024", "references": [File]}` | `llm` |
 | Models | `GET /api/_c/llm.image/v1/models` | `?provider=` (optional) | `llm:read` |
 
-Models answers `{"models": [...], "setupUrl"}`: `setupUrl` is the dashboard page where providers are added, for when
-the list is empty.
+Models answers `{"models": [...], "setupUrl", "failed": [{"provider", "error"}]}`: `setupUrl` is the dashboard page
+where providers are added, for when the list is empty, and `failed` the providers that couldn't be asked, whose models
+are missing. A provider that fails isn't an error of the call.
 
 Generate answers `{"files": [File], "model", "usage"}`. A `File` is `{"name", "type", "data", "url"}`: `data` is the bytes
 (base64), `url` the provider's own copy when it keeps one.
@@ -58,6 +59,7 @@ Implement `imagev1.Image` and provide it in `Register` (`imagev1.Contract.Provid
 or provider, and `provider` with the cloud's own message (never its key) when the cloud refuses. Fill `model` with the
 full `provider/model` that answered, and `usage` with what the provider reports.
 In `Models`, set `setupUrl` to the dashboard page where your providers are added, if you have one.
+List a provider you couldn't ask in `failed` instead of returning an error.
 
 List `"reference images"` (`llm.FeatureReferenceImages`) in a model's `Features` only when both the model and your
 provider take `references`; answer `not_supported` for references you can't send.

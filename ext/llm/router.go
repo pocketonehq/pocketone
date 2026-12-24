@@ -177,7 +177,7 @@ func (r *router) catalog(ctx context.Context, p Provider, fresh bool) ([]llmcall
 }
 
 // models is a kind's models operation: the models of that kind across providers (or one), ids made full.
-// A provider whose list fails is left out; when they all fail, the first error is the answer.
+// A provider whose list fails is left out and named in Failed.
 func (r *router) models(ctx context.Context, kind string, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error) {
 	s, err := r.settings()
 	if err != nil {
@@ -185,16 +185,17 @@ func (r *router) models(ctx context.Context, kind string, in llmcalltypesv1.Mode
 	}
 	out := llmcalltypesv1.Models{Models: []llmcalltypesv1.ModelInfo{}, SetupURL: setupURL}
 	measured := r.measured(kind)
-	var firstErr error
 	for _, p := range s.Providers {
 		if in.Provider != "" && p.Name != in.Provider {
 			continue
 		}
 		ms, err := r.catalog(ctx, p, false)
 		if err != nil {
-			if firstErr == nil {
-				firstErr = err
+			if errors.Is(ctx.Err(), context.Canceled) {
+				return llmcalltypesv1.Models{}, ctx.Err() // the caller went away: no provider's fault
 			}
+			out.Failed = append(out.Failed, llmcalltypesv1.ProviderFailure{Provider: p.Name,
+				Error: strings.TrimPrefix(message(providerError(p, err)), p.Name+": ")})
 			continue
 		}
 		for _, m := range ms {
@@ -207,9 +208,6 @@ func (r *router) models(ctx context.Context, kind string, in llmcalltypesv1.Mode
 			}
 			out.Models = append(out.Models, m)
 		}
-	}
-	if len(out.Models) == 0 && firstErr != nil {
-		return out, firstErr
 	}
 	return out, nil
 }

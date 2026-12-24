@@ -29,8 +29,11 @@ Over HTTP (a superuser, or a token with the scope shown):
 | Embed | `POST /api/_c/llm.embed/v1/embed` | `{"model": "...", "input": ["..."], "dimensions": 0}` | `llm` |
 | Models | `GET /api/_c/llm.embed/v1/models` | `?provider=` (optional) | `llm:read` |
 
-Models answers `{"models": [...], "setupUrl"}`: `setupUrl` is the dashboard page where providers are added, for when
-the list is empty. Embed answers `{"vectors": [[...]], "model", "usage"}`, in the inputs' order.
+Models answers `{"models": [...], "setupUrl", "failed": [{"provider", "error"}]}`: `setupUrl` is the dashboard page
+where providers are added, for when the list is empty, and `failed` the providers that couldn't be asked, whose models
+are missing. A provider that fails isn't an error of the call.
+
+Embed answers `{"vectors": [[...]], "model", "usage"}`, in the inputs' order.
 
 Errors: `not_configured` (no providers), `unknown_model`, `not_supported`, `provider` (the cloud's own error), `timeout`.
 
@@ -43,6 +46,7 @@ Implement `embedv1.Embed` and provide it in `Register` (`embedv1.Contract.Provid
 or provider, and `provider` with the cloud's own message (never its key) when the cloud refuses. Fill `model` with the
 full `provider/model` that answered, and `usage` with what the provider reports. In `Models`, set `setupUrl` to the
 dashboard page where your providers are added, if you have one: a caller with nothing to choose from sends people there.
+List a provider you couldn't ask in `failed` instead of returning an error.
 
 ## Extensions
 

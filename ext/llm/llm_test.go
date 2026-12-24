@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"pocketone.dev/ext/access"
 	"pocketone.dev/ext/contracts/types/llm/call/v1"
@@ -202,6 +203,49 @@ func TestModelsSetupURL(t *testing.T) {
 	}
 	if ms, err := em.Models(ctx, extkit.Internal, llmcalltypesv1.ModelsInput{}); err != nil || ms.Models == nil || len(ms.Models) != 0 || ms.SetupURL != want {
 		t.Fatalf("with none: %+v %v", ms, err)
+	}
+}
+
+// A provider that can't be asked is named in Failed; it's not an error, whether or not another one answers.
+func TestModelsFailed(t *testing.T) {
+	app, _ := setup(t)
+	cloud := httptest.NewServer(&fakeCloud{})
+	defer cloud.Close()
+	tx := textv1.Contract.Must(app)
+	sec, _ := settingsv1.SectionOf(app, "llm")
+	down := httptest.NewServer(nil)
+	down.Close()
+	gone := `{"name":"gone","type":"openai","endpoint":"` + down.URL + `/v1","key":"k"}`
+	up := `{"name":"up","type":"openai","endpoint":"` + cloud.URL + `/v1","key":"k1"}`
+	for providers, n := range map[string]bool{gone: false, gone + "," + up: true} {
+		if _, err := sec.(settingsv1.Saver).Save(context.Background(), json.RawMessage(`{"providers":[`+providers+`],"limits":[]}`)); err != nil {
+			t.Fatal(err)
+		}
+		ms, err := tx.Models(context.Background(), extkit.Internal, llmcalltypesv1.ModelsInput{})
+		if err != nil || (len(ms.Models) > 0) != n || ms.Models == nil || ms.SetupURL == "" {
+			t.Fatalf("%s: %+v %v", providers, ms, err)
+		}
+		if len(ms.Failed) != 1 || ms.Failed[0].Provider != "gone" || ms.Failed[0].Error == "" || strings.HasPrefix(ms.Failed[0].Error, "gone") {
+			t.Fatalf("%s: failed %+v", providers, ms.Failed)
+		}
+	}
+	// a provider still silent at the caller's deadline is a failed one: the others' models are kept
+	hang := make(chan struct{})
+	slow := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-hang }))
+	defer slow.Close()
+	defer close(hang)
+	if _, err := sec.(settingsv1.Saver).Save(context.Background(), json.RawMessage(`{"providers":[`+up+`,{"name":"slow","type":"openai","endpoint":"`+slow.URL+`/v1","key":"k"}],"limits":[]}`)); err != nil {
+		t.Fatal(err)
+	}
+	dctx, dcancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	defer dcancel()
+	if ms, err := tx.Models(dctx, extkit.Internal, llmcalltypesv1.ModelsInput{}); err != nil || len(ms.Models) == 0 || len(ms.Failed) != 1 || ms.Failed[0].Provider != "slow" {
+		t.Fatalf("at the deadline: %+v %v", ms, err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if ms, err := tx.Models(ctx, extkit.Internal, llmcalltypesv1.ModelsInput{}); err == nil {
+		t.Fatalf("a caller that stopped waiting: %+v", ms)
 	}
 }
 

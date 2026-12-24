@@ -57,17 +57,19 @@
     const recordHref = (r) => `#/collections?collection=${encodeURIComponent(r.collection)}&record=${encodeURIComponent(r.id)}`;
 
     // embed and text are what llm.embed/v1 and llm.text/v1 list: the models ({ id: "provider/model", name, prices }), and
-    // setupUrl, the page where their provider's admins add more
-    const embed = store({ loaded: false, models: [], setupUrl: "", error: "" });
-    const text = store({ loaded: false, models: [], setupUrl: "", error: "" });
+    // setupUrl, the page where providers are added, and failed, the providers that couldn't be asked ({ provider, error })
+    const embed = store({ loaded: false, models: [], failed: [], setupUrl: "", error: "" });
+    const text = store({ loaded: false, models: [], failed: [], setupUrl: "", error: "" });
     async function loadModels(list, contract) {
         try {
             const r = await app.pb.send(`/api/_c/${contract}/models`, { requestKey: null });
             list.models = r.models;
+            list.failed = r.failed || [];
             list.setupUrl = r.setupUrl || "";
             list.error = "";
         } catch (err) {
             list.models = [];
+            list.failed = [];
             list.setupUrl = "";
             list.error = err?.status === 404 ? `no extension in this app provides ${contract}` : errText(err);
         }
@@ -110,13 +112,17 @@
     const intro = (text, ...actions) => t.div({ className: "flex m-b-base", style: "align-items:center;gap:15px" },
         t.p({ className: "m-0 txt-hint", style: "flex:1" }, ...text), ...actions);
 
+    // failures says which providers couldn't be asked for their models
+    const failures = (list) => list.failed.map((f) => t.div(null, t.strong(null, f.provider), " didn't list its models: ", f.error));
+    const setupLink = (list, text) => (list.setupUrl
+        ? t.div({ className: "m-t-sm" }, t.a({ className: "btn sm", href: list.setupUrl }, t.span({ className: "txt" }, text))) : null);
     // noModels is the notice shown while there's no model to choose: what's missing, and a link to where it's added
     function noModels(list, what, then) {
         if (!list.loaded || list.models.length) return null;
         return t.div({ className: "alert warning m-b-sm" }, t.div({ className: "content" },
-            list.error ? `The ${what} models couldn't be listed: ${list.error.replace(/\.?$/, ".")} `
-                : `There are no ${what} models to choose from yet. Add an AI provider that has them. ${then}`,
-            list.setupUrl ? t.div({ className: "m-t-sm" }, t.a({ className: "btn sm", href: list.setupUrl }, t.span({ className: "txt" }, "Add a provider"))) : null));
+            ...(list.error ? [`The ${what} models couldn't be listed: ${list.error}`]
+                : list.failed.length ? [`There are no ${what} models to choose from now. ${then}`, ...failures(list), setupLink(list, "Check your providers")]
+                    : [`There are no ${what} models to choose from yet. Add an AI provider that has them. ${then}`, setupLink(list, "Add a provider")])));
     }
     const noEmbedModels = () => noModels(embed, "embedding", "Anything not embedded yet waits until there is one.");
 
@@ -463,6 +469,8 @@
                 t.p({ className: "m-t-0 txt-hint" }, "One model embeds every bucket, so any of them can be searched together. The first one is picked for you: the cheapest your providers offer. ",
                     "Change it and everything is embedded again in the background."),
                 noEmbedModels,
+                embed.models.length && embed.failed.length ? t.div({ className: "alert warning m-b-sm" }, t.div({ className: "content" },
+                    ...failures(embed), setupLink(embed, "Check your providers"))) : null,
                 st.model && embed.loaded && !listed ? t.p(null, "Your buckets use ", t.code(null, st.model), ", which none of your providers lists now. Bring its provider back, or change to another model.") : null,
                 listed ? t.p(null, "Every bucket is embedded with ", t.code(null, st.model), ".") : null,
                 st.model && embed.models.length ? progress(st) : null,

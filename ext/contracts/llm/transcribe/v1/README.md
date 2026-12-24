@@ -29,8 +29,9 @@ Over HTTP (a superuser, or a token with the scope shown):
 | Transcribe | `POST /api/_c/llm.transcribe/v1/transcribe` | `{"model": "...", "audio": {"name": "memo.mp3", "data": "<base64>"}, "language": "en"}` | `llm` |
 | Models | `GET /api/_c/llm.transcribe/v1/models` | `?provider=` (optional) | `llm:read` |
 
-Models answers `{"models": [...], "setupUrl"}`: `setupUrl` is the dashboard page where providers are added, for when
-the list is empty.
+Models answers `{"models": [...], "setupUrl", "failed": [{"provider", "error"}]}`: `setupUrl` is the dashboard page
+where providers are added, for when the list is empty, and `failed` the providers that couldn't be asked, whose models
+are missing. A provider that fails isn't an error of the call.
 
 Transcribe answers `{"text", "language", "model", "usage"}`. The audio's name (or type) tells the provider its format.
 
@@ -45,6 +46,7 @@ Implement `transcribev1.Transcribe` and provide it in `Register` (`transcribev1.
 or provider, and `provider` with the cloud's own message (never its key) when the cloud refuses. Fill `model` with the
 full `provider/model` that answered, and `usage` with what the provider reports.
 In `Models`, set `setupUrl` to the dashboard page where your providers are added, if you have one.
+List a provider you couldn't ask in `failed` instead of returning an error.
 
 ## Extensions
 

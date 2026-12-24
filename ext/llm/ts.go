@@ -23,6 +23,8 @@ type LlmModels = {
     languages?: string[] }[]
   /** The dashboard page where providers are added, to send an admin to when models is empty. */
   setupUrl?: string
+  /** The providers that couldn't be asked, and why: their models are missing from the list. */
+  failed?: { provider: string; error: string }[]
 }
 
 type LlmJob = { id: string; status: "queued" | "running" | "done" | "failed"; progress?: number; files?: LlmFile[]; outputs?: number; error?: string; model: string; usage: LlmUsage }
