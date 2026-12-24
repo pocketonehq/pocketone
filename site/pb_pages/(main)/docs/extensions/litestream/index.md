@@ -7,7 +7,7 @@ source: "ext/litestream/README.md"
 
 # Litestream
 
-Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [Point-in-time restore](/docs/restore). This page is the technical reference.
 

@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.1.0 (2026-12-24)
+
 ### Upgrading
 
 - PITR is now Litestream. Rename the `pitr` section in `pocketone.yaml` to `litestream`, and an instance's `extensions.pitr` to `extensions.litestream`. The app doesn't start while a `pitr` section is left. The history and the S3 settings saved in the dashboard are kept.

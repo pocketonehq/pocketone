@@ -7,7 +7,7 @@ source: "ext/vacuum/README.md"
 
 # Vacuum
 
-Version 0.0.3 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.4 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [Vacuum](/docs/vacuum). This page is the technical reference.
 

@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.1.5
+version: 0.1.6
 title: "Pocker"
 group: many
 summary: "Hundreds of PocketBase instances in one Go process, routed by hostname."

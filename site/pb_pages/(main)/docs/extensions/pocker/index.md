@@ -7,7 +7,7 @@ source: "ext/pocker/README.md"
 
 # Pocker
 
-Version 0.1.5 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.6 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough: [PocketBase isolates](/docs/isolates). This page is the technical reference.
 

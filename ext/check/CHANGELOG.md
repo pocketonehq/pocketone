@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.2 (2026-12-24)
+
 ### Added
 
 - `outgoing-calls`, with `--outgoing`: lists the services the app connects to (hooks and Pages code, and with `--db` its mail, storage and sign-in settings), for a move to a server with another IP address. Off by default. In Go: `Options.Outgoing` and `Options.OwnHosts`.

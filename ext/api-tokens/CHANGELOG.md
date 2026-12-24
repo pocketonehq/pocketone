@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.4.0 (2026-12-24)
+
 ### Upgrading
 
 - API tokens moved in the dashboard, from **Settings → Access** to **Settings → Extensions → API tokens**. Update bookmarks: the old address, `#/settings/api-tokens`, is gone.

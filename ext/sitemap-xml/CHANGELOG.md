@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.2 (2026-12-24)
+
 ### Changed
 
 - **Settings → Extensions → sitemap.xml** links to `/sitemap.xml`.

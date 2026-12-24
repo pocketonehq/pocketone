@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.3 (2026-12-24)
+
 ### Added
 
 - A saved key can be removed, not just replaced.

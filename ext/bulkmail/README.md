@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.1.0
+version: 0.2.0
 title: "Bulk Mail"
 group: binary
 summary: "Campaigns to your app's own users, with audiences from a collection, a view or SQL."

@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.1.5 (2026-12-24)
+
 ### Added
 
 - [API URL](../api-url/README.md) (`api-url`) joins the set, on by default: one setting for the address this app is reached at, when the Application URL is a separate site. `api-url: {enabled: false}` turns it off.

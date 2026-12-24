@@ -7,7 +7,7 @@ source: "ext/llm-search/README.md"
 
 # LLM Search
 
-Version 0.1.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.2.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 LLM Search is retrieval-augmented generation (RAG) for PocketOne apps, part of [AI in your app](/docs/extensions/llm). It
 keeps **buckets**, knowledge bases of your content, and runs the pipeline: **ingestion** (sources become documents,

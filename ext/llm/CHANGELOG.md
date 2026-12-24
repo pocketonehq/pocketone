@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.2.0 (2026-12-24)
+
 ### Upgrading
 
 - LLM's settings moved in the dashboard, from **Settings → System** to **Settings → Extensions → LLM**. Update bookmarks: the old address, `#/settings/llm`, is gone.

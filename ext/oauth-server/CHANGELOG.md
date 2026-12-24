@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.1.0 (2026-12-24)
+
 ### Upgrading
 
 - The cron job `__pbOAuthCleanup__` is now `__p1_ext_oauth-server_cleanup__`. If a script of yours runs it by name, use the new name.
@@ -25,3 +27,4 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
   `apitokens.OAuth(app)` is `oauthserver.For(app)`, `apitokens.OAuthServer` is `oauthserver.Server`, and
   `OAuthConfig.Disabled` is gone: leave the extension out, or turn it off as above. The browser test helper
   `pocketone.dev/ext/api-tokens/apitokenstest` is `pocketone.dev/ext/oauth-server/oauthservertest`.
+

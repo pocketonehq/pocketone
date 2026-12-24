@@ -48,6 +48,8 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+## v0.0.1-alpha.17 (2026-12-24)
+
 ### Highlights
 
 - **Faster JavaScript, and hooks that don't block each other.** `JSON.stringify` in a hook runs 15 to 19 times as fast and `JSON.parse` about 4 times, and other JS runs while a hook waits for a query, a request or a file ([JS engine](ext/jsvm/CHANGELOG.md), [how](https://pocketone.dev/blog/faster-json-and-javascript-in-your-hooks)).
@@ -76,6 +78,36 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - A contract stands alone: its package imports no other contract's package, and types two contracts share live in `ext/contracts/types/<name>/vN/`, named for what they are ([Adding a contract](ext/contracts/ADDING.md#the-folder)). `go run ./.github/extensions check` fails a contract that imports another.
 - pocketone.dev: Extensions, Contracts and Types are each a group under Internals in the docs nav, after an Overview page on how they fit together. Every sidebar group's first item is now Overview, its landing page, and the group heading opens it; a group has no other page of its own. Extensions, Contracts and Types each have one Overview that explains how they work and then lists every one (`/docs/extensions`, `/docs/contracts`, `/docs/types`), plus Adding an extension, Adding a contract and Adding a type: `/docs/how-pocketone-fits-together` and `/docs/extensions/all` are gone (their pages are those Overviews). Each types package has a page at `/docs/types/<name>/vN` (from its README: what it holds, how to import it, what uses it). site/sync fails when the sidebar links one page twice. Each contract's and types package's page ends with its Go API (every exported name, with its doc comment), so the Go API reference no longer has a page per contract; it lists PocketBase's packages and the helpers under `ext/contracts` (`llm`, `sourcetest`, `remoteclient`). The `/docs/reference/go/<contract>` and `/docs/reference/go/types/...` pages are gone. Extension APIs (every `/api/_c/` endpoint) is under REST API.
 - pocketone.dev: the JavaScript API reference shows JavaScript. The globals, hooks, classes and main types (`core.Record`, `core.RequestEvent`, `dbx.SelectQuery` and others) have examples, each run in a real app before it was added (`ext/jsvm/reference-examples.md`). Descriptions use the JS names (`findRecordById()`, not `FindRecordById`), methods only Go uses (`postScan()`, `tableName()`, JSON marshaling) are left out, and the nav lists pages by task (records, hook events, queries, routing, mail, files) with the Go library types last.
+
+### Extensions
+
+- [API Tokens](ext/api-tokens/CHANGELOG.md#040-2026-12-24) 0.3.1 → 0.4.0 (has upgrade steps)
+- [API URL](ext/api-url/CHANGELOG.md#001-2026-12-24) 0.0.1 (new)
+- [Billing](ext/billing/CHANGELOG.md#020-2026-12-24) 0.1.0 → 0.2.0 (has upgrade steps)
+- [Bulk Mail](ext/bulkmail/CHANGELOG.md#020-2026-12-24) 0.1.0 → 0.2.0 (has upgrade steps)
+- [Check](ext/check/CHANGELOG.md#002-2026-12-24) 0.0.1 → 0.0.2
+- [Creem](ext/creem/CHANGELOG.md#003-2026-12-24) 0.0.2 → 0.0.3
+- [Deploy](ext/deploy/CHANGELOG.md#023-2026-12-24) 0.2.2 → 0.2.3
+- [JSVM](ext/jsvm/CHANGELOG.md#022-2026-12-24) 0.2.1 → 0.2.2
+- [Litestream](ext/litestream/CHANGELOG.md#010-2026-12-24) 0.0.2 → 0.1.0 (has upgrade steps)
+- [LLM](ext/llm/CHANGELOG.md#020-2026-12-24) 0.1.1 → 0.2.0 (has upgrade steps)
+- [LLM Search](ext/llm-search/CHANGELOG.md#020-2026-12-24) 0.1.1 → 0.2.0 (has upgrade steps)
+- [llms.txt](ext/llms-txt/CHANGELOG.md#002-2026-12-24) 0.0.1 → 0.0.2
+- [Mail Relay](ext/mailrelay/CHANGELOG.md#001-2026-12-24) 0.0.1 (new)
+- [OAuth Server](ext/oauth-server/CHANGELOG.md#010-2026-12-24) 0.1.0 (new)
+- [Paddle](ext/paddle/CHANGELOG.md#003-2026-12-24) 0.0.2 → 0.0.3
+- [Pages](ext/pages/CHANGELOG.md#030-2026-12-24) 0.2.2 → 0.3.0 (has upgrade steps)
+- [Pocker](ext/pocker/CHANGELOG.md#016-2026-12-24) 0.1.5 → 0.1.6
+- [Remotes](ext/remotes/CHANGELOG.md#012-2026-12-24) 0.1.1 → 0.1.2
+- [robots.txt](ext/robots-txt/CHANGELOG.md#010-2026-12-24) 0.0.1 → 0.1.0 (has upgrade steps)
+- [Sandbox](ext/sandbox/CHANGELOG.md#006-2026-12-24) 0.0.5 → 0.0.6
+- [Amazon SES](ext/ses/CHANGELOG.md#010-2026-12-24) 0.0.1 → 0.1.0 (has upgrade steps)
+- [Settings](ext/settings/CHANGELOG.md#010-2026-12-24) 0.0.2 → 0.1.0 (has upgrade steps)
+- [sitemap.xml](ext/sitemap-xml/CHANGELOG.md#002-2026-12-24) 0.0.1 → 0.0.2
+- [Standard Set](ext/standard/CHANGELOG.md#015-2026-12-24) 0.1.4 → 0.1.5
+- [Stripe](ext/stripe/CHANGELOG.md#003-2026-12-24) 0.0.2 → 0.0.3
+- [Vacuum](ext/vacuum/CHANGELOG.md#004-2026-12-24) 0.0.3 → 0.0.4
+- [WASM](ext/wasm/CHANGELOG.md#005-2026-12-24) 0.0.4 → 0.0.5
 
 ## v0.0.1-alpha.16 (2026-12-20)
 
