@@ -170,11 +170,18 @@ failure is written there too.
   (`Manager.Tokens()`): host-side code checks an API token one of its instances issued, with that instance's own
   api-tokens/v1 (starting the instance if it isn't running). A host uses it to accept an instance's own tokens on the
   routes it answers for that instance, so `pocketone login` and `clone`, which sign in to the instance, work there.
+- **Instance superusers.** `Manager.SuperuserAuth()` authenticates a request at the host, in an instance route: an auth
+  token of one of that instance's superusers (a password login or an impersonate token) is a superuser, anything else
+  is anonymous. It's checked in-process with the instance's own database, so another instance's token or one from
+  before a password change is refused, and it works with `api-tokens` off. The instance's superuser IPs setting
+  applies. An unexpired token that says it's a superuser's starts a sleeping instance, any other is refused without
+  starting it, and a blocked instance is never started. Docker's `Runtime.SuperuserAuth()` is the same for containers.
 - **Contracts the host provides.** `Server.Host` (or `Provider.Host`) is the host's contract scope. A contract the
   host provides for its instances steps aside inside each instance's app, and the host answers it on the instance's
   hostname in `Server.InstanceRoutes` (or `Provider.InstanceRoutes`, `ManagerOptions.InstanceRoutes`): after the
   gates and the blocked answer, before the app. `pocker.Remote(m, host)` is remote/v1 for Pocker instances (restart
-  through the Manager, logs from `logs/exec.log`); add your own auth:
+  through the Manager, logs from `logs/exec.log`); `m.SuperuserAuth()` lets the instance's superusers in, or add your
+  own auth:
 
   ```go
   host := extkit.NewScope("multisite")
