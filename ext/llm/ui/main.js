@@ -1,6 +1,6 @@
 // Settings → Extensions → LLM for the PocketBase dashboard (PocketOne ext/llm): the providers $llm calls name as provider/model,
-// each with its endpoint and key, and the limits every call passes first. Loaded as a UI extension (/_/extensions/llm/main.js). A view over llm's settings/v1
-// section, built from the stock settings pages' pieces (accordions, fields with help under them, the save footer).
+// what the app has spent, and the limits every call passes first, grouped by who they're for. Each provider and limit is edited in a dialog that saves
+// by itself. Loaded as a UI extension (/_/extensions/llm/main.js). A view over llm's settings/v1 section.
 (() => {
     // window.pocketone.llm: models and their prices for any dashboard screen (this one's model browser, an app's own
     // settings screen). Prices come in the llm contracts' units; each is shown in its kind's own unit (text per million
@@ -21,6 +21,9 @@
         }
         return cache[kind];
     };
+
+    // forget drops the cached models: the providers changed.
+    llm.forget = () => { for (const k of Object.keys(cache)) delete cache[k]; };
 
     // usd formats dollars with as many digits as a small price needs.
     llm.usd = (n) => {
@@ -213,6 +216,7 @@
 })();
 
 (() => {
+    const llm = window.pocketone.llm;
     const settingsAPI = (path, body) =>
         app.pb.send("/api/_c/settings/v1" + path, body ? { method: "POST", body, requestKey: null } : { requestKey: null });
 
@@ -224,318 +228,374 @@
         return t.div(null, t.div({ className: "field" }, t.label({}, label), input), hint ? t.div({ className: "field-help" }, hint) : null);
     }
 
+    // pick is a dropdown of { value, label } options with one always chosen.
+    const pick = (options, value, onpick) => app.components.select({
+        required: true, options, value, onchange: (sel) => sel?.[0] && sel[0].value !== value() && onpick(sel[0].value),
+    });
+
+    // modal opens a dialog and takes it off the page once it's closed. body and footer are its parts; onsubmit makes it
+    // a form. It stays open while state is saving, so what the server says is always seen.
+    function modal({ title, size = "", body, footer, onsubmit, state }) {
+        const head = t.header({ className: "modal-header" }, t.h5({ className: "m-auto" }, title));
+        const el = t.div({ className: `modal popup ${size}`, onbeforeclose: (_, forced) => forced || !state?.saving, onafterclose: (m) => m?.remove() }, head,
+            onsubmit
+                ? t.form({ id: "llm-dialog", className: "modal-content", onsubmit: (e) => { e.preventDefault(); onsubmit(); } }, body)
+                : t.div({ className: "modal-content" }, body),
+            t.footer({ className: "modal-footer" }, ...footer(() => app.modals.close(el))));
+        document.body.appendChild(el);
+        app.modals.open(el);
+    }
+
+    const cancelButton = (state, close, className = "") => t.button({ type: "button", className: `btn transparent secondary ${className}`, disabled: () => state.saving, onclick: close },
+        t.span({ className: "txt" }, "Cancel"));
+    const saveButton = (state) => t.button({ type: "submit", "html-form": "llm-dialog", className: () => `btn expanded ${state.saving ? "loading" : ""}`, disabled: () => state.saving },
+        t.span({ className: "txt" }, "Save"));
+    const alertBox = (message) => t.div({ className: `alert ${message.kind} m-t-base m-b-0` }, t.div({ className: "content" }, message.text));
+
+    // Limits: scope × window × metric ≤ amount, optionally one kind or one model.
+    const METRICS = [
+        { value: "cost", label: "US dollars" },
+        { value: "output", label: "Output tokens" },
+        { value: "input", label: "Input tokens" },
+        { value: "calls", label: "Calls" },
+    ];
+    const WINDOWS = [{ value: "day", label: "a day (UTC)" }, { value: "month", label: "a month (UTC)" }];
+    const money = (usd) => "$" + usd.toFixed(usd && usd < 0.01 ? 4 : 2);
+    // exact is a limit's own amount, with every digit it has: $0.015, not $0.02.
+    const exact = (usd) => "$" + usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 20 });
+    const kindLabel = (k) => llm.KIND_LABELS[k] || k;
+
+    // amountText writes n in a limit's metric: "$0.10", "200,000 output tokens", "1 call".
+    function amountText(l, n) {
+        if (l.metric === "cost") return money(n);
+        const what = { output: "output token", input: "input token", calls: "call" }[l.metric];
+        return `${n.toLocaleString("en-US")} ${what}${n === 1 ? "" : "s"}`;
+    }
+
+    // limitText is a limit as a sentence: "$0.10 a day", "20 calls a month, only Video".
+    const limitText = (l) => `${l.metric === "cost" ? exact(l.amount) : amountText(l, l.amount)} ${l.window === "day" ? "a day" : "a month"}`
+        + (l.model ? `, only ${l.model}` : "") + (l.kind ? `, only ${kindLabel(l.kind)}` : "");
+
+    // GROUPS are who a limit can be for, as the page lists them; scopes are the limits each group holds, with how the
+    // page and the dialog name them.
+    const GROUPS = [
+        { title: "The whole app", icon: "ri-apps-2-line", none: "No limit: the app can spend any amount.",
+            scopes: [{ value: "app", label: "The whole app", prefix: "" }] },
+        { title: "Signed-in users", icon: "ri-user-line", none: "No limit of their own. Only the whole app's limits count their calls.",
+            scopes: [{ value: "user", label: "Each signed-in user", prefix: "Each user: " }] },
+        { title: "Guests", icon: "ri-user-unfollow-line", none: "",
+            scopes: [{ value: "guests", label: "All guests together", prefix: "All guests together: " },
+                { value: "guest", label: "Each guest", prefix: "Each guest: " }] },
+    ];
+
     function draw() {
         const data = store({
             loading: true,
-            saving: false,
-            view: null, // the section's settings/v1 values
-            providers: [], // editable: { name, type, endpoint, account, key, keySet }
-            limits: [], // editable: { scope, window, metric, amount, kind, model }
-            saved: "", // values() as last loaded or saved, to tell when there are changes
-            message: null, // { kind: "success" | "danger", text }
+            view: null, // the section's settings/v1 values: { providers, limits, types, kinds, spend }
+            tests: {}, // provider name → { testing } or { kind, text }, for this visit
         });
 
-        const typeOf = (type) => (data.view?.types || []).find((x) => x.type === type) || { type, title: type };
-
-        function values() {
-            return {
-                providers: data.providers.map((p) => ({
-                    name: p.name.trim(), type: p.type, endpoint: p.endpoint.trim(), account: p.account.trim(), key: p.key,
-                })),
-                limits: data.limits.map((l) => ({
-                    scope: l.scope, window: l.window, metric: l.metric, amount: Number(l.amount) || 0,
-                    kind: l.kind || "", model: (l.model || "").trim(),
-                })),
-            };
-        }
-        const hasChanges = () => JSON.stringify(values()) !== data.saved;
-
-        // open holds the uids of the expanded providers: kept outside the store, so editing a field (which redraws the
-        // list) doesn't fold them up
-        const open = new Set();
-        let nextUID = 1;
-
-        function fill(v) {
-            data.view = v;
-            data.providers = v.providers.map((p) => ({
-                uid: nextUID++, name: p.name, type: p.type, endpoint: p.endpoint || "", account: p.account || "", key: "",
-                keySet: p.keySet, keyHint: p.keyHint || "",
-            }));
-            data.limits = v.limits.map((l) => ({ uid: nextUID++, ...l, kind: l.kind || "", model: l.model || "" }));
-            data.saved = JSON.stringify(values());
-        }
+        const typeOf = (type) => data.view.types.find((x) => x.type === type) || { type, title: type };
 
         async function load() {
             try {
-                fill((await settingsAPI("/get?extension=llm")).values);
+                data.view = (await settingsAPI("/get?extension=llm")).values;
             } catch (err) {
                 app.checkApiError(err);
             }
             data.loading = false;
         }
 
-        async function save(e) {
-            e?.preventDefault();
-            data.saving = true;
-            data.message = null;
-            try {
-                fill((await settingsAPI("/save", { extension: "llm", values: values() })).values);
-                app.toasts.success("Saved.");
-            } catch (err) {
-                data.message = { kind: "danger", text: errText(err) };
+        // sent is a provider or limit as /save takes it, without what only the page shows. A provider sent without a key
+        // keeps its saved one.
+        const sentProvider = (p) => ({ name: p.name.trim(), type: p.type, endpoint: (p.endpoint || "").trim(), account: (p.account || "").trim(), key: p.key || "" });
+        const sentLimit = (l) => ({ scope: l.scope, window: l.window, metric: l.metric, amount: Number(l.amount) || 0, kind: l.kind || "", model: (l.model || "").trim() });
+
+        // save makes one change to the settings as they are now, not as they were when the page loaded, so what another tab
+        // or admin saved meanwhile stays. list is "providers" or "limits"; old is the entry to change (null adds next), and
+        // next what replaces it (null removes it). It throws what the server refuses.
+        async function save(list, old, next) {
+            const now = (await settingsAPI("/get?extension=llm")).values;
+            const sent = list === "providers" ? sentProvider : sentLimit;
+            const i = old ? now[list].findIndex((x) => JSON.stringify(sent(x)) === JSON.stringify(sent(old))) : now[list].length;
+            if (i < 0) {
+                data.view = now;
+                throw new Error("This was changed or removed somewhere else since the page loaded. Close this and look at it again.");
             }
-            data.saving = false;
+            now[list].splice(i, 1, ...(next ? [next] : []));
+            const { providers, limits } = now;
+            data.view = (await settingsAPI("/save", { extension: "llm",
+                values: { providers: providers.map(sentProvider), limits: limits.map(sentLimit) } })).values;
+            llm.forget();
+            // a changed provider's test no longer says anything about it
+            if (list === "providers") data.tests = Object.fromEntries(Object.entries(data.tests).filter(([name]) => name !== old?.name && name !== next?.name));
+            app.toasts.success("Saved.");
         }
 
-        // test checks one provider's key as the card shows it (a key typed but not saved yet included), and shows the
-        // answer in the card.
-        async function test(i) {
-            const uid = data.providers[i].uid;
-            const at = () => data.providers.findIndex((p) => p.uid === uid);
-            set(i, { testing: true, result: null });
-            let result;
+        // check asks a provider whether its key works: the saved one, or what a dialog has typed.
+        async function check(p) {
             try {
-                const r = await settingsAPI("/test", { extension: "llm", values: { providers: [values().providers[i]] } });
-                result = r.ok ? { kind: "success", text: "The provider answered with this key." } : { kind: "danger", text: r.message };
+                const r = await settingsAPI("/test", { extension: "llm", values: { providers: [sentProvider(p)] } });
+                return r.ok ? { kind: "success", text: "The provider answered with this key." } : { kind: "danger", text: r.message };
             } catch (err) {
-                result = { kind: "danger", text: errText(err) };
+                return { kind: "danger", text: errText(err) };
             }
-            if (at() >= 0) set(at(), { testing: false, result });
         }
 
-        // set replaces one provider (so the page redraws), merging changes.
-        const set = (i, changes) => (data.providers = data.providers.map((p, j) => (j === i ? { ...p, result: null, ...changes } : p)));
-
-        // freeName is the type's suggested name, numbered when another provider has it.
-        function freeName(type, except) {
-            const base = typeOf(type).name || type;
-            let name = base;
-            for (let n = 2; data.providers.some((p, j) => j !== except && p.name === name); n++) name = base + n;
-            return name;
+        // run saves from a dialog: it closes on success, and shows what was refused otherwise.
+        async function run(state, close, ...change) {
+            state.saving = true;
+            state.message = null;
+            try {
+                await save(...change);
+                state.saving = false;
+                close();
+            } catch (err) {
+                state.saving = false;
+                state.message = { kind: "danger", text: errText(err) };
+            }
         }
 
-        function add() {
-            const type = data.view?.types?.[0]?.type || "openai";
-            const p = { uid: nextUID++, name: freeName(type), type, endpoint: "", account: "", key: "", keySet: false, keyHint: "" };
-            open.add(p.uid);
-            data.providers = [...data.providers, p];
-            data.message = null;
-        }
+        // ---- Providers
 
-        // setType switches a provider's type: its endpoint and account go, and a name still at the old type's suggestion
-        // follows the new one. A saved key is kept only while the type, endpoint and account stay the same (the server
-        // decides), so a new type needs its key entered.
-        function setType(i, type) {
-            const p = data.providers[i];
-            if (!type || type === p.type) return;
-            const suggested = (t) => p.name === (typeOf(t).name || t) || new RegExp("^" + (typeOf(t).name || t) + "\\d+$").test(p.name);
-            set(i, { type, endpoint: "", account: "", name: !p.name || suggested(p.type) ? freeName(type, i) : p.name });
-        }
-
-        function remove(i) {
-            data.providers = data.providers.filter((_, j) => j !== i);
-        }
-
-        // Limits: scope × window × metric ≤ amount, optionally one kind or one model.
-        const SCOPES = [
-            { value: "app", label: "The whole app" },
-            { value: "user", label: "Each signed-in user" },
-            { value: "guest", label: "Each guest" },
-            { value: "guests", label: "All guests together" },
-        ];
-        const METRICS = [
-            { value: "cost", label: "US dollars" },
-            { value: "output", label: "Output tokens" },
-            { value: "input", label: "Input tokens" },
-            { value: "calls", label: "Calls" },
-        ];
-        const WINDOWS = [{ value: "day", label: "a day (UTC)" }, { value: "month", label: "a month (UTC)" }];
-        const setLimit = (i, changes) => (data.limits = data.limits.map((l, j) => (j === i ? { ...l, ...changes } : l)));
-        function addLimit() {
-            // the first one an app needs is usually the guest total: guest calls are refused until it's there
-            const scope = data.limits.some((l) => l.scope === "guests") ? "app" : "guests";
-            data.limits = [...data.limits, { uid: nextUID++, scope, window: "day", metric: "cost", amount: 1, kind: "", model: "" }];
-            data.message = null;
-        }
-        const money = (micro) => "$" + (micro / 1e6).toFixed(micro && micro < 10000 ? 4 : 2);
-
-        function limitRow(l, i) {
-            const pick = (options, value, onpick) => app.components.select({
-                required: true, options: () => options, value: () => value, onchange: (sel) => sel?.[0] && onpick(sel[0].value),
+        function providerDialog(i) {
+            const old = i < 0 ? null : data.view.providers[i];
+            // freeName is the type's suggested name, numbered when another provider has it.
+            const freeName = (type) => {
+                const base = typeOf(type).name || type;
+                let name = base;
+                for (let n = 2; data.view.providers.some((p, j) => j !== i && p.name === name); n++) name = base + n;
+                return name;
+            };
+            const first = data.view.types[0].type;
+            const state = store({
+                type: old?.type || first, name: old?.name || freeName(first), endpoint: old?.endpoint || "", account: old?.account || "", key: "",
+                saving: false, testing: false, message: null,
             });
-            return t.div(
-                { className: "grid m-b-sm" },
-                i > 0 ? t.div({ className: "col-lg-12" }, t.hr({ className: "m-0" })) : null,
-                t.div({ className: "col-md-4" }, field("Who", pick(SCOPES, l.scope, (v) => setLimit(i, { scope: v })))),
-                t.div({ className: "col-md-3" }, field("Counts", pick(METRICS, l.metric, (v) => setLimit(i, { metric: v })))),
-                t.div({ className: "col-md-2" }, field(l.metric === "cost" ? "At most ($)" : "At most",
-                    t.input({ type: "number", min: 0, step: l.metric === "cost" ? "0.01" : "1", required: true, value: l.amount,
-                        onchange: (e) => setLimit(i, { amount: e.target.value }) }))),
-                t.div({ className: "col-md-3" }, field("Per", pick(WINDOWS, l.window, (v) => setLimit(i, { window: v })))),
-                t.div({ className: "col-md-4" }, field("Kind",
-                    pick([{ value: "", label: "Every kind" }, ...(data.view?.kinds || []).map((k) => ({ value: k, label: k }))],
-                        l.kind, (v) => setLimit(i, { kind: v })))),
-                t.div({ className: "col-md-6" }, field("Model",
-                    t.input({ type: "text", value: l.model, placeholder: "every model (or provider/model)", onchange: (e) => setLimit(i, { model: e.target.value }) }))),
-                t.div({ className: "col-md-2 flex" },
-                    t.button({ type: "button", className: "btn sm transparent danger m-l-auto", onclick: () => (data.limits = data.limits.filter((_, j) => j !== i)),
-                        ariaDescription: app.attrs.tooltip("Remove limit", "left") },
-                        t.i({ className: "ri-delete-bin-7-line", ariaHidden: true }))),
-            );
-        }
+            // the server keeps a saved key only while the provider is the same one at the same place
+            const keepsKey = () => old?.keySet && ["name", "type", "endpoint", "account"].every((k) => state[k].trim() === (old[k] || ""));
+            const edit = (key) => (e) => { state[key] = e.target.value; state.message = null; };
+            let close = null;
 
-        function providerAccordion(p, i) {
-            const ti = typeOf(p.type);
-            return t.details(
-                { className: "accordion", open: open.has(p.uid), ontoggle: (e) => (e.target.open ? open.add(p.uid) : open.delete(p.uid)) },
-                t.summary(
-                    null,
-                    t.i({ className: icons[p.type] || "ri-plug-line", ariaHidden: true }),
-                    t.span({ className: "txt" }, ti.title),
-                    t.span({ className: "label" }, `${p.name || "?"}/…`),
-                    t.div({ className: "flex-fill" }),
-                    // a key is set (saved or just typed): green once it passed its test, gray until then
-                    p.key || p.keySet
-                        ? p.result?.kind === "success"
-                            ? t.i({ className: "ri-checkbox-circle-fill txt-success", ariaDescription: app.attrs.tooltip("Tested: the provider answered with this key", "left") })
-                            : t.i({ className: "ri-checkbox-circle-line txt-hint", ariaDescription: app.attrs.tooltip("Key set, not tested yet", "left") })
-                        : null,
-                ),
-                t.p({ className: "m-t-0 txt-hint" }, ti.about || ""),
-                t.div(
-                    { className: "grid" },
+            // setType switches the type: its endpoint and account go, and a name still at the old type's suggestion follows.
+            function setType(type) {
+                const base = typeOf(state.type).name || state.type;
+                if (!state.name || state.name === base || (state.name.startsWith(base) && /^\d+$/.test(state.name.slice(base.length)))) state.name = freeName(type);
+                Object.assign(state, { type, endpoint: "", account: "", key: "", message: null });
+            }
+
+            modal({
+                state,
+                title: old ? `Edit ${old.name}` : "Add provider",
+                onsubmit: async () => {
+                    const next = { name: state.name, type: state.type, endpoint: state.endpoint, account: state.account, key: state.key };
+                    await run(state, close, "providers", old, next);
+                },
+                body: t.div({ className: "grid" },
                     t.div({ className: "col-md-6" }, field("Type",
-                        app.components.select({
-                            required: true,
-                            options: () => (data.view?.types || []).map((x) => ({ value: x.type, label: x.title })),
-                            value: () => p.type,
-                            onchange: (sel) => setType(i, sel?.[0]?.value),
-                        }))),
+                        pick(() => data.view.types.map((x) => ({ value: x.type, label: x.title })), () => state.type, setType))),
                     t.div({ className: "col-md-6" }, field("Name",
-                        t.input({ type: "text", required: true, value: p.name, onchange: (e) => set(i, { name: e.target.value }) }),
-                        t.span(null, "Models are named ", t.code(null, `${p.name || "name"}/…`)))),
-                    ti.account
+                        t.input({ type: "text", required: true, value: () => state.name, oninput: edit("name") }),
+                        t.span(null, "Models are named ", t.code(null, () => `${state.name || "name"}/…`)))),
+                    t.div({ className: "col-lg-12 txt-hint" }, () => typeOf(state.type).about || ""),
+                    () => typeOf(state.type).account
                         ? t.div({ className: "col-lg-12" }, field("Account ID",
-                            t.input({ type: "text", value: p.account, autocomplete: "off", onchange: (e) => set(i, { account: e.target.value }) }),
+                            t.input({ type: "text", value: () => state.account, autocomplete: "off", oninput: edit("account") }),
                             "In your Cloudflare dashboard's URL, or under Account home."))
                         : t.div({ className: "col-lg-12" }, field("Endpoint",
-                            t.input({ type: "url", value: p.endpoint, placeholder: ti.endpoint || "https://…/v1", onchange: (e) => set(i, { endpoint: e.target.value }) }),
-                            ti.endpoint ? "Leave empty for the default." : "Include the version path, like /v1.")),
-                    t.div({ className: "col-lg-12" }, field(ti.account ? "API token" : "API key",
-                        t.input({ type: "password", autocomplete: "new-password", value: p.key,
-                            placeholder: p.keySet ? `${p.keyHint || "Saved"} (leave empty to keep it)` : "", onchange: (e) => set(i, { key: e.target.value }) }),
-                        ti.account ? "A token with Workers AI permission." : null)),
-                    p.result
-                        ? t.div({ className: "col-lg-12" }, t.div({ className: `alert ${p.result.kind} m-b-0` }, t.div({ className: "content" }, p.result.text)))
-                        : null,
-                    t.div({ className: "col-lg-12 flex" },
-                        t.button({
-                            type: "button",
-                            className: `btn sm secondary ${p.testing ? "loading" : ""}`,
-                            disabled: !!p.testing,
-                            onclick: () => test(i),
-                        }, t.i({ className: "ri-checkbox-circle-line", ariaHidden: true }), t.span({ className: "txt" }, "Test")),
-                        t.div({ className: "m-r-auto" }),
-                        t.button({ type: "button", className: "btn sm transparent danger", onclick: () => remove(i) },
-                            t.i({ className: "ri-delete-bin-7-line", ariaHidden: true }), t.span({ className: "txt" }, "Remove provider"))),
-                ),
-            );
+                            t.input({ type: "url", value: () => state.endpoint, placeholder: typeOf(state.type).endpoint || "https://…/v1", oninput: edit("endpoint") }),
+                            typeOf(state.type).endpoint ? `Leave empty for ${typeOf(state.type).endpoint}` : "Include the version path, like /v1.")),
+                    t.div({ className: "col-lg-12" },
+                        t.div({ className: "field" }, t.label({}, () => (typeOf(state.type).account ? "API token" : "API key")),
+                            t.input({ type: "password", autocomplete: "new-password", value: () => state.key,
+                                placeholder: () => (keepsKey() ? `${old.keyHint || "Saved"} (leave empty to keep it)` : ""), oninput: edit("key") })),
+                        t.div({ className: "field-help", hidden: () => !typeOf(state.type).account && !(old?.keySet && !keepsKey()) },
+                            () => (old?.keySet && !keepsKey() ? "Enter the key again: it's kept only for the same name, type, endpoint and account."
+                                : "A token with Workers AI permission."))),
+                    () => state.message ? t.div({ className: "col-lg-12" }, alertBox(state.message)) : null),
+                footer: (shut) => {
+                    close = shut;
+                    return [
+                        t.button({ type: "button", className: () => `btn secondary m-r-auto ${state.testing ? "loading" : ""}`, disabled: () => state.testing || state.saving,
+                            onclick: async () => {
+                                state.testing = true;
+                                state.message = null;
+                                state.message = await check(state);
+                                state.testing = false;
+                            } }, t.span({ className: "txt" }, "Test")),
+                        cancelButton(state, close), saveButton(state)];
+                },
+            });
         }
 
-        // modelsAccordion is every model the saved providers offer, by kind, with prices: built the first time it's opened
-        // (listing asks each provider), and asked again after a save.
-        function modelsAccordion() {
-            const body = t.div();
-            let built = false;
-            return t.details({ className: "accordion", ontoggle: (e) => {
-                if (e.target.open && !built) {
-                    built = true;
-                    body.replaceChildren(window.pocketone.llm.browser());
-                }
-            } },
-            t.summary(null, t.i({ className: "ri-list-check-2", ariaHidden: true }), t.span({ className: "txt" }, "Models"),
-                t.span({ className: "label" }, "what your providers offer, with prices")),
-            t.p({ className: "m-t-0 txt-hint" }, "Every model of each kind across the saved providers, as ", t.code(null, "provider/model"),
-                ". Prices are in each kind's own unit: text per million tokens, audio per minute, pictures per picture or megapixel."),
-            body);
+        async function testSaved(p) {
+            const id = app.utils.randomString();
+            data.tests = { ...data.tests, [p.name]: { testing: true, id } };
+            const result = await check(p);
+            // the provider may have been saved again meanwhile
+            if (data.tests[p.name]?.id === id) data.tests = { ...data.tests, [p.name]: result };
         }
+
+        function removeProvider(p) {
+            app.modals.confirm(`Remove "${p.name}"? Calls to ${p.name}/… models stop working, and its key is deleted.`, async () => {
+                try {
+                    await save("providers", p, null);
+                } catch (err) {
+                    app.checkApiError(err);
+                }
+            });
+        }
+
+        const iconButton = (icon, label, onclick, danger) => t.button({ type: "button", className: `btn sm circle transparent ${danger ? "danger" : "secondary"}`,
+            ariaLabel: app.attrs.tooltip(label), onclick }, t.i({ className: icon, ariaHidden: true }));
+
+        function providerRow(p, i) {
+            const result = () => data.tests[p.name];
+            const status = () => {
+                const r = result();
+                if (r?.kind === "success") return t.span({ className: "label success" }, p.keySet ? "Key works" : "Works");
+                if (r?.kind === "danger") return t.span({ className: "label danger" }, "Failed");
+                return t.span({ className: "label" }, p.keySet ? "Not tested" : "No key");
+            };
+            return t.div({ className: "list-item" },
+                t.i({ className: icons[p.type] || "ri-plug-line", ariaHidden: true }),
+                t.div({ style: "flex:1;min-width:0" },
+                    t.strong(null, typeOf(p.type).title),
+                    t.div({ className: "txt-hint" }, "Models are named ", t.code(null, `${p.name}/…`)),
+                    () => (result()?.kind === "danger" ? t.div({ className: "txt-danger" }, result().text) : null)),
+                status,
+                t.button({ type: "button", className: () => `btn sm secondary ${result()?.testing ? "loading" : ""}`, disabled: () => !!result()?.testing, onclick: () => testSaved(p) },
+                    t.span({ className: "txt" }, "Test")),
+                iconButton("ri-pencil-line", `Edit ${p.name}`, () => providerDialog(i)),
+                iconButton("ri-delete-bin-7-line", `Remove ${p.name}`, () => removeProvider(p), true));
+        }
+
+        const browseModels = () => modal({
+            title: "Models",
+            size: "lg",
+            body: t.div(null,
+                t.p({ className: "m-t-0 txt-hint" }, "Every model your providers offer, named as calls name it. ",
+                    "Prices are in each kind's own unit: text per million tokens, audio per minute, pictures per picture or megapixel."),
+                llm.browser()),
+            footer: (close) => [t.button({ type: "button", className: "btn transparent secondary", onclick: close }, t.span({ className: "txt" }, "Close"))],
+        });
+
+        // ---- Limits
+
+        // limitDialog edits the i-th limit, or adds one (-1) for a group's scope.
+        function limitDialog(group, i, scope = group.scopes[0].value) {
+            const old = i < 0 ? { scope, window: "day", metric: "cost", amount: 1 } : data.view.limits[i];
+            const state = store({ scope: old.scope, window: old.window, metric: old.metric, amount: String(old.amount), kind: old.kind || "", model: old.model || "",
+                saving: false, message: null });
+            const edit = (key) => (v) => { state[key] = v; state.message = null; };
+            let close = null;
+            modal({
+                state,
+                title: `${i < 0 ? "Add limit" : "Edit limit"}: ${group.title}`,
+                onsubmit: () => run(state, close, "limits", i < 0 ? null : old, { ...sentLimit(state) }),
+                body: t.div({ className: "grid" },
+                    group.scopes.length > 1
+                        ? t.div({ className: "col-lg-12" }, field("Who", pick(() => group.scopes, () => state.scope, edit("scope")),
+                            "Guests can start over by clearing their cookies, so only a limit for all of them together caps what they spend."))
+                        : null,
+                    t.div({ className: "col-md-4" }, t.div({ className: "field" }, t.label({}, () => (state.metric === "cost" ? "At most ($)" : "At most")),
+                        t.input({ type: "number", min: 0, step: () => (state.metric === "cost" ? "any" : "1"), required: true, value: () => state.amount,
+                            oninput: (e) => edit("amount")(e.target.value) }))),
+                    t.div({ className: "col-md-4" }, field("Of", pick(() => METRICS, () => state.metric, edit("metric")))),
+                    t.div({ className: "col-md-4" }, field("Per", pick(() => WINDOWS, () => state.window, edit("window")))),
+                    t.div({ className: "col-lg-12" }, t.details({ className: "accordion", open: !!(old.kind || old.model) },
+                        t.summary(null, t.span({ className: "txt" }, "More options")),
+                        t.div({ className: "grid" },
+                            t.div({ className: "col-md-6" }, field("Count only this kind",
+                                pick(() => [{ value: "", label: "Every kind" }, ...data.view.kinds.map((k) => ({ value: k, label: kindLabel(k) }))], () => state.kind, edit("kind")))),
+                            t.div({ className: "col-md-6" }, field("Count only this model",
+                                t.input({ type: "text", placeholder: "Every model", value: () => state.model, oninput: (e) => edit("model")(e.target.value) }),
+                                t.span(null, "As ", t.code(null, "provider/model"))))))),
+                    () => state.message ? t.div({ className: "col-lg-12" }, alertBox(state.message)) : null),
+                footer: (shut) => { close = shut; return [cancelButton(state, close, "m-r-auto"), saveButton(state)]; },
+            });
+        }
+
+        function removeLimit(l, text) {
+            app.modals.confirm(`Remove the limit "${text}"?`, async () => {
+                try {
+                    await save("limits", l, null);
+                } catch (err) {
+                    app.checkApiError(err);
+                }
+            });
+        }
+
+        function limitLine(group, l, i) {
+            const text = group.scopes.find((s) => s.value === l.scope).prefix + limitText(l);
+            // used: only limits many callers share have one number to show
+            const full = l.used != null && l.used >= l.amount;
+            const share = l.used == null ? 0 : Math.min(l.used / l.amount, 1);
+            return t.div({ className: "flex", style: "align-items:center;gap:5px;width:100%" },
+                t.div({ style: "flex:1;min-width:0" },
+                    t.div(null, text),
+                    l.amount === 0 ? t.div({ className: "txt-danger txt-sm" }, "Refuses every call it counts.")
+                        : l.used == null ? null : t.div({ className: full ? "txt-danger txt-sm" : "txt-hint txt-sm" },
+                        `${amountText(l, l.used)} used ${l.window === "day" ? "today" : "this month"}`
+                        + (full ? `. Calls are refused until ${l.window === "day" ? "00:00 UTC" : "the 1st (UTC)"}.` : "")),
+                    l.used == null || l.amount === 0 ? null : t.div({ ariaHidden: true, style: "height:4px;border-radius:2px;margin:5px 0;max-width:300px;overflow:hidden;background:var(--surfaceAlt3Color)" },
+                        t.div({ style: `height:100%;width:${share * 100}%;background:var(${full ? "--dangerColor" : "--infoColor"})` }))),
+                iconButton("ri-pencil-line", `Edit limit: ${text}`, () => limitDialog(group, i)),
+                iconButton("ri-delete-bin-7-line", `Remove limit: ${text}`, () => removeLimit(l, text), true));
+        }
+
+        function groupRow(group) {
+            const lines = data.view.limits.map((l, i) => ({ l, i })).filter(({ l }) => group.scopes.some((s) => s.value === l.scope));
+            // guest calls are refused unless a limit for all guests together counts them
+            const guests = group.scopes.some((s) => s.value === "guests");
+            const caps = lines.filter(({ l }) => l.scope === "guests").map(({ l }) => l);
+            const off = guests && !caps.length;
+            const some = guests && !off && !caps.some((l) => !l.kind && !l.model);
+            return t.div({ className: "list-item", style: "align-items:flex-start" },
+                t.i({ className: group.icon, ariaHidden: true, style: "margin-top:3px" }),
+                t.div({ style: "flex:1;min-width:0;display:flex;flex-direction:column;gap:5px" },
+                    t.div(null, t.strong(null, group.title), off ? t.span({ className: "label warning m-l-10" }, "Off") : null),
+                    off ? t.div({ className: "txt-hint" }, "Guest calls are refused until you set a limit for all guests together, unless the app's own code caps them.") : null,
+                    some ? t.div({ className: "txt-hint" }, "The limits for all guests together count only some kinds or models. Other guest calls are refused, unless the app's own code caps them.") : null,
+                    ...lines.map(({ l, i }) => limitLine(group, l, i)),
+                    !lines.length && group.none ? t.div({ className: "txt-hint" }, group.none) : null),
+                t.button({ type: "button", className: "btn sm secondary", onclick: () => limitDialog(group, -1, guests && !off ? "guest" : undefined) },
+                    t.span({ className: "txt" }, off ? "Allow guests" : "Add limit")));
+        }
+
+        // ---- The page
+
+        const stat = (label, value, hint) => t.div({ className: "col-md-4" },
+            t.div({ style: "height:100%;padding:12px 15px;border-radius:var(--borderRadius);background:var(--surfaceAlt1Color);border:1px solid var(--surfaceAlt3Color)" },
+                t.div({ className: "txt-hint txt-sm" }, label), t.div({ style: "font-size:1.5em;line-height:1.5" }, value), t.div({ className: "txt-hint txt-sm" }, hint)));
+        const calls = (n) => `${n.toLocaleString("en-US")} call${n === 1 ? "" : "s"}`;
+        const heading = (title, ...buttons) => t.div({ className: "flex m-b-sm", style: "align-items:center;gap:10px" },
+            t.h6({ style: "margin:0 auto 0 0" }, title), ...buttons);
 
         load();
 
-        return t.div({},
-            () => {
-                if (data.loading) {
-                    return t.div({ className: "block txt-center" }, t.span({ className: "loader lg" }));
-                }
-                return t.form(
-                    { className: "grid", onsubmit: save },
-                    t.div({ className: "col-lg-12" },
-                        t.p({ className: "m-t-0" },
-                            "The cloud providers behind ", t.code(null, "$llm"), " in your pages, each on your own key. ",
-                            "Every call names its model as ", t.code(null, "provider/model"), ": with a provider named ",
-                            t.code(null, "vultr"), ", ", t.code(null, "vultr/glm-5.3"), " is its glm-5.3 model."),
-                    ),
-                    t.div({ className: "col-lg-12" },
-                        () => data.providers.length
-                            ? t.div({ className: "accordions" }, ...data.providers.map(providerAccordion))
-                            : t.div({ className: "block txt-center txt-hint p-base" }, "No providers yet."),
-                    ),
-                    t.div({ className: "col-lg-12" },
-                        t.button({ type: "button", className: "btn secondary sm", onclick: add },
-                            t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "New provider")),
-                    ),
-                    t.div({ className: "col-lg-12" }, t.hr()),
-                    t.div({ className: "col-lg-12" }, modelsAccordion()),
-                    t.div({ className: "col-lg-12" }, t.hr()),
-                    t.div({ className: "col-lg-12" },
-                        t.h6({ className: "m-b-xs" }, "Limits"),
-                        t.p({ className: "m-t-0 txt-hint" },
-                            "Every call passes these before it reaches a provider; one that's used up refuses the call until its day or month resets (UTC). ",
-                            "Page code counts a call for its user or guest with ", t.code(null, "$llm.for(e)"), "; plain ", t.code(null, "$llm"),
-                            " counts only toward the whole app. A call can go over by its own cost: limits are checked before and counted after."),
-                        () => {
-                            const sp = data.view?.spend;
-                            return sp ? t.p({ className: "m-t-0" },
-                                `Spent today: ${money(sp.todayMicroUSD)} over ${sp.todayCalls} call${sp.todayCalls === 1 ? "" : "s"}`,
-                                sp.refusedToday ? `, ${sp.refusedToday} refused` : "",
-                                `. This month: ${money(sp.monthMicroUSD)}.`) : null;
-                        },
-                    ),
-                    () => data.limits.some((l) => l.scope === "guests")
-                        ? null
-                        : t.div({ className: "col-lg-12" }, t.div({ className: "alert warning" }, t.div({ className: "content" },
-                            "Guest calls are off: a page that calls ", t.code(null, "$llm.for(e)"), " for a visitor who isn't signed in is refused until you add a limit for all guests together."))),
-                    t.div({ className: "col-lg-12" }, () => data.limits.length
-                        ? t.div(null, ...data.limits.map(limitRow))
-                        : t.div({ className: "block txt-center txt-hint p-base" }, "No limits: calls are never refused for spending.")),
-                    t.div({ className: "col-lg-12" },
-                        t.button({ type: "button", className: "btn secondary sm", onclick: addLimit },
-                            t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "New limit")),
-                    ),
-                    () => data.message
-                        ? t.div({ className: "col-lg-12" },
-                            t.div({ className: `alert ${data.message.kind}` }, t.div({ className: "content" }, data.message.text)))
-                        : null,
-                    t.div({ className: "col-lg-12" }, t.hr()),
-                    t.div({ className: "col-lg-12" },
-                        t.div({ className: "flex" },
-                            t.div({ className: "m-r-auto" }),
-                            t.button({
-                                type: "button",
-                                className: "btn transparent secondary",
-                                hidden: () => !hasChanges(),
-                                disabled: () => data.saving,
-                                onclick: () => { data.message = null; load(); },
-                            }, t.span({ className: "txt" }, "Cancel")),
-                            t.button({
-                                className: () => `btn expanded-lg ${data.saving ? "loading" : ""}`,
-                                disabled: () => data.saving || !hasChanges(),
-                            }, t.span({ className: "txt" }, "Save changes")),
-                        ),
-                    ),
-                );
-            },
-        );
+        return t.div({}, () => {
+            if (data.loading) return t.div({ className: "block txt-center" }, t.span({ className: "loader lg" }));
+            if (!data.view) return null; // the error is in a toast
+            const sp = data.view.spend;
+            return t.div(null,
+                t.p({ className: "m-t-0 m-b-base txt-hint" }, "The AI models behind ", t.code(null, "$llm"), " in your pages, on your own keys."),
+                t.div({ className: "grid m-b-base" },
+                    stat("Spent today", money(sp.todayMicroUSD / 1e6), calls(sp.todayCalls)),
+                    stat("Spent this month", money(sp.monthMicroUSD / 1e6), "Since the 1st (UTC)"),
+                    stat("Refused today", calls(sp.refusedToday), "Before reaching a provider")),
+                heading("Providers",
+                    data.view.providers.length ? t.button({ type: "button", className: "btn sm transparent secondary", onclick: browseModels }, t.span({ className: "txt" }, "Browse models")) : null,
+                    t.button({ type: "button", className: "btn sm secondary", onclick: () => providerDialog(-1) },
+                        t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "Add provider"))),
+                data.view.providers.length
+                    ? t.div({ className: "list m-b-base" }, ...data.view.providers.map(providerRow))
+                    : t.div({ className: "list m-b-base" }, t.div({ className: "list-item txt-hint" }, "No providers yet. Add one to call its models.")),
+                heading("Who can use it, and how much"),
+                t.div({ className: "list" }, ...GROUPS.map(groupRow)),
+                t.p({ className: "txt-hint" }, "Page code says whom a call is for with ", t.code(null, "$llm.for(e)"), "; plain ", t.code(null, "$llm"),
+                    " counts only toward the whole app. Limits are checked before a call and counted after it, so the last one can go over by its own cost."));
+        });
     }
 
     window.pocketone.settingsPages ||= {};

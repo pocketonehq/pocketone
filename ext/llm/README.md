@@ -51,19 +51,18 @@ The module is `pocketone.dev/ext/llm`.
 
 ## Configure
 
-**Settings → Extensions → LLM** (superusers) lists your providers. Press **New provider**, pick its type, give it a name (the part
+**Settings → Extensions → LLM** (superusers) shows what the app has spent, your providers and your limits. Press **Add provider**, pick its type, give it a name (the part
 before the slash in a model) and enter its key: an endpoint for `openai` providers (with its version path, like
 `https://api.groq.com/openai/v1`), the account ID for Cloudflare (with a token that has Workers AI permission). Vultr,
-Cloudflare and OpenRouter providers can't be saved without a key; an `openai` one can (a local Ollama has none). Each
-provider's **Test** checks its key, typed or saved, without spending anything, and its check mark turns green when it
-passes. Saving applies at once.
+Cloudflare and OpenRouter providers can't be saved without a key; an `openai` one can (a local Ollama has none). **Test**,
+in the dialog or on a provider's row, checks its key without spending anything. Saving applies at once.
 
 Keys stay on the server: the screen never shows a saved key again, and a key is never sent to an endpoint other than the
 one it was entered for (change a provider's endpoint and you enter its key again). The settings are in the app's
 [key-value store](../kv/README.md), under the private name `_llm/settings` (only Go code reaches it; the kv/v1 API
 and `$kv` don't).
 
-Under the providers, **Limits** cap what the app spends: the whole app, each signed-in user, each guest or all guests
+Under the providers, **Who can use it, and how much** has the limits on what the app spends: the whole app, each signed-in user, each guest or all guests
 together, at most so many US dollars, output tokens, input tokens or calls a UTC day or month, optionally for one kind
 or model. Every call passes them before it reaches a provider, and a used-up limit refuses it with code `limit` (429).
 Page code says whom a call is for with `$llm.for(ctx)` (a page's `ctx` or a route's `e`): its signed-in user, or else a
@@ -133,7 +132,7 @@ No prices means the price isn't known. Extras a call may not use (web search, ca
 listed, and a model with a price in a unit that can't be put in these (per inference step) lists none rather than
 look cheaper than it is.
 
-Settings → Extensions → LLM lists every model of each kind across your providers under **Models**, searchable and cheapest first.
+**Browse models** in Settings → Extensions → LLM lists every model of each kind across your providers, searchable and cheapest first.
 Other dashboard screens use the same pieces through `window.pocketone.llm`: `select({ kind, value, onchange })` is a
 searchable dropdown of a kind's models with their prices. Give it the work the model is
 for, `job: () => ({ "1M input tokens": 0.006, "1M output tokens": 0.002 })` (how much of each price unit the work uses)

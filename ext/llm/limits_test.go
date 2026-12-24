@@ -191,6 +191,50 @@ func TestLimitSettings(t *testing.T) {
 	}
 }
 
+// The settings say how much of a shared limit is used. A limit on each user or guest has no one number.
+func TestSettingsShowLimitUse(t *testing.T) {
+	app, _ := setup(t)
+	withLimits(t, app,
+		llm.Limit{Scope: "app", Window: "day", Metric: "calls", Amount: 10},
+		llm.Limit{Scope: "guests", Window: "month", Metric: "calls", Amount: 10},
+		llm.Limit{Scope: "app", Window: "day", Metric: "calls", Amount: 10, Kind: "image"},
+		llm.Limit{Scope: "user", Window: "day", Metric: "calls", Amount: 10},
+		llm.Limit{Scope: "guest", Window: "day", Metric: "calls", Amount: 10},
+	)
+	for _, subject := range []string{"", "guest:a", "guest:b"} {
+		if err := complete(app, subject); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sec, _ := settingsv1.SectionOf(app, "llm")
+	out, err := sec.Get(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v struct {
+		Limits []struct {
+			Scope string
+			Used  *float64
+		}
+	}
+	if err := json.Unmarshal(out, &v); err != nil {
+		t.Fatal(err)
+	}
+	if len(v.Limits) != 5 {
+		t.Fatalf("limits: %s", out)
+	}
+	for i, want := range []float64{3, 2, 0} {
+		if v.Limits[i].Used == nil || *v.Limits[i].Used != want {
+			t.Errorf("limit %d (%s): used %v, want %v", i, v.Limits[i].Scope, v.Limits[i].Used, want)
+		}
+	}
+	for _, l := range v.Limits[3:] {
+		if l.Used != nil {
+			t.Errorf("a limit on each %s says it's used %v", l.Scope, *l.Used)
+		}
+	}
+}
+
 const forHooks = `
 routerAdd("GET", "/llm-for", async (e) => {
   const r = await $llm.for(e).text.completeAsync({ model: "fake/chat-1", prompt: "hi" });

@@ -42,8 +42,8 @@ Open your dashboard, go to **Settings → Extensions → LLM** and add a provide
 - **OpenAI-compatible API**: OpenAI, Groq, Together, or a model on your own machine with Ollama or llama-server. Give the
   endpoint with its version path (`http://localhost:11434/v1` for Ollama).
 
-Press **New provider** and pick its type. Give it a short name (it's how your code picks it) and its key, press its
-**Test**, then **Save changes**.
+Press **Add provider** and pick its type. Give it a short name (it's how your code picks it) and its key, press
+**Test**, then **Save**.
 
 ## Name a model
 

@@ -10,6 +10,11 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - LLM's settings moved in the dashboard, from **Settings → System** to **Settings → Extensions → LLM**. Update bookmarks: the old address, `#/settings/llm`, is gone.
 
+### Changed
+
+- **Settings → Extensions → LLM** has a new layout: what the app has spent on top, then the providers, then the limits, grouped by who they're for (the whole app, signed-in users, guests). Each limit reads as a sentence, and one on the whole app or all guests together shows how much of it is used. Providers and limits are added and edited in a dialog that saves by itself, so there's no **Save changes** button. The model list is behind **Browse models**.
+- The Guests row says when guest calls are off, and **Allow guests** adds the limit that turns them on.
+
 ## 0.1.1 (2026-12-20)
 
 ### Added

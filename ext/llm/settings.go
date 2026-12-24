@@ -134,27 +134,44 @@ type providerView struct {
 
 }
 
+// limitView is a limit as Get returns it: with how much of it is used, when many callers share it. A limit on each user
+// or each guest has as many answers as callers, so it has none here.
+type limitView struct {
+	Limit
+	Used *float64 `json:"used,omitempty"` // in the metric's unit, in the current day or month: shown, never saved
+}
+
 // settingsView is the section's values.
 type settingsView struct {
 	Providers []providerView `json:"providers"`
-	Limits    []Limit        `json:"limits"`
+	Limits    []limitView    `json:"limits"`
 	Types     []TypeInfo     `json:"types"`
 	Kinds     []string       `json:"kinds"`
 	Spend     spend          `json:"spend"` // from the ledger: shown, never saved
 }
 
-func (s settingsSection) Get(context.Context) (json.RawMessage, error) {
+func (s settingsSection) Get(ctx context.Context) (json.RawMessage, error) {
 	cur, err := LoadSettings(s.r.app)
 	if err != nil {
 		return nil, err
 	}
-	sp, err := s.r.spend(context.Background())
+	sp, err := s.r.spend(ctx)
 	if err != nil {
 		return nil, err
 	}
-	v := settingsView{Types: Types, Kinds: kinds, Providers: []providerView{}, Limits: cur.Limits, Spend: sp}
-	if v.Limits == nil {
-		v.Limits = []Limit{}
+	v := settingsView{Types: Types, Kinds: kinds, Providers: []providerView{}, Limits: []limitView{}, Spend: sp}
+	now := time.Now()
+	for _, l := range cur.Limits {
+		lv := limitView{Limit: l}
+		if l.Scope == ScopeApp || l.Scope == ScopeGuests {
+			since, _ := windowStart(now, l.Window)
+			n, err := s.r.used(ctx, l, &call{}, since)
+			if err != nil {
+				return nil, err
+			}
+			lv.Used = &n
+		}
+		v.Limits = append(v.Limits, lv)
 	}
 	for _, p := range cur.Providers {
 		pv := providerView{Provider: p, KeySet: p.Key != "", KeyHint: keyHint(p.Key)}

@@ -111,12 +111,12 @@
     },
     {
       "file": "ext/llm/docs/guides/limits-settings.webp",
-      "shows": "Settings → Extensions → LLM: four limits under today's and this month's spend",
+      "shows": "Settings → Extensions → LLM: today's and this month's spend, two providers, and four limits grouped by who they're for",
       "pages": [
         "/docs/ai/guides/limits"
       ],
       "feature": "dashboard: Settings → Extensions → LLM, limits (ext/llm ui)",
-      "retake": "dashboard /_/, Settings → Extensions → LLM, with four limits set"
+      "retake": "dashboard /_/, Settings → Extensions → LLM, with two providers and four limits set"
     },
     {
       "file": "site/pb_pages/(main)/docs/screenshots/dashboard-superuser-login.webp",
