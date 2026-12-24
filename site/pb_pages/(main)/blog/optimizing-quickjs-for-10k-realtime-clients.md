@@ -305,30 +305,30 @@ There are four ways to run your code in PocketOne. Your hooks run on QuickJS, or
 | Computing at once | One hook | One per core | 8 calls, or what you set | One per core |
 | Can use your app's data | Yes | Yes | Only what the hook gives it | Yes |
 
-There are two things to compare here: how fast each one gets through a single job, and how many jobs it can do at the same time. I tested them separately. The WASM modules are written in Zig, and I ran every route under load before I started timing, so nothing here includes a first call.
+There are two things to compare here: how fast each one gets through a single job, and how many jobs it can do at the same time. I tested them separately. All three charts show requests per second, so a longer bar is faster. The WASM modules are written in Zig, and I ran every route under load before I started timing, so nothing here includes a first call.
 
 **A single job.** This one works out the last six digits of the one millionth Fibonacci number. Every step needs the two numbers before it, so the work can't be split up and extra cores don't help. I sent one request at a time:
 
 <figure class="bar-chart">
-  <figcaption>One large Fibonacci number, milliseconds (shorter is faster)</figcaption>
+  <figcaption>One request at a time: Fibonacci, requests per second</figcaption>
   <div class="bar-group"><span>QuickJS</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 28.6%"></span><span>51 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 4.7%"></span><span>20</span></div>
     </div>
   </div>
   <div class="bar-group"><span>goja</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>125 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 1.9%"></span><span>8</span></div>
     </div>
   </div>
   <div class="bar-group"><span>WASM from QuickJS</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 2.6%"></span><span>4.7 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 49.5%"></span><span>213</span></div>
     </div>
   </div>
   <div class="bar-group"><span>Go from QuickJS</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 1.8%"></span><span>3.3 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>301</span></div>
     </div>
   </div>
 </figure>
@@ -338,25 +338,25 @@ QuickJS is more than twice as fast as goja here. WASM and Go are compiled to mac
 The second job is the heavy JSON route from above, also one request at a time. It builds a list of 2,000 items in JavaScript, then runs it through `JSON.stringify` and `JSON.parse`. On QuickJS those two take about 60% of the time, and PocketOne runs them in Go instead of in the engine:
 
 <figure class="bar-chart">
-  <figcaption>One round of heavy JSON work, milliseconds (shorter is faster)</figcaption>
+  <figcaption>One request at a time: heavy JSON work, requests per second</figcaption>
   <div class="bar-group"><span>QuickJS</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 26.7%"></span><span>2.4 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 53.5%"></span><span>422</span></div>
     </div>
   </div>
   <div class="bar-group"><span>goja</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>6.3 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 20.0%"></span><span>158</span></div>
     </div>
   </div>
   <div class="bar-group"><span>WASM from QuickJS</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 35.6%"></span><span>3.2 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 40.2%"></span><span>317</span></div>
     </div>
   </div>
   <div class="bar-group"><span>Go from QuickJS</span>
     <div>
-      <div class="bar-line size"><span class="bar" style="--w: 20.0%"></span><span>1.8 ms</span></div>
+      <div class="bar-line size"><span class="bar" style="--w: 70.0%"></span><span>552</span></div>
     </div>
   </div>
 </figure>
@@ -366,7 +366,7 @@ That keeps QuickJS close to Go and ahead of WASM. The WASM module has to bring i
 **Many jobs at once.** Here 50 clients each ask for a count of the prime numbers below 60,000. The requests have nothing to do with each other, so they can all run at the same time if there are cores for them:
 
 <figure class="bar-chart">
-  <figcaption>Counting primes for 50 clients at once, requests per second (longer is faster)</figcaption>
+  <figcaption>50 requests at once: counting primes, requests per second</figcaption>
   <div class="bar-group"><span>QuickJS</span>
     <div>
       <div class="bar-line size"><span class="bar" style="--w: 0.2%"></span><span>16</span></div>
@@ -397,7 +397,7 @@ What you notice every day is the code. Helpers at the top of the file, a shared 
 
 **Use Go when a hook spends its time computing.** You write the slow part as an [extension](/docs/writing-an-extension), give it a name your hooks can call, and compile it into your build. Your other hooks keep running while it works. If it's something other people could use, [send it in](/docs/writing-an-extension#contributing-an-extension) and it can become part of PocketOne.
 
-**Use WASM when you don't want to build your own PocketOne**, or when the code you need already exists in something like C or Rust. You put the compiled [module](/docs/wasm) in `pb_hooks` and call it with `$wasm.run.async()`. Your other hooks keep running here too. A module loads on its first call and stays loaded, but every call runs it with new, empty memory. It can't remember anything from the last call, and one request's data can't end up in another's. It helps most when the work is in your own code. If the hook spends its time in something like `JSON.parse`, plain JavaScript can be faster, as the JSON chart shows.
+**Use WASM when you don't want to build your own PocketOne**, or when the code you need already exists in something like C or Rust. You put the compiled [module](/docs/wasm) in `pb_hooks` and call it with `$wasm.run.async()`. Your other hooks keep running here too. A module [stays loaded after its first call](/blog/faster-wasm-modules), but every call runs it with new, empty memory. It can't remember anything from the last call, and one request's data can't end up in another's. It helps most when the work is in your own code. If the hook spends its time in something like `JSON.parse`, plain JavaScript can be faster, as the JSON chart shows.
 
 **Use goja if you want PocketBase's own engine**, or if many of your hooks compute at the same time and you want to keep that work in JavaScript. A single hook takes longer on goja, but it can run one on every core. `--jsvm=goja` switches to it. WASM modules and functions from extensions aren't available in goja hooks.
 
