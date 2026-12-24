@@ -12,7 +12,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 - **Going back to an earlier release:** it won't find the renamed values, extensions' settings included. Take a backup before upgrading and restore it if you go back.
 - **Over HTTP, the CLI and MCP a value is a string.** Send `"value": "{\"minutes\":15}"` where you sent `"value": {"minutes":15}`, and parse the `value` you get back. `$kv` still takes and returns the value itself.
 - **Check who has the `kv` and `kv:read` scopes.** They now reach every value, extensions' API keys and PocketBase's own settings included. Names starting with `_` used to be refused.
-- **Go code:** `kvv1.Get` and `kvv1.Set` are `kvv1.GetObject` and `kvv1.SetObject`, and call the app's kv/v1 provider: declare `Requires: extkit.IDs("kv/v1")`, register `kv.New()`, and don't call them in `Register` or inside a transaction. `Lookup`, `SetRaw`, `MoveParam`, `MoveParamOnce`, `ParamID` and the private-name helpers are gone.
+- **Go code:** `kvv1.Get` and `kvv1.Set` are `kvv1.GetObject` and `kvv1.SetObject`, and call the app's kv/v1 provider: declare `Requires: extkit.IDs("kv/v1")`, register `kv.New()`, and don't call them in `Register`. `Lookup`, `SetRaw`, `MoveParam`, `MoveParamOnce`, `ParamID` and the private-name helpers are gone.
 
 ### Added
 

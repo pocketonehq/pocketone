@@ -27,9 +27,17 @@ entries, err := kvv1.List(app, "storytime/")                // by name prefix, s
 
 `kvv1.Contract.Must(app)` is the store itself, whose `Get` also returns when a value was created and updated.
 
-Call these from hooks, routes and jobs, not from an extension's `Register`, where contracts can't be looked up yet. The
-provider isn't part of a transaction you have open: read before it starts, and write after it ends (a write inside it
-waits for the transaction, which waits for the write).
+Call these from hooks, routes and jobs, not from an extension's `Register`, where contracts can't be looked up yet.
+
+Inside a transaction, pass its app, as with any PocketBase call, and the read or write is part of it:
+
+```go
+err := app.RunInTransaction(func(tx core.App) error {
+	return kvv1.SetObject(tx, "storytime/settings", s) // undone if the transaction fails
+})
+```
+
+With the outer `app` there, a write waits for the transaction, which waits for the write.
 
 **From page code and pb_hooks**, ext/kv gives `$kv` (sync, local):
 
@@ -66,6 +74,8 @@ the old store aren't copied.
 
 - Return a value exactly as it was set, `ErrNotFound` for a name with none, `ErrInvalidName` for an empty name and
   `ErrTooLarge` for a value bigger than you keep.
+- Use the caller's transaction when there is one (`tx, ok := kvv1.TxFrom(ctx)`) if you keep values in the app's
+  database. A store outside it can't take part: its writes stay when the transaction fails.
 - Be quick: extensions read their settings here as they need them, some on every request.
 
 ## Extensions

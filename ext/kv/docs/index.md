@@ -126,7 +126,8 @@ your page code decides what, if anything, they see.
 
 - **Where values live:** the value named `storytime/settings` is the `_params` row with that id. PocketBase's own settings
   are the row `settings`, and extensions keep theirs under names like `_llm/settings`, so `$kv.list()` returns those too.
-- **Transactions:** the store isn't part of a transaction you have open. Read before it starts and write after it ends.
+- **Transactions:** in Go, inside `app.RunInTransaction` pass the transaction's app and the read or write is part of it.
+  `$kv` can't join one: inside `$app.runInTransaction`, call `$kv.set` and `$kv.delete` after it ends.
 - **Turning it off:** `kv: {enabled: false}` in `pocketone.yaml` removes `$kv` and the API, and turns off the extensions
   that keep their settings here.
 

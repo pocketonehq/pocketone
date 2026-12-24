@@ -27,6 +27,14 @@ const maxValueBytes = 1 << 20
 // store is kv/v1 over PocketBase's _params: a name is a row's id, as it is.
 type store struct{ app core.App }
 
+// db is the app to read and write with: the caller's transaction, when the call is part of one.
+func (s store) db(ctx context.Context) core.App {
+	if tx, ok := kvv1.TxFrom(ctx); ok {
+		return tx
+	}
+	return s.app
+}
+
 // row is a _params row, with its value read and written as text. It's saved as a model of that table, so PocketBase's
 // own hooks on it run (saving `settings` reloads the app's settings; deleting it is refused).
 type row struct {
@@ -91,9 +99,9 @@ func find(app core.App, name string) (*row, error) {
 	return r, err
 }
 
-func (s store) List(_ context.Context, _ extkit.Auth, in kvv1.ListInput) (kvv1.Listing, error) {
+func (s store) List(ctx context.Context, _ extkit.Auth, in kvv1.ListInput) (kvv1.Listing, error) {
 	var rows []*row
-	q := s.app.ModelQuery(&row{})
+	q := s.db(ctx).ModelQuery(&row{})
 	if in.Prefix != "" {
 		q.AndWhere(dbx.NewExp("substr([[id]], 1, length({:p})) = {:p}", dbx.Params{"p": in.Prefix}))
 	}
@@ -108,22 +116,22 @@ func (s store) List(_ context.Context, _ extkit.Auth, in kvv1.ListInput) (kvv1.L
 	return out, nil
 }
 
-func (s store) Get(_ context.Context, _ extkit.Auth, in kvv1.Key) (kvv1.Entry, error) {
-	r, err := find(s.app, in.Name)
+func (s store) Get(ctx context.Context, _ extkit.Auth, in kvv1.Key) (kvv1.Entry, error) {
+	r, err := find(s.db(ctx), in.Name)
 	if err != nil {
 		return kvv1.Entry{}, err
 	}
 	return r.entry(), nil
 }
 
-func (s store) Set(_ context.Context, _ extkit.Auth, in kvv1.SetInput) (e kvv1.Entry, err error) {
+func (s store) Set(ctx context.Context, _ extkit.Auth, in kvv1.SetInput) (e kvv1.Entry, err error) {
 	if len(in.Value) > maxValueBytes {
 		return e, kvv1.ErrTooLarge
 	}
-	if in.Name == "settings" && !loads(s.app, in.Value) {
+	if in.Name == "settings" && !loads(s.db(ctx), in.Value) {
 		return e, &extkit.Error{Code: "invalid_value", Message: "PocketBase can't load these settings", Status: 400}
 	}
-	err = s.app.RunInTransaction(func(tx core.App) error {
+	err = s.db(ctx).RunInTransaction(func(tx core.App) error {
 		now := types.NowDateTime()
 		r, err := find(tx, in.Name)
 		if errors.Is(err, kvv1.ErrNotFound) {
@@ -156,13 +164,13 @@ func loads(app core.App, value string) bool {
 	return err == nil && jsonv2.Unmarshal(plain, &core.Settings{}) == nil
 }
 
-func (s store) Delete(_ context.Context, _ extkit.Auth, in kvv1.Key) error {
-	r, err := find(s.app, in.Name)
+func (s store) Delete(ctx context.Context, _ extkit.Auth, in kvv1.Key) error {
+	r, err := find(s.db(ctx), in.Name)
 	if errors.Is(err, kvv1.ErrNotFound) {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	return s.app.Delete(r)
+	return s.db(ctx).Delete(r)
 }

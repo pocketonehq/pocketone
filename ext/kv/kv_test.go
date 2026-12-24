@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -443,5 +444,46 @@ func TestPlainNamesFirst(t *testing.T) {
 				t.Fatalf("read %q in a bootstrap hook", got)
 			}
 		})
+	}
+}
+
+// Given a transaction's app, reads and writes are part of the transaction.
+func TestTransaction(t *testing.T) {
+	app := newApp(t)
+	if err := kvv1.SetInt(app, "gone", 1); err != nil {
+		t.Fatal(err)
+	}
+	for _, fail := range []error{errors.New("undo"), nil} {
+		done := make(chan error, 1)
+		go func() {
+			done <- app.RunInTransaction(func(tx core.App) error {
+				if err := kvv1.SetInt(tx, "n", 1); err != nil {
+					return err
+				}
+				if n, found, err := kvv1.GetInt(tx, "n"); err != nil || !found || n != 1 {
+					t.Errorf("read inside: %d %v %v", n, found, err)
+				}
+				if l, err := kvv1.List(tx, "n"); err != nil || len(l) != 1 {
+					t.Errorf("list inside: %+v %v", l, err)
+				}
+				if err := kvv1.Delete(tx, "gone"); err != nil {
+					return err
+				}
+				return fail
+			})
+		}()
+		select {
+		case err := <-done:
+			if !errors.Is(err, fail) {
+				t.Fatal(err)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("hung")
+		}
+		_, n, _ := kvv1.GetInt(app, "n")
+		_, gone, _ := kvv1.GetInt(app, "gone")
+		if committed := fail == nil; n != committed || gone == committed {
+			t.Fatalf("after (error %v): n stored %v, gone still there %v", fail, n, gone)
+		}
 	}
 }
