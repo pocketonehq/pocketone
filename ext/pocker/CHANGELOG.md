@@ -12,6 +12,10 @@ Sections named after a PocketOne release are from before extensions had versions
 - The `max_concurrent_js` limit. An instance runs one piece of JS at a time, and calls that wait no longer hold others
   up, so it limited nothing. The key in an existing config is ignored; delete it.
 
+### Fixed
+
+- Shutting down stops every app. Before, an app that was restarting (`app.Restart()`, changed settings or `pb_hooks`) could start again after the shutdown had stopped the others, and the shutdown didn't wait for the app of an instance that was just removed or under maintenance to finish stopping, so the process could exit while it still had its databases open.
+
 ## 0.1.5 (2026-12-20)
 
 ### Fixed

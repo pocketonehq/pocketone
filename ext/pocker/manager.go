@@ -58,6 +58,8 @@ type Manager struct {
 	mu         sync.RWMutex
 	apps       map[string]*appSlot // by ID
 	restarting map[string]bool     // by ID: the next stop is a restart (recycle), under mu
+	live       map[*appSlot]bool   // every app not yet stopped, also one dropped from apps while it stops; under mu
+	closed     bool                // Shutdown has begun: nothing starts any more; under mu
 
 	onExit atomic.Pointer[func(runtimev1.Exit)] // runtime/v1's exit signal, set by the host
 }
@@ -83,8 +85,9 @@ func (m *Manager) exit(x runtimev1.Exit) {
 }
 
 // stopped is an app slot's stop: an exit, a restart when recycle asked for one.
-func (m *Manager) stopped(id string) {
+func (m *Manager) stopped(id string, slot *appSlot) {
 	m.mu.Lock()
+	delete(m.live, slot)
 	restarting := m.restarting[id]
 	delete(m.restarting, id)
 	m.mu.Unlock()
@@ -220,6 +223,7 @@ func NewManager(scope *extkit.Scope, opts ManagerOptions) *Manager {
 		held:     map[string]chan struct{}{},
 		log:      opts.Logger,
 		apps:     map[string]*appSlot{},
+		live:     map[*appSlot]bool{},
 		dir:      opts.Directory,
 	}
 	if m.dir == nil {
@@ -312,13 +316,18 @@ func (m *Manager) app(inst Instance) (*runningApp, error) {
 // slot returns the instance's app slot once its start has finished, starting the app (once, shared by concurrent
 // callers) if needed.
 //
-// It never starts one while WithInstanceStopped holds the instance or while the instance is blocked, whatever got
-// the caller here (a request past Precheck, StartInstance, the supervisor's probe): the check and the start's slot
-// are under m.mu, which WithInstanceStopped also takes. Such a call gets a slot with a *refusedError.
+// It never starts one while WithInstanceStopped holds the instance, while the instance is blocked or once Shutdown has
+// begun, whatever got the caller here (a request past Precheck, StartInstance, the supervisor's probe, a restart): the
+// check and the start's slot are under m.mu, which WithInstanceStopped and Shutdown also take. Such a call gets a slot
+// with a *refusedError.
 func (m *Manager) slot(inst Instance) *appSlot {
 	m.mu.Lock()
 	slot, ok := m.apps[inst.ID]
 	if !ok {
+		if m.closed {
+			m.mu.Unlock()
+			return refusedSlot(http.StatusServiceUnavailable, "the server is shutting down")
+		}
 		if _, busy := m.held[inst.ID]; busy {
 			m.mu.Unlock()
 			return refusedSlot(http.StatusServiceUnavailable, "this instance is being updated; retry shortly")
@@ -328,21 +337,25 @@ func (m *Manager) slot(inst Instance) *appSlot {
 			return refusedSlot(cur.Blocked.Status, cur.Blocked.Message)
 		}
 		id := inst.ID
-		slot = &appSlot{done: make(chan struct{}), onStopped: func() { m.stopped(id) }}
+		slot = &appSlot{done: make(chan struct{}), onStopped: func() { m.stopped(id, slot) }}
 		m.apps[inst.ID] = slot
+		m.live[slot] = true
 		m.mu.Unlock()
 
 		t := time.Now()
 		slot.app, slot.err = startApp(m.opts, inst)
+		if slot.err != nil { // before done closes: whoever waits for the slot may remove the folder next
+			openInstanceLog(instanceDir(m.opts, inst)).Write("stderr", "Instance failed to start: "+slot.err.Error())
+		}
 		close(slot.done)
 		if slot.err != nil {
 			m.mu.Lock()
+			delete(m.live, slot)
 			if m.apps[inst.ID] == slot {
 				delete(m.apps, inst.ID)
 			}
 			m.mu.Unlock()
 			m.log.Error("pocker: instance failed to start", "id", inst.ID, "error", slot.err)
-			openInstanceLog(instanceDir(m.opts, inst)).Write("stderr", "Instance failed to start: "+slot.err.Error())
 			m.emit(Event{Kind: EventFailed, InstanceID: inst.ID, Reason: slot.err.Error()})
 			m.exit(runtimev1.Exit{InstanceID: inst.ID, Err: slot.err})
 		} else {
@@ -529,10 +542,15 @@ func (m *Manager) stopInstance(id string) bool {
 	return slot.app != nil
 }
 
-// Shutdown stops every running app.
+// Shutdown stops every app, waiting for those still starting or already stopping, and keeps new ones from starting
+// (a request or StartInstance is refused, and an app that was restarting stays stopped).
 func (m *Manager) Shutdown() {
 	m.mu.Lock()
-	slots := m.apps
+	m.closed = true
+	slots := make([]*appSlot, 0, len(m.live))
+	for s := range m.live {
+		slots = append(slots, s)
+	}
 	m.apps = map[string]*appSlot{}
 	m.mu.Unlock()
 	var wg sync.WaitGroup
@@ -734,6 +752,7 @@ func (m *Manager) catchRestart(id string, slot *appSlot) {
 			}
 			caught = true
 			m.mu.Lock()
+			delete(m.live, slot)
 			if m.apps[id] == slot {
 				delete(m.apps, id)
 			}
