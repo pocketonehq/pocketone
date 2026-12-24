@@ -11,6 +11,7 @@
 - [Access](/docs/extensions/access)
 - [Amazon SES](/docs/extensions/ses)
 - [API Tokens](/docs/extensions/api-tokens)
+- [API URL](/docs/extensions/api-url)
 - [Auto TLS](/docs/extensions/autotls)
 - [Bulk Mail](/docs/extensions/bulkmail)
 - [Cache](/docs/extensions/cache)

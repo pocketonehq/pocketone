@@ -39,10 +39,10 @@ Open **Billing → Settings** in the dashboard. Each processor's own settings se
 | Signed-out checkout (pay first) | Visitors can buy before they have an account. The purchase goes to the owner with the checkout email, matched without regard to case, or to the account your app makes for a new buyer in `OnOwnerNeeded`; the checkout returns a claim token for your app's welcome email. |
 | Success URL, Cancel URL | Where the processor sends buyers back. Both default to the Application URL. |
 | Proration | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
-| API URL | The base of webhook and checkout-page URLs when the Application URL doesn't reach this app's API. |
 | Reconcile daily | Re-reads every item that hasn't ended from its processor at 04:17 UTC and fixes anything that drifted. |
 
-Copy each processor's webhook URL from the settings page into the processor's dashboard.
+Copy each processor's webhook URL from the settings page into the processor's dashboard. Webhook and checkout-page URLs
+start with the app's [API URL](/docs/extensions/api-url), else the Application URL.
 
 SKUs live in `_billing_skus`. Add them under **Billing → SKUs**: `key` is the SKU, and `grants` lists what one unit
 grants (`{"instances": 1}`). Each processor keeps its own prices for them, in its own collection (`_stripe_skus`:

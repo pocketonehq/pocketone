@@ -122,6 +122,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [api-tokens.issue/v1](https://pocketone.dev/docs/contracts/api-tokens.issue/v1): Issue and revoke an app's API tokens on an account's behalf, in Go (an OAuth server's access tokens).
 - [api-tokens.verify/v1](https://pocketone.dev/docs/contracts/api-tokens.verify/v1): Another server checks an app's API token: who it acts as and what it may do.
 - [api-tokens/v1](https://pocketone.dev/docs/contracts/api-tokens/v1): An app's API tokens: check one, register scopes, read a request's token, limit in-process requests; the token API.
+- [api-url/v1](https://pocketone.dev/docs/contracts/api-url/v1): The address this app's API is reached at, for links and webhook addresses, when the Application URL is a separate site.
 - [billing/v1](https://pocketone.dev/docs/contracts/billing/v1): Sell subscriptions and one-time purchases from an app: checkout, who bought what, entitlements and item events, whatever processor takes the money.
 - [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1): Run bulk mail campaigns: count an audience; start, pause, resume, cancel, preview and test a campaign; send a mail template.
 - [cache.clear/v1](https://pocketone.dev/docs/contracts/cache.clear/v1): Emptying an app's cache buckets, one or all, from the dashboard, the CLI or an agent.
@@ -185,6 +186,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Access](https://pocketone.dev/docs/extensions/access): The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds rows in Settings.
 - [Amazon SES](https://pocketone.dev/docs/extensions/ses): Amazon SES bounces and complaints, received through SNS and raised as mail feedback events.
 - [API Tokens](https://pocketone.dev/docs/extensions/api-tokens): Long-lived API tokens with scopes.
+- [API URL](https://pocketone.dev/docs/extensions/api-url): One setting for the address this app is reached at, for links and webhook addresses, when the Application URL is a separate site.
 - [Auto TLS](https://pocketone.dev/docs/extensions/autotls): Certificates on demand and wildcards through ACME.
 - [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail): Campaigns to your app's own users, with audiences from a collection, a view or SQL.
 - [Cache](https://pocketone.dev/docs/extensions/cache): Cache buckets for every app in the process from one shared store: bytes or Go values, a budget per bucket, LRU/MRU/FIFO/LIFO eviction, TTLs, a cold disk tier that keeps identical values once.

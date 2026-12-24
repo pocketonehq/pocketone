@@ -25,9 +25,11 @@ Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then *
 |---|---|
 | **SNS endpoint** | The address SES's reports go to. Copy it for the next step. You can't edit it. |
 | **Allowed SNS topic ARNs** | Optional. The SNS topics to accept reports from, comma separated. Empty accepts any topic SNS signed. |
-| **API URL** | Optional. Where AWS reaches your app, when your **Application URL** is somewhere it can't (a site served elsewhere). The SNS endpoint changes to match. |
 
 Click **Save** after changing them.
+
+The endpoint starts with your **Application URL**. If that's a separate site AWS can't reach your app through, set your
+app's address on **Settings → Extensions → API URL** first.
 
 ## Connect SES
 

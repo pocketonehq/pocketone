@@ -3574,9 +3574,11 @@ Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then *
 |---|---|
 | **SNS endpoint** | The address SES's reports go to. Copy it for the next step. You can't edit it. |
 | **Allowed SNS topic ARNs** | Optional. The SNS topics to accept reports from, comma separated. Empty accepts any topic SNS signed. |
-| **API URL** | Optional. Where AWS reaches your app, when your **Application URL** is somewhere it can't (a site served elsewhere). The SNS endpoint changes to match. |
 
 Click **Save** after changing them.
+
+The endpoint starts with your **Application URL**. If that's a separate site AWS can't reach your app through, set your
+app's address on **Settings → Extensions → API URL** first.
 
 ## Connect SES
 
@@ -9196,6 +9198,16 @@ Turns the api-tokens extension off on a single app (`enabled: false`). On a mult
 
 Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
 
+#### `api-url:`
+
+Turns the api-url extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.api-url`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
+
 #### `app:`
 
 The single app, for every command that opens it: data dir, dev mode, encryption, JS engine, hooks, migrations, and the .env names it may read (env_allow). Not used on a multisite host.
@@ -9902,6 +9914,7 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [Access](https://pocketone.dev/docs/extensions/access) | The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds rows in Settings. |
 | [Amazon SES](https://pocketone.dev/docs/extensions/ses) | Amazon SES bounces and complaints, received through SNS and raised as mail feedback events. |
 | [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Long-lived API tokens with scopes. |
+| [API URL](https://pocketone.dev/docs/extensions/api-url) | One setting for the address this app is reached at, for links and webhook addresses, when the Application URL is a separate site. |
 | [Auto TLS](https://pocketone.dev/docs/extensions/autotls) | Certificates on demand and wildcards through ACME. |
 | [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Campaigns to your app's own users, with audiences from a collection, a view or SQL. |
 | [Cache](https://pocketone.dev/docs/extensions/cache) | Cache buckets for every app in the process from one shared store: bytes or Go values, a budget per bucket, LRU/MRU/FIFO/LIFO eviction, TTLs, a cold disk tier that keeps identical values once. |
@@ -10164,6 +10177,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`api-tokens.issue/v1`](https://pocketone.dev/docs/contracts/api-tokens.issue/v1) | Issue and revoke an app's API tokens on an account's behalf, in Go (an OAuth server's access tokens). | api-tokens | oauth-server |  | @benallfree |
 | [`api-tokens.verify/v1`](https://pocketone.dev/docs/contracts/api-tokens.verify/v1) | Another server checks an app's API token: who it acts as and what it may do. | api-tokens |  |  | @benallfree |
 | [`api-tokens/v1`](https://pocketone.dev/docs/contracts/api-tokens/v1) | An app's API tokens: check one, register scopes, read a request's token, limit in-process requests; the token API. | api-tokens | oauth-server | deploy, mcp, remotes | @benallfree |
+| [`api-url/v1`](https://pocketone.dev/docs/contracts/api-url/v1) | The address this app's API is reached at, for links and webhook addresses, when the Application URL is a separate site. | api-url (default) |  | billing, bulkmail, ses | @benallfree |
 | [`billing/v1`](https://pocketone.dev/docs/contracts/billing/v1) | Sell subscriptions and one-time purchases from an app: checkout, who bought what, entitlements and item events, whatever processor takes the money. | billing (default) |  |  | @benallfree |
 | [`bulkmail/v1`](https://pocketone.dev/docs/contracts/bulkmail/v1) | Run bulk mail campaigns: count an audience; start, pause, resume, cancel, preview and test a campaign; send a mail template. | bulkmail |  |  | @benallfree |
 | [`cache.clear/v1`](https://pocketone.dev/docs/contracts/cache.clear/v1) | Emptying an app's cache buckets, one or all, from the dashboard, the CLI or an agent. | cache (default) |  |  | @benallfree |
@@ -10179,7 +10193,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`instance.status/v1`](https://pocketone.dev/docs/contracts/instance.status/v1) | A multisite host reports each instance's state (starting, running, idle, failed) as it changes. |  |  |  | @benallfree |
 | [`instance.tokens/v1`](https://pocketone.dev/docs/contracts/instance.tokens/v1) | A multisite host checks an API token one of its instances issued, to accept it on the routes it answers. | pocker |  |  | @benallfree |
 | [`instance.watch/v1`](https://pocketone.dev/docs/contracts/instance.watch/v1) | An edge follows a control plane lazily: one stream, hostnames watched as requests name them. | mothership |  |  | @benallfree |
-| [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | access, billing, bulkmail, creem, llm, llm-search, llms-txt, oauth-server, paddle, robots-txt, ses, sitemap-xml, stripe | @benallfree |
+| [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | access, api-url, billing, bulkmail, creem, llm, llm-search, llms-txt, oauth-server, paddle, robots-txt, ses, sitemap-xml, stripe | @benallfree |
 | [`litestream/v1`](https://pocketone.dev/docs/contracts/litestream/v1) | The recorded history of an app's database: how far back it goes, and restoring the database to a moment in it. | litestream |  |  | @benallfree |
 | [`llm.align/v1`](https://pocketone.dev/docs/contracts/llm.align/v1) | Forced alignment: audio and the exact words spoken in it in, the time of every line and word out. | llm |  |  | @benallfree |
 | [`llm.chat/v1`](https://pocketone.dev/docs/contracts/llm.chat/v1) | Stored conversations with a language model: start a chat, send to it, read its history, find and forget chats by the app's own meta. | llm-chat |  |  | @benallfree |
@@ -10203,7 +10217,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`remote/v1`](https://pocketone.dev/docs/contracts/remote/v1) | Remote control of an app: whoami, status, restart, logs. The base every client starts from. | docker, remotes (default) | deploy |  | @benallfree |
 | [`robotstxt/v1`](https://pocketone.dev/docs/contracts/robotstxt/v1) | The app's /robots.txt, built from rules any extension or pb_hooks file adds, plus the app's private paths and whether it may be indexed at all. | robots-txt (default) |  | mcp, pages, sitemap-xml | @benallfree |
 | [`runtime/v1`](https://pocketone.dev/docs/contracts/runtime/v1) | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
-| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | access, api-tokens, billing, bulkmail, creem, litestream, llm, llm-search, llms-txt, mailrelay, paddle, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
+| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | access, api-tokens, api-url, billing, bulkmail, creem, litestream, llm, llm-search, llms-txt, mailrelay, paddle, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
 | [`sitemapxml/v1`](https://pocketone.dev/docs/contracts/sitemapxml/v1) | The app's /sitemap.xml, built from URL sources any extension or pb_hooks file adds. | sitemap-xml (default) |  | pages | @benallfree |
 | [`templates/v1`](https://pocketone.dev/docs/contracts/templates/v1) | An extension's own pages as Go templates a project can eject and edit. | templates |  | oauth-server | @benallfree |
 | [`tls/v1`](https://pocketone.dev/docs/contracts/tls/v1) | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |
@@ -10451,8 +10465,10 @@ Open your app's dashboard at `https://<your app>/_/`, click **Billing** in the m
 | Signed-out checkout (pay first) | Visitors can buy before they have an account. See [Pay first](https://pocketone.dev/docs/billing/checkout#pay-first). |
 | Success URL, Cancel URL | Where the processor sends buyers back. Both default to the Application URL. |
 | Proration | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
-| API URL | The base of webhook and checkout-page URLs when the Application URL doesn't reach this app's API. |
 | Reconcile daily | Re-reads every item that hasn't ended from its processor once a day and fixes anything that drifted. |
+
+Webhook and checkout-page URLs start with your **Application URL**. If that's a separate site, set this app's address on
+**Settings → Extensions → API URL** first.
 
 Each processor's section is on the same page: its keys, a **Test** button, and the webhook URL to paste into the
 processor's dashboard. Follow your processor's page: [Stripe](https://pocketone.dev/docs/billing/stripe),
@@ -12046,6 +12062,183 @@ type ScopeValues struct {
 ```
 
 ScopeValues describes what a scope's values are.
+
+## License
+
+MIT
+
+
+---
+
+Source: https://pocketone.dev/docs/contracts/api-url/v1
+
+# api-url/v1
+
+Some apps have their site at the Application URL (`https://example.com`) and PocketOne somewhere else
+(`https://api.example.com`). A link or a webhook address that has to reach the app then can't start with the
+Application URL. This contract keeps the right address in one place.
+
+A service ([apiurl.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/api-url/v1/apiurl.go)).
+
+## Use
+
+```go
+base, err := apiurlv1.Base(app) // https://api.example.com, no trailing slash
+if err != nil {
+	return err
+}
+link := base + "/api/_c/billing/v1/webhook"
+```
+
+`Base` is the API URL when an admin set one, else the Application URL. It also works when nothing provides the
+contract. `Get` returns only what an admin set. Ask each time you build an address, since an admin may change it.
+
+Use the Application URL (`app.Settings().Meta.AppURL`) for links to the site itself.
+
+An extension that had an address setting of its own hands it over with `apiurlv1.Move` when the app starts, and
+forgets it when that returns true.
+
+So admins know where the address comes from, say in `Register` what you use it for. Your settings page then shows a
+line such as "Webhook URLs start with https://api.example.com" with a link to the setting:
+
+```go
+apiurlv1.AddUse(app, apiurlv1.Use{Extension: Name, Text: "Webhook URLs start with"})
+```
+
+Declare `WorksWith: extkit.IDs("api-url/v1")`.
+
+## Provide
+
+Implement `apiurlv1.Address`. `Get` returns the address without a trailing slash, or `""` when none is set. `Adopt`
+saves the address only if the setting was never saved, so it can't undo an admin's choice, and returns true when the
+address is the one in use. `apiurlv1.Clean` checks what a person typed.
+Show each of `apiurlv1.Uses(app)` on its extension's settings page, followed by the address, with a link to change it.
+
+## Extensions
+
+<!-- contracts:index (generated by `go run ./.github/extensions contracts` from each extension's Contracts(); don't edit) -->
+
+| Extension | |
+|---|---|
+| [api-url](https://pocketone.dev/docs/extensions/api-url) | provides (default) |
+| [billing](https://pocketone.dev/docs/extensions/billing) | works with |
+| [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
+| [ses](https://pocketone.dev/docs/extensions/ses) | works with |
+
+<!-- /contracts:index -->
+
+## Go API
+
+```go
+import apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
+```
+
+Every exported name in [`ext/contracts/api-url/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/api-url/v1), with its doc comment.
+
+### Variables
+
+<a id="go-contract"></a>
+
+```go
+var Contract = extkit.NewContract[Address]("api-url/v1", extkit.One)
+```
+
+Contract is api-url/v1.
+
+### Functions
+
+<a id="go-adduse"></a>
+
+#### AddUse
+
+```go
+func AddUse(app core.App, u Use)
+```
+
+AddUse has the provider say on the extension's settings page what the address is used for there, with the address and a link to change it. Call it in Register.
+
+<a id="go-base"></a>
+
+#### Base
+
+```go
+func Base(app core.App) (string, error)
+```
+
+Base returns the base of a URL that has to reach this app's API, without a trailing slash: the API URL, else the Application URL.
+
+<a id="go-clean"></a>
+
+#### Clean
+
+```go
+func Clean(address string) (string, error)
+```
+
+Clean checks an address a person typed and returns it without spaces around it or a trailing slash. "" stays "".
+
+<a id="go-get"></a>
+
+#### Get
+
+```go
+func Get(app core.App) (string, error)
+```
+
+Get returns the API URL an admin set, or "" when none is set or nothing provides the contract.
+
+<a id="go-move"></a>
+
+#### Move
+
+```go
+func Move(app core.App, extension, own string) (bool, error)
+```
+
+Move hands over own, the address extension kept in its own settings before this contract. Call it at serve time, and forget own when it reports true. When the app's API URL is already another one, own is dropped and logged. False: there is nothing to move, or nothing provides the contract.
+
+### Types
+
+<a id="go-address"></a>
+
+#### Address
+
+```go
+type Address interface {
+	// Get returns the address an admin set, without a trailing slash, or "" when none is set (the Application URL
+	// reaches the API).
+	Get() (string, error)
+
+	// Adopt makes address the app's API URL if that setting was never saved. It reports whether address is the app's
+	// API URL now. Extensions call [Move].
+	Adopt(address string) (bool, error)
+}
+```
+
+Address keeps the app's API URL.
+
+<a id="go-use"></a>
+
+#### Use
+
+```go
+type Use struct {
+	Extension string // its name
+	Text      string // a sentence up to the address: "Webhook URLs start with"
+}
+```
+
+Use is something an extension builds from [Base](#go-base).
+
+<a id="go-uses"></a>
+
+#### Uses
+
+```go
+func Uses(app core.App) []Use
+```
+
+Uses are the uses added, in order (for providers).
 
 ## License
 
@@ -16492,6 +16685,7 @@ Removes a value. Deleting a name with no value is not an error.
 |---|---|
 | [kv](https://pocketone.dev/docs/extensions/kv) | provides (default) |
 | [access](https://pocketone.dev/docs/extensions/access) | works with |
+| [api-url](https://pocketone.dev/docs/extensions/api-url) | works with |
 | [billing](https://pocketone.dev/docs/extensions/billing) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
 | [creem](https://pocketone.dev/docs/extensions/creem) | works with |
@@ -25589,8 +25783,9 @@ each save. A section without a `Save` method is read-only: the form shows its va
 
 A section that is also a `settingsv1.Noticer` can put one line on a PocketBase settings page, with its title and, if
 it has one, a link to its own page. Return a notice only while the extension changes what that page does, or needs setting up because of what's
-set there: Amazon SES returns one while the app's SMTP server is SES's. The one page so far is `settingsv1.PageMail`
-(Settings → Mail settings). List returns the notices with each section.
+set there: Amazon SES returns one while the app's SMTP server is SES's. The pages are `settingsv1.PageApplication`
+(Settings → Application), `settingsv1.PageMail` (Settings → Mail settings) and `settingsv1.PageOf("billing")` (another
+extension's settings). List returns the notices with each section.
 
 **A provider of the API** (ext/settings by default) implements `settingsv1.Settings` over
 `settingsv1.Sections(app)`, and fills each `Info`'s `Testable`, `ReadOnly` and `Notices` from what the section implements.
@@ -25666,6 +25861,7 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | [settings](https://pocketone.dev/docs/extensions/settings) | provides (default) |
 | [access](https://pocketone.dev/docs/extensions/access) | works with |
 | [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | works with |
+| [api-url](https://pocketone.dev/docs/extensions/api-url) | works with |
 | [billing](https://pocketone.dev/docs/extensions/billing) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
 | [creem](https://pocketone.dev/docs/extensions/creem) | works with |
@@ -25693,6 +25889,17 @@ Every exported name in [`ext/contracts/settings/v1`](https://github.com/pocketon
 
 ### Constants
 
+<a id="go-pageapplication"></a><a id="go-pagemail"></a>
+
+```go
+const (
+	PageApplication = "application" // Settings → Application
+	PageMail        = "mail"        // Settings → Mail settings
+)
+```
+
+Pages a [Notice](#go-notice) can be on. [PageOf](#go-pageof) is an extension's own settings.
+
 <a id="go-fieldtext"></a><a id="go-fieldtextarea"></a><a id="go-fieldsecret"></a><a id="go-fieldbool"></a><a id="go-fieldnumber"></a><a id="go-fieldselect"></a><a id="go-fieldurl"></a><a id="go-fieldreadonly"></a>
 
 ```go
@@ -25709,14 +25916,6 @@ const (
 ```
 
 Field types.
-
-<a id="go-pagemail"></a>
-
-```go
-const PageMail = "mail"
-```
-
-PageMail is Settings → Mail settings.
 
 ### Variables
 
@@ -25811,6 +26010,16 @@ func OnTest(owner any, fn func(e *extkit.CallEvent, in *Change) error)
 ```
 
 OnTest binds fn to test calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-pageof"></a>
+
+#### PageOf
+
+```go
+func PageOf(extension string) string
+```
+
+PageOf is the page of another extension's settings, for a [Notice](#go-notice) about something they depend on.
 
 ### Types
 
@@ -25950,12 +26159,12 @@ List is the extensions with settings.
 
 ```go
 type Notice struct {
-	Page string `json:"page"` // PageMail
+	Page string `json:"page"` // PageApplication, PageMail or PageOf(extension)
 	Text string `json:"text"` // plain text, a sentence or two
 }
 ```
 
-Notice is one line on a PocketBase settings page. The dashboard shows it under the page's form, with the section's Title and, when the section has a page of its own, a link to it.
+Notice is one line on a settings page of PocketBase or another extension. The dashboard shows it under the page's form, with the section's Title and, when the section has a page of its own, a link to it.
 
 <a id="go-noticer"></a>
 
@@ -25967,7 +26176,7 @@ type Noticer interface {
 }
 ```
 
-Noticer is a Section with something to say on a PocketBase page: its extension changes what that page does, or needs setting up because of what's set there. Return only what holds now; nothing when neither does. The notice links to the section's own page (Fields and no Group, or one it draws itself). A section the admins can't change needs no page, and so no Fields.
+Noticer is a Section with something to say on another settings page: its extension changes what that page does, or needs setting up because of what's set there. Return only what holds now; nothing when neither does. The notice links to the section's own page (Fields and no Group, or one it draws itself). A section the admins can't change needs no page, and so no Fields.
 
 <a id="go-option"></a>
 
@@ -27100,6 +27309,10 @@ func (p *Extension) TypeScript() string { return `declare var $hello: { greet(na
   fallback `/llms.txt`, `/robots.txt` and `/sitemap.xml` (extensions llms-txt, robots-txt and sitemap-xml), which an
   app's own files replace). The
   conformance test fails any other route unless `conformance.Options.AllowRoutes` lists it with a reason.
+- **Scheduled work** is a cron job added with `extkit.Cron(app, Name, "ledger_prune", "41 3 * * *", fn)`, in `Register` or
+  when the app serves. It's named `__p1_ext_<name>_<job>__`, with your extension's name as it is, hyphens included
+  (`__p1_ext_llm-search_refresh__`), so **Settings → Crons** shows whose job it is. The conformance test fails any other
+  name.
 - **Process-wide settings** come from a `pocketone.yaml` section your extension owns (`extkit.NewSection`).
 - **State per app:** keep it in `app.Store()`. Something shared across apps (a pool, a client) closes through
   `extkit.Closer`. Data that must survive a restart goes in your own collections
@@ -27542,7 +27755,7 @@ page.
 
 ### A line on a PocketBase page
 
-Keep forms and setup steps on your own page. When your extension changes what **Settings → Mail settings** does, or
+Keep forms and setup steps on your own page. When your extension changes what **Settings → Application** or **Settings → Mail settings** does, or
 needs setting up because of what's set there, it can show one line under that page's form, with a link to your page
 if the section has one. Give the section a `Notices` method:
 
@@ -27555,6 +27768,8 @@ func (s section) Notices(ctx context.Context) ([]settingsv1.Notice, error) {
 	return []settingsv1.Notice{{Page: settingsv1.PageMail, Text: "While SMTP is off, this app's mail is sent by the host."}}, nil
 }
 ```
+
+`settingsv1.PageOf("billing")` puts the line on another extension's settings instead, for something they depend on.
 
 The text is plain, a sentence or two. The dashboard adds the puzzle icon, your section's title and the link, and asks
 again after the page is saved. [Amazon SES](https://github.com/pocketonehq/pocketone/blob/main/ext/ses/settings.go) and [Mail Relay](https://github.com/pocketonehq/pocketone/blob/main/ext/mailrelay/settings.go) do this.
@@ -27623,8 +27838,8 @@ Take the first that fits:
    [links to them](#a-page-you-draw-yourself).
 4. Otherwise, leave it out of the dashboard.
 
-As well as any of these, an extension that changes what **Settings → Mail settings** does, or needs setting up because
-of what's set there, can show [one line on it](#a-line-on-a-pocketbase-page).
+As well as any of these, an extension that changes what **Settings → Application** or **Settings → Mail settings** does, or needs
+setting up because of what's set there, can show [one line on it](#a-line-on-a-pocketbase-page).
 
 Don't add anything else to a PocketBase page: no forms, setup steps or lists, and no changes to its controls or styles.
 Admins then know which screens are PocketBase's and where to find an extension's. `go run ./.github/extensions check`
@@ -27795,7 +28010,7 @@ ext/<name>/
   ```
 
   It checks that the extension registers, migrates, serves and shuts down on a fresh app with no goroutines left
-  behind; that its only routes are contracts' (`/api/_c/<id>/`); that PocketBase's own collections are unchanged and every collection it adds is named `_<name>` or `_<name>_…`; and
+  behind; that its only routes are contracts' (`/api/_c/<id>/`); that PocketBase's own collections are unchanged and every collection it adds is named `_<name>_<table>`; that its cron jobs are named `__p1_ext_<name>_<job>__`; and
   that one extension value serves several apps at once (as on a multisite host) without registering on one app
   touching another's hooks. An extension that requires another (`Contracts().Requires`) lists it in
   `conformance.Options{Deps: ...}`. An extension that adds MCP tools ([`ext/mcp`](https://pocketone.dev/docs/extensions/mcp#tools-from-an-extension)) also passes
@@ -28203,9 +28418,8 @@ A standard extension: every PocketOne app has it, and it stays idle until the ap
 
 | Setting | |
 |---|---|
-| SNS endpoint | The URL to subscribe (read-only): `<API URL>/api/_c/mail.feedback.ses/v1/sns`. |
+| SNS endpoint | The URL to subscribe (read-only): `<API URL>/api/_c/mail.feedback.ses/v1/sns`. It starts with the app's [API URL](https://pocketone.dev/docs/extensions/api-url). |
 | Allowed SNS topic ARNs | Comma separated. Empty accepts any topic whose deliveries SNS signed. |
-| API URL | Where SNS reaches the app, when the Application URL is a site that doesn't. |
 
 In AWS:
 
@@ -28273,7 +28487,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 //	go run ./example serve
 //
 // Then, in the dashboard (admin@example.com / password): Settings → Extensions → Amazon SES shows the SNS endpoint to
-// subscribe (it has to be reachable from AWS: a tunnel, or set API URL). Add Bulk Mail (ext/bulkmail) to turn the
+// subscribe (it has to be reachable from AWS: a tunnel, say, with its address as the Application URL). Add Bulk Mail (ext/bulkmail) to turn the
 // events into suppressions.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
@@ -28744,6 +28958,131 @@ MIT
 
 ---
 
+Source: https://pocketone.dev/docs/extensions/api-url
+
+# API URL
+
+Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+
+PocketBase's **Application URL** is where people open your site. When the site is somewhere else than this app (a
+frontend on another host), extensions can't use that address for links and webhook addresses that have to reach the
+app. This extension adds one setting for the right one. [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) uses it for unsubscribe and
+email settings links, [Billing](https://pocketone.dev/docs/extensions/billing) for webhook and checkout-page URLs, and
+[Amazon SES](https://pocketone.dev/docs/extensions/ses) for its SNS endpoint.
+
+It provides the [api-url/v1](https://pocketone.dev/docs/contracts/api-url/v1) contract.
+
+[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
+
+## Install
+
+API URL is built into `pocketone` and **on by default**. In your own Go build:
+
+```go
+extkit.Setup(app, []extkit.Extension{settings.New(), apiurl.New()}, nil, nil)
+```
+
+The module is `pocketone.dev/ext/api-url`.
+
+## Configure
+
+In the dashboard (`/_/`), open **Settings → Extensions → API URL**. A line on **Settings → Application** says which
+address is in use and links there, and so does a line on the settings page of each extension that uses it.
+
+| Setting | What it does |
+|---|---|
+| API URL | Empty: extensions use the Application URL. Set it when that's a separate site: with the site at `https://example.com` and this app at `https://api.example.com`, enter `https://api.example.com`. |
+
+PocketBase's own emails (password reset, verification) keep using the Application URL.
+
+An app turns the extension off with `api-url: {enabled: false}` in its `pocketone.yaml`. Extensions then use the
+Application URL.
+
+### Addresses saved before this setting
+
+Bulk Mail, Billing and Amazon SES each had an API URL of their own. The first start with this extension moves the
+address here. If they held different ones, the first one found is used for all of them, and the others are dropped with a
+line in the app's log.
+
+## Use
+
+Go code asks for the address with `apiurlv1.Base(app)` each time it builds a link:
+
+```go
+base, err := apiurlv1.Base(app) // https://api.example.com
+```
+
+## Integrations
+
+| Extension | How they fit |
+|---|---|
+| [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Unsubscribe and email settings links start with this address. |
+| [Billing](https://pocketone.dev/docs/extensions/billing) | Webhook and checkout-page URLs start with it. |
+| [Amazon SES](https://pocketone.dev/docs/extensions/ses) | The SNS endpoint starts with it. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Shows the setting in the dashboard, and the lines that link to it. |
+
+## Example
+
+An app with the setting, and an endpoint that shows the address in use.
+
+```go
+// Command example runs one PocketOne app with the API URL setting and an endpoint that shows the address in use.
+//
+//	go run ./example serve
+//	curl http://127.0.0.1:8090/address
+//
+// Set another one in the dashboard, Settings → Extensions → API URL, and run curl again.
+//
+// Logins (ext/devusers, local testing only): dashboard admin@example.com / password.
+package main
+
+import (
+	"log"
+	"net/http"
+
+	"ganigeorgiev.com/pocketbase/pocketbase"
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	apiurl "pocketone.dev/ext/api-url"
+	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
+	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/settings"
+)
+
+func main() {
+	app := pocketbase.New()
+	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), apiurl.New()}, nil, nil); err != nil {
+		log.Fatal(err)
+	}
+	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		se.Router.GET("/address", func(e *core.RequestEvent) error {
+			base, err := apiurlv1.Base(e.App)
+			if err != nil {
+				return err
+			}
+			return e.String(http.StatusOK, base+"\n")
+		})
+		return se.Next()
+	})
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## How it works
+
+The setting is stored in the app's [key-value store](https://pocketone.dev/docs/extensions/kv) under the private name `_api-url/settings`, so it
+goes along with backups.
+
+## License
+
+MIT
+
+
+---
+
 Source: https://pocketone.dev/docs/extensions/autotls
 
 # Auto TLS
@@ -28989,8 +29328,6 @@ own settings are on **Mail → Settings**, the last link in the Mail sidebar:
   contain `{{unsubscribe_url}}` and `{{postal_address}}`. **Preview** below it shows the footer as it ends a message, as
   you type, with the reason when it can't be saved; **Text version** shows the plain-text part. Saved as the default, it
   follows `pocketone.yaml`.
-- **API URL**: optional. Where this app's API is reached, when that isn't the Application URL (shown as the
-  placeholder). Unsubscribe and email settings links are built from it.
 - **Unverify accounts on a bounce**: on by default. A permanent bounce suppresses the address and also marks the
   accounts with it unverified (in every auth collection but superusers), so mail that checks `verified` stops until
   the owner confirms an address again. Off, the address is only suppressed.
@@ -29014,9 +29351,9 @@ The page also shows this app's limits and how many messages it sent today. Click
 
 Unsubscribe links are built from **Settings → Application → Application URL**, so set it to
 the address people reach your app on. When that address is a site that doesn't reach this app's API (a separate
-frontend, say), set **API URL** on Mail → Settings to the address that does. For example, with the site on Vercel at
+frontend, say), set **Settings → Extensions → API URL** to the address that does. For example, with the site on Vercel at
 `https://example.com` (the Application URL, which PocketBase's own password-reset and verification links must open)
-and this app at `https://api.example.com`, set API URL to `https://api.example.com`; otherwise unsubscribe links open
+and this app at `https://api.example.com`, set it to `https://api.example.com`; otherwise unsubscribe links open
 the frontend, which has no such page, and one-click unsubscribe fails.
 
 The settings are stored in the app's [key-value store](https://pocketone.dev/docs/extensions/kv) under the private name `_bulkmail/settings`
@@ -29305,8 +29642,7 @@ and the hooks:
   unsubscribe from one topic, `e.Topic` holds its id and `e.Suppression` is nil.
 - `OnFeedback` fires for each bounce or complaint a provider reports.
 
-`Config.Mailer` swaps the mail client, for example for a platform relay. `Config.PublicURL` sets the base of
-unsubscribe links instead of the Application URL; the **API URL** setting overrides it.
+`Config.Mailer` swaps the mail client, for example for a platform relay.
 
 ### JS API
 
@@ -39057,10 +39393,10 @@ Open **Billing → Settings** in the dashboard. Each processor's own settings se
 | Signed-out checkout (pay first) | Visitors can buy before they have an account. The purchase goes to the owner with the checkout email, matched without regard to case, or to the account your app makes for a new buyer in `OnOwnerNeeded`; the checkout returns a claim token for your app's welcome email. |
 | Success URL, Cancel URL | Where the processor sends buyers back. Both default to the Application URL. |
 | Proration | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
-| API URL | The base of webhook and checkout-page URLs when the Application URL doesn't reach this app's API. |
 | Reconcile daily | Re-reads every item that hasn't ended from its processor at 04:17 UTC and fixes anything that drifted. |
 
-Copy each processor's webhook URL from the settings page into the processor's dashboard.
+Copy each processor's webhook URL from the settings page into the processor's dashboard. Webhook and checkout-page URLs
+start with the app's [API URL](https://pocketone.dev/docs/extensions/api-url), else the Application URL.
 
 SKUs live in `_billing_skus`. Add them under **Billing → SKUs**: `key` is the SKU, and `grants` lists what one unit
 grants (`{"instances": 1}`). Each processor keeps its own prices for them, in its own collection (`_stripe_skus`:
@@ -39986,6 +40322,14 @@ Turns the api-tokens extension off on a single app (`enabled: false`). On a mult
 |---|---|---|---|
 | `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
 
+#### `api-url:`
+
+Turns the api-url extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.api-url`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
 #### `deploy:`
 
 Turns the deploy extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.deploy`.
@@ -40115,7 +40459,7 @@ Turns the wasm extension off on a single app (`enabled: false`). On a multisite 
 Each app logs what it got when it starts:
 
 ```
-standard: on: access, settings, templates, cache, api-tokens, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, litestream, bulkmail, ses, deploy, wasm, uicache, kv, llm, llm-chat
+standard: on: access, settings, templates, cache, api-tokens, api-url, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, litestream, bulkmail, ses, deploy, wasm, uicache, kv, llm, llm-chat
 standard: api-tokens/v1 ← api-tokens
 ```
 

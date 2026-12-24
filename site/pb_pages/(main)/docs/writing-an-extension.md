@@ -63,6 +63,10 @@ func (p *Extension) TypeScript() string { return `declare var $hello: { greet(na
   fallback `/llms.txt`, `/robots.txt` and `/sitemap.xml` (extensions llms-txt, robots-txt and sitemap-xml), which an
   app's own files replace). The
   conformance test fails any other route unless `conformance.Options.AllowRoutes` lists it with a reason.
+- **Scheduled work** is a cron job added with `extkit.Cron(app, Name, "ledger_prune", "41 3 * * *", fn)`, in `Register` or
+  when the app serves. It's named `__p1_ext_<name>_<job>__`, with your extension's name as it is, hyphens included
+  (`__p1_ext_llm-search_refresh__`), so **Settings → Crons** shows whose job it is. The conformance test fails any other
+  name.
 - **Process-wide settings** come from a `pocketone.yaml` section your extension owns (`extkit.NewSection`).
 - **State per app:** keep it in `app.Store()`. Something shared across apps (a pool, a client) closes through
   `extkit.Closer`. Data that must survive a restart goes in your own collections
@@ -505,7 +509,7 @@ page.
 
 ### A line on a PocketBase page
 
-Keep forms and setup steps on your own page. When your extension changes what **Settings → Mail settings** does, or
+Keep forms and setup steps on your own page. When your extension changes what **Settings → Application** or **Settings → Mail settings** does, or
 needs setting up because of what's set there, it can show one line under that page's form, with a link to your page
 if the section has one. Give the section a `Notices` method:
 
@@ -518,6 +522,8 @@ func (s section) Notices(ctx context.Context) ([]settingsv1.Notice, error) {
 	return []settingsv1.Notice{{Page: settingsv1.PageMail, Text: "While SMTP is off, this app's mail is sent by the host."}}, nil
 }
 ```
+
+`settingsv1.PageOf("billing")` puts the line on another extension's settings instead, for something they depend on.
 
 The text is plain, a sentence or two. The dashboard adds the puzzle icon, your section's title and the link, and asks
 again after the page is saved. [Amazon SES](https://github.com/pocketonehq/pocketone/blob/main/ext/ses/settings.go) and [Mail Relay](https://github.com/pocketonehq/pocketone/blob/main/ext/mailrelay/settings.go) do this.
@@ -586,8 +592,8 @@ Take the first that fits:
    [links to them](#a-page-you-draw-yourself).
 4. Otherwise, leave it out of the dashboard.
 
-As well as any of these, an extension that changes what **Settings → Mail settings** does, or needs setting up because
-of what's set there, can show [one line on it](#a-line-on-a-pocketbase-page).
+As well as any of these, an extension that changes what **Settings → Application** or **Settings → Mail settings** does, or needs
+setting up because of what's set there, can show [one line on it](#a-line-on-a-pocketbase-page).
 
 Don't add anything else to a PocketBase page: no forms, setup steps or lists, and no changes to its controls or styles.
 Admins then know which screens are PocketBase's and where to find an extension's. `go run ./.github/extensions check`
@@ -758,7 +764,7 @@ ext/<name>/
   ```
 
   It checks that the extension registers, migrates, serves and shuts down on a fresh app with no goroutines left
-  behind; that its only routes are contracts' (`/api/_c/<id>/`); that PocketBase's own collections are unchanged and every collection it adds is named `_<name>` or `_<name>_…`; and
+  behind; that its only routes are contracts' (`/api/_c/<id>/`); that PocketBase's own collections are unchanged and every collection it adds is named `_<name>_<table>`; that its cron jobs are named `__p1_ext_<name>_<job>__`; and
   that one extension value serves several apps at once (as on a multisite host) without registering on one app
   touching another's hooks. An extension that requires another (`Contracts().Requires`) lists it in
   `conformance.Options{Deps: ...}`. An extension that adds MCP tools ([`ext/mcp`](/docs/extensions/mcp#tools-from-an-extension)) also passes

@@ -12,6 +12,7 @@
 - [api-tokens.issue/v1](/docs/contracts/api-tokens.issue/v1)
 - [api-tokens.verify/v1](/docs/contracts/api-tokens.verify/v1)
 - [api-tokens/v1](/docs/contracts/api-tokens/v1)
+- [api-url/v1](/docs/contracts/api-url/v1)
 - [billing/v1](/docs/contracts/billing/v1)
 - [bulkmail/v1](/docs/contracts/bulkmail/v1)
 - [cache.clear/v1](/docs/contracts/cache.clear/v1)

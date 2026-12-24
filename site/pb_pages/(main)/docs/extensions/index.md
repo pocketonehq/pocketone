@@ -130,6 +130,7 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [Access](/docs/extensions/access) | The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds rows in Settings. |
 | [Amazon SES](/docs/extensions/ses) | Amazon SES bounces and complaints, received through SNS and raised as mail feedback events. |
 | [API Tokens](/docs/extensions/api-tokens) | Long-lived API tokens with scopes. |
+| [API URL](/docs/extensions/api-url) | One setting for the address this app is reached at, for links and webhook addresses, when the Application URL is a separate site. |
 | [Auto TLS](/docs/extensions/autotls) | Certificates on demand and wildcards through ACME. |
 | [Bulk Mail](/docs/extensions/bulkmail) | Campaigns to your app's own users, with audiences from a collection, a view or SQL. |
 | [Cache](/docs/extensions/cache) | Cache buckets for every app in the process from one shared store: bytes or Go values, a budget per bucket, LRU/MRU/FIFO/LIFO eviction, TTLs, a cold disk tier that keeps identical values once. |

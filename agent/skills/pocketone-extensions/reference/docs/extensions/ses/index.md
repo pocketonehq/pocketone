@@ -27,9 +27,8 @@ A standard extension: every PocketOne app has it, and it stays idle until the ap
 
 | Setting | |
 |---|---|
-| SNS endpoint | The URL to subscribe (read-only): `<API URL>/api/_c/mail.feedback.ses/v1/sns`. |
+| SNS endpoint | The URL to subscribe (read-only): `<API URL>/api/_c/mail.feedback.ses/v1/sns`. It starts with the app's [API URL](https://pocketone.dev/docs/extensions/api-url). |
 | Allowed SNS topic ARNs | Comma separated. Empty accepts any topic whose deliveries SNS signed. |
-| API URL | Where SNS reaches the app, when the Application URL is a site that doesn't. |
 
 In AWS:
 
@@ -97,7 +96,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 //	go run ./example serve
 //
 // Then, in the dashboard (admin@example.com / password): Settings → Extensions → Amazon SES shows the SNS endpoint to
-// subscribe (it has to be reachable from AWS: a tunnel, or set API URL). Add Bulk Mail (ext/bulkmail) to turn the
+// subscribe (it has to be reachable from AWS: a tunnel, say, with its address as the Application URL). Add Bulk Mail (ext/bulkmail) to turn the
 // events into suppressions.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.

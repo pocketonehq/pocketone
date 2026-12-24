@@ -70,8 +70,6 @@ own settings are on **Mail → Settings**, the last link in the Mail sidebar:
   contain `{{unsubscribe_url}}` and `{{postal_address}}`. **Preview** below it shows the footer as it ends a message, as
   you type, with the reason when it can't be saved; **Text version** shows the plain-text part. Saved as the default, it
   follows `pocketone.yaml`.
-- **API URL**: optional. Where this app's API is reached, when that isn't the Application URL (shown as the
-  placeholder). Unsubscribe and email settings links are built from it.
 - **Unverify accounts on a bounce**: on by default. A permanent bounce suppresses the address and also marks the
   accounts with it unverified (in every auth collection but superusers), so mail that checks `verified` stops until
   the owner confirms an address again. Off, the address is only suppressed.
@@ -95,9 +93,9 @@ The page also shows this app's limits and how many messages it sent today. Click
 
 Unsubscribe links are built from **Settings → Application → Application URL**, so set it to
 the address people reach your app on. When that address is a site that doesn't reach this app's API (a separate
-frontend, say), set **API URL** on Mail → Settings to the address that does. For example, with the site on Vercel at
+frontend, say), set **Settings → Extensions → API URL** to the address that does. For example, with the site on Vercel at
 `https://example.com` (the Application URL, which PocketBase's own password-reset and verification links must open)
-and this app at `https://api.example.com`, set API URL to `https://api.example.com`; otherwise unsubscribe links open
+and this app at `https://api.example.com`, set it to `https://api.example.com`; otherwise unsubscribe links open
 the frontend, which has no such page, and one-click unsubscribe fails.
 
 The settings are stored in the app's [key-value store](https://pocketone.dev/docs/extensions/kv) under the private name `_bulkmail/settings`
@@ -386,8 +384,7 @@ and the hooks:
   unsubscribe from one topic, `e.Topic` holds its id and `e.Suppression` is nil.
 - `OnFeedback` fires for each bounce or complaint a provider reports.
 
-`Config.Mailer` swaps the mail client, for example for a platform relay. `Config.PublicURL` sets the base of
-unsubscribe links instead of the Application URL; the **API URL** setting overrides it.
+`Config.Mailer` swaps the mail client, for example for a platform relay.
 
 ### JS API
 

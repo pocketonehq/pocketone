@@ -139,6 +139,7 @@ Removes a value. Deleting a name with no value is not an error.
 |---|---|
 | [kv](https://pocketone.dev/docs/extensions/kv) | provides (default) |
 | [access](https://pocketone.dev/docs/extensions/access) | works with |
+| [api-url](https://pocketone.dev/docs/extensions/api-url) | works with |
 | [billing](https://pocketone.dev/docs/extensions/billing) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
 | [creem](https://pocketone.dev/docs/extensions/creem) | works with |

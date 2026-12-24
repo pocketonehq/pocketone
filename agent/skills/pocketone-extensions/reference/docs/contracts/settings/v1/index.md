@@ -50,8 +50,9 @@ each save. A section without a `Save` method is read-only: the form shows its va
 
 A section that is also a `settingsv1.Noticer` can put one line on a PocketBase settings page, with its title and, if
 it has one, a link to its own page. Return a notice only while the extension changes what that page does, or needs setting up because of what's
-set there: Amazon SES returns one while the app's SMTP server is SES's. The one page so far is `settingsv1.PageMail`
-(Settings → Mail settings). List returns the notices with each section.
+set there: Amazon SES returns one while the app's SMTP server is SES's. The pages are `settingsv1.PageApplication`
+(Settings → Application), `settingsv1.PageMail` (Settings → Mail settings) and `settingsv1.PageOf("billing")` (another
+extension's settings). List returns the notices with each section.
 
 **A provider of the API** (ext/settings by default) implements `settingsv1.Settings` over
 `settingsv1.Sections(app)`, and fills each `Info`'s `Testable`, `ReadOnly` and `Notices` from what the section implements.
@@ -127,6 +128,7 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | [settings](https://pocketone.dev/docs/extensions/settings) | provides (default) |
 | [access](https://pocketone.dev/docs/extensions/access) | works with |
 | [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | works with |
+| [api-url](https://pocketone.dev/docs/extensions/api-url) | works with |
 | [billing](https://pocketone.dev/docs/extensions/billing) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
 | [creem](https://pocketone.dev/docs/extensions/creem) | works with |
@@ -154,6 +156,17 @@ Every exported name in [`ext/contracts/settings/v1`](https://github.com/pocketon
 
 ### Constants
 
+<a id="go-pageapplication"></a><a id="go-pagemail"></a>
+
+```go
+const (
+	PageApplication = "application" // Settings → Application
+	PageMail        = "mail"        // Settings → Mail settings
+)
+```
+
+Pages a [Notice](#go-notice) can be on. [PageOf](#go-pageof) is an extension's own settings.
+
 <a id="go-fieldtext"></a><a id="go-fieldtextarea"></a><a id="go-fieldsecret"></a><a id="go-fieldbool"></a><a id="go-fieldnumber"></a><a id="go-fieldselect"></a><a id="go-fieldurl"></a><a id="go-fieldreadonly"></a>
 
 ```go
@@ -170,14 +183,6 @@ const (
 ```
 
 Field types.
-
-<a id="go-pagemail"></a>
-
-```go
-const PageMail = "mail"
-```
-
-PageMail is Settings → Mail settings.
 
 ### Variables
 
@@ -272,6 +277,16 @@ func OnTest(owner any, fn func(e *extkit.CallEvent, in *Change) error)
 ```
 
 OnTest binds fn to test calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+<a id="go-pageof"></a>
+
+#### PageOf
+
+```go
+func PageOf(extension string) string
+```
+
+PageOf is the page of another extension's settings, for a [Notice](#go-notice) about something they depend on.
 
 ### Types
 
@@ -411,12 +426,12 @@ List is the extensions with settings.
 
 ```go
 type Notice struct {
-	Page string `json:"page"` // PageMail
+	Page string `json:"page"` // PageApplication, PageMail or PageOf(extension)
 	Text string `json:"text"` // plain text, a sentence or two
 }
 ```
 
-Notice is one line on a PocketBase settings page. The dashboard shows it under the page's form, with the section's Title and, when the section has a page of its own, a link to it.
+Notice is one line on a settings page of PocketBase or another extension. The dashboard shows it under the page's form, with the section's Title and, when the section has a page of its own, a link to it.
 
 <a id="go-noticer"></a>
 
@@ -428,7 +443,7 @@ type Noticer interface {
 }
 ```
 
-Noticer is a Section with something to say on a PocketBase page: its extension changes what that page does, or needs setting up because of what's set there. Return only what holds now; nothing when neither does. The notice links to the section's own page (Fields and no Group, or one it draws itself). A section the admins can't change needs no page, and so no Fields.
+Noticer is a Section with something to say on another settings page: its extension changes what that page does, or needs setting up because of what's set there. Return only what holds now; nothing when neither does. The notice links to the section's own page (Fields and no Group, or one it draws itself). A section the admins can't change needs no page, and so no Fields.
 
 <a id="go-option"></a>
 

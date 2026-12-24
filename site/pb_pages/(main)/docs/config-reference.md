@@ -29,6 +29,16 @@ Turns the api-tokens extension off on a single app (`enabled: false`). On a mult
 
 Owned by [Standard Set](/docs/extensions/standard).
 
+#### `api-url:`
+
+Turns the api-url extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.api-url`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+Owned by [Standard Set](/docs/extensions/standard).
+
 #### `app:`
 
 The single app, for every command that opens it: data dir, dev mode, encryption, JS engine, hooks, migrations, and the .env names it may read (env_allow). Not used on a multisite host.
