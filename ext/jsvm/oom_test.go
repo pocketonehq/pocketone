@@ -1,6 +1,7 @@
 package jsvm
 
 import (
+	"fmt"
 	"testing"
 	"time"
 )
@@ -23,9 +24,9 @@ routerAdd("GET", "/hog", (e) => {
 })`
 
 // oomCfg has little memory and much time, so that the race detector's slow JS runs out of memory, not of time.
-func oomCfg(pump bool) VMConfig {
+func oomCfg() VMConfig {
 	return VMConfig{MemoryLimit: 8 << 20, TaskBudget: time.Minute, TaskWall: time.Minute, WaitTimeout: time.Minute,
-		AwaitLimit: time.Minute, Blocking: PBBlocking, Shared: PBShared, PumpSyncCalls: pump}
+		AwaitLimit: time.Minute, Blocking: PBBlocking, Shared: PBShared}
 }
 
 // An app's JS works again after a call ran out of memory, however that call ran.
@@ -40,11 +41,10 @@ func TestRecoversFromOOM(t *testing.T) {
 		{"caught", `routerAdd("GET", "/hog", (e) => { try { hog() } catch (_) {} return e.string(200, "ok") })`, 0},
 		// the hook runs nested in the route's call, which goes on after it
 		{"nested hook", nestedJS, 200},
-		{"nested hook, inline", nestedJS, 200},
 		{"timer", `routerAdd("GET", "/hog", async (e) => { setTimeout(hog, 1); await sleep.async(100); return e.string(200, "ok") })`, 200},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			_, vm, h := pbApp(t, oomCfg(c.name != "nested hook, inline"), hogJS+c.js)
+			_, vm, h := pbApp(t, oomCfg(), hogJS+c.js)
 			for range 2 {
 				if code, body := get(t, h, "GET", "/hog"); c.code != 0 && code != c.code {
 					t.Errorf("/hog: %d %s, want %d", code, body, c.code)
@@ -62,9 +62,57 @@ func TestRecoversFromOOM(t *testing.T) {
 	}
 }
 
+// Calls that wait while another runs out of memory keep the objects on their stacks, cycles included, and finish.
+func TestRecoversFromOOMWhileOthersWait(t *testing.T) {
+	_, vm, h := pbApp(t, oomCfg(), hogJS+`
+		let go = false
+		routerAdd("GET", "/wait", (e) => {
+			const id = e.request.url.query().get("id"), a = { id }, b = { a, list: [id] }
+			a.b = b // only this call's stack refers to them
+			while (!go) sleep(5)
+			return e.string(200, a.b.a.id + b.list[0])
+		})
+		routerAdd("GET", "/hog", (e) => hog())
+		routerAdd("GET", "/go", (e) => { go = true; return e.string(200, "ok") })`)
+	const waiting = 10
+	answers := make(chan string, waiting)
+	for i := range waiting {
+		go func() {
+			id := string(rune('a' + i))
+			code, body := get(t, h, "GET", "/wait?id="+id)
+			if want := id + id; code != 200 || body != want {
+				answers <- fmt.Sprintf("%d %s, want %s", code, body, want)
+				return
+			}
+			answers <- ""
+		}()
+	}
+	for deadline := time.Now().Add(10 * time.Second); vm.statWaiting.Load() < waiting/2; time.Sleep(time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("only %d waiting", vm.statWaiting.Load())
+		}
+	}
+	for range 3 {
+		if code, _ := get(t, h, "GET", "/hog"); code != 400 {
+			t.Errorf("/hog: %d, want 400", code)
+		}
+	}
+	if vm.statGCs.Load() == 0 {
+		t.Error("nothing was collected")
+	}
+	if code, body := get(t, h, "GET", "/go"); code != 200 {
+		t.Fatalf("/go: %d %s", code, body)
+	}
+	for range waiting {
+		if a := <-answers; a != "" {
+			t.Errorf("/wait: %s", a)
+		}
+	}
+}
+
 // Go objects that only unreachable JS objects hold are freed when the memory limit refuses another one.
 func TestRecoversFromOOMGoObjects(t *testing.T) {
-	_, _, h := pbApp(t, oomCfg(true), `
+	_, _, h := pbApp(t, oomCfg(), `
 		routerAdd("GET", "/hog", (e) => {
 			const all = []
 			for (;;) all.push({ all, b: toBytes("x".repeat(1 << 20)) })
