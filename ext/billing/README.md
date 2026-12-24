@@ -27,7 +27,8 @@ subscription, order or manual grant), `_billing_events` (every webhook) and `_bi
 
 ## Configure
 
-Open **Billing → Settings** in the dashboard. Each processor's own settings section is on the same page.
+Open **Billing → Settings** in the dashboard. It links to each processor's own page under
+**Settings → Extensions**.
 
 | Setting | What it does |
 |---|---|
@@ -38,7 +39,7 @@ Open **Billing → Settings** in the dashboard. Each processor's own settings se
 | Proration | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
 | Reconcile daily | Re-reads every item that hasn't ended from its processor at 04:17 UTC and fixes anything that drifted. |
 
-Copy each processor's webhook URL from the settings page into the processor's dashboard. Webhook and checkout-page URLs
+Copy each processor's webhook URL from its settings page into the processor's dashboard. Webhook and checkout-page URLs
 start with the app's [API URL](../api-url/README.md), else the Application URL.
 
 SKUs live in `_billing_skus`. Add them under **Billing → SKUs**: `key` is the SKU, and `grants` lists what one unit
@@ -87,7 +88,7 @@ and items, with actions (cancel, resume, change quantity, sync, refund) and manu
 
 | Extension | How they fit |
 |---|---|
-| [Settings](../settings/README.md) | Billing's settings, and every processor's, are settings/v1 sections on the Billing → Settings page. |
+| [Settings](../settings/README.md) | Billing's settings, on Billing → Settings, and a line with the webhook URL on each processor's page. |
 | [KV](../kv/README.md) | The settings are stored in the key-value store. |
 | [Contracts](../contracts/README.md) | billing/v1 is what apps call; payments/v1 is what processors provide. |
 

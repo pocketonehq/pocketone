@@ -22,7 +22,7 @@ The module is `pocketone.dev/ext/paddle`. It talks to Paddle Billing's API over 
 
 ## Configure
 
-Open **Billing → Settings** in the dashboard. Paddle's section is below Billing's own.
+Open **Settings → Extensions → Paddle** in the dashboard. **Billing → Settings** links there.
 
 | Setting | What it does |
 |---|---|
@@ -71,7 +71,7 @@ so reading one makes a second call for the customer.
 | Extension | How they fit |
 |---|---|
 | [Billing](../billing/README.md) | Paddle provides [payments/v1](../contracts/payments/v1/README.md), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
-| [Settings](../settings/README.md) | Paddle's settings are a section on Billing → Settings. |
+| [Settings](../settings/README.md) | Paddle's settings page, Settings → Extensions → Paddle. |
 | [KV](../kv/README.md) | The keys are stored privately in the key-value store, never readable over its API. |
 
 ## Example
@@ -82,7 +82,7 @@ so reading one makes a second call for the customer.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a sandbox API key
+// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Paddle, paste a sandbox API key
 // (pdl_sdbx_apikey_...) and client-side token (test_...) from Paddle's sandbox, and add a SKU on Billing →
 // SKUs and its price id in _paddle_skus. Paddle sends webhooks only to a public HTTPS address, so put the app
 // behind a tunnel (ngrok, cloudflared) and add <tunnel>/api/_c/billing/v1/webhook?provider=paddle as a notification

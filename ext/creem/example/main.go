@@ -3,7 +3,7 @@
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a test-mode API key
+// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Creem, paste a test-mode API key
 // (creem_test_...), and add a SKU on Billing → SKUs and its Creem product id in _creem_skus. Creem sends webhooks only
 // to a public HTTPS address, so put the app behind a tunnel (ngrok, cloudflared), add
 // <tunnel>/api/_c/billing/v1/webhook?provider=creem as a test-mode webhook and paste its secret. As user@example.com,

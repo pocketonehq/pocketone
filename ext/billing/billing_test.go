@@ -21,6 +21,7 @@ import (
 	billingv1 "pocketone.dev/ext/contracts/billing/v1"
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	paymentsv1 "pocketone.dev/ext/contracts/payments/v1"
+	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/extkit"
 )
 
@@ -43,7 +44,11 @@ func newFake(name string) *fakeProc {
 
 func (f *fakeProc) Name() string { return f.name }
 func (f *fakeProc) Info(context.Context) (paymentsv1.Info, error) {
-	return paymentsv1.Info{Name: f.name, Title: "Fake", Configured: true, MerchantOfRecord: true, Sandbox: true}, nil
+	info := paymentsv1.Info{Name: f.name, Title: "Fake", Configured: true, MerchantOfRecord: true, Sandbox: true}
+	if f.name == "new" { // the others have no settings page
+		info.SetupURL = "#/settings/extensions/new"
+	}
+	return info, nil
 }
 func (f *fakeProc) Checkout(_ context.Context, in paymentsv1.CheckoutInput) (paymentsv1.Checkout, error) {
 	f.mu.Lock()
@@ -598,6 +603,15 @@ func TestTwoProcessors(t *testing.T) {
 	list, err := e.api.Processors(ctx, extkit.Internal)
 	if err != nil || list.Checkout != "new" || len(list.Processors) != 2 || !strings.Contains(list.Processors[0].WebhookURL, "webhook?provider=") {
 		t.Fatalf("processors: %+v %v", list, err)
+	}
+	// the webhook URL shows on the settings page of the one that has one
+	if err := e.app.OnBootstrap().Trigger(&core.BootstrapEvent{App: e.app}, func(*core.BootstrapEvent) error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	section, _ := settingsv1.SectionOf(e.app, billing.Name)
+	n, err := section.(settingsv1.Noticer).Notices(ctx)
+	if err != nil || len(n) != 1 || n[0].Page != settingsv1.PageOf("new") || !strings.HasSuffix(n[0].Copy, "webhook?provider=new") {
+		t.Fatalf("notices: %+v %v", n, err)
 	}
 }
 

@@ -25,7 +25,7 @@ API version `2026-04-22.dahlia`.
 
 ## Configure
 
-Open **Billing → Settings** in the dashboard. Stripe's section is below Billing's own.
+Open **Settings → Extensions → Stripe** in the dashboard. **Billing → Settings** links there.
 
 | Setting | What it does |
 |---|---|
@@ -79,7 +79,7 @@ in Stripe's `incomplete` or `unpaid` state grants nothing until it's paid.
 | Extension | How they fit |
 |---|---|
 | [Billing](../billing/README.md) | Stripe provides [payments/v1](../contracts/payments/v1/README.md), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
-| [Settings](../settings/README.md) | Stripe's settings are a section on Billing → Settings. |
+| [Settings](../settings/README.md) | Stripe's settings page, Settings → Extensions → Stripe. |
 | [KV](../kv/README.md) | The keys are stored privately in the key-value store, never readable over its API. |
 
 ## Example
@@ -90,7 +90,7 @@ in Stripe's `incomplete` or `unpaid` state grants nothing until it's paid.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a test secret key (sk_test_...),
+// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Stripe, paste a test secret key (sk_test_...),
 // and add a SKU on Billing → SKUs and its price id in _stripe_skus. For webhooks on your machine, run
 // `stripe listen --forward-to 'localhost:8090/api/_c/billing/v1/webhook?provider=stripe' --events <the README's list>`
 // and paste the signing secret it prints. As user@example.com, POST /api/_c/billing/v1/checkout {"sku": "<key>"},

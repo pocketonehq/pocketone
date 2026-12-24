@@ -494,12 +494,11 @@ multisite host. Decide which of the two they are:
 
 To fix one value and leave the others editable, give that field the type `FieldReadOnly` and ignore it in `Save`.
 
-### On another page
+### An extension for another one's feature
 
-When your extension only plugs into another extension's feature, set `Group` in `Info` to show the section on that
-extension's page instead of its own: `"billing"` puts a payment processor on **Billing → Settings**. An extension's own
-page shows a group's sections with `window.pocketone.settings.mount("<group>")`. No group puts a form on a PocketBase
-page.
+An extension that plugs into another's feature, such as a payment processor for Billing, still has a page of its own.
+The two meet in a contract: a processor gives its page's address in `payments/v1`'s `SetupURL`, and Billing links to it.
+A feature with screens of its own draws its form there with `window.pocketone.settings.mount("<extension>")`.
 
 ### A line on a PocketBase page
 
@@ -517,7 +516,8 @@ func (s section) Notices(ctx context.Context) ([]settingsv1.Notice, error) {
 }
 ```
 
-`settingsv1.PageOf("billing")` puts the line on another extension's settings instead, for something they depend on.
+`settingsv1.PageOf("billing")` puts the line on another extension's settings instead, for something they depend on. `Copy` adds a
+value with a copy button: Billing gives each processor its webhook URL that way.
 
 The text is plain, a sentence or two. The dashboard adds the puzzle icon, your section's title and the link, and asks
 again after the page is saved. [Amazon SES](../ext/ses/settings.go) and [Mail Relay](../ext/mailrelay/settings.go) do this.

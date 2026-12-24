@@ -38,7 +38,7 @@ func (s *Stripe) Info(context.Context) (paymentsv1.Info, error) {
 	if set.ManagedPayments {
 		title = "Stripe (Managed Payments)"
 	}
-	return paymentsv1.Info{Name: Name, Title: title, MerchantOfRecord: set.ManagedPayments, Sandbox: set.sandbox(),
+	return paymentsv1.Info{Name: Name, Title: title, SetupURL: "#/settings/extensions/" + Name, MerchantOfRecord: set.ManagedPayments, Sandbox: set.sandbox(),
 		Configured: set.SecretKey != "" && set.WebhookSecret != ""}, nil
 }
 

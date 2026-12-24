@@ -1,7 +1,7 @@
 // Settings forms for the settings/v1 contract (PocketOne ext/contracts/settings/v1), served at
 // /_/extensions/settings/main.js. A section whose Info has Fields needs no JS of its own: this renders it, with Save
-// and Test, on the page of its Group (another extension's page calls window.pocketone.settings.mount(group)) or,
-// with no group, on its own page in the sidebar's Extensions group (#/settings/extensions/<extension>). An extension that wants more on its section than fields listens
+// and Test, on its own page in the sidebar's Extensions group (#/settings/extensions/<extension>). A feature with
+// screens of its own puts its form there with window.pocketone.settings.mount(extension). An extension that wants more on its section than fields listens
 // for "mount:settingsSection:<extension>" and appends to the element (e.detail), which fires "saved" after each save.
 // An extension whose page isn't a form draws it itself, from its own script (in any load order):
 //   ((window.pocketone ||= {}).settingsPages ||= {})["my-extension"] = { title: "My extension", draw: () => t.div(...) };
@@ -47,6 +47,10 @@
                 () => (removing(f, data) ? "Undo" : "Remove")));
     }
 
+    const copyButton = (value, className = "btn sm secondary") => t.button({ type: "button", className, title: "Copy", ariaLabel: "Copy",
+        onclick: () => { navigator.clipboard?.writeText(typeof value === "function" ? value() : value); app.toasts.success("Copied."); } },
+        t.i({ className: "ri-file-copy-line", ariaHidden: true }));
+
     function input(f, data) {
         const required = () => !!f.required && isOn(f.showIf, data); // a hidden field can't hold up Save
         const v = () => (f.key in data.edits ? data.edits[f.key] : data.values?.[f.key]);
@@ -79,9 +83,7 @@
             case "readonly":
                 return t.div({ className: "flex gap-5" },
                     t.input({ type: "text", readOnly: true, value: () => v() ?? "" }),
-                    t.button({ type: "button", className: "btn sm secondary", title: "Copy",
-                        onclick: () => { navigator.clipboard?.writeText(v() ?? ""); app.toasts.success("Copied."); } },
-                        t.i({ className: "ri-file-copy-line", ariaHidden: true })));
+                    copyButton(() => v() ?? ""));
             default:
                 return t.input({ type: f.type === "url" ? "url" : "text", required, placeholder: f.placeholder || "",
                     value: () => v() ?? "", oninput: (e) => set(e.target.value) });
@@ -155,38 +157,29 @@
         return root;
     }
 
-    // inGroup are a group's sections with a form, in list order. "mail" used to mean under the form on Settings → Mail
-    // settings; those sections get a page of their own.
-    const groupOf = (s) => (s.group === "mail" ? "" : s.group || "");
-    const inGroup = (sections, group) => sections.filter((s) => groupOf(s) === (group || "") && s.fields?.length);
-
-    // mount renders every section of a group (in list order) into an element the caller places on its page
-    function mount(group) {
-        const data = store({ loading: true, sections: [] });
+    // mount renders an extension's section into an element the caller places on its page
+    function mount(extension) {
+        const data = store({ loading: true, section: null });
         send("")
-            .then((l) => (data.sections = inGroup(l.sections, group)))
+            .then((l) => (data.section = l.sections.find((s) => s.extension === extension)))
             .catch((err) => app.checkApiError(err))
             .finally(() => (data.loading = false));
-        return t.div({ className: "pocketone-settings-group" }, () => {
-            if (data.loading) return t.div({ className: "block txt-center" }, t.span({ className: "loader" }));
-            if (!data.sections.length) return null;
-            return data.sections.flatMap((s, i) => (i ? [t.hr(), form(s)] : [form(s)]));
-        });
+        return t.div({}, () => (data.loading ? t.div({ className: "block txt-center" }, t.span({ className: "loader" })) : data.section ? form(data.section) : null));
     }
 
     window.pocketone = window.pocketone || {};
     window.pocketone.settings = { mount, form, notices };
 
-    // Settings → Extensions: a sidebar group with a page for each section that has fields and no group, and for each
+    // Settings → Extensions: a sidebar group with a page for each section that has fields, and for each
     // page an extension draws itself or keeps with its feature (href). Read when used: the scripts that add pages may load after this one.
     const EXTENSIONS = "Extensions";
     const drawnPages = () => window.pocketone.settingsPages || {};
     const hrefOf = (s) => drawnPages()[s.extension]?.href || "#/settings/extensions/" + s.extension;
-    const hasPage = (s) => s.extension in drawnPages() || inGroup([s], "").length > 0;
+    const hasPage = (s) => s.extension in drawnPages() || s.fields?.length > 0;
 
     // pagesOf are the group's pages, { extension, title }, by title
     const pagesOf = (sections) => [
-        ...inGroup(sections, "").filter((s) => !(s.extension in drawnPages())),
+        ...sections.filter((s) => s.fields?.length && !(s.extension in drawnPages())),
         ...Object.entries(drawnPages()).map(([extension, p]) => ({ extension, title: p.title })),
     ].sort((a, b) => a.title.localeCompare(b.title));
 
@@ -197,7 +190,7 @@
         const load = () =>
             send("")
                 .then((l) => (data.lines = l.sections.flatMap((s) =>
-                    (s.notices || []).filter((n) => n.page === page).map((n) => ({ title: s.title, href: hasPage(s) ? hrefOf(s) : "", text: n.text })))))
+                    (s.notices || []).filter((n) => n.page === page).map((n) => ({ title: s.title, href: hasPage(s) ? hrefOf(s) : "", text: n.text, copy: n.copy })))))
                 .catch((err) => app.checkApiError(err));
         let watcher;
         return t.div({
@@ -208,6 +201,7 @@
             t.p({ className: "txt-hint m-t-base m-b-0" },
                 t.i({ className: "ri-puzzle-line", ariaHidden: true }), " ",
                 t.strong({}, n.title), " · ", n.text,
+                ...(n.copy ? [" ", t.code({}, n.copy), " ", copyButton(n.copy, "link-hint")] : []),
                 ...(n.href ? [" ", t.a({ href: n.href }, `${n.title} settings`)] : []))));
     }
 
@@ -248,7 +242,7 @@
         app.store.title = EXTENSIONS;
         send("")
             .then((l) => {
-                const section = inGroup(l.sections, "").find((s) => s.extension === extension);
+                const section = l.sections.find((s) => s.extension === extension && s.fields?.length);
                 const [first] = pagesOf(l.sections);
                 if (!section && first) {
                     window.location.replace(hrefOf(first));

@@ -40,15 +40,14 @@ Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret
 `readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. A field with `ShowIf`, the
 key of a `bool` field, shows only while that one is on; `TestIf` on the `Info` does the same for Test. A saved
 `secret` has a **Remove** link, which sends `null`: read the field with `settingsv1.Secret`, and say in `OnRemove` what
-stops working without it. `Group` puts it on another
-extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it gets its
-own page, listed by its `Title` under **Extensions** in the Settings sidebar.
+stops working without it. The section gets its own page, listed by its `Title` under **Extensions** in the Settings
+sidebar.
 
 When a form can't hold it, an extension draws its page from a dashboard script: it sets
 `window.pocketone.settingsPages["<extension>"]` to `{ title, draw }`, and the page is listed under **Extensions** too
 ([A page you draw yourself](../../../../docs/extensions.md#a-page-you-draw-yourself)). It needs a section, without fields,
 only if it has settings. A feature that keeps its settings on its own screens sets `{ title, href }` instead, and the
-list links to them.
+list links to them; `window.pocketone.settings.mount("<extension>")` draws the form there.
 
 To show more than fields, such as when something last ran, add a script to the dashboard that listens for
 `mount:settingsSection:<extension>` and appends to the section's element (`e.detail`). The element fires `saved` after
@@ -58,7 +57,7 @@ A section that is also a `settingsv1.Noticer` can put one line on a PocketBase s
 it has one, a link to its own page. Return a notice only while the extension changes what that page does, or needs setting up because of what's
 set there: Amazon SES returns one while the app's SMTP server is SES's. The pages are `settingsv1.PageApplication`
 (Settings → Application), `settingsv1.PageMail` (Settings → Mail settings) and `settingsv1.PageOf("billing")` (another
-extension's settings). List returns the notices with each section.
+extension's settings). `Copy` is a value to show with a copy button. List returns the notices with each section.
 
 **A provider of the API** (ext/settings by default) implements `settingsv1.Settings` over
 `settingsv1.Sections(app)`, and fills each `Info`'s `Testable`, `ReadOnly` and `Notices` from what the section implements.

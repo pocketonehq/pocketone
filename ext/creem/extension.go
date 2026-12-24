@@ -3,7 +3,7 @@
 //
 //	extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}, nil, nil)
 //
-// Its settings (API key, webhook secret) are a section on Billing → Settings.
+// Its settings (API key, webhook secret) are on Settings → Extensions → Creem.
 package creem
 
 import (
@@ -81,7 +81,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 // settingsName is where the settings live in the app's key-value store (private: it holds the keys).
 const settingsName = "_creem/settings"
 
-// Settings are Creem's settings, edited on Billing → Settings.
+// Settings are Creem's settings, edited on Settings → Extensions → Creem.
 type Settings struct {
 	// APIKey is the API key (creem_..., or creem_test_... for test mode).
 	APIKey string `json:"apiKey"`
@@ -111,8 +111,7 @@ func (section) Info() settingsv1.Info {
 	return settingsv1.Info{
 		Extension:   Name,
 		Title:       "Creem",
-		Description: "Creem's hosted checkout, with Creem as merchant of record. In Creem, add the webhook URL above as a webhook (Developers → Webhooks) with the events listed in the README, and paste its secret here.",
-		Group:       "billing",
+		Description: "Creem's hosted checkout, with Creem as merchant of record. In Creem, add the webhook URL below as a webhook (Developers → Webhooks) with the events listed in the README, and paste its secret here.",
 		Testable:    true,
 		Fields: []settingsv1.Field{
 			{Key: "apiKey", Label: "API key", Type: settingsv1.FieldSecret,

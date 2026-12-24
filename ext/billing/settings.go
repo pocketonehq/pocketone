@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/url"
+	"strings"
 
 	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
@@ -122,7 +123,6 @@ func (s settingsSection) Info() settingsv1.Info {
 		Extension:   Name,
 		Title:       "Billing",
 		Description: "Who buys, which processor takes checkouts, and where buyers land.",
-		Group:       Name,
 		Fields: []settingsv1.Field{
 			{Key: "checkoutProcessor", Label: "Checkout processor", Type: settingsv1.FieldSelect, Options: opts,
 				Help: "New checkouts go here. Items bought through other installed processors keep renewing there."},
@@ -141,6 +141,21 @@ func (s settingsSection) Info() settingsv1.Info {
 				Help: "Re-read every item that hasn't ended from its processor once a day (04:17 UTC)."},
 		},
 	}
+}
+
+// Notices implements settingsv1.Noticer: each payment processor's settings show the webhook URL to give it.
+func (s settingsSection) Notices(ctx context.Context) ([]settingsv1.Notice, error) {
+	l, err := api{s.b}.Processors(ctx, extkit.Internal)
+	if err != nil {
+		return nil, err
+	}
+	var out []settingsv1.Notice
+	for _, p := range l.Processors {
+		if page, ok := strings.CutPrefix(p.SetupURL, "#/settings/"); ok {
+			out = append(out, settingsv1.Notice{Page: page, Text: "Webhook URL:", Copy: p.WebhookURL})
+		}
+	}
+	return out, nil
 }
 
 func (s settingsSection) Get(context.Context) (json.RawMessage, error) {

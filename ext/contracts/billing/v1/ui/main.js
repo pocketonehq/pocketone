@@ -1,7 +1,7 @@
 // The Billing page for the billing/v1 contract (PocketOne ext/contracts/billing/v1), served at
 // /_/extensions/billing/main.js on every app that provides billing/v1. A thin view: actions call billing/v1, lists
-// read the provider's collections through the records API, and settings (billing's own and each payment
-// processor's) are settings/v1 sections in the "billing" group, rendered by window.pocketone.settings.
+// read the provider's collections through the records API, and its settings are a settings/v1 section,
+// rendered by window.pocketone.settings. Each payment processor has a settings page of its own, linked from here.
 (() => {
     const API = "/api/_c/billing/v1/";
     const ITEMS = "_billing_items";
@@ -401,7 +401,7 @@
     });
 
     // ---------------------------------------------------------------------------------------------------------
-    // settings: processors and their webhook URLs, reconcile, then every settings/v1 section in the billing group
+    // settings: which processors are installed, reconcile, then billing's settings/v1 section
 
     // Settings → Extensions links to these settings
     ((window.pocketone ||= {}).settingsPages ||= {}).billing = { title: "Billing", href: "#/billing/settings" };
@@ -420,18 +420,24 @@
         }
         const copy = (v) => { navigator.clipboard?.writeText(v); app.toasts.success("Copied."); };
         return layout({ crumbs: ["Billing", "Settings"] },
-            t.h6({ className: "m-b-xs" }, "Payment processors"),
+            t.h6({ className: "m-b-sm" }, "Payment processors"),
             () => {
                 const p = data.procs;
                 if (!p) return t.div({ className: "block txt-center" }, t.span({ className: "loader" }));
                 if (!p.processors.length) return t.p({ className: "txt-hint m-b-base" }, "None installed. Add a processor extension (Stripe, Paddle, Creem) to this app's build.");
-                return t.div({ className: "m-b-base" }, ...p.processors.map((x) => t.div({ className: "field m-b-sm" },
-                    t.label({}, `${x.title || x.name}${x.name === p.checkout ? " (takes checkouts)" : ""}${x.sandbox ? " · sandbox" : ""}${x.merchantOfRecord ? " · merchant of record" : ""}${x.configured ? "" : " · not set up"}`),
-                    t.div({ className: "flex gap-5" },
-                        t.input({ type: "text", readOnly: true, value: x.webhookUrl }),
-                        t.button({ type: "button", className: "btn sm secondary", title: "Copy", onclick: () => copy(x.webhookUrl) },
-                            t.i({ className: "ri-file-copy-line", ariaHidden: true }))),
-                    t.div({ className: "field-help" }, `Point ${x.title || x.name}'s webhook here.`))));
+                const label = (color, text) => t.span({ className: `label ${color}` }, text);
+                return t.div({ className: "m-b-base" }, ...p.processors.map((x) => t.div({ className: "flex gap-10 m-b-sm" },
+                    t.strong({}, x.title || x.name),
+                    x.configured ? label("success", "Ready") : label("warning", "Needs keys"),
+                    x.sandbox ? label("info", "Test mode") : null,
+                    x.name === p.checkout ? label("", "Takes checkouts") : null,
+                    x.merchantOfRecord ? label("", "Merchant of record") : null,
+                    ...(x.setupUrl
+                        ? [t.a({ href: x.setupUrl }, x.configured ? "Settings" : "Set up")]
+                        // no page of its own to show it on
+                        : [t.span({ className: "txt-hint" }, "Webhook URL: ", t.code({}, x.webhookUrl)),
+                            t.button({ type: "button", className: "btn sm secondary", title: "Copy", ariaLabel: "Copy", onclick: () => copy(x.webhookUrl) },
+                                t.i({ className: "ri-file-copy-line", ariaHidden: true }))]))));
             },
             t.h6({ className: "m-b-xs" }, "Reconcile"),
             t.p({ className: "txt-hint" }, "Re-read every item that hasn't ended from its processor and fix what drifted."),

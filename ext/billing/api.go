@@ -502,7 +502,7 @@ func (x api) Processors(ctx context.Context, _ extkit.Auth) (billingv1.Processor
 		}
 		out.Processors = append(out.Processors, billingv1.ProcessorInfo{
 			Name: p.Name(), Title: info.Title, MerchantOfRecord: info.MerchantOfRecord, Sandbox: info.Sandbox,
-			Configured: info.Configured, SKUCollection: skus.Collection,
+			Configured: info.Configured, SetupURL: info.SetupURL, SKUCollection: skus.Collection,
 			WebhookURL: base + extkit.ContractPrefix + "billing/v1/webhook?provider=" + url.QueryEscape(p.Name()),
 		})
 	}

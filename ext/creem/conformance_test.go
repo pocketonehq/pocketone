@@ -34,6 +34,10 @@ func TestWithBilling(t *testing.T) {
 	if !ok {
 		t.Fatal("creem isn't a payments/v1 processor")
 	}
+	// Billing links to its settings page
+	if info, err := p.Info(t.Context()); err != nil || info.SetupURL != "#/settings/extensions/creem" {
+		t.Fatalf("Info = %+v, %v", info, err)
+	}
 	// its SKU prices live in its own collection
 	if _, err := p.SetSKU(t.Context(), paymentsv1.SKUPrice{SKU: "pro", Price: "id_pro", Sells: true}); err != nil {
 		t.Fatal(err)

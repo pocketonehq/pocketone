@@ -11,6 +11,14 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 - The cron job `billing_reconcile` is now `__p1_ext_billing_reconcile__`. If a script of yours runs it by name, use the new name.
 - The API URL is now one setting for the whole app, **Settings → Extensions → API URL** ([API URL](../api-url/README.md)). The first start moves the address saved here to it. If Mail, Billing and Amazon SES held different ones, the first one found is used for all of them and the others are logged, so check it after upgrading. A script that saves `apiUrl` in Billing's settings should save it in `api-url`'s instead. A Go build that lists its extensions itself adds `apiurl.New()`; without it Billing uses the Application URL.
 
+### Added
+
+- `GET /api/_c/billing/v1/processors` has each processor's `setupUrl`, the dashboard page with its keys. In Go, a processor of your own sets `paymentsv1.Info.SetupURL`; without one, its webhook URL stays on Billing → Settings.
+
+### Changed
+
+- **Billing → Settings** lists the installed processors with their status and a link to each one's own page under **Settings → Extensions**, where its keys and webhook URL now are.
+
 ## 0.1.0 (2026-12-20)
 
 ### Upgrading

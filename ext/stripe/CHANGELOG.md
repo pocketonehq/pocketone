@@ -8,7 +8,11 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- Billing → Settings: a saved key can be removed, not just replaced.
+- A saved key can be removed, not just replaced.
+
+### Changed
+
+- Stripe's settings have their own page, **Settings → Extensions → Stripe**, with the webhook URL to copy. They were on Billing → Settings, which links there.
 
 ## 0.0.2 (2026-12-20)
 

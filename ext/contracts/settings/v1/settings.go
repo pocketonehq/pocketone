@@ -57,11 +57,6 @@ type Info struct {
 	Testable    bool   `json:"testable"`
 	ReadOnly    bool   `json:"readOnly"` // shown, not changed here (a host sets them)
 
-	// Group is where the dashboard shows the section: another extension's page that renders its group ("billing"
-	// shows payment processors' sections on the Billing page), or "" for a page of its own, listed under Extensions in
-	// the Settings sidebar. Never a PocketBase page: use a [Notice] there.
-	Group string `json:"group,omitempty"`
-
 	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
 	// Each field's Key is a top-level key of Values. A section without fields has
 	// no page unless its extension draws one (window.pocketone.settingsPages; docs/extensions.md, "A page you draw yourself").
@@ -86,8 +81,9 @@ func PageOf(extension string) string { return "extensions/" + extension }
 // Notice is one line on a settings page of PocketBase or another extension. The dashboard shows it under the page's form, with the section's
 // Title and, when the section has a page of its own, a link to it.
 type Notice struct {
-	Page string `json:"page"` // PageApplication, PageMail or PageOf(extension)
-	Text string `json:"text"` // plain text, a sentence or two
+	Page string `json:"page"`           // PageApplication, PageMail or PageOf(extension)
+	Text string `json:"text"`           // plain text, a sentence or two
+	Copy string `json:"copy,omitempty"` // a value to show after Text with a copy button (a webhook URL)
 }
 
 // Field types.
@@ -195,7 +191,7 @@ type Tester interface {
 
 // Noticer is a Section with something to say on another settings page: its extension changes what that page does, or
 // needs setting up because of what's set there. Return only what holds now; nothing when neither does. The notice
-// links to the section's own page (Fields and no Group, or one it draws itself). A section the admins can't change needs no page, and so no Fields.
+// links to the section's own page (Fields, or one it draws itself). A section the admins can't change needs no page, and so no Fields.
 type Noticer interface {
 	Notices(ctx context.Context) ([]Notice, error)
 }

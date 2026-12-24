@@ -143,6 +143,10 @@ type Info struct {
 	MerchantOfRecord bool   `json:"merchantOfRecord"` // the processor sells, collects tax and handles disputes
 	Sandbox          bool   `json:"sandbox"`          // test mode, test keys
 	Configured       bool   `json:"configured"`       // has the keys it needs
+
+	// SetupURL is the dashboard page where its keys are set ("#/settings/extensions/stripe"). Billing links to it, and
+	// shows the webhook URL there. Empty when it has none.
+	SetupURL string `json:"setupUrl,omitempty"`
 }
 
 // CheckoutInput starts a checkout.

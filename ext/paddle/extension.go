@@ -3,7 +3,7 @@
 //
 //	extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}, nil, nil)
 //
-// Its settings (API key, client-side token, webhook secret) are a section on Billing → Settings.
+// Its settings (API key, client-side token, webhook secret) are on Settings → Extensions → Paddle.
 package paddle
 
 import (
@@ -87,7 +87,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 // settingsName is where the settings live in the app's key-value store (private: it holds the keys).
 const settingsName = "_paddle/settings"
 
-// Settings are Paddle's settings, edited on Billing → Settings.
+// Settings are Paddle's settings, edited on Settings → Extensions → Paddle.
 type Settings struct {
 	// APIKey is a server-side API key: pdl_live_apikey_... or, for a sandbox account, pdl_sdbx_apikey_....
 	APIKey string `json:"apiKey"`
@@ -118,8 +118,7 @@ func (section) Info() settingsv1.Info {
 	return settingsv1.Info{
 		Extension:   Name,
 		Title:       "Paddle",
-		Description: "Paddle Billing, as merchant of record. Add the webhook URL above as a notification destination in Paddle (Developer tools → Notifications) with the events listed in the README, and paste its secret key here.",
-		Group:       "billing",
+		Description: "Paddle Billing, as merchant of record. Add the webhook URL below as a notification destination in Paddle (Developer tools → Notifications) with the events listed in the README, and paste its secret key here.",
 		Testable:    true,
 		Fields: []settingsv1.Field{
 			{Key: "apiKey", Label: "API key", Type: settingsv1.FieldSecret,

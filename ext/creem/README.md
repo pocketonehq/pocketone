@@ -23,7 +23,7 @@ The module is `pocketone.dev/ext/creem`. It talks to Creem's API over plain HTTP
 
 ## Configure
 
-Open **Billing → Settings** in the dashboard. Creem's section is below Billing's own.
+Open **Settings → Extensions → Creem** in the dashboard. **Billing → Settings** links there.
 
 | Setting | What it does |
 |---|---|
@@ -78,7 +78,7 @@ links to single objects in its dashboard, so Billing shows none.
 | Extension | How they fit |
 |---|---|
 | [Billing](../billing/README.md) | Creem provides [payments/v1](../contracts/payments/v1/README.md), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
-| [Settings](../settings/README.md) | Creem's settings are a section on Billing → Settings. |
+| [Settings](../settings/README.md) | Creem's settings page, Settings → Extensions → Creem. |
 | [KV](../kv/README.md) | The keys are stored privately in the key-value store, never readable over its API. |
 
 ## Example
@@ -89,7 +89,7 @@ links to single objects in its dashboard, so Billing shows none.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a test-mode API key
+// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Creem, paste a test-mode API key
 // (creem_test_...), and add a SKU on Billing → SKUs and its Creem product id in _creem_skus. Creem sends webhooks only
 // to a public HTTPS address, so put the app behind a tunnel (ngrok, cloudflared), add
 // <tunnel>/api/_c/billing/v1/webhook?provider=creem as a test-mode webhook and paste its secret. As user@example.com,
