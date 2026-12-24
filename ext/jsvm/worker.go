@@ -227,7 +227,7 @@ func (p *port) shut() {
 	p.closed = true
 	for _, m := range p.queue {
 		p.give(m)
-		go m.drop() // it may hold a port of this channel
+		background("message", m.drop) // it may hold a port of this channel
 	}
 	p.queue = nil
 	if vm := p.vm; vm != nil {
@@ -343,7 +343,15 @@ func (vm *VM) kill() {
 	vm.killed.Store(true)
 	vm.forced.Store(true)
 	vm.watch.stop()
-	go vm.Close()
+	background("close", vm.Close)
+}
+
+// background runs f on its own goroutine, where a panic is logged and goes no further.
+func background(name string, f func()) {
+	go func() {
+		defer extkit.Recover(nil, "jsvm: "+name)
+		f()
+	}()
 }
 
 // ---- errors nothing caught ----
@@ -456,7 +464,7 @@ func init() {
 	}
 	stdNatives["workerClose"] = func(c *call) (any, error) { // the worker's own close(): this task still ends
 		if w := c.vm.worker; w != nil {
-			c.vm.post(func() { go w.end() })
+			c.vm.post(func() { background("worker", w.end) })
 		}
 		return nil, nil
 	}
@@ -484,7 +492,7 @@ func init() {
 // waitWorkers waits for the VM's workers to end.
 func (vm *VM) waitWorkers(t <-chan time.Time) {
 	done := make(chan struct{})
-	go func() { vm.workers.Wait(); close(done) }()
+	background("workers", func() { defer close(done); vm.workers.Wait() })
 	select {
 	case <-done:
 	case <-t:

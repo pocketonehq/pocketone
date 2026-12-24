@@ -50,7 +50,7 @@ func (vm *VM) onEnd(f func()) (forget func()) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	if o.ended {
-		go f()
+		background("end", f)
 		return func() {}
 	}
 	p := &f
@@ -83,10 +83,10 @@ func wsNew(c *call) (any, error) {
 	h := &wsHandle{client: vm.httpClient(), max: max(vm.cfg.MemoryLimit/2, 1<<20)}
 	h.ctx, h.cancel = context.WithCancelCause(vm.base)
 	forget := vm.onEnd(func() {
-		go func() { // the other side may take its time to agree
+		background("WebSocket", func() { // the other side may take its time to agree
 			h.close(websocket.StatusGoingAway, "")
 			h.cancel(errSocketOver)
-		}()
+		})
 	})
 	h.closed = sync.OnceFunc(func() { vm.inUse.sockets.Add(-1); forget() })
 	context.AfterFunc(h.ctx, h.closed)
