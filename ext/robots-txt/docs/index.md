@@ -126,7 +126,7 @@ Each call adds one line: `disallow` or `allow` a path prefix, or another `sitema
 ## Write the whole file yourself
 
 Put a `robots.txt` in `pb_public` (or `pb_pages`) and it answers instead of the generated one. Private paths and the
-staging switch still apply to the `noindex` header, the sitemap and llms.txt.
+**Keep it out completely** choice still apply to the `noindex` header, the sitemap and llms.txt.
 
 ## Turn it off
 

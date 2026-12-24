@@ -29,7 +29,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - The pages under **Extensions** are listed by title.
 - Each extension's settings have their own page in the dashboard, listed by name under **Extensions** in the Settings sidebar. Before, every form was on one Settings → Extensions page; its address now opens the first extension's page.
-- A field for several lines starts at four and grows as you type.
+- A field for several lines starts at four and grows as you add lines.
 - Settings only the host can change say "Only the host can change these."
 
 ### Fixed

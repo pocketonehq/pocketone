@@ -427,8 +427,8 @@ func BindJS(app core.App, rt js.Runtime) {
 	})
 }
 
-// Form is what Settings → Extensions → robots.txt shows and saves. Each choice is one drop-down, so the page can't say
-// one thing and the file another; [Settings] is how they're kept.
+// Form is what Settings → Extensions → robots.txt shows and saves. Each choice is one drop-down, so two
+// settings can't disagree; [Settings] is how they're kept.
 type Form struct {
 	SearchEngines    string `json:"searchEngines"` // SearchList, SearchAsk or SearchHide
 	AIAnswers        string `json:"aiAnswers"`     // AIAllow or AIAsk
@@ -456,6 +456,9 @@ func (s settingsSection) Info() settingsv1.Info {
 	desc := "What this app tells search engines, AI crawlers and other bots. Extensions and your pb_hooks add their own lines."
 	if s.b.file.AppServesOwn() {
 		desc = "Your app serves its own /robots.txt (pb_public, pb_pages or a route), so it replaces the generated file. Only Private paths and keeping the app out of search still apply, through the X-Robots-Tag header."
+	}
+	if s.b.app.IsDev() {
+		desc += " This app runs in dev mode, so it's kept out of search whatever Search engines says."
 	}
 	return settingsv1.Info{Extension: Name, Title: "robots.txt", Description: desc, ViewPath: robotstxtv1.Path,
 		Fields: []settingsv1.Field{

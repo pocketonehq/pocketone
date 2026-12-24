@@ -364,6 +364,29 @@ func TestChoices(t *testing.T) {
 	}
 }
 
+// Dev mode keeps the app out of search whatever is saved, so the page says so.
+func TestDevModeSaysSo(t *testing.T) {
+	says := func(app core.App) bool {
+		sec, _ := settingsv1.SectionOf(app, Name)
+		return strings.Contains(sec.Info().Description, "dev mode")
+	}
+	app, _ := newApp(t, nil)
+	if says(app) {
+		t.Error("an ordinary app says it's in dev mode")
+	}
+	dev, err := tests.NewTestAppWithConfig(core.BaseAppConfig{DataDir: t.TempDir(), IsDev: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(dev.Cleanup)
+	if _, err := extkit.Setup(dev, []extkit.Extension{New()}, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if !says(dev) {
+		t.Error("the page doesn't mention dev mode")
+	}
+}
+
 // Settings saved by the five switches, which could disagree: the page shows what the file says, and saving it keeps the file.
 func TestSwitchesSavedBefore(t *testing.T) {
 	app, h := newApp(t, nil)
