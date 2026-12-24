@@ -50,7 +50,7 @@ func TestNestedCallsShareOneStackSize(t *testing.T) {
 
 // A hook that saves a record of its own collection stops with an error JS can catch, soon.
 func TestHookRecursionStops(t *testing.T) {
-	_, vm, h := pbApp(t, VMConfig{Blocking: PBBlocking}, `let depth = 0
+	_, vm, h := pbApp(t, VMConfig{Blocking: PBBlocking, TaskBudget: time.Minute, TaskWall: 5 * time.Minute, WaitTimeout: 5 * time.Minute}, `let depth = 0
 		const save = () => $app.save(new Record($app.findCollectionByNameOrId("demo2"), { title: "rr" }))
 		routerAdd("POST", "/go", (e) => { let msg = ""; try { save() } catch (err) { msg = String(err) } return e.json(200, { depth, msg }) })
 		onRecordCreate((e) => { depth++; save(); e.next() }, "demo2")`)
