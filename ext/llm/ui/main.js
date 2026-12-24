@@ -147,13 +147,15 @@
     // features, prices and description.
     llm.browser = ({ kinds = llm.KINDS, kind = kinds[0] } = {}) => {
         const state = store({ kind, models: null, error: "", search: "", sort: "price", limit: 100 });
-        const load = (fresh) => {
+        // load takes the kind rather than reading state.kind: a page that draws the browser in a reactive function would
+        // otherwise draw it anew, back at its first kind, when another is picked
+        const load = (k) => {
             state.models = null;
             state.error = "";
-            llm.models(state.kind, fresh).then((ms) => { state.models = ms; })
+            llm.models(k).then((ms) => { state.models = ms; })
                 .catch((err) => { state.error = err?.response?.message || err?.message || String(err); state.models = []; });
         };
-        load();
+        load(kind);
         const rows = () => {
             const q = state.search.trim().toLowerCase();
             let ms = (state.models || []).filter((m) => !q || [m.id, m.name, m.description, m.size, ...(m.features || [])]
@@ -166,7 +168,7 @@
             t.div({ className: "grid m-b-sm" },
                 t.div({ className: "col-md-4" }, t.div({ className: "field" }, t.label(null, "Kind"),
                     app.components.select({ required: true, options: () => kinds.map((k) => ({ value: k, label: llm.KIND_LABELS[k] || k })),
-                        value: () => state.kind, onchange: (sel) => { if (sel?.[0] && sel[0].value !== state.kind) { state.kind = sel[0].value; state.limit = 100; load(); } } }))),
+                        value: () => state.kind, onchange: (sel) => { if (sel?.[0] && sel[0].value !== state.kind) { state.kind = sel[0].value; state.limit = 100; load(state.kind); } } }))),
                 t.div({ className: "col-md-5" }, t.div({ className: "field" }, t.label(null, "Search"),
                     t.input({ type: "search", placeholder: "name, feature, size…", value: () => state.search,
                         oninput: (e) => { state.search = e.target.value; state.limit = 100; } }))),
