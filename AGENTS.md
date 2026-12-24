@@ -102,8 +102,8 @@ Rules every extension follows:
   files); a red nightly is a bug to fix on `main` next. Outside pull requests get the checks on the pull request.
 - **Tests:** before pushing, build and vet what you touched and run the quick tests of the packages you changed; no
   full suite locally. A nightly failure you can't reproduce locally is a real bug (often Linux-only), not a re-run. The
-  full suite runs once per release (`examples/pocketone/release.sh --stage vX.Y.Z` starts it; `release.sh vX.Y.Z`
-  releases only a commit that passed).
+  full suite runs on GitHub for every release candidate, which each push to `main` makes
+  (`.github/workflows/next-release.yml`); `examples/pocketone/release.sh vX.Y.Z` releases only one that passed.
 - **Tests that start a server** talk to it through a client with its own `http.Transport`, never
   `http.DefaultTransport` or `http.DefaultClient`: `ext/sandbox`'s egress policy patches `http.DefaultTransport`
   process-wide and refuses loopback. Readiness loops also `select` on the server's error channel, so a server that

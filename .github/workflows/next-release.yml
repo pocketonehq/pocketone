@@ -1,0 +1,68 @@
+# Keeps the next release ready. On every push to main it stamps main's changelogs with the next version on a branch
+# (candidate/<version>-<commit>) and starts candidate.yml on it: the whole release check, every target built, a draft
+# release. examples/pocketone/release.sh publishes the newest candidate that passed.
+#
+# One candidate at a time: while one runs, only the newest push waits, so candidates come as fast as the check allows and
+# none is cut short. Nobody waits for this: a red run means only that main has no newer release ready.
+name: next release
+
+on:
+  push:
+    branches: [main]
+  # after-release.yml starts it: a push by a workflow starts no other workflow
+  workflow_dispatch:
+
+concurrency:
+  group: next-release
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: site/sync/go.mod
+          cache-dependency-path: "**/go.sum"
+      - name: Stamp the next version on a branch
+        id: prepare
+        env:
+          TZ: America/Los_Angeles # the date in the changelogs
+        run: .github/candidate.sh prepare
+      - name: Start candidate.yml on it
+        id: start
+        if: steps.prepare.outputs.version != ''
+        env:
+          VERSION: ${{ steps.prepare.outputs.version }}
+          BASE: ${{ steps.prepare.outputs.base }}
+          SHA: ${{ steps.prepare.outputs.sha }}
+          BRANCH: ${{ steps.prepare.outputs.branch }}
+        run: |
+          set -euo pipefail
+          started=$(date -u +%FT%TZ)
+          gh workflow run candidate.yml --ref "$BRANCH" -f "version=$VERSION" -f "base=$BASE"
+          for i in $(seq 1 24); do
+            sleep 5
+            run=$(gh run list --workflow candidate.yml --commit "$SHA" --created ">=$started" --limit 1 --json databaseId,url --jq '.[0] | select(.) | "\(.databaseId) \(.url)"') || run=""
+            [ -z "$run" ] || break
+          done
+          [ -n "$run" ] || { echo "::error::candidate.yml didn't start on $BRANCH"; exit 1; }
+          echo "$VERSION: ${run#* }" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "run=${run%% *}" >> "$GITHUB_OUTPUT"
+      - name: Wait for it
+        if: steps.start.outputs.run != ''
+        run: .github/candidate.sh wait "${{ steps.start.outputs.run }}"
+      - name: Delete the candidates it replaces
+        if: always() && steps.prepare.outcome == 'success'
+        run: .github/candidate.sh prune

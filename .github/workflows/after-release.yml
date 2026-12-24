@@ -1,0 +1,46 @@
+# Brings a release's stamped changelogs and extension versions back to main once its tag is pushed (a release is a
+# candidate, one commit beside main: next-release.yml), then rebuilds pocketone.dev and starts the next candidate. Until
+# this has run, next-release.yml makes no candidate. When main changed a line that was released, it fails and says which:
+# merge the tag into main by hand.
+name: after release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release tag to merge back (vX.Y.Z)"
+        required: true
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: after-release
+  cancel-in-progress: false
+
+jobs:
+  merge-back:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Merge the release into main
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: .github/candidate.sh merge-back "$TAG"
+      - name: Rebuild the site and start the next candidate
+        run: |
+          gh workflow run site.yml --ref main
+          gh workflow run next-release.yml --ref main

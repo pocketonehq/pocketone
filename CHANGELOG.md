@@ -23,26 +23,28 @@ every extension that got a new version, with a link to its changes. Upstream Poc
   - **PocketBase:** the upstream version this is built on, when it changes.
 - **Write for someone running the binary:** what changed and what to do, with the command, flag or config key.
 - **One line per change.** GitHub shows every newline as a line break, so don't hard-wrap lines.
-- **Cutting a release:**
-  1. Run `go run ./.github/extensions release vX.Y.Z`. It raises the version of every extension with lines under its
-     `## Unreleased` (minor when it has upgrade steps, else patch) and stamps that section with it, renames this
-     file's `## Unreleased` to `## vX.Y.Z (YYYY-MM-DD)` with an Extensions list, and starts new empty `## Unreleased`
-     sections. Review and commit.
-  2. Write the section's **Highlights**. A release with a user-facing new feature also gets a blog post written from
-     them: `site/pb_pages/(main)/blog/pocketone-vX-Y-Z.md` (front matter `title`, `description`, `date`, `author`,
-     `tags: release`), what's new and why it matters, the upgrade steps if any, and links to the docs and the release.
-     A maintenance release (fixes only) gets no post. Commit and land them before staging: the
-     release notes link the post only if the staged commit has it (it goes live on pocketone.dev with the next site
-     deploy).
-  3. Run `examples/pocketone/release.sh --stage vX.Y.Z`. It starts the release check and the desktop build image on
-     GitHub, builds here, and uploads everything to a draft release with the notes
-     (`examples/pocketone/release-notes.sh vX.Y.Z`). No tag is pushed. `--status` shows how the check and the image are
-     doing. A commit pushed to `main` after this means staging again.
-  4. Run `examples/pocketone/release.sh vX.Y.Z` to release. It checks everything again, pushes the tag, publishes the
-     draft (which starts its announcement in GitHub Discussions, under Announcements), then updates Homebrew and Scoop.
+- **Cutting a release:** the next one is always being made. On every push to `main`, `.github/workflows/next-release.yml`
+  stamps the changelogs on a side branch, runs the whole release check on it, builds every target and uploads them to a
+  draft release. Releasing publishes the newest one that passed.
+  1. When the release adds something, write its **Highlights** under `## Unreleased` here. A release with a user-facing
+     new feature also gets a blog post written from them: `site/pb_pages/(main)/blog/pocketone-vX-Y-Z.md` (front matter
+     `title`, `description`, `date`, `author`, `tags: release`), what's new and why it matters, the upgrade steps if any,
+     and links to the docs and the release. A maintenance release (fixes only) gets no post. Push both to `main` and wait
+     for the candidate that has them; the post goes live with that push.
+  2. `examples/pocketone/release.sh --status` shows the candidate that is ready, the commits on `main` it leaves out, and
+     what is still running or failed.
+  3. `examples/pocketone/release.sh vX.Y.Z` releases it: it checks everything again, pushes the tag, publishes the draft
+     (which starts its announcement in GitHub Discussions, under Announcements), then updates Homebrew and Scoop. If it
+     stops part way, run it again.
 
-  The release header adds a link to the blog post (when there is one) and the install and upgrade steps on top. Release notes are this file's section for the version,
-  with its links pointing at the release on GitHub.
+  The version is the number after the last release; for another one, put it in `.github/next-version` (`v0.1.0`). Never
+  stamp a version by hand. Stamping (`go run ./.github/extensions prepare-release`) raises the version of every extension
+  with lines under its `## Unreleased` (minor when it has upgrade steps, else patch), stamps that section with it, and
+  renames this file's `## Unreleased` to `## vX.Y.Z (YYYY-MM-DD)` with an Extensions list. Once the tag is pushed,
+  `.github/workflows/after-release.yml` brings those sections back to `main`; lines added since stay under
+  `## Unreleased`. Release notes are this file's section for the version, with its links pointing at the release on
+  GitHub, below a link to the blog post (when there is one) and the install and upgrade steps
+  (`examples/pocketone/release-header.md`).
 
 ## Unreleased
 

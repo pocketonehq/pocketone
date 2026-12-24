@@ -1,5 +1,5 @@
-# The release gate: everything, on one commit, before it may be tagged. examples/pocketone/release.sh refuses to tag a
-# commit unless this workflow passed on it. Day to day, pushes to main run no tests; nightly.yml checks
+# The release gate: everything, on one commit, before it may be tagged. candidate.yml runs it on every release candidate,
+# and examples/pocketone/release.sh releases only a candidate that passed. Day to day, pushes to main run no tests; nightly.yml checks
 # main once a day and core tests run daily (upstream-tests.yml); this is the one run that covers all
 # of it at once, plus what only matters at a release:
 #
@@ -7,15 +7,18 @@
 #   core      PocketBase's own suite on our core, and our core tests (upstream-tests.yml)
 #   arm32     ext/jsvm's tests on linux/arm/v7 under QEMU: QuickJS has its own 32-bit value layout (capi_value32.go)
 #   targets   goreleaser builds every release target, each in its own job (a target that fails after the tag is pushed
-#             burns the version). The list comes from .goreleaser.yaml. release.sh reads the Go version from these jobs'
-#             names and refuses to release binaries built with another one
+#             burns the version). The list comes from .goreleaser.yaml
 #
-# Start it on main with `examples/pocketone/release.sh --stage vX.Y.Z`, or `--check` for the check alone (or
-# `gh workflow run release-check.yml --ref main`).
+# To run it alone: `gh workflow run release-check.yml --ref main`.
 name: release check
 
 on:
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      go:
+        description: "The Go version it checked with"
+        value: ${{ jobs.target-list.outputs.go }}
 
 concurrency:
   group: release-check-${{ github.sha }}
@@ -78,7 +81,6 @@ jobs:
 
   targets:
     needs: target-list
-    # release.sh reads the Go version from this name
     name: builds ${{ matrix.target.name }} (${{ needs.target-list.outputs.go }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -119,7 +121,7 @@ jobs:
           [ -z "$TARGET_ARM" ] || grep -q "GOARM=$TARGET_ARM\$" <<<"$info" || { echo "::error::not built for GOARM $TARGET_ARM: $info"; exit 1; }
           if [ "$TARGET_OS/$TARGET_ARCH" = linux/amd64 ]; then "$bin" --version; fi
 
-  # The one result release.sh reads: fails if any part failed.
+  # The one result: fails if any part failed.
   release-check:
     needs: [modules, core, arm32, target-list, targets]
     if: always()

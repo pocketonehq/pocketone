@@ -17,6 +17,8 @@ on:
   push:
     branches: [main]
     paths: ['ext/**', 'docs/**', 'site/**', 'examples/pocketone/**', 'agent/**', '.github/extensions/**', '.github/regenerate.sh', '.github/workflows/site.yml']
+  # after-release.yml starts it: a push by a workflow starts no other workflow
+  workflow_dispatch:
   pull_request:
     paths: ['ext/**', 'docs/**', 'site/**', 'examples/pocketone/**', 'agent/**', '.github/extensions/**', '.github/regenerate.sh', '.github/workflows/site.yml']
 
@@ -53,7 +55,7 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
   regenerate:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

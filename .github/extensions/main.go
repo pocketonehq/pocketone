@@ -8,6 +8,8 @@
 //	go run ./.github/extensions approvers <base> <head>   # who may approve each area a change touches (owners at base)
 //	go run ./.github/extensions test [dir...]             # what CI runs on a pull request, locally (default: what you changed)
 //	go run ./.github/extensions release vX.Y.Z            # cut a release: raise each extension with unreleased changes, stamp the changelogs
+//	go run ./.github/extensions prepare-release           # stamp the next release (.github/candidate.sh); prints its version
+//	go run ./.github/extensions merge-release vX.Y.Z      # a released candidate's changelogs, back into main (candidate.go)
 //	go run ./.github/extensions release-notes vX.Y.Z      # a release's notes: its section of CHANGELOG.md, links made absolute
 //
 // A module is affected when a file in it changes (Markdown aside), or when a module it reaches through a `replace`
@@ -29,6 +31,7 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -109,6 +112,24 @@ func main() {
 			fail(err)
 		}
 		fmt.Printf("ok: %d files stamped for %s; review and commit them\n", len(changed), os.Args[2])
+	case "prepare-release":
+		version, err := prepareRelease("", gitTagged)
+		if errors.Is(err, errNothingToRelease) {
+			version, err = "none", nil
+		}
+		if err != nil {
+			fail(err)
+		}
+		fmt.Println(version) // the last line; "none" when nothing is unreleased
+	case "merge-release":
+		if len(os.Args) != 3 {
+			usage()
+		}
+		changed, err := mergeRelease(os.Args[2])
+		if err != nil {
+			fail(err)
+		}
+		fmt.Printf("ok: %d files have %s's changelogs and versions\n", len(changed), os.Args[2])
 	case "release-notes":
 		if len(os.Args) != 3 {
 			usage()
@@ -142,7 +163,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: extensions affected <base> <head> | extensions check [dir...] | extensions examples | extensions contracts | extensions approvers <base> <head> | extensions test [dir...] | extensions quick [dir...] | extensions release vX.Y.Z [YYYY-MM-DD] | extensions release-notes vX.Y.Z")
+	fmt.Fprintln(os.Stderr, "usage: extensions affected <base> <head> | extensions check [dir...] | extensions examples | extensions contracts | extensions approvers <base> <head> | extensions test [dir...] | extensions quick [dir...] | extensions release vX.Y.Z [YYYY-MM-DD] | extensions release-notes vX.Y.Z | extensions prepare-release | extensions merge-release vX.Y.Z")
 	os.Exit(2)
 }
 

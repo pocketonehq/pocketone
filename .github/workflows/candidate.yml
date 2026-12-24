@@ -1,0 +1,85 @@
+# One release candidate, on its own branch (next-release.yml makes the branch and starts this): the whole release check,
+# the build of every target uploaded to a draft release, and the desktop build image. examples/pocketone/release.sh
+# releases a commit only if this passed on it.
+name: candidate
+# release.sh and .github/candidate.sh read the version from this name
+run-name: candidate ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The version its changelogs are stamped with (vX.Y.Z)"
+        required: true
+      base:
+        description: "The commit on main it was made from"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/release-check.yml
+
+  image:
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-image.yml
+    with:
+      tag: ${{ inputs.version }}
+      staged: true
+
+  build:
+    name: build every target and stage the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    outputs:
+      go: ${{ steps.stage.outputs.go }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: "**/go.sum"
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          version: "~> v2"
+          install-only: true
+      - name: Install bsdtar
+        run: sudo apt-get update -q && sudo apt-get install -y -q libarchive-tools
+      - name: Build, verify and upload to a draft release
+        id: stage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          BASE: ${{ inputs.base }}
+        run: .github/candidate.sh stage "$VERSION" "$BASE" "$RUNNER_TEMP/staged"
+      # what release.sh checks the draft against
+      - uses: actions/upload-artifact@v4
+        with:
+          name: staged
+          path: ${{ runner.temp }}/staged
+          if-no-files-found: error
+
+  # The one result release.sh reads: every part passed, and the shipped binaries were built with the Go that was tested.
+  ready:
+    needs: [check, image, build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Result
+        env:
+          CHECK: ${{ needs.check.result }}
+          IMAGE: ${{ needs.image.result }}
+          BUILD: ${{ needs.build.result }}
+          CHECKED_GO: ${{ needs.check.outputs.go }}
+          BUILT_GO: ${{ needs.build.outputs.go }}
+        run: |
+          echo "check: $CHECK ($CHECKED_GO), image: $IMAGE, build: $BUILD ($BUILT_GO)"
+          [ "$CHECK" = success ] && [ "$IMAGE" = success ] && [ "$BUILD" = success ] && [ -n "$BUILT_GO" ] && [ "$CHECKED_GO" = "$BUILT_GO" ]

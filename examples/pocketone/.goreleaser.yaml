@@ -1,10 +1,6 @@
 # PocketOne's release config (the repo root's .goreleaser.yaml is upstream's, for plain examples/base).
-# Release with examples/pocketone/release.sh, which runs goreleaser while staging and publishes only a commit that passed
-# .github/workflows/release-check.yml:
-#
-#   examples/pocketone/release.sh --stage vX.Y.Z
-#   examples/pocketone/release.sh vX.Y.Z
-#
+# .github/candidate.sh builds with it on GitHub, for every push to main; examples/pocketone/release.sh publishes the newest
+# build that passed.
 version: 2
 
 project_name: pocketone
@@ -52,61 +48,11 @@ builds:
       - goos: darwin
         goarch: ppc64le
 
+# .github/candidate.sh runs goreleaser with --skip=publish and makes the draft release itself (its notes:
+# examples/pocketone/release-notes.sh). draft stays on so that a goreleaser run by hand can't publish one.
 release:
   draft: true
-  # staging a version again replaces its draft
-  replace_existing_draft: true
-  # the tag is pushed only at the release; until then the draft names the commit
-  target_commitish: '{{ .FullCommit }}'
-  # a tag with a prerelease part (v0.1.0-alpha.1) is published as a GitHub prerelease, so it's never "Latest"
   prerelease: auto
-  name_template: 'PocketOne {{ .Tag }}'
-  # publishing the release starts its announcement in Discussions, with these notes. goreleaser sends this only when it
-  # publishes, so release.sh, which publishes the draft, sends the same category.
-  discussion_category_name: Announcements
-  # a release's notes start with its blog post when it has one (release.sh sets POCKETONE_BLOG_URL; maintenance
-  # releases have none) and how to install or upgrade; the version's own notes (from CHANGELOG.md) follow
-  header: |
-    {{ with index .Env "POCKETONE_BLOG_URL" }}**[Read the announcement on the blog]({{ . }})**
-
-    {{ end }}## Install or upgrade
-
-    **New install on macOS or Linux:**
-
-    ```bash
-    brew install pocketonehq/tap/pocketone
-    ```
-
-    That's Homebrew; the formula comes from [pocketonehq/homebrew-tap](https://github.com/pocketonehq/homebrew-tap).
-
-    **New install on Windows:**
-
-    ```powershell
-    scoop bucket add pocketonehq https://github.com/pocketonehq/scoop-bucket
-    scoop install pocketone
-    ```
-
-    That's [Scoop](https://scoop.sh); the manifest comes from [pocketonehq/scoop-bucket](https://github.com/pocketonehq/scoop-bucket). To install without Scoop, see [Windows without Scoop](https://pocketone.dev/docs/guides/advanced-installation#windows-without-scoop).
-
-    **Without Homebrew, on macOS or Linux:**
-
-    ```bash
-    curl -fsSL https://pocketone.dev/install.sh | sh
-    ```
-
-    On Linux it installs the `.deb`, `.rpm` or `.apk` package below for your system, which adds a systemd service ([Run PocketOne on a Linux server](https://pocketone.dev/docs/guides/linux-server) covers setting it up); on macOS it puts `pocketone` in `/usr/local/bin`.
-
-    **Upgrade:**
-
-    ```bash
-    brew update && brew upgrade pocketone
-    ```
-
-    `brew update` refreshes the tap first: Homebrew does that on its own only once a day, so a plain `brew upgrade` can miss a release that's hours old.
-
-    On Windows with Scoop, `scoop update pocketone`. If you used the install script (or a Linux package), run the script again. Otherwise, run `pocketone upgrade` (it keeps the old executable as `pocketone-<version>`, `pocketone-<version>.exe` on Windows) or download the zip below. Check the **Upgrading** section below, if this release has one, before you upgrade.
-
-    ## What's in this release
 
 # the Homebrew formula in pocketonehq/homebrew-tap, updated on every release, prereleases included. brews is deprecated in favor of
 # homebrew_casks, but casks are macOS-only and quarantine unsigned binaries; the formula works on macOS and Linux.
@@ -195,10 +141,3 @@ checksum:
 
 snapshot:
   version_template: '{{ incpatch .Version }}-next'
-
-# GitHub renders every newline in release notes as a line break: never hard-wrap the header above or the notes file.
-# Release notes come from CHANGELOG.md (see its top for the policy): stamp it with
-#   go run ./.github/extensions release vX.Y.Z   (then commit and push)
-# and release.sh passes examples/pocketone/release-notes.sh's output as --release-notes
-# (--release-notes skips the generated changelog, which would list PocketBase's whole upstream history). Don't set
-# changelog.disable: it drops the --release-notes file too. The header above is prepended to the notes.

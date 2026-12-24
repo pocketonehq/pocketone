@@ -183,7 +183,7 @@ func release(version, date string) ([]string, error) {
 		return nil, fmt.Errorf("%s: no `## Unreleased` section", rootChangelog)
 	}
 	if !hasLines(body) && len(bumps) == 0 {
-		return nil, fmt.Errorf("nothing to release: %s and every extension's `## Unreleased` are empty", rootChangelog)
+		return nil, fmt.Errorf("%w: %s and every extension's `## Unreleased` are empty", errNothingToRelease, rootChangelog)
 	}
 	if len(bumps) > 0 {
 		var list strings.Builder

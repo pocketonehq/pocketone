@@ -2,14 +2,14 @@
 # linux/arm64, built from the release's own commit. A released pocketone pulls the image for its own version
 # (ext/desktop DefaultImage), so `pocketone desktop build` builds against exactly the source it was released from.
 #
-# The build takes about 7 minutes, so `release.sh --stage` runs it before the release (staged: true): it builds main's
-# commit and pushes it as staged-<tag>-<commit>. When release.sh pushes the release tag, the staged image of that commit
-# gets the tag, the same digest that was built and checked; without one, the image is built then. To publish an
-# existing tag again: Actions → build image → Run workflow, with the tag.
+# The build takes about 7 minutes, so candidate.yml runs it for every release candidate (staged: true): the image of the
+# candidate's commit is pushed as staged-<tag>-<commit> once it's checked. When release.sh pushes the release tag, that
+# image gets the tag, the same digest; without one, the image is built then. To publish an existing tag again:
+# Actions → build image → Run workflow, with the tag.
 
 name: build image
-# release.sh finds its runs by these names
-run-name: build image ${{ inputs.tag || github.ref_name }}${{ inputs.staged && ' (staged)' || '' }}
+# release.sh finds a release's run by this name
+run-name: build image ${{ inputs.tag || github.ref_name }}
 
 on:
   push:
@@ -19,8 +19,13 @@ on:
       tag:
         description: "The release tag to publish (vX.Y.Z)"
         required: true
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
       staged:
-        description: "Build main's commit for a release that isn't tagged yet (release.sh --stage does this)"
+        description: "Build the commit the caller runs on, for a release that isn't tagged yet"
         type: boolean
         default: false
 
@@ -29,7 +34,8 @@ permissions:
   packages: write
 
 concurrency:
-  group: build-image-${{ inputs.tag || github.ref_name }}
+  # a release never waits for a newer candidate's build of the same version
+  group: build-image-${{ inputs.tag || github.ref_name }}${{ inputs.staged && format('-staged-{0}', github.sha) || '' }}
   cancel-in-progress: false
 
 jobs:
