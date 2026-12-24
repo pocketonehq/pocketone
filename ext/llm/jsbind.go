@@ -193,7 +193,12 @@ var jsPrelude = `(() => {
   const goAsync = (fn, ctx, ...args) => ctx == null ? fn.async(...args) : fn.async(ctx, ...args);
   const sync = (kind, op, s) => { try { return J(n.call(kind, op, s)); } catch (err) { throw clean(err); } };
   // for(e): e is a request event (a pb_hooks route's e) or a page's ctx (whose request event is ctx.req.event)
-  const eventOf = (e) => (e && e.req && e.req.event) || (e && e.event) || e;
+  // a request event has an event too, the router's it embeds (e.event), so one is recognized before that is tried
+  const eventOf = (e) => {
+    if (!e) return e;
+    if (e.req && e.req.event) return e.req.event;
+    return typeof e.requestInfo === "function" ? e : e.event || e;
+  };
   // build(sub, ctx) is $llm with every call made for subject sub ("" for nobody in particular; $llm.for(e) names it)
   // and every call that reaches a provider using ctx (none, or the Go context given to $llm.withContext(ctx))
   const build = (sub, ctx) => {
