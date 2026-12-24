@@ -1259,6 +1259,47 @@
         gap: 3rem;
       }
     }
+    /* One example in several formats: a radio per tab in the header, one .panel each, in the same order */
+    & .tabs {
+      & header {
+        gap: 0.25rem;
+        padding-block: 0.375rem;
+      }
+      & label {
+        padding: 0.125rem 0.75rem;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        &:hover {
+          color: var(--color-neutral-content);
+        }
+        &:has(:checked) {
+          background: #525252;
+          color: var(--color-neutral-content);
+        }
+        &:has(:focus-visible) {
+          outline: 2px solid var(--color-neutral-content);
+        }
+      }
+      & input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+      & .panel {
+        display: none;
+      }
+      & .panel > p {
+        margin: 0;
+        padding: 0.5rem 0.75rem 0;
+        font-size: 0.8125rem;
+        color: color-mix(in oklab, var(--color-neutral-content) 60%, transparent);
+      }
+      &:has([value='1']:checked) .panel:nth-of-type(1),
+      &:has([value='2']:checked) .panel:nth-of-type(2),
+      &:has([value='3']:checked) .panel:nth-of-type(3) {
+        display: block;
+      }
+    }
     & .stack {
       display: grid;
       gap: 1.5rem;

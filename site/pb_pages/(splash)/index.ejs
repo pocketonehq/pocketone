@@ -93,9 +93,15 @@ routerAdd("GET", "/api/price/{id}", async (e) => {
           </p>
           <p><a href="/docs/pages">Pages</a> · <a href="/docs/starters">Starter kits</a></p>
         </div>
-        <div class="window">
-          <header>pb_pages/index.ets</header>
-          <pre><code class="language-ejs">&lt;% const products = await ctx.app.findRecordsByFilter.async(
+        <div class="window tabs">
+          <header>
+            <label><input type="radio" name="page-format" value="1" checked>EJS</label>
+            <label><input type="radio" name="page-format" value="2">TSX</label>
+            <label><input type="radio" name="page-format" value="3">Markdown</label>
+          </header>
+          <div class="panel">
+            <p>pb_pages/index.ets</p>
+            <pre><code class="language-ejs">&lt;% const products = await ctx.app.findRecordsByFilter.async(
   'products', 'price > 0', 'name', 20) %>
 &lt;h1>Products&lt;/h1>
 &lt;ul>
@@ -103,14 +109,43 @@ routerAdd("GET", "/api/price/{id}", async (e) => {
   &lt;li>&lt;%= p.getString('name') %>: $&lt;%= p.getFloat('price').toFixed(2) %>&lt;/li>
 &lt;% } %>
 &lt;/ul></code></pre>
+          </div>
+          <div class="panel">
+            <p>pb_pages/index.tsx</p>
+            <pre><code class="language-tsx">export default async function Products({ ctx }: pages.Props) {
+  const products = await ctx.app.findRecordsByFilter.async(
+    'products', 'price > 0', 'name', 20)
+  return &lt;>
+    &lt;h1>Products&lt;/h1>
+    &lt;ul>
+      {products.map((p) => (
+        &lt;li>{p.getString('name')}: ${p.getFloat('price').toFixed(2)}&lt;/li>
+      ))}
+    &lt;/ul>
+  &lt;/>
+}</code></pre>
+          </div>
+          <div class="panel">
+            <p>pb_pages/index.md</p>
+            <pre><code class="language-ejs">---
+title: Products
+---
+&lt;% const products = await ctx.app.findRecordsByFilter.async(
+  'products', 'price > 0', 'name', 20) %>
+# Products
+
+&lt;% for (const p of products) { %>
+- **&lt;%= p.getString('name') %>**: $&lt;%= p.getFloat('price').toFixed(2) %>
+&lt;% } %></code></pre>
+          </div>
         </div>
       </div>
 
       <div class="row">
         <div>
-          <h3>Go, Rust or Zig in your app</h3>
+          <h3>WASM modules</h3>
           <p>
-            Put a <code>.pb.wasm</code> file in <code>pb_hooks</code> and call it from a page or a hook. The module gets the input you pass it and can't reach your database, files or network.
+            Run code written in Go, Rust, Zig or anything else that compiles to WASM. Put the <code>.pb.wasm</code> file in <code>pb_hooks</code> and call it from a page or a hook. The module gets the input you pass it and can't reach your database, files or network.
           </p>
           <p>
             The Markdown module here keeps raw HTML, so <a href="/docs/wasm/recipes/sanitize-html">sanitize</a> anything your users write.
@@ -127,9 +162,9 @@ const html = await $wasm.run.async('markdown', post.getString('body')) %>
 
       <div class="row">
         <div>
-          <h3>AI models</h3>
+          <h3>Call AI from your app</h3>
           <p>
-            <code>$llm</code> calls models for text, images, speech, transcription, music, video and embeddings. Add a provider and its key in the dashboard: Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API. You can cap what the app and each user spend.
+            Call a model from a hook or a page with <code>$llm</code>: text, images, speech, transcription, music, video and embeddings. Add a provider and its key in the dashboard: Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API. You can cap what the app and each user spend.
           </p>
           <p><a href="/docs/ai">AI in your app</a></p>
         </div>
@@ -174,6 +209,29 @@ $mcp.addEndpoint({
 
       <div class="row">
         <div>
+          <h3>OAuth server</h3>
+          <p>
+            Other apps can sign people in with their account in your app. Your app shows the sign-in page, asks what the
+            other app may do, and gives it a token for only that. Command line tools and MCP clients sign in the same way.
+          </p>
+          <p>Register an app from your terminal, and add scopes of your own from a hook.</p>
+          <p><a href="/docs/oauth">Sign in with OAuth</a> · <a href="/docs/tokens">API tokens</a></p>
+        </div>
+        <div class="stack">
+          <div class="window">
+            <header>Your app's consent page</header>
+            <img src="/assets/home-oauth.webp" width="1800" height="1520" loading="lazy" alt="The consent page: Reading Club wants to access Corner Books as ana@example.com, with full access or only the ticked scopes, and Allow and Deny buttons">
+          </div>
+          <div class="window">
+            <header>Terminal</header>
+            <pre><code class="language-bash">pocketone oauth clients add --name "Reading Club" \
+  --redirect https://club.example.com/callback</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
           <h3>Mailing lists and bulk mail</h3>
           <p>
             Write campaigns in the dashboard and send them through your own mail server. A list is a filter on a collection
@@ -199,6 +257,24 @@ JOIN orders o ON o.user = u.id
 GROUP BY u.id
 HAVING last_order &lt; datetime('now', '-90 days')</code></pre>
           </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <h3>Litestream</h3>
+          <p>
+            <a href="https://litestream.io">Litestream</a> is built in and records every change to your database. Put the
+            database back to any second in the last 72 hours from the dashboard, your terminal or an agent.
+          </p>
+          <p>
+            The history is kept on the server's disk, or in your own S3 bucket. Uploaded files aren't part of it.
+          </p>
+          <p><a href="/docs/restore">Point-in-time restore</a></p>
+        </div>
+        <div class="window">
+          <header>Restore to a moment</header>
+          <img src="/assets/home-restore.webp" width="2160" height="920" loading="lazy" alt="Restoring the database in the dashboard: the range of moments available, a date and time to go back to, and a Restore button">
         </div>
       </div>
 
@@ -246,7 +322,6 @@ pocketone dev</code></pre>
     <div class="container">
       <h2 class="section-title">Also in the binary</h2>
       <ul class="more">
-        <li><a href="/docs/restore">Point-in-time restore</a>: put the database back to any second in the last 72 hours</li>
         <li><a href="/docs/tokens">API tokens</a>: named, scoped, and revoked one at a time</li>
         <li><a href="/docs/remote">Remote CLI</a>: admin commands against any of your apps</li>
         <li><a href="/docs/kv">Key-value store</a>: keep a setting without making a collection</li>
@@ -255,7 +330,7 @@ pocketone dev</code></pre>
         <li><a href="/docs/desktop">Desktop apps</a> (preview): macOS, Windows and Linux builds of the same folder</li>
       </ul>
       <p class="after">
-        Restore, deploy, MCP and API tokens are on by default.
+        Restore, deploy, MCP, OAuth and API tokens are on by default.
         <a href="/docs/billing">Billing</a> with Stripe, Paddle or Creem is an extension you add to your own build.
         <a href="/docs/extensions#all-extensions">All extensions</a>
       </p>
