@@ -1239,6 +1239,10 @@
       margin: 0;
       padding: 0;
     }
+    & .more {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+      column-gap: 3rem;
+    }
     & .narrow > * {
       max-width: 48rem;
     }

@@ -31,7 +31,7 @@ pocketone serve</code></pre>
 
   <section class="section alt">
     <div class="container">
-      <h2 class="section-title">What stays the same</h2>
+      <h2 class="section-title">Still PocketBase</h2>
       <div class="grid">
         <div>
           <h3>API and SDKs</h3>
@@ -108,6 +108,107 @@ routerAdd("GET", "/api/price/{id}", async (e) => {
 
       <div class="row">
         <div>
+          <h3>Go, Rust or Zig in your app</h3>
+          <p>
+            Put a <code>.pb.wasm</code> file in <code>pb_hooks</code> and call it from a page or a hook. The module gets the input you pass it and can't reach your database, files or network.
+          </p>
+          <p>
+            The Markdown module here keeps raw HTML, so <a href="/docs/wasm/recipes/sanitize-html">sanitize</a> anything your users write.
+          </p>
+          <p><a href="/docs/wasm">WASM modules</a></p>
+        </div>
+        <div class="window">
+          <header>pb_pages/posts/[id].ets</header>
+          <pre><code class="language-ejs">&lt;% const post = await ctx.app.findRecordById.async('posts', params.id)
+const html = await $wasm.run.async('markdown', post.getString('body')) %>
+&lt;article>&lt;%- html %>&lt;/article></code></pre>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <h3>AI models</h3>
+          <p>
+            <code>$llm</code> calls models for text, images, speech, transcription, music, video and embeddings. Add a provider and its key in the dashboard: Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API. You can cap what the app and each user spend.
+          </p>
+          <p><a href="/docs/ai">AI in your app</a></p>
+        </div>
+        <div class="window">
+          <header>pb_hooks/summary.pb.ts</header>
+          <pre><code class="language-typescript">routerAdd("POST", "/api/posts/{id}/summary", async (e) => {
+  const id = e.request.pathValue("id")
+  const post = await e.app.findRecordById.async("posts", id)
+  const answer = await $llm.text.completeAsync({
+    model: "vultr/glm-5.3",
+    prompt: "Summarize in one sentence: " + post.getString("body"),
+  })
+  return e.json(200, { summary: answer.text })
+}, $apis.requireSuperuserAuth())</code></pre>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <h3>MCP for AI agents</h3>
+          <p>
+            Every app serves MCP at <code>/mcp</code>. An agent signs in as one of your accounts and gets that account's rights. PocketBase's API is already there as tools, and you can turn your own endpoints into tools too.
+          </p>
+          <p><a href="/docs/mcp">MCP</a> · <a href="/docs/mcp/custom-tools">Custom tools</a></p>
+        </div>
+        <div class="window">
+          <header>pb_hooks/publish.pb.ts</header>
+          <pre><code class="language-typescript">// your own route, POST /api/posts/{id}/publish, as a tool
+$mcp.addEndpoint({
+  name: "blog_publish_post",
+  description: "Publish a draft post.",
+  method: "POST",
+  path: "/api/posts/{id}/publish",
+  inputSchema: {
+    type: "object",
+    required: ["id"],
+    properties: { id: { type: "string" } },
+  },
+})</code></pre>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <h3>Email to your users</h3>
+          <p>
+            Write mail templates and campaigns in the dashboard, and send a template from a hook. The <code>key</code> here makes it once per user. Campaigns carry an unsubscribe link, and people who use it are skipped after that.
+          </p>
+          <p><a href="/docs/bulk-mail">Bulk mail</a></p>
+        </div>
+        <div class="window">
+          <header>pb_hooks/welcome.pb.ts</header>
+          <pre><code class="language-typescript">onRecordAfterUpdateSuccess((e) => {
+  if (e.record.getBool("verified")) {
+    $bulkmail.send("welcome", { to: e.record, key: e.record.id })
+  }
+  e.next()
+}, "users")</code></pre>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <h3>Deploy from your terminal</h3>
+          <p>
+            <code>deploy</code> makes the app's hooks, pages, migrations and public files match your folder, sending only what changed. <code>dev</code> syncs both ways while you work and streams the logs.
+          </p>
+          <p><a href="/docs/deploy">Deploy and live sync</a></p>
+        </div>
+        <div class="window">
+          <header>Terminal</header>
+          <pre><code class="language-bash">pocketone link https://myapp.example.com   # sign in, once
+pocketone deploy
+pocketone dev</code></pre>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
           <h3>Many apps on one server</h3>
           <p>
             One <code>pocketone</code> process can run hundreds of apps, each at its own hostname with its own data, hooks and
@@ -130,34 +231,15 @@ pocker: { root: ./pb_root }</code></pre>
   <section class="section alt">
     <div class="container">
       <h2 class="section-title">Also in the binary</h2>
-      <div class="grid">
-        <div>
-          <h3>Running your app</h3>
-          <ul>
-            <li><a href="/docs/restore">Point-in-time restore</a>: put the database back to any second in the last 72 hours</li>
-            <li><a href="/docs/deploy">Deploy</a>: upload what changed, or sync a folder while you work</li>
-            <li><a href="/docs/extensions/autotls">Auto TLS</a>: certificates on demand, wildcards too</li>
-            <li><a href="/docs/pocketone-yaml">pocketone.yaml</a>: one config file, with secrets in a <code>.env</code></li>
-          </ul>
-        </div>
-        <div>
-          <h3>Building it</h3>
-          <ul>
-            <li><a href="/docs/ai">AI models</a>: text, images, speech and search, with your own provider keys</li>
-            <li><a href="/docs/bulk-mail">Bulk mail</a>: campaigns and mail templates</li>
-            <li><a href="/docs/wasm">WASM modules</a>: call Go, Rust, C or Zig code from JavaScript</li>
-            <li><a href="/docs/desktop">Desktop apps</a> (preview): macOS, Windows and Linux builds of the same folder</li>
-          </ul>
-        </div>
-        <div>
-          <h3>Scripts and agents</h3>
-          <ul>
-            <li><a href="/docs/mcp">MCP</a>: an AI agent signs in and works with your app under your account's rights</li>
-            <li><a href="/docs/tokens">API tokens</a>: named, scoped, and revoked one at a time</li>
-            <li><a href="/docs/remote">Remote CLI</a>: admin commands against any of your apps</li>
-          </ul>
-        </div>
-      </div>
+      <ul class="more">
+        <li><a href="/docs/restore">Point-in-time restore</a>: put the database back to any second in the last 72 hours</li>
+        <li><a href="/docs/tokens">API tokens</a>: named, scoped, and revoked one at a time</li>
+        <li><a href="/docs/remote">Remote CLI</a>: admin commands against any of your apps</li>
+        <li><a href="/docs/kv">Key-value store</a>: keep a setting without making a collection</li>
+        <li><a href="/docs/extensions/autotls">Auto TLS</a>: certificates on demand, wildcards too</li>
+        <li><a href="/docs/pocketone-yaml">pocketone.yaml</a>: one config file, with secrets in a <code>.env</code></li>
+        <li><a href="/docs/desktop">Desktop apps</a> (preview): macOS, Windows and Linux builds of the same folder</li>
+      </ul>
       <p class="after">
         Restore, deploy, MCP and API tokens are on by default.
         <a href="/docs/billing">Billing</a> with Stripe, Paddle or Creem is an extension you add to your own build.
