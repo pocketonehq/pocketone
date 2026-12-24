@@ -2,7 +2,9 @@
 //
 //  1. PocketBase's own generator (plugins/jsvm/internal/types), copied unchanged to a temp folder and run against this
 //     repo's core, so the declarations match PocketOne's core (its hooks included) rather than upstream's.
-//  2. ext/jsvm/pocketone.d.ts: what this engine adds (.async, require, Buffer, process, import.meta, ...).
+//  2. The structs embedded in hook events, which PocketBase's generator leaves out though both engines have them
+//     (e.requestEvent).
+//  3. ext/jsvm/pocketone.d.ts: what this engine adds (.async, require, Buffer, process, import.meta, ...).
 //
 // Extensions add their own declarations when the app starts (js.Typer); they aren't part of this file.
 package main
@@ -70,7 +72,7 @@ func main() {
 		}
 	}
 	body = strings.Replace(body, "// GENERATED CODE - DO NOT MODIFY BY HAND\n", "", 1)
-	body = normalize(body)
+	body = embeddedEvents(normalize(body))
 
 	extra, err := os.ReadFile(filepath.Join(jsvmDir, "pocketone.d.ts"))
 	if err != nil {
@@ -149,5 +151,26 @@ func normalize(body string) string {
 			names[n] = fmt.Sprintf("_t%03d", len(names)+1)
 		}
 		return names[n]
+	})
+}
+
+// embeddedEvents declares the events embedded in a hook event as members of it: tygoja writes an embedded struct only
+// as a base type (`type _t031 = hook.Event&RequestEvent`), which declares the fields it promotes but not the struct
+// itself. hook.Event (e.event) is left out: it has only next(), and the event has that too.
+func embeddedEvents(body string) string {
+	bases := map[string]string{}
+	for _, m := range regexp.MustCompile(`(?m)^ type (_t\d+) = (.+)$`).FindAllStringSubmatch(body, -1) {
+		bases[m[1]] = m[2]
+	}
+	head := regexp.MustCompile(`(?m)^ interface \w+Event extends (_t\d+) \{\n`)
+	return head.ReplaceAllStringFunc(body, func(line string) string {
+		for _, base := range strings.Split(bases[head.FindStringSubmatch(line)[1]], "&") {
+			name := base[strings.LastIndex(base, ".")+1:]
+			if name == "Event" || !strings.HasSuffix(name, "Event") {
+				continue
+			}
+			line += "  " + strings.ToLower(name[:1]) + name[1:] + ": " + base + "\n"
+		}
+		return line
 	})
 }

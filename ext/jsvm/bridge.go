@@ -21,7 +21,7 @@ import (
 type members struct {
 	methods map[string]int   // js name -> method index on the type
 	fields  map[string][]int // js name -> field index path (on the struct type)
-	keys    []string         // enumerable: field names
+	keys    []string         // enumerable: field names, promoted ones included, embedded structs not
 }
 
 var memberCache sync.Map // memberKey -> *members
@@ -55,8 +55,13 @@ func membersFor(t reflect.Type, hider js.Hider) *members {
 		st = st.Elem()
 	}
 	if st.Kind() == reflect.Struct {
+		var embedded []reflect.StructField
 		for _, f := range reflect.VisibleFields(st) {
-			if !f.IsExported() || f.Anonymous || (hider != nil && hider.HideField(st, f)) {
+			if !f.IsExported() || (hider != nil && hider.HideField(st, f)) {
+				continue
+			}
+			if f.Anonymous {
+				embedded = append(embedded, f)
 				continue
 			}
 			n := jsName(f.Name)
@@ -65,6 +70,13 @@ func membersFor(t reflect.Type, hider js.Hider) *members {
 			}
 			m.fields[n] = f.Index
 			m.keys = append(m.keys, n)
+		}
+		// An embedded struct is also a field of its own (e.requestEvent.response beside e.response), as on goja. It
+		// isn't in keys: its fields are already there, promoted.
+		for _, f := range embedded {
+			if n := jsName(f.Name); m.fields[n] == nil {
+				m.fields[n] = f.Index
+			}
 		}
 	}
 	memberCache.Store(key, m)

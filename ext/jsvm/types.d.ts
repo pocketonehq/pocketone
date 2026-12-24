@@ -8073,6 +8073,7 @@ declare namespace core {
  }
  type _t011 = hook.Event&RequestEvent
  interface BatchRequestEvent extends _t011 {
+  requestEvent: RequestEvent
   batch: Array<(InternalRequest | undefined)>
  }
  interface InternalRequest {
@@ -8189,10 +8190,12 @@ declare namespace core {
  }
  type _t016 = hook.Event&RequestEvent
  interface SettingsListRequestEvent extends _t016 {
+  requestEvent: RequestEvent
   settings?: Settings
  }
  type _t017 = hook.Event&RequestEvent
  interface SettingsUpdateRequestEvent extends _t017 {
+  requestEvent: RequestEvent
   oldSettings?: Settings
   newSettings?: Settings
  }
@@ -8208,10 +8211,12 @@ declare namespace core {
  }
  type _t020 = MailerEvent&baseRecordEventData
  interface MailerRecordEvent extends _t020 {
+  mailerEvent: MailerEvent
   meta: _TygojaDict
  }
  type _t021 = hook.Event&filesystem.NewWriterEvent
  interface FilesystemNewWriterEvent extends _t021 {
+  newWriterEvent: filesystem.NewWriterEvent
   app: App
  }
  /**
@@ -8234,6 +8239,7 @@ declare namespace core {
  }
  type _t023 = hook.Event&filesystem.DeleteEvent
  interface FilesystemDeleteEvent extends _t023 {
+  deleteEvent: filesystem.DeleteEvent
   app: App
  }
  type _t024 = hook.Event&baseModelEventData
@@ -8250,6 +8256,7 @@ declare namespace core {
  }
  type _t025 = ModelEvent
  interface ModelErrorEvent extends _t025 {
+  modelEvent: ModelEvent
   error: Error
  }
  type _t026 = hook.Event&baseRecordEventData
@@ -8266,6 +8273,7 @@ declare namespace core {
  }
  type _t027 = RecordEvent
  interface RecordErrorEvent extends _t027 {
+  recordEvent: RecordEvent
   error: Error
  }
  type _t028 = hook.Event&baseCollectionEventData
@@ -8282,14 +8290,17 @@ declare namespace core {
  }
  type _t029 = CollectionEvent
  interface CollectionErrorEvent extends _t029 {
+  collectionEvent: CollectionEvent
   error: Error
  }
  type _t030 = hook.Event&RequestEvent&baseRecordEventData
  interface FileTokenRequestEvent extends _t030 {
+  requestEvent: RequestEvent
   token: string
  }
  type _t031 = hook.Event&RequestEvent&baseCollectionEventData
  interface FileDownloadRequestEvent extends _t031 {
+  requestEvent: RequestEvent
   record?: Record
   fileField?: FileField
   servedPath: string
@@ -8305,19 +8316,23 @@ declare namespace core {
  }
  type _t032 = hook.Event&RequestEvent
  interface CollectionsListRequestEvent extends _t032 {
+  requestEvent: RequestEvent
   collections: Array<(Collection | undefined)>
   result?: search.Result
  }
  type _t033 = hook.Event&RequestEvent
  interface CollectionsImportRequestEvent extends _t033 {
+  requestEvent: RequestEvent
   collectionsData: Array<_TygojaDict>
   deleteMissing: boolean
  }
  type _t034 = hook.Event&RequestEvent&baseCollectionEventData
  interface CollectionRequestEvent extends _t034 {
+  requestEvent: RequestEvent
  }
  type _t035 = hook.Event&RequestEvent
  interface RealtimeConnectRequestEvent extends _t035 {
+  requestEvent: RequestEvent
   client: subscriptions.Client
   /**
    * IdleTimeout specifies the max duration to wait for a new message
@@ -8343,16 +8358,19 @@ declare namespace core {
  }
  type _t036 = hook.Event&RequestEvent
  interface RealtimeMessageEvent extends _t036 {
+  requestEvent: RequestEvent
   client: subscriptions.Client
   message?: subscriptions.Message
  }
  type _t037 = hook.Event&RequestEvent
  interface RealtimeSubscribeRequestEvent extends _t037 {
+  requestEvent: RequestEvent
   client: subscriptions.Client
   subscriptions: Array<string>
  }
  type _t038 = hook.Event&RequestEvent&baseCollectionEventData
  interface RecordsListRequestEvent extends _t038 {
+  requestEvent: RequestEvent
   /**
    * @todo consider removing and maybe add as generic to the search.Result?
    */
@@ -8361,6 +8379,7 @@ declare namespace core {
  }
  type _t039 = hook.Event&RequestEvent&baseCollectionEventData
  interface RecordRequestEvent extends _t039 {
+  requestEvent: RequestEvent
   record?: Record
  }
  type _t040 = hook.Event&baseRecordEventData
@@ -8370,16 +8389,19 @@ declare namespace core {
  }
  type _t041 = hook.Event&RequestEvent&baseCollectionEventData
  interface RecordCreateOTPRequestEvent extends _t041 {
+  requestEvent: RequestEvent
   record?: Record
   password: string
  }
  type _t042 = hook.Event&RequestEvent&baseCollectionEventData
  interface RecordAuthWithOTPRequestEvent extends _t042 {
+  requestEvent: RequestEvent
   record?: Record
   otp?: OTP
  }
  type _t043 = hook.Event&RequestEvent&baseCollectionEventData
  interface RecordAuthRequestEvent extends _t043 {
+  requestEvent: RequestEvent
   record?: Record
   token: string
   meta: any
@@ -8387,6 +8409,7 @@ declare namespace core {
  }
  type _t044 = hook.Event&RequestEvent&baseCollectionEventData
  interface RecordAuthWithPasswordRequestEvent extends _t044 {
+  requestEvent: RequestEvent
   record?: Record
   identity: string
   identityField: string
@@ -8394,6 +8417,7 @@ declare namespace core {
  }
  type _t045 = hook.Event&RequestEvent&baseCollectionEventData
  interface RecordAuthWithOAuth2RequestEvent extends _t045 {
+  requestEvent: RequestEvent
   providerName: string
   providerClient: auth.Provider
   record?: Record
@@ -8403,31 +8427,38 @@ declare namespace core {
  }
  type _t046 = hook.Event&RequestEvent&baseCollectionEventData
  interface RecordAuthRefreshRequestEvent extends _t046 {
+  requestEvent: RequestEvent
   record?: Record
  }
  type _t047 = hook.Event&RequestEvent&baseCollectionEventData
  interface RecordRequestPasswordResetRequestEvent extends _t047 {
+  requestEvent: RequestEvent
   record?: Record
  }
  type _t048 = hook.Event&RequestEvent&baseCollectionEventData
  interface RecordConfirmPasswordResetRequestEvent extends _t048 {
+  requestEvent: RequestEvent
   record?: Record
  }
  type _t049 = hook.Event&RequestEvent&baseCollectionEventData
  interface RecordRequestVerificationRequestEvent extends _t049 {
+  requestEvent: RequestEvent
   record?: Record
  }
  type _t050 = hook.Event&RequestEvent&baseCollectionEventData
  interface RecordConfirmVerificationRequestEvent extends _t050 {
+  requestEvent: RequestEvent
   record?: Record
  }
  type _t051 = hook.Event&RequestEvent&baseCollectionEventData
  interface RecordRequestEmailChangeRequestEvent extends _t051 {
+  requestEvent: RequestEvent
   record?: Record
   newEmail: string
  }
  type _t052 = hook.Event&RequestEvent&baseCollectionEventData
  interface RecordConfirmEmailChangeRequestEvent extends _t052 {
+  requestEvent: RequestEvent
   record?: Record
   newEmail: string
  }

@@ -62,6 +62,11 @@ Sections named after a PocketOne release are from before extensions had versions
 - An app's JS works again after a call runs out of memory. When the call had filled the memory with objects that refer to
   each other, every later hook and route failed with `out of memory` until the app restarted. The engine now frees those
   objects when a call runs out of memory or leaves the JS memory over three quarters full.
+- `e.requestEvent` works in request hooks, as on PocketBase's own engine. A hook that called
+  `e.requestEvent.response.header().set(...)` failed with `cannot read property 'response' of undefined`, and a file
+  download with such an `onFileDownloadRequest` hook returned 400. The same goes for every struct embedded in another
+  (`e.recordEvent` in the `...Error` hooks, `e.mailerEvent`); `e.response` and `e.request` work as before.
+  `types.d.ts` declares the embedded events.
 
 ## 0.2.1 (2026-12-20)
 

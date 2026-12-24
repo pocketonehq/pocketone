@@ -39,6 +39,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `batch` | <code>Array&lt;(<a href="/docs/reference/javascript/pocketbase/core#coreinternalrequest">InternalRequest</a> &#124; undefined)&gt;</code> |  |
 
 ## core.baseModelEventData
@@ -110,6 +111,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `settings?` | <code><a href="/docs/reference/javascript/pocketbase/core/settings#coresettings">Settings</a></code> |  |
 
 ## core.SettingsUpdateRequestEvent
@@ -118,6 +120,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `oldSettings?` | <code><a href="/docs/reference/javascript/pocketbase/core/settings#coresettings">Settings</a></code> |  |
 | `newSettings?` | <code><a href="/docs/reference/javascript/pocketbase/core/settings#coresettings">Settings</a></code> |  |
 
@@ -145,6 +148,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core/events#
 
 | Member | Type | |
 |---|---|---|
+| `mailerEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#coremailerevent">MailerEvent</a></code> |  |
 | `meta` | <code>{ [key: string]: any }</code> |  |
 
 ## core.FilesystemNewWriterEvent
@@ -153,6 +157,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `newWriterEvent` | <code><a href="/docs/reference/javascript/pocketbase/filesystem#filesystemnewwriterevent">filesystem.NewWriterEvent</a></code> |  |
 | `app` | <code><a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a></code> |  |
 
 ## core.FilesystemCreateEvent
@@ -171,6 +176,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `deleteEvent` | <code><a href="/docs/reference/javascript/pocketbase/filesystem#filesystemdeleteevent">filesystem.DeleteEvent</a></code> |  |
 | `app` | <code><a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a></code> |  |
 
 ## core.ModelEvent
@@ -188,6 +194,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core/events#
 
 | Member | Type | |
 |---|---|---|
+| `modelEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#coremodelevent">ModelEvent</a></code> |  |
 | `error` | <code>Error</code> |  |
 
 ## core.RecordEvent
@@ -215,6 +222,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core/events#
 
 | Member | Type | |
 |---|---|---|
+| `recordEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerecordevent">RecordEvent</a></code> |  |
 | `error` | <code>Error</code> |  |
 
 ## core.CollectionEvent
@@ -232,6 +240,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core/events#
 
 | Member | Type | |
 |---|---|---|
+| `collectionEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corecollectionevent">CollectionEvent</a></code> |  |
 | `error` | <code>Error</code> |  |
 
 ## core.FileTokenRequestEvent
@@ -240,6 +249,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `token` | <code>string</code> |  |
 
 ## core.FileDownloadRequestEvent
@@ -248,6 +258,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `record?` | <code><a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a></code> |  |
 | `fileField?` | <code><a href="/docs/reference/javascript/pocketbase/core/fields#corefilefield">FileField</a></code> |  |
 | `servedPath` | <code>string</code> |  |
@@ -260,6 +271,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `collections` | <code>Array&lt;(<a href="/docs/reference/javascript/pocketbase/core/records#corecollection">Collection</a> &#124; undefined)&gt;</code> |  |
 | `result?` | <code><a href="/docs/reference/javascript/pocketbase/search#searchresult">search.Result</a></code> |  |
 
@@ -269,6 +281,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `collectionsData` | <code>Array&lt;{ [key: string]: any }&gt;</code> |  |
 | `deleteMissing` | <code>boolean</code> |  |
 
@@ -276,12 +289,17 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookevent">hook.Event</a></code>, <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code>, <code><a href="/docs/reference/javascript/pocketbase/core/events#corebasecollectioneventdata">baseCollectionEventData</a></code> has.
 
+| Member | Type | |
+|---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
+
 ## core.RealtimeConnectRequestEvent
 
 Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookevent">hook.Event</a></code>, <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> has.
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `client` | <code><a href="/docs/reference/javascript/pocketbase/subscriptions#subscriptionsclient">subscriptions.Client</a></code> |  |
 | `idleTimeout` | <code><a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a></code> | `idleTimeout` specifies the max duration to wait for a new message before closing the connection. |
 | `maxTimeout` | <code><a href="/docs/reference/javascript/pocketbase/time#timeduration">time.Duration</a></code> | `maxTimeout` specifies the maximum duration a realtime connection can remain open (including even if there are ongoing messages). |
@@ -292,6 +310,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `client` | <code><a href="/docs/reference/javascript/pocketbase/subscriptions#subscriptionsclient">subscriptions.Client</a></code> |  |
 | `message?` | <code><a href="/docs/reference/javascript/pocketbase/subscriptions#subscriptionsmessage">subscriptions.Message</a></code> |  |
 
@@ -301,6 +320,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `client` | <code><a href="/docs/reference/javascript/pocketbase/subscriptions#subscriptionsclient">subscriptions.Client</a></code> |  |
 | `subscriptions` | <code>Array&lt;string&gt;</code> |  |
 
@@ -310,6 +330,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `records` | <code>Array&lt;(<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a> &#124; undefined)&gt;</code> |  |
 | `result?` | <code><a href="/docs/reference/javascript/pocketbase/search#searchresult">search.Result</a></code> |  |
 
@@ -319,6 +340,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `record?` | <code><a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a></code> |  |
 
 ## core.RecordEnrichEvent
@@ -336,6 +358,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `record?` | <code><a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a></code> |  |
 | `password` | <code>string</code> |  |
 
@@ -345,6 +368,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `record?` | <code><a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a></code> |  |
 | `otp?` | <code><a href="/docs/reference/javascript/pocketbase/core/records#coreotp">OTP</a></code> |  |
 
@@ -354,6 +378,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `record?` | <code><a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a></code> |  |
 | `token` | <code>string</code> |  |
 | `meta` | <code>any</code> |  |
@@ -365,6 +390,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `record?` | <code><a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a></code> |  |
 | `identity` | <code>string</code> |  |
 | `identityField` | <code>string</code> |  |
@@ -376,6 +402,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `providerName` | <code>string</code> |  |
 | `providerClient` | <code><a href="/docs/reference/javascript/pocketbase/auth#authprovider">auth.Provider</a></code> |  |
 | `record?` | <code><a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a></code> |  |
@@ -389,6 +416,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `record?` | <code><a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a></code> |  |
 
 ## core.RecordRequestPasswordResetRequestEvent
@@ -397,6 +425,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `record?` | <code><a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a></code> |  |
 
 ## core.RecordConfirmPasswordResetRequestEvent
@@ -405,6 +434,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `record?` | <code><a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a></code> |  |
 
 ## core.RecordRequestVerificationRequestEvent
@@ -413,6 +443,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `record?` | <code><a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a></code> |  |
 
 ## core.RecordConfirmVerificationRequestEvent
@@ -421,6 +452,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `record?` | <code><a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a></code> |  |
 
 ## core.RecordRequestEmailChangeRequestEvent
@@ -429,6 +461,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `record?` | <code><a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a></code> |  |
 | `newEmail` | <code>string</code> |  |
 
@@ -438,6 +471,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 | Member | Type | |
 |---|---|---|
+| `requestEvent` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corerequestevent">RequestEvent</a></code> |  |
 | `record?` | <code><a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a></code> |  |
 | `newEmail` | <code>string</code> |  |
 

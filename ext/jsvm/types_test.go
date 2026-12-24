@@ -88,6 +88,14 @@ func TestTypesCheckWithTSC(t *testing.T) {
 				return e.json(200, { title, n: bump(), url: import.meta.url, col: posts.name, demo: $demo.ping() })
 			})
 			onFilesystemCreate((e) => { e.next() })
+			// an event's embedded request event is a member of it, beside the fields it promotes
+			onFileDownloadRequest((e) => {
+				const re: core.RequestEvent = e.requestEvent
+				re.response.header().set("X-Name", e.servedName)
+				e.response.header().set("X-Path", e.requestEvent.request!.url!.path)
+				e.next()
+			})
+			onRecordAfterCreateError((e) => { const type: string = e.recordEvent.type; console.log(type); e.next() })
 			// a context.Context first parameter is the engine's to pass; a context JS passes bounds the call
 			const stop = new CancelContext()
 			const ctx = new TimeoutContext(5, stop)

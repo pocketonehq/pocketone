@@ -78,7 +78,7 @@ func jsMapExposures(roots ...reflect.Type) []mapExposure {
 		case reflect.Struct:
 			methods(t)
 			for _, f := range reflect.VisibleFields(t) {
-				if !f.IsExported() || f.Anonymous {
+				if !f.IsExported() {
 					continue
 				}
 				if f.Type.Kind() == reflect.Map {
