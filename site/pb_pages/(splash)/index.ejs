@@ -65,22 +65,75 @@ pocketone serve</code></pre>
 
       <div class="row">
         <div>
-          <h3>Hooks in TypeScript</h3>
+          <h3>QuickJS, a modern JavaScript engine</h3>
           <p>
-            Hooks can <code>import</code> your own files and <code>node_modules</code> packages, and handlers can
-            <code>await</code>. The app keeps serving other requests while a handler waits.
+            Your hooks, pages and migrations run on QuickJS instead of goja, PocketBase's engine. The hooks you have run
+            unchanged. In new ones you can use:
           </p>
-          <p><a href="/docs/quickjs">QuickJS hooks</a></p>
+          <ul>
+            <li>Globals: variables and functions at the top of a file work in every handler</li>
+            <li><code>async</code> and <code>await</code>: other requests are served while a handler waits</li>
+            <li><code>import</code>, for your own files and <code>node_modules</code> packages</li>
+            <li>TypeScript with no build step, and types for the whole API in your editor</li>
+            <li><code>setTimeout</code> and <code>setInterval</code></li>
+          </ul>
+          <p>
+            Most JavaScript runs about twice as fast as on goja. An app's JavaScript runs on one core, as in Node.js, and
+            memory and time limits stop a runaway script.
+          </p>
+          <p><a href="/docs/quickjs">QuickJS hooks</a> · <a href="/blog/faster-json-and-javascript-in-your-hooks">Speed compared with goja</a></p>
         </div>
-        <div class="window">
-          <header>pb_hooks/products.pb.ts</header>
-          <pre><code class="language-typescript">import { dollars } from "./lib/money"
+        <div class="window tabs">
+          <header>
+            <label><input type="radio" name="quickjs" value="1" checked>Globals</label>
+            <label><input type="radio" name="quickjs" value="2">Async</label>
+            <label><input type="radio" name="quickjs" value="3">Imports</label>
+            <label><input type="radio" name="quickjs" value="4">Modern JS</label>
+          </header>
+          <div class="panel">
+            <p>pb_hooks/hello.pb.ts</p>
+            <pre><code class="language-typescript">let visits = 0
+const greet = (name: string) => `Hi ${name}`
 
-routerAdd("GET", "/api/price/{id}", async (e) => {
-  const id = e.request.pathValue("id")
-  const product = await e.app.findRecordById.async("products", id)
-  return e.json(200, { price: dollars(product.getFloat("price")) })
+routerAdd("GET", "/hello/{name}", (e) => {
+  visits++
+  const message = greet(e.request.pathValue("name"))
+  return e.json(200, { message, visits })
 })</code></pre>
+          </div>
+          <div class="panel">
+            <p>pb_hooks/stats.pb.ts</p>
+            <pre><code class="language-typescript">routerAdd("GET", "/stats", async (e) => {
+  const [users, orders] = await Promise.all([
+    e.app.countRecords.async("users"),
+    e.app.countRecords.async("orders"),
+  ])
+  return e.json(200, { users, orders })
+})</code></pre>
+          </div>
+          <div class="panel">
+            <p>pb_hooks/orders.pb.ts</p>
+            <pre><code class="language-typescript">import { z } from "zod"
+import { dollars } from "./lib/money"
+
+const Order = z.object({ city: z.string(), total: z.number().positive() })
+
+routerAdd("POST", "/quote", (e) => {
+  const order = Order.parse(e.requestInfo().body)
+  return e.json(200, { city: order.city, total: dollars(order.total) })
+})</code></pre>
+          </div>
+          <div class="panel">
+            <p>pb_hooks/cities.pb.ts</p>
+            <pre><code class="language-typescript">routerAdd("GET", "/cities", (e) => {
+  const orders = e.app.findRecordsByFilter("orders", "total > 0", "", 500, 0)
+  const byCity = Object.groupBy(orders, (o) => o.getString("city"))
+  const cities = Object.entries(byCity)
+    .map(([city, list]) => ({ city, orders: list?.length ?? 0 }))
+    .toSorted((a, b) => b.orders - a.orders)
+  return e.json(200, { top: cities.at(0), cities })
+})</code></pre>
+          </div>
         </div>
       </div>
 

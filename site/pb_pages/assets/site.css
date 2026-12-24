@@ -1259,6 +1259,16 @@
         gap: 3rem;
       }
     }
+    & .row ul {
+      display: block;
+      margin-block: 0 1.25em;
+      padding-left: 1.25rem;
+      list-style: disc;
+      & > li {
+        display: list-item;
+        margin-block: 0.25rem;
+      }
+    }
     /* One example in several formats: a radio per tab in the header, one .panel each, in the same order */
     & .tabs {
       & header {
@@ -1266,7 +1276,8 @@
         padding-block: 0.375rem;
       }
       & label {
-        padding: 0.125rem 0.75rem;
+        padding: 0.125rem 0.625rem;
+        white-space: nowrap;
         border-radius: var(--radius-sm);
         cursor: pointer;
         &:hover {
@@ -1296,7 +1307,8 @@
       }
       &:has([value='1']:checked) .panel:nth-of-type(1),
       &:has([value='2']:checked) .panel:nth-of-type(2),
-      &:has([value='3']:checked) .panel:nth-of-type(3) {
+      &:has([value='3']:checked) .panel:nth-of-type(3),
+      &:has([value='4']:checked) .panel:nth-of-type(4) {
         display: block;
       }
     }
