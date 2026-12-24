@@ -50,8 +50,20 @@ func (m *moduleState) resolve(dir, spec string, esm bool) (string, []byte, bool)
 		}
 		return m.tryFile(filepath.Clean(p), esm)
 	}
+	if strings.HasPrefix(spec, "#") {
+		return m.importsOf(dir, spec, esm)
+	}
+	name, sub := splitPackage(spec)
+	// a package may import itself by name, through its "exports"
+	if at, pkg, ok := m.scope(dir); ok && pkg.Name == name && len(pkg.Exports) > 0 {
+		if t := exportTarget(pkg.Exports, sub, esm); strings.HasPrefix(t, "./") {
+			if f, b, ok := m.tryFile(filepath.Join(at, t), esm); ok && inside(at, f) {
+				return f, b, true
+			}
+		}
+	}
 	for d := dir; ; d = filepath.Dir(d) {
-		if f, b, ok := m.tryFile(filepath.Join(d, "node_modules", spec), esm); ok {
+		if f, b, ok := m.inPackage(filepath.Join(d, "node_modules", name), sub, esm); ok {
 			return f, b, true
 		}
 		if filepath.Dir(d) == d {
@@ -71,43 +83,37 @@ func (m *moduleState) tryFile(p string, esm bool) (string, []byte, bool) {
 			return cand, b, true
 		}
 	}
-	if pkg, ok := m.read(filepath.Join(p, "package.json")); ok {
-		var meta struct {
-			Exports any    `json:"exports"`
-			Main    string `json:"main"`
-		}
-		if json.Unmarshal(pkg, &meta) == nil {
-			entry := func(e string) (string, []byte, bool) {
-				main := filepath.Join(p, e)
-				for _, cand := range []string{main, main + ".js", main + ".mjs", main + ".cjs", main + ".ts", filepath.Join(main, "index.js")} {
-					if b, ok := m.read(cand); ok {
-						return cand, b, true
-					}
+	if meta, ok := m.packageAt(p); ok {
+		entry := func(e string) (string, []byte, bool) {
+			main := filepath.Join(p, e)
+			for _, cand := range []string{main, main + ".js", main + ".mjs", main + ".cjs", main + ".ts", filepath.Join(main, "index.js")} {
+				if b, ok := m.read(cand); ok {
+					return cand, b, true
 				}
-				return "", nil, false
 			}
-			var exp, mainFile string
-			var expSrc, mainSrc []byte
-			var hasExp, hasMain bool
-			if e := pickExport(meta.Exports, esm); e != "" {
-				exp, expSrc, hasExp = entry(e)
-			}
-			if meta.Main != "" {
-				mainFile, mainSrc, hasMain = entry(meta.Main)
-			}
-			// require() of a package whose "exports" names only an ES module, while "main" is a CommonJS build: take
-			// "main", as PocketBase's goja require() did (it never read "exports"). Bundled CommonJS calls such a
-			// package as `new (__toESM(require(pkg)).default)()`, which breaks on an ES namespace without
-			// __esModule (pocketbase-js-sdk-jsvm under the PocketPages 0.x js-sdk and auth plugins).
-			if hasExp && hasMain && !esm && m.isESM(exp) && !m.isESM(mainFile) {
-				return mainFile, mainSrc, true
-			}
-			if hasExp {
-				return exp, expSrc, true
-			}
-			if hasMain {
-				return mainFile, mainSrc, true
-			}
+			return "", nil, false
+		}
+		var exp, mainFile string
+		var expSrc, mainSrc []byte
+		var hasExp, hasMain bool
+		if e := exportTarget(meta.Exports, ".", esm); e != "" {
+			exp, expSrc, hasExp = entry(e)
+		}
+		if meta.Main != "" {
+			mainFile, mainSrc, hasMain = entry(meta.Main)
+		}
+		// require() of a package whose "exports" names only an ES module, while "main" is a CommonJS build: take
+		// "main", as PocketBase's goja require() did (it never read "exports"). Bundled CommonJS calls such a
+		// package as `new (__toESM(require(pkg)).default)()`, which breaks on an ES namespace without
+		// __esModule (pocketbase-js-sdk-jsvm under the PocketPages 0.x js-sdk and auth plugins).
+		if hasExp && hasMain && !esm && m.isESM(exp) && !m.isESM(mainFile) {
+			return mainFile, mainSrc, true
+		}
+		if hasExp {
+			return exp, expSrc, true
+		}
+		if hasMain {
+			return mainFile, mainSrc, true
 		}
 	}
 	for _, idx := range []string{"index.js", "index.mjs", "index.cjs", "index.json", "index.ts", "index.mts", "index.cts"} {
@@ -116,29 +122,6 @@ func (m *moduleState) tryFile(p string, esm bool) (string, []byte, bool) {
 		}
 	}
 	return "", nil, false
-}
-
-// pickExport is a package's main entry from its "exports": a string, {".": ...}, or conditions (import/require,
-// node, default), nested.
-func pickExport(v any, esm bool) string {
-	switch x := v.(type) {
-	case string:
-		return x
-	case map[string]any:
-		if dot, ok := x["."]; ok {
-			return pickExport(dot, esm)
-		}
-		conds := []string{"require", "node", "default"}
-		if esm {
-			conds = []string{"import", "node", "default"}
-		}
-		for _, c := range conds {
-			if e := pickExport(x[c], esm); e != "" {
-				return e
-			}
-		}
-	}
-	return ""
 }
 
 // isESM: .mjs, .mts and .ts (TypeScript is written as ES modules; .cts is the CommonJS exception), or a .js file in a
@@ -152,12 +135,8 @@ func (m *moduleState) isESM(p string) bool {
 			return false
 		}
 		for d := filepath.Dir(p); filepath.Base(d) != "node_modules" && filepath.Dir(d) != d; d = filepath.Dir(d) {
-			if b, ok := m.read(filepath.Join(d, "package.json")); ok {
-				var meta struct {
-					Type string `json:"type"`
-				}
-				_ = json.Unmarshal(b, &meta)
-				return meta.Type == "module"
+			if p, ok := m.packageAt(d); ok {
+				return p.Type == "module"
 			}
 		}
 	}

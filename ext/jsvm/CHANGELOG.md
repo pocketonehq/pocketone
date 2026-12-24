@@ -24,6 +24,7 @@ Sections named after a PocketOne release are from before extensions had versions
   `mime-types` run unchanged. Node's other modules load, and throw an error with their name when they're used.
 - `Buffer` has all of Node's methods, and `process` has `cwd()`, `nextTick`, `hrtime`, `memoryUsage()` and more.
 - `require.resolve`.
+- npm packages' `exports` paths (`some-package/sub`), with patterns and conditions, and their own `#name` imports.
 - `js.FileSystemer` in `ext/extkit/js`: an extension can provide the files Node's `fs` reaches.
 - Go functions that take `[]byte` accept an `ArrayBuffer`, typed array or `Buffer`.
 
