@@ -1259,6 +1259,18 @@
         gap: 3rem;
       }
     }
+    & .stack {
+      display: grid;
+      gap: 1.5rem;
+      min-width: 0;
+    }
+    & .window img {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 0;
+      border-radius: 0;
+    }
     & .window {
       background: #282c34;
       & > div {

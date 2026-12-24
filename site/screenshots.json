@@ -225,6 +225,15 @@
       ],
       "feature": "dashboard: Settings → Extensions → an extension's page (ext/contracts/settings/v1/ui, ext/settings/example)",
       "retake": "cd ext/settings && go run ./example serve; dashboard /_/ signed in as admin@example.com, Settings → Extensions → Signup alert; save a webhook URL (https://hooks.example.com/signups), a token and the switch on; light theme, 1280x800"
+    },
+    {
+      "file": "site/pb_pages/assets/home-campaigns.webp",
+      "shows": "Mail → Campaigns with three campaigns: a draft, one that repeats every week and one that's done",
+      "pages": [
+        "/"
+      ],
+      "feature": "dashboard: Mail → Campaigns (ext/bulkmail)",
+      "retake": "a scratch app in dev mode with SMTP off, 24 verified users and an orders collection (user, total, placed); topics New arrivals, Offers and Events; campaigns We miss you (Offers, the home page's SQL audience, sent), Friday new arrivals (New arrivals, verified users, every week, sent once) and Spring author night (Events, draft); /_/#/bulkmail signed in as admin@example.com, light theme, 1080x500 at scale 2"
     }
   ]
 }

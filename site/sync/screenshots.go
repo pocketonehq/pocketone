@@ -21,6 +21,7 @@ import (
 const (
 	screenshotsFile = "site/screenshots.json"
 	screenshotsDir  = "site/pb_pages/(main)/docs/screenshots"
+	homePage        = "site/pb_pages/(splash)/index.ejs"
 )
 
 type screenshot struct {
@@ -178,8 +179,12 @@ func chunksLossless(b []byte) bool {
 }
 
 // pageText is the source of the page at a site URL: a generated page from out (an extension's docs included), else
-// the file on disk (a page's .md, or its folder's index.md, under (main)/docs).
+// the file on disk (a page's .md, or its folder's index.md, under (main)/docs). "/" is the home page.
 func pageText(root string, out map[string]string, url string) (string, bool) {
+	if url == "/" {
+		raw, err := os.ReadFile(filepath.Join(root, homePage))
+		return string(raw), err == nil
+	}
 	rel := strings.TrimPrefix(url, "/")
 	for _, c := range []string{mainDir + "/" + rel + ".md", mainDir + "/" + rel + "/index.md"} {
 		if t, ok := out[c]; ok {

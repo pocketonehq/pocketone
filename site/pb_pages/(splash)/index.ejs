@@ -174,20 +174,31 @@ $mcp.addEndpoint({
 
       <div class="row">
         <div>
-          <h3>Email to your users</h3>
+          <h3>Mailing lists and bulk mail</h3>
           <p>
-            Write mail templates and campaigns in the dashboard, and send a template from a hook. The <code>key</code> here makes it once per user. Campaigns carry an unsubscribe link, and people who use it are skipped after that.
+            Write campaigns in the dashboard and send them through your own mail server. A list is a filter on a collection
+            or a SQL query over your data, looked up again each time a campaign sends. This one finds customers who
+            haven't ordered in 90 days.
+          </p>
+          <p>
+            Send now, on a date, or every week. Readers can unsubscribe from one topic or from everything.
+            Addresses that bounce or complain are dropped once your mail provider reports them.
           </p>
           <p><a href="/docs/bulk-mail">Bulk mail</a></p>
         </div>
-        <div class="window">
-          <header>pb_hooks/welcome.pb.ts</header>
-          <pre><code class="language-typescript">onRecordAfterUpdateSuccess((e) => {
-  if (e.record.getBool("verified")) {
-    $bulkmail.send("welcome", { to: e.record, key: e.record.id })
-  }
-  e.next()
-}, "users")</code></pre>
+        <div class="stack">
+          <div class="window">
+            <header>Mail → Campaigns</header>
+            <img src="/assets/home-campaigns.webp" width="2160" height="1000" loading="lazy" alt="The Campaigns screen in the dashboard: a draft, a campaign that repeats every week and one that has been sent, each with its topic and how many were sent">
+          </div>
+          <div class="window">
+            <header>Audience: customers to win back</header>
+            <pre><code class="language-sql">SELECT u.email, u.name, MAX(o.placed) AS last_order
+FROM users u
+JOIN orders o ON o.user = u.id
+GROUP BY u.id
+HAVING last_order &lt; datetime('now', '-90 days')</code></pre>
+          </div>
         </div>
       </div>
 
