@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -58,6 +59,19 @@ func TestWebAssemblyStaysInTheLimit(t *testing.T) {
 	evalBool(t, vm, `make(deep, { e: { js() {} } }).r(1000) === 1001`)
 	// exnref, which wazero can't hold safely
 	evalBool(t, vm, `/^CompileError/.test(refused(() => mod("AGFzbQEAAAABBQFgAAFpAwIBAAoGAQQA0GkL")))`)
+}
+
+// A call's stack is Go memory that isn't counted: wazero ends it at 4 MB (stack-limit.patch in pocketone.dev/wazero).
+func TestWebAssemblyStackIsSmall(t *testing.T) {
+	vm, _, _ := limitsVM(t, VMConfig{})
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	evalBool(t, vm, `/Maximum call stack/.test(refused(() => make(deep, { e: { js() {} } }).r(100_000_000)))`)
+	runtime.ReadMemStats(&after)
+	if n := (after.TotalAlloc - before.TotalAlloc) >> 20; n > 32 { // every size it grew through
+		t.Errorf("took %d MB", n)
+	}
+	evalBool(t, vm, `make(deep, { e: { js() {} } }).r(20_000) === 20_001`)
 }
 
 func TestWebAssemblyCompileTime(t *testing.T) {

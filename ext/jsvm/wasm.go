@@ -282,7 +282,7 @@ var canceled = func() context.Context {
 
 // ---- the VM's side ----
 
-// No exception handling: wazero v0.1.2 keeps only the last exception thrown from Go's collector, so an exnref a module
+// No exception handling: wazero keeps only the last exception thrown from Go's collector, so an exnref a module
 // holds on to can point at freed memory, and each try_table copies the whole stack.
 const wasmFeatures = api.CoreFeaturesV2 | experimental.CoreFeaturesTailCall | experimental.CoreFeaturesExtendedConst
 

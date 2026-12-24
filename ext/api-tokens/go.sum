@@ -150,5 +150,5 @@ modernc.org/token v1.1.0 h1:Xl7Ap9dKaEs5kLoOQeQmPWevfnk/DM5qcLcYlA8ys6Y=
 modernc.org/token v1.1.0/go.mod h1:UGzOrNV1mAFSEB63lOFHIpNRUVMvYTc6yu1SMY/XTDM=
 pocketone.dev/quickjs v0.1.0 h1:wWlYGMcKS3r/5TqfvmPXw5uaIuK5vLa0Dstyeq6ufAk=
 pocketone.dev/quickjs v0.1.0/go.mod h1:qkaDu5NHJy6pX9Scif2TpVREa9t5/WFFHkl1Ofbw5BM=
-pocketone.dev/wazero v0.1.2 h1:Wf8D8ismn2MUqJCmqEz9lyi6IcBTs/5lMSYbItO2GEY=
-pocketone.dev/wazero v0.1.2/go.mod h1:Ee3VO2kLrXDLfijjXzfYcPUsMFpZ6wiPGZQAwXK8Fqg=
+pocketone.dev/wazero v0.1.3 h1:SsPKbOpg01SypP8cokZ1S1nbb9VIrP9qtPVjTS4FMSI=
+pocketone.dev/wazero v0.1.3/go.mod h1:Ee3VO2kLrXDLfijjXzfYcPUsMFpZ6wiPGZQAwXK8Fqg=

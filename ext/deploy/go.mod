@@ -56,7 +56,7 @@ require (
 	pocketone.dev/ext/multisite v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/sandbox v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/quickjs v0.1.0 // indirect
-	pocketone.dev/wazero v0.1.2 // indirect
+	pocketone.dev/wazero v0.1.3 // indirect
 )
 
 replace ganigeorgiev.com/pocketbase/pocketbase => ../..
