@@ -14,6 +14,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - Search is one page with tabs: **Buckets**, **Try a search**, **Try a chat** and **Embedding model**. The two tests show what your app's searches and AI answers get from your buckets.
 - Changing the embedding model asks in the dashboard's own dialog, and says your AI provider may charge for embedding everything again.
+- With no embedding model to choose from, the page says so and links to where a provider is added. If the list can't be read, it says why.
 
 ### Fixed
 

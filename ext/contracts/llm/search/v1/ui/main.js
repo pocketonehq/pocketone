@@ -56,13 +56,22 @@
     }, s === "queued" ? "waiting" : s === "embedding" ? "embedding" : s);
     const recordHref = (r) => `#/collections?collection=${encodeURIComponent(r.collection)}&record=${encodeURIComponent(r.id)}`;
 
-    // embedModels is llm.embed/v1's list: [{ id: "provider/model", name, prices }]
-    async function embedModels() {
+    // embed and text are what llm.embed/v1 and llm.text/v1 list: the models ({ id: "provider/model", name, prices }), and
+    // setupUrl, the page where their provider's admins add more
+    const embed = store({ loaded: false, models: [], setupUrl: "", error: "" });
+    const text = store({ loaded: false, models: [], setupUrl: "", error: "" });
+    async function loadModels(list, contract) {
         try {
-            return (await app.pb.send("/api/_c/llm.embed/v1/models", { requestKey: null })).models;
-        } catch (_) {
-            return [];
+            const r = await app.pb.send(`/api/_c/${contract}/models`, { requestKey: null });
+            list.models = r.models;
+            list.setupUrl = r.setupUrl || "";
+            list.error = "";
+        } catch (err) {
+            list.models = [];
+            list.setupUrl = "";
+            list.error = err?.status === 404 ? `no extension in this app provides ${contract}` : errText(err);
         }
+        list.loaded = true;
     }
     const modelLabel = (m) => {
         const p = (m.prices || []).find((x) => /token/i.test(x.unit));
@@ -101,10 +110,15 @@
     const intro = (text, ...actions) => t.div({ className: "flex m-b-base", style: "align-items:center;gap:15px" },
         t.p({ className: "m-0 txt-hint", style: "flex:1" }, ...text), ...actions);
 
-    // noModel is the notice shown while there's no embedding model
-    const noModel = () => t.div({ className: "alert warning m-b-sm" }, t.div({ className: "content" },
-        "Nothing can be searched or embedded yet: add an AI provider with embedding models in ",
-        t.a({ href: "#/settings/extensions/llm" }, "Settings → Extensions → LLM"), ". What you add meanwhile waits, and is embedded as soon as there is one."));
+    // noModels is the notice shown while there's no model to choose: what's missing, and a link to where it's added
+    function noModels(list, what, then) {
+        if (!list.loaded || list.models.length) return null;
+        return t.div({ className: "alert warning m-b-sm" }, t.div({ className: "content" },
+            list.error ? `The ${what} models couldn't be listed: ${list.error.replace(/\.?$/, ".")} `
+                : `There are no ${what} models to choose from yet. Add an AI provider that has them. ${then}`,
+            list.setupUrl ? t.div({ className: "m-t-sm" }, t.a({ className: "btn sm", href: list.setupUrl }, t.span({ className: "txt" }, "Add a provider"))) : null));
+    }
+    const noEmbedModels = () => noModels(embed, "embedding", "Anything not embedded yet waits until there is one.");
 
     // bucketPicker lets the viewer choose buckets as chips; state.picked is the chosen names (none: every bucket)
     function bucketPicker(state) {
@@ -140,13 +154,11 @@
     // ---- all buckets
 
     function bucketsTab(pg) {
-        const data = store({ loading: true, buckets: [], status: null, name: "", title: "", description: "" });
+        const data = store({ loading: true, buckets: [], name: "", title: "", description: "" });
 
         async function load() {
             try {
-                const [b, st] = await Promise.all([send("/buckets"), send("/status")]);
-                data.buckets = b.buckets;
-                data.status = st;
+                data.buckets = (await send("/buckets")).buckets;
             } catch (err) {
                 app.checkApiError(err);
             }
@@ -171,7 +183,7 @@
                 t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "New bucket"))), () => {
             if (data.loading) return t.div({ className: "block txt-center" }, t.span({ className: "loader lg" }));
             return t.div(null,
-                data.status && !data.status.model ? noModel() : null,
+                noEmbedModels,
                 data.buckets.length
                     ? t.div({ style: "overflow-x: auto" }, t.table({ className: "search-table search-rows m-b-base" },
                         t.thead(null, t.tr(null, t.th(null, "Bucket"), t.th(null, "Made by"), t.th({ className: "search-num" }, "Sources"),
@@ -219,8 +231,7 @@
     // ---- try a search: the matching passages
 
     function findTab(pg, at) {
-        const data = store({ picked: at.picked, query: "", searching: false, results: null, status: null });
-        send("/status").then((st) => (data.status = st)).catch(() => {});
+        const data = store({ picked: at.picked, query: "", searching: false, results: null });
 
         async function run(e) {
             e?.preventDefault();
@@ -238,7 +249,7 @@
         return t.div(null,
             intro(["See what your app gets from ", t.code(null, "$llm.search"), " and ", t.code(null, "enrich"),
                 ": the passages that match best, by meaning (your embedding model) and by words together."]),
-            () => (data.status && !data.status.model ? noModel() : null),
+            noEmbedModels,
             bucketPicker(data),
             t.form({ className: "flex gap-sm m-b-sm", onsubmit: run },
                 t.div({ className: "field", style: "flex: 1; margin: 0" }, t.input({ type: "text", placeholder: "A question or a few words", autofocus: true,
@@ -249,14 +260,6 @@
 
     // ---- try a chat: RAG over the buckets
 
-    // textModels is llm.text/v1's list
-    async function textModels() {
-        try {
-            return (await app.pb.send("/api/_c/llm.text/v1/models", { requestKey: null })).models;
-        } catch (_) {
-            return [];
-        }
-    }
     const remembered = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch (_) { return fallback; } };
     const remember = (key, v) => { try { localStorage.setItem(key, v); } catch (_) {} };
 
@@ -334,11 +337,10 @@
         "Cite the passages you use by number, like [1]. If the passages don't answer the question, say so plainly instead of guessing.";
 
     function chatTab(pg, at) {
-        const data = store({ picked: at.picked, models: [], model: "", question: "", turns: [], asking: false, status: null });
+        const data = store({ picked: at.picked, model: "", question: "", turns: [], asking: false });
         let abort = null;
-        send("/status").then((st) => (data.status = st)).catch(() => {});
-        textModels().then((m) => {
-            data.models = m;
+        loadModels(text, "llm.text/v1").then(() => {
+            const m = text.models;
             const saved = remembered("pocketone.search.askModel", "");
             data.model = m.some((x) => x.id === saved) ? saved : m[0]?.id || "";
         });
@@ -347,7 +349,7 @@
             e?.preventDefault();
             const q = data.question.trim();
             if (!q || data.asking) return;
-            if (!data.model) return app.toasts.error("Add an AI provider with text models in Settings → Extensions → LLM.");
+            if (!data.model) return app.toasts.error("There's no text model to answer with.");
             const history = data.turns.filter((x) => x.answer && !x.error).flatMap((x) => [{ role: "user", content: x.question }, { role: "assistant", content: x.answer }]);
             const turn = { question: q, answer: "", passages: [], error: "", cost: 0 };
             data.turns = [...data.turns, turn];
@@ -374,15 +376,15 @@
         return t.div(null,
             intro(["See how a model answers from your buckets, as your pages would call it: ", t.code(null, "$llm.text"), " with ", t.code(null, "enrich"),
                 ". Each question runs a search, and the answer cites the passages it finds."]),
-            () => (data.status && !data.status.model ? noModel() : null),
+            () => noEmbedModels() || noModels(text, "text", "A chat needs one to answer with."),
             bucketPicker(data),
             t.div({ className: "flex gap-sm m-b-base", style: "align-items: center; flex-wrap: wrap" },
                 t.span({ className: "txt-hint txt-sm" }, "Answered by"),
-                () => data.models.length
+                () => text.models.length
                     ? t.div({ className: "field", style: "width: 360px; max-width: 100%; margin: 0" }, app.components.select({ required: true,
-                        options: () => data.models.map((m) => ({ value: m.id, label: m.name || m.id })), value: () => data.model,
+                        options: () => text.models.map((m) => ({ value: m.id, label: m.name || m.id })), value: () => data.model,
                         onchange: (sel) => { data.model = sel?.[0]?.value || ""; remember("pocketone.search.askModel", data.model); } }))
-                    : t.span({ className: "txt-hint" }, "no text models yet (Settings → Extensions → LLM)"),
+                    : t.span({ className: "txt-hint" }, "no text model yet"),
                 () => data.turns.length ? t.button({ type: "button", className: "btn sm secondary m-l-auto", onclick: () => (data.turns = []) },
                     t.i({ className: "ri-refresh-line", ariaHidden: true }), t.span({ className: "txt" }, "New conversation")) : null),
             () => t.div(null, ...data.turns.map((x) => t.div({ className: "search-turn" },
@@ -408,7 +410,7 @@
     // ---- the app's embedding model
 
     function modelTab(pg) {
-        const data = store({ status: null, models: [], model: "", saving: false });
+        const data = store({ status: null, model: "", saving: false });
         let timer = null, gone = false;
         async function load() {
             try {
@@ -421,7 +423,6 @@
             if (!gone && st?.model && st.embedded < st.chunks) timer = setTimeout(load, 2000);
         }
         load();
-        embedModels().then((m) => (data.models = m));
 
         async function setModel() {
             data.saving = true;
@@ -456,12 +457,15 @@
         return t.div(null, () => {
             const st = data.status;
             if (!st) return t.div({ className: "block txt-center" }, t.span({ className: "loader lg" }));
-            const others = data.models.filter((m) => m.id !== st.model);
+            const listed = embed.models.some((m) => m.id === st.model);
+            const others = embed.models.filter((m) => m.id !== st.model);
             return t.div(null,
                 t.p({ className: "m-t-0 txt-hint" }, "One model embeds every bucket, so any of them can be searched together. The first one is picked for you: the cheapest your providers offer. ",
                     "Change it and everything is embedded again in the background."),
-                !st.model ? noModel() : t.p(null, "Every bucket is embedded with ", t.code(null, st.model), "."),
-                st.model ? progress(st) : null,
+                noEmbedModels,
+                st.model && embed.loaded && !listed ? t.p(null, "Your buckets use ", t.code(null, st.model), ", which none of your providers lists now. Bring its provider back, or change to another model.") : null,
+                listed ? t.p(null, "Every bucket is embedded with ", t.code(null, st.model), ".") : null,
+                st.model && embed.models.length ? progress(st) : null,
                 others.length ? t.form({ className: "flex gap-sm", onsubmit: save },
                     t.div({ className: "field", style: "flex:1;margin:0" }, t.label({}, "Change to"),
                         app.components.select({ placeholder: "- Select a model -", options: () => others.map((m) => ({ value: m.id, label: modelLabel(m) })),
@@ -762,7 +766,7 @@
         function sourceStatus(src) {
             if (src.status === "error") return t.span({ className: "label danger" }, "couldn't read it");
             if (src.status === "reading") return t.span({ className: "label warning" }, t.span({ className: "loader sm m-r-5" }), "reading…");
-            if (src.pending && !data.status?.model) return t.span({ className: "label warning", title: "Add an AI provider with embedding models in Settings → Extensions → LLM" }, "waiting for an AI provider");
+            if (src.pending && !data.status?.model) return t.span({ className: "label warning", title: "It's embedded once there's an embedding model" }, "waiting for an AI provider");
             if (src.pending) return t.span({ className: "label warning" }, t.span({ className: "loader sm m-r-5" }), `embedding ${src.embedded} of ${src.chunks} chunks`);
             return t.span({ className: "label success" }, "ready to search");
         }
@@ -800,7 +804,7 @@
             const icon = (cls, tip) => t.i({ className: "search-status-icon " + cls, ariaLabel: app.attrs.tooltip(tip) });
             if (src.status === "error") return icon("ri-error-warning-fill txt-danger", "Couldn't read it: " + src.error);
             if (src.status === "reading") return t.span({ className: "loader sm", ariaLabel: app.attrs.tooltip("Reading…") });
-            if (src.pending && !data.status?.model) return icon("ri-time-line txt-warning", "Waiting for an AI provider with embedding models (Settings → Extensions → LLM)");
+            if (src.pending && !data.status?.model) return icon("ri-time-line txt-warning", "Waiting for an embedding model");
             if (src.pending) return t.span({ className: "txt-hint txt-sm", ariaLabel: app.attrs.tooltip(`Embedding ${src.embedded} of ${src.chunks} chunks`) },
                 t.span({ className: "loader sm m-r-5" }), Math.floor((100 * src.embedded) / Math.max(1, src.chunks)) + "%");
             if (src.error) return icon("ri-error-warning-line txt-warning", src.error);
@@ -1004,7 +1008,7 @@
             const b = data.bucket;
             if (!b) return t.div({ className: "block txt-center txt-hint p-base" }, "No bucket named ", t.code(null, name), ".");
             return t.div(null,
-                data.status && !data.status.model ? noModel() : null,
+                noEmbedModels,
                 () => data.adding ? t.div({ className: "txt-hint m-b-sm" }, t.span({ className: "loader sm m-r-5" }), data.adding) : null,
                 data.sources.length
                     ? t.div({ style: "overflow-x: auto" }, t.table({ className: "search-table search-rows" }, t.tbody(null, ...data.sources.flatMap(sourceRows))))
@@ -1045,6 +1049,7 @@
             ui.tab = TABS[to.tab] ? to.tab : "buckets";
             content.replaceChildren(TABS[ui.tab].draw(pg, { bucket: to.bucket, picked: to.buckets ? to.buckets.split(",") : [] }));
         }
+        loadModels(embed, "llm.embed/v1");
         refreshNav().catch((err) => app.checkApiError(err));
         show(app.utils.getHashQueryParams());
         return t.div({ onunmount: left },

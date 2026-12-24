@@ -187,6 +187,24 @@ func TestText(t *testing.T) {
 	}
 }
 
+// With no providers the list is empty, and says which dashboard page adds one.
+func TestModelsSetupURL(t *testing.T) {
+	app, _ := setup(t)
+	ctx := context.Background()
+	const want = "#/settings/extensions/llm?tab=providers"
+	em := embedv1.Contract.Must(app)
+	if ms, err := em.Models(ctx, extkit.Internal, llmcalltypesv1.ModelsInput{}); err != nil || ms.SetupURL != want {
+		t.Fatalf("with a provider: %+v %v", ms, err)
+	}
+	sec, _ := settingsv1.SectionOf(app, "llm")
+	if _, err := sec.(settingsv1.Saver).Save(ctx, json.RawMessage(`{"providers":[],"limits":[]}`)); err != nil {
+		t.Fatal(err)
+	}
+	if ms, err := em.Models(ctx, extkit.Internal, llmcalltypesv1.ModelsInput{}); err != nil || ms.Models == nil || len(ms.Models) != 0 || ms.SetupURL != want {
+		t.Fatalf("with none: %+v %v", ms, err)
+	}
+}
+
 func asError(err error, xe **extkit.Error) bool {
 	e, ok := err.(*extkit.Error)
 	*xe = e

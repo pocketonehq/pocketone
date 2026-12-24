@@ -146,6 +146,9 @@ type ModelInfo struct {
 // Models is a models operation's answer.
 type Models struct {
 	Models []ModelInfo `json:"models"`
+	// SetupURL is the dashboard page where the app's admins add providers ("#/settings/extensions/llm"), to send someone
+	// to when Models is empty; "" when there's none.
+	SetupURL string `json:"setupUrl,omitempty"`
 }
 
 // ModelsInput narrows a models operation to one provider (its name in Settings → Extensions → LLM).

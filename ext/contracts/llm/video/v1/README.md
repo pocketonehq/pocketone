@@ -33,6 +33,9 @@ Over HTTP (a superuser, or a token with the scope shown):
 | Content | `POST /api/_c/llm.video/v1/content` | `{"id": "...", "index": 0}` | `llm:read` |
 | Models | `GET /api/_c/llm.video/v1/models` | `?provider=` (optional) | `llm:read` |
 
+Models answers `{"models": [...], "setupUrl"}`: `setupUrl` is the dashboard page where providers are added, for when
+the list is empty.
+
 The job is the same as [llm.music/v1](../../music/v1/README.md)'s.
 
 Errors: `not_configured` (no providers), `unknown_model`, `not_supported`, `provider` (the cloud's own error), `timeout`.
@@ -45,6 +48,7 @@ Implement `videov1.Video` and provide it in `Register` (`videov1.Contract.Provid
 `provider/` prefix, answer `not_supported` for a provider that can't do this kind, `unknown_model` for a missing model
 or provider, and `provider` with the cloud's own message (never its key) when the cloud refuses. Fill `model` with the
 full `provider/model` that answered, and `usage` with what the provider reports.
+In `Models`, set `setupUrl` to the dashboard page where your providers are added, if you have one.
 
 ## Extensions
 

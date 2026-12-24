@@ -13,6 +13,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 ### Added
 
 - A **Usage** tab in **Settings → Extensions → LLM**: dollars spent, calls and refused calls over a period from today to the last 12 months, a bar for each day or month, totals by model, kind, person or day, and the latest calls ([Spend and the ledger](docs/guides/spend.md#in-the-dashboard)).
+- Every `models` operation, and `$llm.<kind>.modelsAsync()`, also returns `setupUrl`: the dashboard page where providers are added, to link to when the list is empty.
 
 ### Changed
 

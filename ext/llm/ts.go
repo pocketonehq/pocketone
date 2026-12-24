@@ -21,6 +21,8 @@ type LlmModels = {
     features?: string[];
     /** ISO 639-1 codes */
     languages?: string[] }[]
+  /** The dashboard page where providers are added, to send an admin to when models is empty. */
+  setupUrl?: string
 }
 
 type LlmJob = { id: string; status: "queued" | "running" | "done" | "failed"; progress?: number; files?: LlmFile[]; outputs?: number; error?: string; model: string; usage: LlmUsage }

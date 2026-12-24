@@ -33,6 +33,9 @@ type cachedList struct {
 	models []llmcalltypesv1.ModelInfo
 }
 
+// setupURL is the dashboard page where providers are added.
+const setupURL = "#/settings/extensions/" + Name + "?tab=providers"
+
 // listTTL is how long a provider's model list is kept before it's listed again.
 const listTTL = 30 * time.Minute
 
@@ -180,7 +183,7 @@ func (r *router) models(ctx context.Context, kind string, in llmcalltypesv1.Mode
 	if err != nil {
 		return llmcalltypesv1.Models{}, err
 	}
-	out := llmcalltypesv1.Models{Models: []llmcalltypesv1.ModelInfo{}}
+	out := llmcalltypesv1.Models{Models: []llmcalltypesv1.ModelInfo{}, SetupURL: setupURL}
 	measured := r.measured(kind)
 	var firstErr error
 	for _, p := range s.Providers {
