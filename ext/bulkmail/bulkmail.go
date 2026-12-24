@@ -33,11 +33,8 @@ const (
 	defaultRate  = 5.0
 	defaultDaily = 5000
 	storeKey     = "bulkmail"
-	// settingsName is where the settings live in the app's key-value store (kv/v1), private to Go: they hold secrets.
+	// settingsName is where the settings live in the app's key-value store (kv/v1).
 	settingsName = "_bulkmail/settings"
-	// legacyParam is the _params row the settings had before kv/v1; the first load moves it to settingsName.
-	// Remove once every app has started on a release with kv/v1.
-	legacyParam = "bulkmail"
 )
 
 // Config is set by whoever builds the binary (or, on a multisite host with Pocker, per instance).
@@ -97,12 +94,12 @@ type BulkMail struct {
 	// OnFeedback fires for each bounce or complaint reported by a provider.
 	OnFeedback *hook.Hook[*SuppressEvent]
 
-	mu       sync.Mutex
-	settings *Settings
-	vars     map[string]map[string]any // campaign id -> resolved vars
-	wake     chan struct{}
-	stop     chan struct{}
-	stopped  chan struct{}
+	settingsMu sync.Mutex // held from reading the settings to saving them, so the signing secret is made once
+	mu         sync.Mutex
+	vars       map[string]map[string]any // campaign id -> resolved vars
+	wake       chan struct{}
+	stop       chan struct{}
+	stopped    chan struct{}
 }
 
 // SendEvent is passed to [BulkMail.OnSend]: for a campaign message Campaign is set and Send is its
@@ -262,50 +259,37 @@ func (bm *BulkMail) Limits() (rate float64, daily int, sentToday int, err error)
 
 // Settings returns a copy of the stored settings, generating the signing secret on first use.
 func (bm *BulkMail) Settings() (Settings, error) {
-	bm.mu.Lock()
-	defer bm.mu.Unlock()
-	if bm.settings != nil {
-		return *bm.settings, nil
-	}
+	bm.settingsMu.Lock()
+	defer bm.settingsMu.Unlock()
+	return bm.loadLocked()
+}
 
-	s := &Settings{UnverifyOnBounce: true, ComplaintUnsubscribesAll: true} // the defaults, until saved otherwise
-	if err := kvv1.MoveParamOnce(bm.app, legacyParam, settingsName); err != nil {
-		return Settings{}, fmt.Errorf("bulkmail: settings: %w", err)
-	}
-	if _, err := kvv1.Get(bm.app, settingsName, s); err != nil {
+func (bm *BulkMail) loadLocked() (Settings, error) {
+	s := Settings{UnverifyOnBounce: true, ComplaintUnsubscribesAll: true} // the defaults, until saved otherwise
+	if _, err := kvv1.GetObject(bm.app, settingsName, &s); err != nil {
 		return Settings{}, fmt.Errorf("bulkmail: settings: %w", err)
 	}
 	if s.Secret == "" {
 		s.Secret = randomHex(32)
-		if err := bm.saveLocked(s); err != nil {
+		if err := kvv1.SetObject(bm.app, settingsName, s); err != nil {
 			return Settings{}, err
 		}
 	}
-	bm.settings = s
-	return *s, nil
+	return s, nil
 }
 
 // SaveSettings stores s. An empty Secret keeps the stored one (the API never returns it).
 func (bm *BulkMail) SaveSettings(s Settings) error {
-	cur, err := bm.Settings()
+	bm.settingsMu.Lock()
+	defer bm.settingsMu.Unlock()
+	cur, err := bm.loadLocked()
 	if err != nil {
 		return err
 	}
 	if s.Secret == "" {
 		s.Secret = cur.Secret
 	}
-
-	bm.mu.Lock()
-	defer bm.mu.Unlock()
-	if err := bm.saveLocked(&s); err != nil {
-		return err
-	}
-	bm.settings = &s
-	return nil
-}
-
-func (bm *BulkMail) saveLocked(s *Settings) error {
-	return kvv1.Set(bm.app, settingsName, s)
+	return kvv1.SetObject(bm.app, settingsName, s)
 }
 
 // apiBase is the base of unsubscribe and email settings links: the app's API URL, else the Application URL.

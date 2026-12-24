@@ -9,6 +9,7 @@ import (
 	"pocketone.dev/ext/billing"
 	paymentsv1 "pocketone.dev/ext/contracts/payments/v1"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 )
 
 // tableProc is a fake processor that keeps its SKU prices in a collection, as Stripe, Paddle and Creem do.
@@ -69,7 +70,7 @@ func TestUpgradeMovesPrices(t *testing.T) {
 		"team": {"fake": "price_team"},
 		"free": {},
 	})
-	if _, err := extkit.Setup(app, []extkit.Extension{tableExt{}, billing.New(billing.Config{})}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), tableExt{}, billing.New(billing.Config{})}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	col, err := app.FindCollectionByNameOrId(billing.SKUsCollection)
@@ -111,7 +112,7 @@ func TestUpgradeMovesPrices(t *testing.T) {
 // an id for a processor that isn't installed stops the upgrade, naming it, rather than being lost
 func TestUpgradeStopsOnUnknownProcessor(t *testing.T) {
 	app := oldInstall(t, map[string]map[string]string{"pro": {"fake": "price_pro", "gone": "g_pro"}})
-	_, err := extkit.Setup(app, []extkit.Extension{tableExt{}, billing.New(billing.Config{})}, nil, nil)
+	_, err := extkit.Setup(app, []extkit.Extension{kv.New(), tableExt{}, billing.New(billing.Config{})}, nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "gone: pro → g_pro") {
 		t.Fatalf("err = %v", err)
 	}
@@ -123,7 +124,7 @@ func TestUpgradeStopsOnUnknownProcessor(t *testing.T) {
 // SetSKU with Sells moves new checkouts to the new price; the old one still maps its renewals
 func TestSKUTableSells(t *testing.T) {
 	app := oldInstall(t, nil)
-	if _, err := extkit.Setup(app, []extkit.Extension{tableExt{}, billing.New(billing.Config{})}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), tableExt{}, billing.New(billing.Config{})}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	p, _ := paymentsv1.Contract.Get(app, "fake")

@@ -21,6 +21,7 @@ import (
 	paymentsv1 "pocketone.dev/ext/contracts/payments/v1"
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 )
 
 // fakeProc is a payment processor in memory. Its webhook body is JSON events; the signature header must be "ok".
@@ -162,7 +163,7 @@ func setup(t *testing.T, procs ...*fakeProc) *env {
 	if len(procs) == 0 {
 		procs = []*fakeProc{newFake("fake")}
 	}
-	if _, err := extkit.Setup(app, []extkit.Extension{access.New(), fakeExt{procs}, billing.New(billing.Config{})}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), access.New(), fakeExt{procs}, billing.New(billing.Config{})}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	users, err := app.FindCollectionByNameOrId("users")
@@ -645,7 +646,7 @@ func TestAPIURL(t *testing.T) {
 	}
 	t.Cleanup(app.Cleanup)
 	app.Settings().Meta.AppURL = "https://site.test"
-	if _, err := extkit.Setup(app, []extkit.Extension{access.New(), apiurl.New(), fakeExt{[]*fakeProc{newFake("fake")}}, billing.New(billing.Config{})}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), access.New(), apiurl.New(), fakeExt{[]*fakeProc{newFake("fake")}}, billing.New(billing.Config{})}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	webhook := func(base string) {
@@ -656,7 +657,7 @@ func TestAPIURL(t *testing.T) {
 		}
 	}
 	webhook("https://site.test")
-	if err := kvv1.Set(app, "_api-url/settings", map[string]any{"apiUrl": "https://api.test"}); err != nil {
+	if err := kvv1.SetObject(app, "_api-url/settings", map[string]any{"apiUrl": "https://api.test"}); err != nil {
 		t.Fatal(err)
 	}
 	webhook("https://api.test")

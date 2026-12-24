@@ -59,7 +59,8 @@ func (*Extension) Contracts() extkit.Contracts {
 			"llm.music/v1", "llm.video/v1", "llm.embed/v1", "llm.ledger/v1"),
 		// search/v1 (enrich) isn't declared: search works with llm.embed/v1, and the two declarations would order
 		// each other; enrich looks search up at call time.
-		WorksWith: extkit.IDs("settings/v1", "kv/v1"),
+		WorksWith: extkit.IDs("settings/v1"),
+		Requires:  extkit.IDs("kv/v1"), // its settings are there
 	}
 }
 

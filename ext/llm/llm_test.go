@@ -30,11 +30,13 @@ import (
 	"pocketone.dev/ext/extkit/conformance"
 	"pocketone.dev/ext/extkit/js"
 	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/llm"
 )
 
 func TestConformance(t *testing.T) {
-	conformance.Run(t, func() extkit.Extension { return llm.New() })
+	conformance.Run(t, func() extkit.Extension { return llm.New() },
+		conformance.Options{Deps: []extkit.Extension{kv.New()}})
 }
 
 // fakeCloud is an OpenAI-shaped API (and Vultr's job shape for music): it records each request's path and body.
@@ -116,7 +118,7 @@ func setup(t *testing.T) (core.App, *fakeCloud) {
 		t.Fatal(err)
 	}
 	t.Cleanup(app.Cleanup)
-	if _, err := extkit.Setup(app, []extkit.Extension{access.New(), llm.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), access.New(), llm.New()}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	return app, withFakeCloud(t, app)

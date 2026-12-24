@@ -24,11 +24,10 @@ func main() {
 	}
 	// a value from Go, kept until someone changes it
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
-		var greeting string
-		if found, err := kvv1.Get(e.App, "example/greeting", &greeting); err != nil {
+		if _, found, err := kvv1.GetString(e.App, "example/greeting"); err != nil {
 			return err
 		} else if !found {
-			if err := kvv1.Set(e.App, "example/greeting", "Hello from the key-value store"); err != nil {
+			if err := kvv1.SetString(e.App, "example/greeting", "Hello from the key-value store"); err != nil {
 				return err
 			}
 		}

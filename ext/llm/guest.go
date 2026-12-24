@@ -16,8 +16,8 @@ import (
 )
 
 // GuestCookie is the cookie that tells one anonymous visitor from another, so each guest gets a bucket of their own.
-// Its value is a random id and a signature (HMAC-SHA256 with a random key the app keeps in its key-value store, private
-// to Go), so a visitor can't pick someone else's id.
+// Its value is a random id and a signature (HMAC-SHA256 with a random key the app keeps in its key-value store),
+// so a visitor can't pick someone else's id.
 const GuestCookie = "pocketone_llm_guest"
 
 // guestCookieAge is how long a guest keeps their id: a year.
@@ -49,7 +49,7 @@ func SubjectOf(app core.App, e *core.RequestEvent) string {
 	return "guest:ip:" + e.RealIP()
 }
 
-// guestKeyName is where the signing key lives in the app's key-value store: a private name, so only Go reads it.
+// guestKeyName is where the signing key lives in the app's key-value store.
 // Deleting it gives every guest a new id.
 const guestKeyName = "_llm/guest-key"
 
@@ -60,7 +60,7 @@ func guestKey(app core.App) []byte {
 	guestKeyMu.Lock()
 	defer guestKeyMu.Unlock()
 	var k string
-	found, err := kvv1.Get(app, guestKeyName, &k)
+	found, err := kvv1.GetObject(app, guestKeyName, &k)
 	b := make([]byte, 32)
 	_, _ = rand.Read(b)
 	if err != nil {
@@ -73,7 +73,7 @@ func guestKey(app core.App) []byte {
 			return kb
 		}
 	}
-	if err := kvv1.Set(app, guestKeyName, hex.EncodeToString(b)); err != nil {
+	if err := kvv1.SetObject(app, guestKeyName, hex.EncodeToString(b)); err != nil {
 		app.Logger().Warn("llm: guest key: not saved, so guest cookies won't verify and guests count by IP", "error", err)
 	}
 	return b
