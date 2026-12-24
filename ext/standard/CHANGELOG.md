@@ -1,10 +1,6 @@
 # Standard Set changelog
 
-Changes to `ext/standard`, newest first. A user-visible change adds its line under `## Unreleased`
-### Added
-
-- [Access](../access/README.md) (`access`) joins the set, on by default: the app's policy of who holds which contract scopes, with Settings → Access. `access: {enabled: false}` leaves only superusers holding anything.
- in the same
+Changes to `ext/standard`, newest first. A user-visible change adds its line under `## Unreleased` in the same
 commit. Each PocketOne release raises this extension's `version:` when there's something under `## Unreleased` and
 renames the section to that version ([Changelogs](../../docs/extensions.md#changelogs)).
 
@@ -21,6 +17,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
+- [Access](../access/README.md) (`access`) joins the set, on by default: the app's policy of who holds which contract scopes, with Settings → Access. `access: {enabled: false}` leaves only superusers holding anything.
 - [llms.txt](../llms-txt/README.md) (`llms-txt`) joins the set, on by default: a generated `/llms.txt` for AI agents, with
   MCP's section, a preamble in Settings and `$llmsTxt.add` in `pb_hooks`. `llms-txt: {enabled: false}` turns it off.
 - [robots.txt](../robots-txt/README.md) (`robots-txt`) and [sitemap.xml](../sitemap-xml/README.md) (`sitemap-xml`) join

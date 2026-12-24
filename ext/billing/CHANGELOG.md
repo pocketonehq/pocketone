@@ -1,14 +1,6 @@
 # Billing changelog
 
-Changes to `ext/billing`, newest first. A user-visible change adds its line under `## Unreleased` ### Added
-
-- `billingv1.OnUnmatched`: a purchase Billing can't place on its own (a price no SKU sells, or no checkout and no owner
-  metadata, such as a subscription a processor's migration tool created) goes to the app, which may name its owner, SKU
-  and a note; Billing then stores it and keeps it current like any other item.
-- `CheckoutServer.FirstChargeAt`: a checkout from the app's Go code can charge nothing today and the full price on a
-  given day without calling it a trial, such as moving a customer whose old plan renews then.
-
-in the same
+Changes to `ext/billing`, newest first. A user-visible change adds its line under `## Unreleased` in the same
 commit. Each PocketOne release raises this extension's `version:` when there's something under `## Unreleased` and
 renames the section to that version ([Changelogs](../../docs/extensions.md#changelogs)).
 
@@ -47,6 +39,11 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
+- `billingv1.OnUnmatched`: a purchase Billing can't place on its own (a price no SKU sells, or no checkout and no owner
+  metadata, such as a subscription a processor's migration tool created) goes to the app, which may name its owner, SKU
+  and a note; Billing then stores it and keeps it current like any other item.
+- `CheckoutServer.FirstChargeAt`: a checkout from the app's Go code can charge nothing today and the full price on a
+  given day without calling it a trial, such as moving a customer whose old plan renews then.
 - New: a checkout started from Go can set `Server`: a free trial (`TrialDays`), metadata for the processor's
   purchase, and `AllowOffSalePurchase` for a product that's off sale, to move a customer from another processor
   without charging them twice. The wire and `$billing` never carry it.

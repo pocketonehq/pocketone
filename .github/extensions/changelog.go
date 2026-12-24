@@ -23,7 +23,8 @@ const (
 	repoBlob      = "https://github.com/pocketonehq/pocketone/blob/"
 )
 
-// checkChangelogs: every extension with a catalogue entry has a CHANGELOG.md with a `## Unreleased` section.
+// checkChangelogs: every extension with a catalogue entry has a CHANGELOG.md with a `## Unreleased` section and no
+// entries above it.
 func checkChangelogs() []string {
 	entries, err := os.ReadDir("ext")
 	if err != nil {
@@ -44,8 +45,20 @@ func checkChangelogs() []string {
 		if !unreleasedRe.Match(raw) {
 			problems = append(problems, f+": needs a `## Unreleased` section, where new lines go (docs/extensions.md#changelogs)")
 		}
+		if misplaced(string(raw)) {
+			problems = append(problems, f+": has entries above its `## Unreleased` heading, where a release misses them; move them under it (docs/extensions.md#changelogs)")
+		}
 	}
 	return problems
+}
+
+var entryRe = regexp.MustCompile(`(?m)^(- |### )`)
+
+// misplaced reports whether an extension's changelog has entries before its `## Unreleased` heading. A script that adds
+// a line after the first "## Unreleased" puts it in the introduction, which names the heading too.
+func misplaced(src string) bool {
+	before, _, _, ok := unreleased(src)
+	return ok && entryRe.MatchString(before)
 }
 
 var unreleasedRe = regexp.MustCompile(`(?m)^## Unreleased[ \t]*$`)

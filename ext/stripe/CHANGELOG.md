@@ -1,11 +1,6 @@
 # Stripe changelog
 
-Changes to `ext/stripe`, newest first. A user-visible change adds its line under `## Unreleased` ### Added
-
-- A checkout with a first charge date sets the subscription's billing cycle anchor without proration: Stripe's page
-  shows nothing due today and no "Try ...", and the full price is charged on that day.
-
-in the same
+Changes to `ext/stripe`, newest first. A user-visible change adds its line under `## Unreleased` in the same
 commit. Each PocketOne release raises this extension's `version:` when there's something under `## Unreleased` and
 renames the section to that version ([Changelogs](../../docs/extensions.md#changelogs)).
 
@@ -15,6 +10,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
+- A checkout with a first charge date sets the subscription's billing cycle anchor without proration: Stripe's page
+  shows nothing due today and no "Try ...", and the full price is charged on that day.
 - The price id (`price_...`) for each of Billing's SKUs lives in `_stripe_skus` (`sku`, `price_id`, `sells`),
   linked from Billing → SKUs. A SKU can have several; the one marked `sells` takes new checkouts. The first start
   creates it and copies the ids from Billing's old `_billing_products.prices`.

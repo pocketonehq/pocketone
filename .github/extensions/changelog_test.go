@@ -105,3 +105,13 @@ func TestRelease(t *testing.T) {
 		t.Errorf("nothing unreleased: %v", err)
 	}
 }
+
+func TestMisplaced(t *testing.T) {
+	const intro = "# C\n\nA change adds its line under `## Unreleased` in the same commit.\n\n"
+	if misplaced(intro + "## Unreleased\n\n### Added\n\n- a\n") {
+		t.Error("entries under the heading")
+	}
+	if !misplaced("# C\n\nA change adds its line under `## Unreleased` ### Added\n\n- a\n\nin the same commit.\n\n## Unreleased\n") {
+		t.Error("an entry in the introduction wasn't found")
+	}
+}

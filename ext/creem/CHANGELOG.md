@@ -1,10 +1,6 @@
 # Creem changelog
 
-Changes to `ext/creem`, newest first. A user-visible change adds its line under `## Unreleased` ### Added
-
-- A checkout with a first charge date becomes a trial until that day (Creem can't anchor a subscription).
-
-in the same
+Changes to `ext/creem`, newest first. A user-visible change adds its line under `## Unreleased` in the same
 commit. Each PocketOne release raises this extension's `version:` when there's something under `## Unreleased` and
 renames the section to that version ([Changelogs](../../docs/extensions.md#changelogs)).
 
@@ -14,6 +10,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
+- A checkout with a first charge date becomes a trial until that day (Creem can't anchor a subscription).
 - The product id (`prod_...`) for each of Billing's SKUs lives in `_creem_skus` (`sku`, `product_id`, `sells`),
   linked from Billing → SKUs. A SKU can have several; the one marked `sells` takes new checkouts. The first start
   creates it and copies the ids from Billing's old `_billing_products.prices`.
