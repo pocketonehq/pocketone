@@ -155,6 +155,91 @@ func TestTypesCheckWithTSC(t *testing.T) {
 		new EventTarget().dispatchEvent(new Event("x"))
 		console.log(same, a, copy, id, util.inspect(u), new TextDecoder("latin1").decode(new TextEncoder().encode(btoa("a"))), performance.now(), bytes.readUInt16BE(0))
 	`
+	files["pb_hooks/web.pb.ts"] = `
+		import { Readable, Transform, PassThrough } from "node:stream"
+		import Stream from "stream"
+		import { pipeline } from "stream/promises"
+		import { text as textOf } from "stream/consumers"
+		import { createGzip, gunzipSync, constants } from "zlib"
+		import { createReadStream, createWriteStream, openAsBlob } from "fs"
+		import { open } from "fs/promises"
+		import http, { type IncomingMessage } from "http"
+		import * as https from "node:https"
+		import { WASI } from "node:wasi"
+		import { createRequire } from "module"
+		import { createCipheriv, createDecipheriv, generateKeyPairSync, createSign, createPublicKey, sign, verify, createHash, createECDH } from "crypto"
+
+		const res: Response = await fetch(new Request("https://example.com", { headers: { a: "b" } }), { signal: AbortSignal.timeout(5000) })
+		if (!res.ok) throw new Error(res.statusText)
+		for await (const piece of res.body!.pipeThrough(new DecompressionStream("gzip")).pipeThrough(new TextDecoderStream())) piece.toUpperCase()
+		const form = new FormData()
+		form.append("file", new File(["a", new Uint8Array(2), new Blob()], "a.txt", { type: "text/plain" }))
+		form.set("n", 1)
+		await fetch("https://example.com", { method: "POST", body: form })
+		await fetch("https://example.com", { method: "POST", body: ReadableStream.from(["a"]), duplex: "half" })
+		const own: ReadableStream<number> = new ReadableStream({ start(c) { c.enqueue(1); c.close() } })
+		const { done, value } = await own.getReader().read()
+		console.log(done, value, Response.json({ a: 1 }).headers.get("content-type"))
+
+		await pipeline(createReadStream("a"), createGzip({ level: 9 }), createWriteStream("a.gz"))
+		await pipeline([1, 2], async function* (source: AsyncIterable<number>) { for await (const n of source) yield n + 1 }, new PassThrough({ objectMode: true }), { signal: new AbortController().signal })
+		class Upper extends Transform { _transform(b: Buffer, _: BufferEncoding, done: (e: null, out: string) => void) { done(null, b.toString().toUpperCase()) } }
+		const all: string = await textOf(Readable.from(["a"]).pipe(new Upper()))
+		const isStream: boolean = new PassThrough() instanceof Stream
+		const list: any[] = await Readable.from([1]).map((n) => n * 2).toArray()
+		console.log(all, isStream, list, gunzipSync("x").toString(), constants.Z_BEST_SPEED, (await openAsBlob("a")).size)
+		const f = await open("a", "r+")
+		const { bytesRead, buffer } = await f.read(Buffer.alloc(4), 0, 4, 0)
+		await f.close()
+
+		http.get("http://example.com", (r: IncomingMessage) => { r.setEncoding("utf8").on("data", (s) => console.log(s, r.statusCode)) }).on("error", console.error)
+		const q = https.request({ hostname: "example.com", method: "PUT", agent: new https.Agent({ keepAlive: true }) })
+		q.setHeader("a", "b")
+		q.end("body")
+		const ws = new WebSocket("wss://example.com", { protocols: ["a"], headers: { cookie: "x" } })
+		ws.onmessage = (e) => ws.send(e.data)
+		ws.addEventListener("close", (e: CloseEvent) => console.log(e.code))
+
+		const c = createCipheriv("aes-256-gcm", Buffer.alloc(32), Buffer.alloc(12))
+		const sealed: Buffer = Buffer.concat([c.update("x", "utf8"), c.final()])
+		const hexed: string = c.update("x", "utf8", "hex") + c.final("hex")
+		createDecipheriv("aes-256-gcm", Buffer.alloc(32), Buffer.alloc(12)).setAuthTag(c.getAuthTag())
+		const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 })
+		const good: boolean = verify("sha256", sealed, publicKey, sign("sha256", sealed, { key: privateKey, padding: 6 }))
+		const signature: string = createSign("RSA-SHA256").update("x").sign(privateKey, "base64url")
+		createReadStream("a").pipe(createHash("sha256"))
+		const key = await crypto.subtle.importKey("raw", sealed, { name: "HMAC", hash: "SHA-256" }, false, ["sign"])
+		const mac: ArrayBuffer = await crypto.subtle.sign("HMAC", key, sealed)
+		console.log(bytesRead, buffer.length, hexed, good, signature, createPublicKey(privateKey).asymmetricKeyType, mac.byteLength, createECDH("prime256v1").generateKeys("hex"))
+
+		const { instance } = await WebAssembly.instantiate(sealed, { env: { memory: new WebAssembly.Memory({ initial: 1 }) } })
+		const out: string = WASI.run(new WebAssembly.Module(sealed), { args: ["a"], input: "x", encoding: "utf8" }).stdout
+		const raw: Buffer = WASI.run(new WebAssembly.Module(sealed)).stdout
+		console.log(instance.exports.add(1, 2), out, raw, createRequire(import.meta.url)("x"), import.meta.resolve("x"))
+
+		const worker = new Worker(new URL("./lib/w.mjs", import.meta.url), { type: "module", name: "w" })
+		worker.onmessage = (e: MessageEvent<{ n: number }>) => console.log(e.data.n)
+		worker.onerror = (e) => console.log(e.message)
+		const { port1, port2 } = new MessageChannel()
+		worker.postMessage({ port2 }, [port2])
+		port1.onmessage = (e) => { console.log(e.data); worker.terminate() }
+
+		const root = await navigator.storage.getDirectory()
+		const file = await (await root.getDirectoryHandle("d", { create: true })).getFileHandle("f", { create: true })
+		const w = await file.createWritable({ keepExistingData: true })
+		await w.write({ type: "write", position: 2, data: "x" })
+		await new Response("y").body!.pipeTo(w)
+		for await (const [name, handle] of root) if (handle.kind === "file") console.log(name, (await handle.getFile()).lastModified)
+	`
+	files["pb_hooks/lib/w.ts"] = `
+		onmessage = async (e) => {
+			const root = await navigator.storage.getDirectory()
+			const a = await (await root.getFileHandle("db", { create: true })).createSyncAccessHandle()
+			postMessage(a.write(new Uint8Array(e.data), { at: a.getSize() }))
+			a.close()
+			close()
+		}
+	`
 	out, err := runTSC(t, ext, files)
 	if err != nil {
 		t.Fatalf("tsc: %v\n%s", err, out)

@@ -161,7 +161,7 @@ type (
 	Caller interface {
 		OnCall(rt Runtime) (done func(), err error)
 	}
-	// HTTPClienter supplies the client $http.send uses on rt.
+	// HTTPClienter supplies the client $http.send, fetch, Node's http and WebSocket use on rt.
 	HTTPClienter interface {
 		HTTPClient(rt Runtime) *http.Client
 	}

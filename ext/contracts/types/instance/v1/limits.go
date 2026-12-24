@@ -24,8 +24,8 @@ type Limits struct {
 	MaxCallStackSize   int           `yaml:"max_call_stack_size,omitempty" doc:"Deepest JS recursion allowed."`
 	MaxSleep           time.Duration `yaml:"max_sleep,omitempty" doc:"Longest a JS sleep() call may wait."`
 	MaxQueryDuration   time.Duration `yaml:"max_query_duration,omitempty" doc:"Longest an SQL statement without its own deadline may run."`
-	HTTPSendMaxTimeout time.Duration `yaml:"http_send_max_timeout,omitempty" doc:"Longest timeout a JS $http.send call may use."`
-	HTTPSendMaxBody    ByteSize      `yaml:"http_send_max_body,omitempty" doc:"Largest response body a JS $http.send call may read, such as 10MiB."`
+	HTTPSendMaxTimeout time.Duration `yaml:"http_send_max_timeout,omitempty" doc:"Longest timeout a JS $http.send call may use; also how long fetch waits for an answer and for each piece of it."`
+	HTTPSendMaxBody    ByteSize      `yaml:"http_send_max_body,omitempty" doc:"Largest response body a JS $http.send or fetch call may read, such as 10MiB."`
 }
 
 // over returns l with zero fields taken from def.

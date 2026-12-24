@@ -12,18 +12,32 @@ Sections named after a PocketOne release are from before extensions had versions
 - `require("events")` and `import "events"` now give Node's module, as in Node, also when an npm package of that name is
   installed. For the package, write `require("events/")`.
 - On Windows, `process.platform` is `win32`, as in Node; it was `windows`.
+- `FormData` is now the web standard's class. `keys()` lists a name once for each of its values, and `get()` gives a
+  `File` for a file. `$http.send` takes it as before.
 
 ### Added
 
-- Web standard globals: `URL`, `URLSearchParams`, `TextEncoder`, `TextDecoder`, `atob`, `btoa`, `structuredClone`,
-  `crypto.getRandomValues`, `crypto.randomUUID`, `performance`, `Event`, `EventTarget`, `DOMException`, `self` and
-  `navigator.userAgent`.
-- Node's built-in modules, by `import` or `require()`, as `fs` or `node:fs`: `fs`, `fs/promises`, `path`, `crypto`
-  (hashes, HMAC, random values, `pbkdf2`, `scrypt`, `hkdf`), `util`, `events`, `url`, `assert`, `os`, `querystring`, `string_decoder`, `punycode`,
-  `timers` and more. npm packages such as `uuid`, `nanoid`, `joi`, `markdown-it`, `js-yaml`, `gray-matter` and
-  `mime-types` run unchanged. Node's other modules load, and throw an error with their name when they're used.
+- `fetch`, with `Headers`, `Request`, `Response`, `FormData`, `Blob`, `File`, `AbortController` and `AbortSignal`, and
+  `WebSocket`.
+- Workers: `new Worker("lib/work.mjs")` runs a script on its own thread, for work that computes for longer than a request
+  should. It gets what you send with `postMessage`, and has no `$app`. With `MessageChannel` and `MessagePort`
+  ([Workers](docs/index.md#workers)).
+- `WebAssembly`, and Node's `node:wasi` with a `WASI.run` of PocketOne's own ([WebAssembly](wasm/docs/index.md)). They
+  replace the WASM extension.
+- The web file system, `navigator.storage.getDirectory()`. Its files are in `pb_data/opfs`.
+- Web streams, with `CompressionStream` and `DecompressionStream`.
+- `crypto.subtle`: keys, signatures, encryption and hashes.
+- More web standard globals: `URL`, `URLSearchParams`, `TextEncoder`, `TextDecoder`, `atob`, `btoa`, `structuredClone`,
+  `crypto.getRandomValues`, `crypto.randomUUID`, `performance`, `Event`, `EventTarget`, `CustomEvent`, `DOMException`,
+  `self` and `navigator.userAgent`.
+- Node's built-in modules, by `import` or `require()`, as `fs` or `node:fs`: `fs`, `fs/promises`, `path`, `crypto`,
+  `http` and `https` (requests, no servers), `stream`, `zlib`, `util`, `events`, `url`, `assert`, `os`, `querystring`,
+  `string_decoder`, `punycode`, `timers` and more
+  ([what each one has](README.md#web-standards-and-nodes-modules)). npm packages such as `axios`, `openai`, `jose`,
+  `jsonwebtoken`, `pdfkit`, `csv-parse`, `joi`, `uuid`, `markdown-it` and `sql.js` run unchanged. Node's other modules
+  load, and throw an error with their name when they're used.
 - `Buffer` has all of Node's methods, and `process` has `cwd()`, `nextTick`, `hrtime`, `memoryUsage()` and more.
-- `require.resolve`.
+- `require.resolve` and `import.meta.resolve`.
 - npm packages' `exports` paths (`some-package/sub`), with patterns and conditions, and their own `#name` imports.
 - `js.FileSystemer` in `ext/extkit/js`: an extension can provide the files Node's `fs` reaches.
 - Go functions that take `[]byte` accept an `ArrayBuffer`, typed array or `Buffer`.

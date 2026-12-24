@@ -9,7 +9,9 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Added
 
-- Node's `fs` module, new in `ext/jsvm`, reaches only the app's folder, through the same `os.Root` as `$os`.
+- Node's `fs` module, `node:wasi` and the web file system, new in `ext/jsvm`, reach only the app's folder, through the same `os.Root` as `$os`.
+- `fetch`, Node's `http` and `https`, and `WebSocket`, new in `ext/jsvm`, follow the same network rules as `$http.send`, and its limits on time and body size.
+- Workers, new in `ext/jsvm`, are confined as the app that started them is.
 
 ### Changed
 

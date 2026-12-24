@@ -24,6 +24,9 @@ PocketOne's JS engine for `pb_hooks` and `pb_migrations`. It runs the same JS AP
   can wait for several calls at once: `await $app.findRecordById.async("posts", id)`.
 - **Timers.** `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` and `queueMicrotask`, as in browsers and
   Node.js. A timer set while serving a request is cleared once the request is answered or its client goes away.
+- **npm packages.** The web's APIs (`fetch`, streams, `WebSocket`, `crypto.subtle`, `WebAssembly`) and Node's modules
+  (`fs`, `crypto`, `http`, `stream`, `zlib`, ...) are built in, so many packages written for Node run unchanged.
+- **Workers.** `new Worker(...)` runs JS on its own thread, for work that takes long to compute.
 - **Cancellation.** Go contexts, as in PocketBase: `TimeoutContext` and `$app.withContext(ctx)`, plus `CancelContext`
   for stopping work for any other reason. A Go function that takes a `context.Context` gets one, and
   `fn.async(ctx, ...args)` rejects as soon as `ctx` ends.
@@ -211,31 +214,46 @@ routerAdd("GET", "/hit", (e) => e.json(200, { hits: bump() }))
 
 ### Web standards and Node's modules
 
-Globals, as in browsers and Node: `URL`, `URLSearchParams`, `TextEncoder`, `TextDecoder`, `atob`, `btoa`,
-`structuredClone`, `crypto.getRandomValues`, `crypto.randomUUID`, `performance`, `Event`, `EventTarget`,
-`DOMException`, `navigator.userAgent`, `self`, and Node's `Buffer`, `process`, `global` and `setImmediate`. A hook file
-can declare its own variable by any of these names.
+Globals, as in browsers and Node:
+
+| For | Globals |
+|---|---|
+| Requests | `fetch`, `Headers`, `Request`, `Response`, `FormData`, `WebSocket`, `AbortController`, `AbortSignal` |
+| Data | `Blob`, `File`, `ReadableStream`, `WritableStream`, `TransformStream`, `CompressionStream`, `DecompressionStream`, `TextEncoder`, `TextDecoder` and their streams, `atob`, `btoa`, `structuredClone`, `URL`, `URLSearchParams` |
+| Cryptography | `crypto.subtle`, `crypto.getRandomValues`, `crypto.randomUUID` |
+| Other threads | `Worker`, `MessageChannel`, `MessagePort` ([Workers](docs/index.md#workers)) |
+| WebAssembly | `WebAssembly` ([WebAssembly](wasm/docs/index.md)) |
+| Files | `navigator.storage.getDirectory()`, the web file system |
+| The rest | `Event`, `EventTarget`, `CustomEvent`, `DOMException`, `performance`, `navigator.userAgent`, `self`, and Node's `Buffer`, `process`, `global` and `setImmediate` |
+
+A hook file can declare its own variable by any of these names. `localStorage` comes from the
+[Key-Value Store](../kv/README.md#use), when an app asks for it.
 
 Built-in modules, by `import` or `require()`, as `fs` or `node:fs`:
 
 | Module | What's there |
 |---|---|
-| `fs`, `fs/promises` | read, write, append, copy (`cp` for folders), list, `stat`, `mkdir`, `rename`, `rm`, links, permissions, in blocking, callback and promise forms. No open files, streams or watching |
-| `crypto` | hashes, HMAC, random bytes and numbers, UUIDs, `timingSafeEqual`, `pbkdf2`, `scrypt`, `hkdf`. No ciphers, signatures or key pairs (`$security` has some) |
-| `path`, `util`, `events`, `url`, `assert`, `querystring`, `string_decoder`, `punycode`, `buffer`, `os`, `timers`, `perf_hooks` | as in Node |
+| `fs`, `fs/promises` | files, folders, links and permissions, open files, `createReadStream` and `createWriteStream`, in blocking, callback and promise forms. No watching, no `chown` |
+| `crypto` | hashes, HMAC, random values, `pbkdf2`, `scrypt`, `hkdf`, AES (CBC, CTR, ECB, GCM) and ChaCha20-Poly1305, keys and signatures (RSA, ECDSA, Ed25519), ECDH and X25519 |
+| `http`, `https` | `request` and `get`. No servers: use `routerAdd` |
+| `stream`, `stream/promises`, `stream/consumers`, `stream/web`, `zlib` | as in Node; `zlib` has gzip, deflate and Brotli, no Zstandard |
+| `wasi` | runs WASI programs, with a `WASI.run` of PocketOne's own |
+| `path`, `util`, `events`, `url`, `assert`, `querystring`, `string_decoder`, `punycode`, `buffer`, `os`, `timers`, `perf_hooks`, `module` | as in Node |
 
 ```js
-import { readFile } from "node:fs/promises"
+import { createReadStream } from "node:fs"
 import { createHash } from "node:crypto"
+import { pipeline } from "node:stream/promises"
 import path from "node:path"
 
 routerAdd("GET", "/sum/{name}", async (e) => {
-  const body = await readFile(`${__hooks}/../files/${path.basename(e.request.pathValue("name"))}`)
-  return e.string(200, createHash("sha256").update(body).digest("hex"))
+  const hash = createHash("sha256")
+  await pipeline(createReadStream(`${__hooks}/../files/${path.basename(e.request.pathValue("name"))}`), hash)
+  return e.string(200, hash.digest("hex"))
 })
 ```
 
-- Node's other modules (`http`, `stream`, `zlib`, `child_process`, `worker_threads`, ...) load, so a package that only
+- Node's other modules (`net`, `tls`, `dns`, `child_process`, `worker_threads`, ...) load, so a package that only
   mentions one works. Using one throws an error with its name: `http.createServer isn't available in PocketOne`.
   `process.exit` throws too.
 - A built-in module comes before an npm package of the same name, as in Node. `require("events/")`, with a slash, loads
@@ -244,12 +262,20 @@ routerAdd("GET", "/sum/{name}", async (e) => {
   extension, `fs` reaches only the app's folder.
 - The blocking forms (`readFileSync`) hold up the app's other requests while they run; the promise and callback forms
   don't.
+- `fetch`, `http`, `https` and `WebSocket` go out as `$http.send` does, so the sandbox extension's network rules apply
+  to them. A request belongs to the call that made it, and ends when that call is given up. An app can have 256
+  WebSockets open at once; one opened at the top of a hook file stays open.
+- `http.request` refuses what PocketOne can't do for it (an agent for a proxy, `createConnection`, `socketPath`, TLS
+  options of its own, `rejectUnauthorized: false`) with an error that names the option.
+- RSA keys are 1024 to 4096 bits, with the usual exponent, 65537. The curve secp256k1 and classic Diffie-Hellman aren't
+  there.
+- The web file system keeps its files in `pb_data/opfs`, so they're in the app's backups. The app and its workers share
+  it. As in browsers, `createSyncAccessHandle()` works only in a worker.
 - One `scrypt` call may use as much memory as the app's `MemoryLimit` (64 MB by default) and go through 1 GB in all
   (`N * r * p * 128`); above that it throws. An app's `pbkdf2`, `scrypt` and `hkdf` calls with a callback run one at a
   time. The `Sync` forms hold up its other requests, so use the callback forms in a sign-in route.
-- `import` in a package reads its `exports` for the package itself, not for subpaths (`some-package/sub`), which are
-  looked up as files.
-- Each one loads when it's first used, so an app that uses none pays about 25 KB of memory and 0.2 ms at start.
+- Each one loads when it's first used, so an app that uses none pays about 70 KB of memory and 1 ms at start. The
+  first `fetch` takes 0.4 MB and 5 ms, Node's streams 0.8 MB and 14 ms.
 
 ### TypeScript
 
@@ -313,8 +339,8 @@ Extensions plug in through `Config.Extensions` with the engine-neutral types in
   `tsc` (appended to `types.d.ts`). `FilterTypes(decl)`: change the finished declarations (the sandbox
   declares what it hides `never`).
 - `OnCall(rt)`: wrap every handler call; an error refuses it.
-- `HTTPClient(rt)`: the client `$http.send` uses.
-- `FileSystem(rt)`: the files Node's `fs` reaches. An app with one shares its host, so `os` and `process` give no
+- `HTTPClient(rt)`: the client `$http.send`, `fetch`, `http` and `WebSocket` use.
+- `FileSystem(rt)`: the files Node's `fs` and the web file system reach. An app with one shares its host, so `os` and `process` give no
   details of the machine.
 - `HookFiles`, `MigrationFiles`, `Modules`: hooks, migrations and `require()` modules from somewhere other than disk.
 - `OnLoad(rt, root, file, content)`: wrap loading each hook file.
