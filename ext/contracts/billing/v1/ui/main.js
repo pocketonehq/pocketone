@@ -403,6 +403,8 @@
     // ---------------------------------------------------------------------------------------------------------
     // settings: processors and their webhook URLs, reconcile, then every settings/v1 section in the billing group
 
+    // Settings → Extensions links to these settings
+    ((window.pocketone ||= {}).settingsPages ||= {}).billing = { title: "Billing", href: "#/billing/settings" };
     app.routes.superuserOnly("#/billing/settings", () => {
         app.store.title = "Billing settings";
         const data = store({ procs: null, reconcile: null, busy: false });

@@ -1,9 +1,9 @@
-// The Search screen for the PocketBase dashboard, for the llm.search/v1 contract (PocketOne ext/contracts/llm/search/v1). A
-// sidebar leads to: Chat (RAG: questions answered from chosen buckets, with the passages they came from), Search (the raw
-// hybrid search results), each bucket (its sources: files, pasted text, folders, zips, web pages, Git repositories,
-// collections, and their documents), and Settings (the app's embedding model and embedding progress). It calls
-// llm.search/v1, and llm.text/v1 and llm.embed/v1 for Ask and the model pickers, so it works whoever provides them.
-// Served at /_/extensions/search/main.js.
+// Search's page in the PocketBase dashboard, Settings → Extensions → Search, for the llm.search/v1 contract (PocketOne
+// ext/contracts/llm/search/v1). Its tabs: Buckets (each opens to its sources: files, pasted text, folders, zips, web pages,
+// Git repositories, collections, and their documents), Try a search (the raw hybrid search results), Try a chat (RAG:
+// questions answered from chosen buckets, with the passages they came from), and Embedding model (the app's one model, and
+// embedding progress). It calls llm.search/v1, and llm.text/v1 and llm.embed/v1 for the chat and the model pickers, so it
+// works whoever provides them. settings/v1 lists the page and draws what's around it. Served at /_/extensions/search/main.js.
 (() => {
     const api = "/api/_c/llm.search/v1";
     const send = (path, body) =>
@@ -11,22 +11,16 @@
     const errText = (err) => err?.response?.message || err?.message || String(err);
     const MAX_FILE = 10 << 20;
 
-    app.store.headerLinks = [
-        ...app.store.headerLinks.filter((l) => l.href !== "#/settings"),
-        { href: "#/search", icon: "ri-search-eye-line", label: "Search" },
-        ...app.store.headerLinks.filter((l) => l.href === "#/settings"),
-    ];
-
     const style = document.createElement("style");
     style.textContent = `
-        .search-dropzone { border: 2px dashed var(--borderColor); border-radius: var(--baseRadius); padding: var(--smSpacing);
-            text-align: center; color: var(--txtHintColor); transition: border-color 0.15s, background 0.15s; }
-        .search-dropzone.over { border-color: var(--primaryColor); background: var(--baseAlt1Color); }
-        .search-table { width: 100%; border-collapse: collapse; }
-        .search-table th, .search-table td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--baseAlt2Color); vertical-align: top; }
-        .search-table th { font-weight: 600; color: var(--txtHintColor); font-size: var(--smFontSize); }
-        .search-table tr.link { cursor: pointer; } .search-table tr.link:hover td { background: var(--baseAlt1Color); }
-        .search-result { border: 1px solid var(--baseAlt2Color); border-radius: var(--baseRadius); padding: 10px; margin-bottom: 8px; }
+        .search-dropzone { border: 2px dashed var(--surfaceAlt3Color); border-radius: 5px; padding: var(--smSpacing);
+            text-align: center; color: var(--surfaceTxtHintColor); transition: border-color 0.15s, background 0.15s; }
+        .search-dropzone.over { border-color: var(--primaryColor); background: var(--surfaceAlt1Color); }
+        .search-table { width: 100%; border-collapse: collapse; border-bottom: 1px solid var(--surfaceAlt3Color); }
+        .search-table th, .search-table td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--surfaceAlt3Color); vertical-align: top; }
+        .search-table th { font-weight: 600; color: var(--surfaceTxtHintColor); font-size: var(--smFontSize); }
+        .search-table tr.link { cursor: pointer; } .search-table tr.link:hover td { background: var(--surfaceAlt1Color); }
+        .search-result { border: 1px solid var(--surfaceAlt3Color); border-radius: 5px; padding: 10px; margin-bottom: 8px; }
         .search-result pre { white-space: pre-wrap; margin: 6px 0 0; max-height: 240px; overflow: auto; font-size: var(--smFontSize); }
         .search-num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .search-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: auto; flex-shrink: 0; }
@@ -36,22 +30,22 @@
         .search-a { line-height: 1.55; } .search-a pre { white-space: pre-wrap; } .search-a code { font-size: 0.92em; }
         .search-passages { margin-top: 8px; }
         .search-rows td { vertical-align: middle; }
-        .search-rows .name { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .search-rows .name { max-width: 0; min-width: 130px; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .search-rows .name a { color: inherit; text-decoration: none; } .search-rows .name a:hover { text-decoration: underline; }
         .search-rows .icons { white-space: nowrap; text-align: right; }
         .search-rows .icons .btn { margin-left: 2px; }
         .search-status-icon { font-size: 1.2em; vertical-align: middle; }
-        .search-totals { color: var(--txtHintColor); font-size: var(--smFontSize); margin-top: 8px; }
-        .search-sources { display: flex; flex-direction: column; gap: 10px; margin-bottom: var(--baseSpacing); }
-        .search-source { border: 1px solid var(--baseAlt2Color); border-radius: var(--baseRadius); padding: 12px 14px; }
+        .search-totals { color: var(--surfaceTxtHintColor); font-size: var(--smFontSize); margin-top: 8px; }
+        .search-sources { display: flex; flex-direction: column; gap: 10px; margin-bottom: var(--spacing); }
+        .search-source { border: 1px solid var(--surfaceAlt3Color); border-radius: 5px; padding: 12px 14px; }
         .search-source-head { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
-        .search-source-icon { font-size: 1.35em; color: var(--txtHintColor); line-height: 1.2; }
+        .search-source-icon { font-size: 1.35em; color: var(--surfaceTxtHintColor); line-height: 1.2; }
         .search-source-name { font-weight: 600; word-break: break-all; }
-        .search-source-meta { color: var(--txtHintColor); font-size: var(--smFontSize); margin-top: 2px; }
+        .search-source-meta { color: var(--surfaceTxtHintColor); font-size: var(--smFontSize); margin-top: 2px; }
         .search-source-actions { display: flex; gap: 6px; margin-left: auto; flex-shrink: 0; }
         .search-source-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: var(--smFontSize); }
         .search-source-docs { margin-top: 8px; overflow-x: auto; }
-        .search-passages summary { cursor: pointer; color: var(--txtHintColor); font-size: var(--smFontSize); }`;
+        .search-passages summary { cursor: pointer; color: var(--surfaceTxtHintColor); font-size: var(--smFontSize); }`;
     document.head.append(style);
 
     const fmtBytes = (n) => (n >= 1 << 20 ? (n / (1 << 20)).toFixed(1) + " MB" : n >= 1024 ? Math.round(n / 1024) + " KB" : n + " B");
@@ -60,7 +54,7 @@
         className: `label ${s === "ready" ? "success" : s === "error" ? "danger" : "warning"}`,
         title: err || null,
     }, s === "queued" ? "waiting" : s === "embedding" ? "embedding" : s);
-    const recordHref = (r) => `#/collections?collection=${encodeURIComponent(r.collection)}&recordId=${encodeURIComponent(r.id)}`;
+    const recordHref = (r) => `#/collections?collection=${encodeURIComponent(r.collection)}&record=${encodeURIComponent(r.id)}`;
 
     // embedModels is llm.embed/v1's list: [{ id: "provider/model", name, prices }]
     async function embedModels() {
@@ -75,33 +69,22 @@
         return (m.name || m.id) + (p ? ` ($${p.usd} per ${p.unit})` : "");
     };
 
-    // nav is the sidebar's bucket list, shared by every Search page
+    // nav is the list of buckets, shared by every tab
     const nav = store({ buckets: [] });
     async function refreshNav() {
         nav.buckets = (await send("/buckets")).buckets;
     }
-    const bucketDot = (b) => b.errors ? "var(--dangerColor)" : b.pending ? "var(--warningColor)" : b.documents ? "var(--successColor)" : "var(--txtDisabledColor)";
-    const bucketHref = (n) => "#/search/b/" + encodeURIComponent(n);
 
-    function sidebar() {
-        const item = (href, icon, label, extra) => t.a({
-            href, className: () => `nav-item ${app.utils.isActivePath(href, false) ? "active" : ""}`,
-        }, t.i({ className: icon, ariaHidden: true }), t.span({ className: "txt" }, label), extra || null);
-        return app.components.pageSidebar({ className: "settings-sidebar" },
-            t.nav({ className: "sidebar-content scrollable" }, () => [
-                t.details({ className: "nav-group", open: true },
-                    t.summary({ tabIndex: -1, onclick: () => false }, "Search"),
-                    item("#/search/chat", "ri-sparkling-2-line", "Chat"),
-                    item("#/search/find", "ri-search-line", "Search"),
-                    item("#/search/settings", "ri-settings-3-line", "Settings")),
-                t.details({ className: "nav-group", open: true },
-                    t.summary({ tabIndex: -1, onclick: () => false }, "Buckets"),
-                    item("#/search", "ri-stack-line", "All buckets"),
-                    ...nav.buckets.map((b) => item(bucketHref(b.name), "ri-inbox-archive-line", b.title || b.name,
-                        t.span({ className: "search-dot", style: `background: ${bucketDot(b)}` }))),
-                    item("#/search?new=1", "ri-add-line", "New bucket")),
-            ]));
-    }
+    // Every part of the page has an address: ?tab=find&buckets=help, ?bucket=help
+    const PAGE = "#/settings/extensions/search";
+    const hrefTo = (to) => PAGE + "?" + new URLSearchParams(to);
+    // linkTo is a link inside the page: it swaps the content in place, and still opens in a new browser tab
+    const linkTo = (pg, to) => ({ href: hrefTo(to), onclick: (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        e.stopPropagation();
+        pg.go(to);
+    } });
 
     // stateIcon is a status as one icon, its words in the tooltip
     const stateIcon = (cls, tip) => t.i({ className: "search-status-icon " + cls, ariaLabel: app.attrs.tooltip(tip) });
@@ -112,19 +95,11 @@
         app.modals.open(el);
     }
 
-    function page(title, crumbs, body, actions) {
-        app.store.title = title;
-        refreshNav();
-        return t.div({ className: "page page-search" },
-            sidebar(),
-            t.div({ className: "page-content full-height" },
-                t.header({ className: "page-header flex-nowrap" }, t.nav({ className: "breadcrumbs" }, ...crumbs),
-                    actions?.secondary ? t.div({ className: "page-header-secondary-btns" }, ...actions.secondary) : null,
-                    actions?.primary ? t.div({ className: "page-header-primary-btns" }, ...actions.primary) : null),
-                t.div({ className: "wrapper m-b-base" }, body),
-                t.footer({ className: "page-footer" }, app.components.credits())));
-    }
-    const crumb = (label, href) => href ? t.a({ className: "breadcrumb-item", href }, label) : t.div({ className: "breadcrumb-item" }, label);
+    const tryIcon = (pg, icon, tip, to) => t.a({ className: "btn sm circle transparent secondary", ariaLabel: app.attrs.tooltip(tip), ...linkTo(pg, to) },
+        t.i({ className: icon, ariaHidden: true }));
+    // intro is a tab's first row: what it's for, and its button
+    const intro = (text, ...actions) => t.div({ className: "flex m-b-base", style: "align-items:center;gap:15px" },
+        t.p({ className: "m-0 txt-hint", style: "flex:1" }, ...text), ...actions);
 
     // noModel is the notice shown while there's no embedding model
     const noModel = () => t.div({ className: "alert warning m-b-sm" }, t.div({ className: "content" },
@@ -135,7 +110,7 @@
     function bucketPicker(state) {
         const on = (n) => state.picked.includes(n);
         const chip = (label, active, onclick, title) => t.button({ type: "button", title: title || null,
-            className: () => `btn xs search-chip ${active() ? "" : "secondary"}`, onclick }, label);
+            className: () => `btn sm search-chip ${active() ? "" : "secondary"}`, onclick }, label);
         return t.div({ className: "flex gap-sm m-b-sm", style: "flex-wrap: wrap; align-items: center" },
             t.span({ className: "txt-hint txt-sm" }, "In"),
             () => [
@@ -144,12 +119,8 @@
                     () => (state.picked = on(b.name) ? state.picked.filter((x) => x !== b.name) : [...state.picked, b.name]), b.name)),
             ]);
     }
-    // q is a query parameter (the router gives each as a list)
-    const q = (route, key) => [].concat(route.query?.[key] ?? [])[0] || "";
-    const pickedFrom = (route) => q(route, "buckets").split(",").map((x) => x.trim()).filter(Boolean);
-
     // results draws a search's matches
-    function results(r) {
+    function results(pg, r) {
         if (!r) return null;
         if (!r.results.length) return t.div({ className: "txt-hint" }, "No matches.");
         return t.div(null,
@@ -157,7 +128,7 @@
                 (r.usage?.costMicroUSD ? `; the query cost ${fmtCost(r.usage.costMicroUSD)}` : "") + "."),
             ...r.results.map((x) => t.div({ className: "search-result" },
                 t.div({ className: "flex gap-sm" },
-                    t.a({ className: "label", href: bucketHref(x.bucket) }, x.bucket),
+                    t.a({ className: "label", ...linkTo(pg, { bucket: x.bucket }) }, x.bucket),
                     x.source && x.source !== x.document ? t.span({ className: "txt-hint" }, x.source + " ›") : null,
                     x.record ? t.a({ href: recordHref(x.record) }, t.strong(null, x.document)) : t.strong(null, x.document),
                     x.heading ? t.span({ className: "txt-hint" }, "› " + x.heading) : null,
@@ -168,8 +139,8 @@
 
     // ---- all buckets
 
-    app.routes.superuserOnly("#/search", (route) => {
-        const data = store({ loading: true, buckets: [], status: null, creating: !!q(route, "new"), name: "", title: "", description: "" });
+    function bucketsTab(pg) {
+        const data = store({ loading: true, buckets: [], status: null, name: "", title: "", description: "" });
 
         async function load() {
             try {
@@ -187,7 +158,7 @@
             try {
                 const b = await send("/ensure", { name: data.name.trim(), title: data.title.trim(), description: data.description.trim() });
                 app.modals.close();
-                window.location.hash = bucketHref(b.name);
+                pg.go({ bucket: b.name });
             } catch (err) {
                 app.toasts.error(errText(err));
             }
@@ -195,7 +166,9 @@
 
         load();
 
-        return page("Search", [crumb("Search"), crumb("All buckets")], () => {
+        return t.div(null, intro(["The content your app searches and grounds its AI answers in, in buckets. Your app can make the ones it needs."],
+            t.button({ type: "button", className: "btn sm secondary", onclick: () => openNew() },
+                t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "New bucket"))), () => {
             if (data.loading) return t.div({ className: "block txt-center" }, t.span({ className: "loader lg" }));
             return t.div(null,
                 data.status && !data.status.model ? noModel() : null,
@@ -203,8 +176,8 @@
                     ? t.div({ style: "overflow-x: auto" }, t.table({ className: "search-table search-rows m-b-base" },
                         t.thead(null, t.tr(null, t.th(null, "Bucket"), t.th(null, "Made by"), t.th({ className: "search-num" }, "Sources"),
                             t.th({ className: "search-num" }, "Documents"), t.th({ className: "search-num" }, "Size"), t.th(null, ""))),
-                        t.tbody(null, ...data.buckets.map((b) => t.tr({ className: "link", onclick: () => (window.location.hash = bucketHref(b.name)) },
-                            t.td({ className: "name" }, t.strong(null, b.title || b.name),
+                        t.tbody(null, ...data.buckets.map((b) => t.tr({ className: "link", onclick: () => pg.go({ bucket: b.name }) },
+                            t.td({ className: "name" }, t.a(linkTo(pg, { bucket: b.name }), t.strong(null, b.title || b.name)),
                                 b.title && b.title !== b.name ? t.span({ className: "txt-hint m-l-5" }, b.name) : null,
                                 b.description ? t.i({ className: "ri-information-line txt-hint m-l-5", ariaLabel: app.attrs.tooltip(b.description) }) : null),
                             t.td({ className: "txt-hint", style: "white-space: nowrap" }, b.owner || ""),
@@ -216,17 +189,10 @@
                                     : b.pending ? stateIcon("ri-time-line txt-warning", `${b.pending} document${b.pending === 1 ? "" : "s"} waiting to be embedded`)
                                         : stateIcon("ri-checkbox-circle-fill txt-success", "Ready to search")))))))
                     : t.div({ className: "block txt-center txt-hint p-base" },
-                        "No buckets yet. A bucket is a knowledge base your app searches and grounds its AI answers in (RAG). ",
+                        "No buckets yet. ",
                         t.a({ href: "#", onclick: (e) => { e.preventDefault(); openNew(); } }, "Make one"), "."),
             );
-        }, { secondary: [
-            t.a({ className: "btn circle transparent secondary", href: "#/search/find", ariaLabel: app.attrs.tooltip("Search every bucket") },
-                t.i({ className: "ri-search-line", ariaHidden: true })),
-            t.a({ className: "btn circle transparent secondary", href: "#/search/chat", ariaLabel: app.attrs.tooltip("Chat with your buckets") },
-                t.i({ className: "ri-sparkling-2-line", ariaHidden: true }))],
-        primary: [
-            t.button({ type: "button", className: "btn", onclick: () => openNew() },
-                t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "New bucket"))] });
+        });
 
         function openNew() {
             data.name = data.title = data.description = "";
@@ -248,12 +214,12 @@
                             t.button({ type: "button", className: "btn transparent secondary", onclick: () => app.modals.close() }, t.span({ className: "txt" }, "Cancel")),
                             t.button({ className: "btn" }, t.span({ className: "txt" }, "Create bucket"))));
         }
-    });
+    }
 
-    // ---- search: the matching passages
+    // ---- try a search: the matching passages
 
-    app.routes.superuserOnly("#/search/find", (route) => {
-        const data = store({ picked: pickedFrom(route), query: q(route, "q"), searching: false, results: null, status: null });
+    function findTab(pg, at) {
+        const data = store({ picked: at.picked, query: "", searching: false, results: null, status: null });
         send("/status").then((st) => (data.status = st)).catch(() => {});
 
         async function run(e) {
@@ -268,21 +234,20 @@
             }
             data.searching = false;
         }
-        if (data.query) run();
 
-        return page("Search", [crumb("Search"), crumb("Hybrid search")], () => t.div(null,
-            t.p({ className: "m-t-0 txt-hint" }, "Hybrid search: the passages that best match, ranked by meaning (semantic search with your embedding model) and by words (keyword search, a local index) together. This is what ",
-                t.code(null, "$llm.search"), " and ", t.code(null, "enrich"), " get."),
-            data.status && !data.status.model ? noModel() : null,
+        return t.div(null,
+            intro(["See what your app gets from ", t.code(null, "$llm.search"), " and ", t.code(null, "enrich"),
+                ": the passages that match best, by meaning (your embedding model) and by words together."]),
+            () => (data.status && !data.status.model ? noModel() : null),
             bucketPicker(data),
             t.form({ className: "flex gap-sm m-b-sm", onsubmit: run },
-                t.input({ type: "text", placeholder: "A question or a few words", style: "flex: 1", autofocus: true,
-                    value: () => data.query, oninput: (e) => (data.query = e.target.value) }),
+                t.div({ className: "field", style: "flex: 1; margin: 0" }, t.input({ type: "text", placeholder: "A question or a few words", autofocus: true,
+                    value: () => data.query, oninput: (e) => (data.query = e.target.value) })),
                 t.button({ className: () => `btn ${data.searching ? "loading" : ""}` }, t.span({ className: "txt" }, "Search"))),
-            () => results(data.results)));
-    });
+            () => results(pg, data.results));
+    }
 
-    // ---- chat: RAG over the buckets
+    // ---- try a chat: RAG over the buckets
 
     // textModels is llm.text/v1's list
     async function textModels() {
@@ -368,8 +333,8 @@
     const askSystem = "You answer questions about the user's own content, using the numbered passages given after each question. " +
         "Cite the passages you use by number, like [1]. If the passages don't answer the question, say so plainly instead of guessing.";
 
-    app.routes.superuserOnly("#/search/chat", (route) => {
-        const data = store({ picked: pickedFrom(route), models: [], model: "", question: "", turns: [], asking: false, status: null });
+    function chatTab(pg, at) {
+        const data = store({ picked: at.picked, models: [], model: "", question: "", turns: [], asking: false, status: null });
         let abort = null;
         send("/status").then((st) => (data.status = st)).catch(() => {});
         textModels().then((m) => {
@@ -405,18 +370,20 @@
             abort = null;
         }
 
-        return t.div({ onunmount: () => abort?.abort() }, page("Chat", [crumb("Search"), crumb("Chat with your content")], () => t.div(null,
-            t.p({ className: "m-t-0 txt-hint" }, "Retrieval-augmented generation (RAG) over your buckets: each question runs a hybrid search, and the model answers from the passages it finds, citing them. It's ",
-                t.code(null, "$llm.text"), " with ", t.code(null, "enrich"), ", as your pages would call it."),
-            data.status && !data.status.model ? noModel() : null,
+        pg.onleave(() => abort?.abort());
+        return t.div(null,
+            intro(["See how a model answers from your buckets, as your pages would call it: ", t.code(null, "$llm.text"), " with ", t.code(null, "enrich"),
+                ". Each question runs a search, and the answer cites the passages it finds."]),
+            () => (data.status && !data.status.model ? noModel() : null),
             bucketPicker(data),
             t.div({ className: "flex gap-sm m-b-base", style: "align-items: center; flex-wrap: wrap" },
                 t.span({ className: "txt-hint txt-sm" }, "Answered by"),
                 () => data.models.length
-                    ? t.select({ style: "max-width: 360px", onchange: (e) => { data.model = e.target.value; remember("pocketone.search.askModel", data.model); } },
-                        ...data.models.map((m) => t.option({ value: m.id, selected: m.id === data.model }, m.name || m.id)))
+                    ? t.div({ className: "field", style: "width: 360px; max-width: 100%; margin: 0" }, app.components.select({ required: true,
+                        options: () => data.models.map((m) => ({ value: m.id, label: m.name || m.id })), value: () => data.model,
+                        onchange: (sel) => { data.model = sel?.[0]?.value || ""; remember("pocketone.search.askModel", data.model); } }))
                     : t.span({ className: "txt-hint" }, "no text models yet (Settings → Extensions → LLM)"),
-                () => data.turns.length ? t.button({ type: "button", className: "btn xs secondary m-l-auto", onclick: () => (data.turns = []) },
+                () => data.turns.length ? t.button({ type: "button", className: "btn sm secondary m-l-auto", onclick: () => (data.turns = []) },
                     t.i({ className: "ri-refresh-line", ariaHidden: true }), t.span({ className: "txt" }, "New conversation")) : null),
             () => t.div(null, ...data.turns.map((x) => t.div({ className: "search-turn" },
                 t.div({ className: "search-q" }, x.question),
@@ -427,22 +394,22 @@
                     t.summary(null, `From ${x.passages.length} passage${x.passages.length === 1 ? "" : "s"}` + (x.cost ? `, ${fmtCost(x.cost)}` : "")),
                     ...x.passages.map((p, i) => t.div({ className: "search-result" },
                         t.div({ className: "flex gap-sm" }, t.strong(null, `[${i + 1}]`),
-                            t.a({ className: "label", href: bucketHref(p.index) }, p.index),
+                            t.a({ className: "label", ...linkTo(pg, { bucket: p.index }) }, p.index),
                             p.record ? t.a({ href: recordHref(p.record) }, p.title || p.id) : t.span(null, p.title || p.id),
                             p.heading ? t.span({ className: "txt-hint" }, "› " + p.heading) : null),
                         t.pre(null, p.text)))) : null))),
             t.form({ className: "flex gap-sm", onsubmit: ask },
-                t.textarea({ rows: 2, style: "flex: 1", placeholder: () => data.turns.length ? "A follow-up" : "Ask anything about what's in your buckets",
+                t.div({ className: "field", style: "flex: 1; margin: 0" }, t.textarea({ rows: 2, placeholder: () => data.turns.length ? "A follow-up" : "Ask anything about what's in your buckets",
                     value: () => data.question, oninput: (e) => (data.question = e.target.value),
-                    onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } } }),
-                t.button({ className: () => `btn ${data.asking ? "loading" : ""}`, disabled: () => data.asking }, t.span({ className: "txt" }, "Ask"))))));
-    });
+                    onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } } })),
+                t.button({ className: () => `btn ${data.asking ? "loading" : ""}`, disabled: () => data.asking }, t.span({ className: "txt" }, "Ask"))));
+    }
 
-    // ---- settings: the app's embedding model
+    // ---- the app's embedding model
 
-    app.routes.superuserOnly("#/search/settings", () => {
+    function modelTab(pg) {
         const data = store({ status: null, models: [], model: "", saving: false });
-        let timer = null;
+        let timer = null, gone = false;
         async function load() {
             try {
                 data.status = await send("/status");
@@ -451,16 +418,12 @@
             }
             clearTimeout(timer);
             const st = data.status;
-            if (st?.model && st.embedded < st.chunks && document.querySelector(".page-search-settings")) timer = setTimeout(load, 2000);
+            if (!gone && st?.model && st.embedded < st.chunks) timer = setTimeout(load, 2000);
         }
         load();
         embedModels().then((m) => (data.models = m));
 
-        async function save(e) {
-            e.preventDefault();
-            if (!data.model || data.model === data.status?.model) return;
-            const chunks = data.status?.chunks || 0;
-            if (chunks && !confirm(`Embed all ${chunks} chunks again with the new model? Search keeps working (by keywords) while it runs.`)) return;
+        async function setModel() {
             data.saving = true;
             try {
                 data.status = await send("/set-model", { model: data.model });
@@ -472,32 +435,40 @@
             data.saving = false;
         }
 
+        function save(e) {
+            e.preventDefault();
+            const chunks = data.status.chunks;
+            if (!chunks) return setModel();
+            app.modals.confirm(`Embed all ${chunks} chunks again with ${data.model}? Your AI provider may charge for it. Search keeps working by keywords meanwhile.`, setModel);
+        }
+
         function progress(st) {
             const pct = st.chunks ? Math.floor((100 * st.embedded) / st.chunks) : 100;
             return t.div({ className: `alert ${st.embedded < st.chunks ? "info" : "success"} m-b-base` }, t.div({ className: "content" },
                 st.embedded < st.chunks
-                    ? t.div({ className: "flex gap-sm" }, t.span({ className: "loader sm" }),
-                        t.span(null, `Embedding: ${st.embedded} of ${st.chunks} chunks (${pct}%). Search keeps working; chunks not done yet are found by keywords.`))
-                    : t.span(null, `All ${st.chunks} chunks are embedded.`),
-                t.div({ style: "height: 6px; border-radius: 3px; background: var(--baseAlt2Color); margin-top: 8px; overflow: hidden" },
-                    t.div({ style: `height: 100%; width: ${pct}%; background: var(--primaryColor); transition: width 0.5s` }))));
+                    ? t.div(null, `Embedding: ${st.embedded} of ${st.chunks} chunks (${pct}%). Search keeps working; chunks not done yet are found by keywords.`)
+                    : t.div(null, st.chunks ? `All ${st.chunks} chunks are embedded.` : "Nothing to embed yet."),
+                st.embedded < st.chunks ? t.div({ ariaHidden: true, style: "height:6px;border-radius:3px;background:var(--surfaceAlt3Color);margin-top:8px;overflow:hidden" },
+                    t.div({ style: `height:100%;width:${pct}%;background:var(--infoColor);transition:width 0.5s` })) : null));
         }
 
-        return t.div({ className: "page-search-settings", onunmount: () => clearTimeout(timer) }, page("Search settings", [crumb("Search"), crumb("Settings")], () => {
+        pg.onleave(() => { gone = true; clearTimeout(timer); });
+        return t.div(null, () => {
             const st = data.status;
             if (!st) return t.div({ className: "block txt-center" }, t.span({ className: "loader lg" }));
+            const others = data.models.filter((m) => m.id !== st.model);
             return t.div(null,
-                t.div({ className: "txt-lg m-b-sm" }, "Embedding model"),
-                t.p({ className: "m-t-0 txt-hint" }, "One model embeds every bucket, so any of them can be searched together. It was picked for you (the cheapest your providers offer); change it here and everything is embedded again in the background."),
+                t.p({ className: "m-t-0 txt-hint" }, "One model embeds every bucket, so any of them can be searched together. The first one is picked for you: the cheapest your providers offer. ",
+                    "Change it and everything is embedded again in the background."),
                 !st.model ? noModel() : t.p(null, "Every bucket is embedded with ", t.code(null, st.model), "."),
                 st.model ? progress(st) : null,
-                data.models.length ? t.form({ className: "flex gap-sm", onsubmit: save },
-                    t.select({ onchange: (e) => (data.model = e.target.value) },
-                        t.option({ value: "" }, "Change to…"),
-                        ...data.models.map((m) => t.option({ value: m.id, disabled: m.id === st.model }, modelLabel(m)))),
-                    t.button({ className: () => `btn ${data.saving ? "loading" : ""}`, disabled: () => !data.model }, t.span({ className: "txt" }, "Use this model"))) : null);
-        }));
-    });
+                others.length ? t.form({ className: "flex gap-sm", onsubmit: save },
+                    t.div({ className: "field", style: "flex:1;margin:0" }, t.label({}, "Change to"),
+                        app.components.select({ placeholder: "- Select a model -", options: () => others.map((m) => ({ value: m.id, label: modelLabel(m) })),
+                            value: () => data.model, onchange: (sel) => (data.model = sel?.[0]?.value || "") })),
+                    t.button({ className: () => `btn ${data.saving ? "loading" : ""}`, disabled: () => !data.model || data.saving }, t.span({ className: "txt" }, "Use this model"))) : null);
+        });
+    }
 
     // ---- one bucket
 
@@ -563,15 +534,16 @@
     const ago = (iso) => { const s = span(Date.now() - new Date(iso)); return s ? s + " ago" : "just now"; };
     const until = (iso) => { const s = span(new Date(iso) - Date.now()); return s ? "in " + s : "any moment"; };
 
-    app.routes.superuserOnly("#/search/b/{name}", (route) => {
-        const name = decodeURIComponent(route.params.name);
+    function bucketView(pg, at) {
+        const name = at.bucket;
         const data = store({
             loading: true, bucket: null, sources: [], status: null, over: false, adding: "",
             form: "", // "paste" | "url" | "follow" | "settings"
             pasteName: "", pasteText: "", url: "", every: "day", urlKind: "", urlChecking: false, follow: { collection: "", fields: [], filter: "" },
             edit: {}, collections: [], open: {}, docs: {},
         });
-        let timer = null;
+        let timer = null, gone = false;
+        pg.onleave(() => { gone = true; clearTimeout(timer); });
 
         async function load() {
             try {
@@ -589,7 +561,7 @@
             clearTimeout(timer);
             // follow embedding while it runs (not while it waits for a provider: nothing would change)
             const busy = (data.bucket?.pending && data.status?.model) || data.sources.some((x) => x.status === "reading");
-            if (busy && document.querySelector(".page-search-bucket")) timer = setTimeout(load, 2000);
+            if (busy && !gone) timer = setTimeout(load, 2000);
         }
 
         async function loadDocs(source) {
@@ -749,7 +721,7 @@
             app.modals.confirm(`Delete the bucket ${name} and everything in it? Apps that search it will find nothing until it's filled again.`, async () => {
                 try {
                     await send("/delete", { name });
-                    window.location.hash = "#/search";
+                    pg.go({});
                 } catch (err) {
                     app.toasts.error(errText(err));
                 }
@@ -758,9 +730,17 @@
 
         load();
 
-        const crumbs = [crumb("Search"), crumb("Buckets", "#/search"), t.div({ className: "breadcrumb-item" }, () => data.bucket?.title || name,
-            () => data.bucket?.description ? t.i({ className: "ri-information-line txt-hint m-l-5", style: "font-size: 0.8em",
-                ariaLabel: app.attrs.tooltip((data.bucket.owner ? data.bucket.owner + " wants: " : "") + data.bucket.description) }) : null)];
+        const heading = t.div({ className: "flex m-b-base", style: "align-items:center;gap:10px" },
+            t.a({ className: "btn sm circle transparent secondary", ariaLabel: app.attrs.tooltip("All buckets"), ...linkTo(pg, {}) }, t.i({ className: "ri-arrow-left-line", ariaHidden: true })),
+            t.h5({ className: "m-0", style: "flex:1" }, () => data.bucket?.title || name,
+                () => data.bucket?.description ? t.i({ className: "ri-information-line txt-hint m-l-5", style: "font-size: 0.8em",
+                    ariaLabel: app.attrs.tooltip((data.bucket.owner ? data.bucket.owner + " wants: " : "") + data.bucket.description) }) : null),
+            tryIcon(pg, "ri-search-line", "Try a search in this bucket", { tab: "find", buckets: name }),
+            tryIcon(pg, "ri-sparkling-2-line", "Try a chat with this bucket", { tab: "chat", buckets: name }),
+            t.button({ type: "button", className: "btn sm circle transparent secondary", ariaLabel: app.attrs.tooltip("Bucket settings"), onclick: openSettings },
+                t.i({ className: "ri-settings-3-line", ariaHidden: true })),
+            t.button({ type: "button", className: "btn sm secondary", onclick: openAdd },
+                t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "Add source")));
         const field = (label, input, cls = "col-lg-12") => t.div({ className: cls }, t.div({ className: "field" }, t.label({}, label), input));
         const bound = (obj, key, props = {}) => t.input({ type: "text", ...props, value: () => obj[key], oninput: (e) => (obj[key] = e.target.value) });
         const formButtons = (label) => t.div({ className: "col-lg-12 flex" }, t.div({ className: "m-r-auto" }),
@@ -836,10 +816,10 @@
         }
 
         const iconBtn = (icon, tip, onclick, cls = "secondary", props = {}) => t.button({ type: "button",
-            className: `btn xs circle transparent ${cls}`, ariaLabel: app.attrs.tooltip(tip), onclick, ...props }, t.i({ className: icon, ariaHidden: true }));
+            className: `btn sm circle transparent ${cls}`, ariaLabel: app.attrs.tooltip(tip), onclick, ...props }, t.i({ className: icon, ariaHidden: true }));
 
         // blank holds an icon's place on a row without it, so every row's icons line up
-        const blank = () => t.span({ className: "btn xs circle transparent", style: "visibility: hidden", ariaHidden: true }, t.i({ className: "ri-refresh-line" }));
+        const blank = () => t.span({ className: "btn sm circle transparent", style: "visibility: hidden", ariaHidden: true }, t.i({ className: "ri-refresh-line" }));
 
         // where each open source's document list is scrolled to: the page redraws every 2 seconds while a bucket
         // embeds, which builds the list anew, so the position is put back after each redraw
@@ -868,7 +848,7 @@
                 t.td({ className: "search-num txt-hint" }, fmtBytes(src.bytes)),
                 t.td({ className: "txt-center" }, statusIcon(src)),
                 t.td({ className: "icons" },
-                    t.span({ className: "btn xs circle transparent secondary", style: "cursor: default", ariaLabel: app.attrs.tooltip(sourceInfo(src)) },
+                    t.span({ className: "btn sm circle transparent secondary", style: "cursor: default", ariaLabel: app.attrs.tooltip(sourceInfo(src)) },
                         t.i({ className: "ri-information-line", ariaHidden: true })),
                     refreshTitle[src.kind] ? iconBtn("ri-refresh-line", refreshTitle[src.kind], () => submit("/refresh", { bucket: name, source: src.name }),
                         "secondary", { disabled: src.status === "reading" }) : blank(),
@@ -978,7 +958,7 @@
                     t.div({ className: "col-lg-12" }, () => {
                         if (data.urlChecking) return t.span({ className: "txt-hint" }, t.span({ className: "loader sm m-r-5" }), "Asking the server whether it's a Git repository…");
                         if (!data.urlKind) return t.span({ className: "txt-hint txt-sm" }, "The server is asked whether it's a Git repository; anything else is read as a web page.");
-                        const pick = (kind, label) => t.button({ type: "button", className: () => `btn xs ${data.urlKind === kind ? "" : "secondary"}`,
+                        const pick = (kind, label) => t.button({ type: "button", className: () => `btn sm ${data.urlKind === kind ? "" : "secondary"}`,
                             onclick: () => (data.urlKind = kind) }, label);
                         return t.div({ className: "flex gap-sm", style: "align-items: center; flex-wrap: wrap" },
                             t.span(null, "Will be read as"), pick("git", "Git repository"), pick("page", "Web page"),
@@ -1010,7 +990,7 @@
                                     ? `(${data.follow.fields[0]} is each record's title)` : "(check one or more)")),
                             fields.length
                                 ? t.div({ className: "flex gap-sm", style: "flex-wrap: wrap" }, ...fields.map((f) => t.label({
-                                    className: () => `btn xs ${on(f.name) ? "" : "secondary"}`, style: "cursor: pointer",
+                                    className: () => `btn sm ${on(f.name) ? "" : "secondary"}`, style: "cursor: pointer",
                                 }, t.input({ type: "checkbox", checked: () => on(f.name), onchange: () => flip(f.name), style: "margin-right: 6px" }),
                                     f.name, t.span({ className: "txt-hint txt-sm m-l-5" }, f.type))))
                                 : t.span({ className: "txt-hint" }, "This collection has no text fields to search."));
@@ -1019,7 +999,7 @@
             return null;
         }
 
-        return t.div({ className: "page-search-bucket", onunmount: () => clearTimeout(timer) }, page(name, crumbs, () => {
+        return t.div(null, heading, () => {
             if (data.loading) return t.div({ className: "block txt-center" }, t.span({ className: "loader lg" }));
             const b = data.bucket;
             if (!b) return t.div({ className: "block txt-center txt-hint p-base" }, "No bucket named ", t.code(null, name), ".");
@@ -1027,21 +1007,52 @@
                 data.status && !data.status.model ? noModel() : null,
                 () => data.adding ? t.div({ className: "txt-hint m-b-sm" }, t.span({ className: "loader sm m-r-5" }), data.adding) : null,
                 data.sources.length
-                    ? t.table({ className: "search-table search-rows" }, t.tbody(null, ...data.sources.flatMap(sourceRows)))
+                    ? t.div({ style: "overflow-x: auto" }, t.table({ className: "search-table search-rows" }, t.tbody(null, ...data.sources.flatMap(sourceRows))))
                     : t.div({ className: "block txt-center txt-hint p-base" }, "Nothing in this bucket yet. ",
                         t.a({ href: "#", onclick: (e) => { e.preventDefault(); openAdd(); } }, "Add something"), "."),
                 data.sources.length ? t.div({ className: "search-totals" },
                     `${b.sources} source${b.sources === 1 ? "" : "s"} · ${b.documents} documents · ${b.chunks} chunks · ${fmtBytes(b.bytes)}`) : null,
             );
-        }, { secondary: [
-            t.a({ className: "btn circle transparent secondary", href: "#/search/find?buckets=" + encodeURIComponent(name), ariaLabel: app.attrs.tooltip("Search this bucket") },
-                t.i({ className: "ri-search-line", ariaHidden: true })),
-            t.a({ className: "btn circle transparent secondary", href: "#/search/chat?buckets=" + encodeURIComponent(name), ariaLabel: app.attrs.tooltip("Chat with this bucket") },
-                t.i({ className: "ri-sparkling-2-line", ariaHidden: true })),
-            t.button({ type: "button", className: "btn circle transparent secondary", ariaLabel: app.attrs.tooltip("Bucket settings"), onclick: openSettings },
-                t.i({ className: "ri-settings-3-line", ariaHidden: true }))],
-        primary: [
-            t.button({ type: "button", className: "btn", onclick: openAdd },
-                t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "Add source"))] }));
-    });
+        });
+    }
+
+    // ---- the page
+
+    const TABS = {
+        buckets: { label: "Buckets", draw: (pg, at) => (at.bucket ? bucketView(pg, at) : bucketsTab(pg)) },
+        find: { label: "Try a search", draw: findTab },
+        chat: { label: "Try a chat", draw: chatTab },
+        model: { label: "Embedding model", draw: modelTab },
+    };
+
+    function draw() {
+        const ui = store({ tab: "" });
+        const content = t.div(null);
+        let leave = [];
+        const left = () => { leave.forEach((fn) => fn()); leave = []; };
+        const pg = {
+            // go opens a part of the page, { tab, bucket, buckets }, and puts it in the address
+            go(to) {
+                app.utils.replaceHashQueryParams({ tab: to.tab, bucket: to.bucket, buckets: to.buckets }, true);
+                show(to);
+            },
+            // onleave runs fn once when what's shown is replaced or the page closes
+            onleave: (fn) => leave.push(fn),
+        };
+        // show draws once, not in a reactive function: the tabs keep state of their own that a redraw would lose
+        function show(to) {
+            left();
+            ui.tab = TABS[to.tab] ? to.tab : "buckets";
+            content.replaceChildren(TABS[ui.tab].draw(pg, { bucket: to.bucket, picked: to.buckets ? to.buckets.split(",") : [] }));
+        }
+        refreshNav().catch((err) => app.checkApiError(err));
+        show(app.utils.getHashQueryParams());
+        return t.div({ onunmount: left },
+            t.nav({ className: "tabs-header m-b-base" }, ...Object.entries(TABS).map(([key, tab]) =>
+                t.button({ type: "button", className: () => `tab-item ${ui.tab === key ? "active" : ""}`, onclick: () => pg.go(key === "buckets" ? {} : { tab: key }) },
+                    t.span({ className: "txt" }, tab.label)))),
+            content);
+    }
+
+    ((window.pocketone ||= {}).settingsPages ||= {}).search = { title: "Search", draw };
 })();

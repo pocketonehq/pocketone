@@ -1,6 +1,6 @@
 // Package llmsearch provides llm.search/v1: named buckets of content an app searches. An app makes the bucket it needs
 // ($llm.search.ensure) and searches it ($llm.search.searchAsync), or asks a model call to enrich its prompt from it
-// (`enrich` on $llm calls); its admins fill it from the dashboard's Search screen. In page code it's $llm.search,
+// (`enrich` on $llm calls); its admins fill it in the dashboard, Settings → Extensions → Search. In page code it's $llm.search,
 // bound by the llm extension.
 //
 // A bucket is a record in _search_buckets; each document (a file, pasted text or a record, by name) is in
@@ -61,7 +61,7 @@ func (*Extension) Name() string { return Name }
 
 // Contracts implements extkit.Declarer: it embeds through llm.embed/v1 and keeps its model in kv/v1.
 func (*Extension) Contracts() extkit.Contracts {
-	return extkit.Contracts{Implements: extkit.IDs("llm.search/v1"), WorksWith: extkit.IDs("llm.embed/v1", "kv/v1")}
+	return extkit.Contracts{Implements: extkit.IDs("llm.search/v1"), WorksWith: extkit.IDs("llm.embed/v1", "kv/v1", "settings/v1")}
 }
 
 // Register implements extkit.Extension.

@@ -556,6 +556,13 @@ Settings on a page like this still go through `settings/v1`: register the sectio
 your page, as [llm](../ext/llm/ui/main.js) does. A page with no settings, such as
 [API tokens](../ext/api-tokens/ui/main.js), needs no section.
 
+A feature with [screens of its own](#adding-a-page) keeps its settings with them, so everything about it is in one place.
+Register an `href` in place of `draw`, and **Settings → Extensions** links to them:
+
+```js
+((window.pocketone ||= {}).settingsPages ||= {})["hello"] = { title: "Hello", href: "#/hello/settings" };
+```
+
 ## Admin screens: `UIExtensions`
 
 ### Where it goes
@@ -565,9 +572,11 @@ Take the first that fits:
 1. **Part of another extension's feature** (a payment processor for Billing): a section
    [on that extension's page](#on-another-page).
 2. **A setting, or something an admin does rarely:** your extension's page under **Settings → Extensions**
-   ([Admin settings](#admin-settings)). Most need no JavaScript.
+   ([Admin settings](#admin-settings)). Most need no JavaScript. That includes a tool for the app's own pages, however
+   much there is to set up: LLM and Search each have one page with tabs.
 3. **A place people work and come back to** (campaigns, invoices): a page of its own with a link in the header, as
-   below. Its settings are still a section, as in 2.
+   below. Its settings are one of its screens, and Settings → Extensions
+   [links to them](#a-page-you-draw-yourself).
 4. Otherwise, leave it out of the dashboard.
 
 As well as any of these, an extension that changes what **Settings → Mail settings** does, or needs setting up because

@@ -6,6 +6,7 @@
 // An extension whose page isn't a form draws it itself, from its own script (in any load order):
 //   ((window.pocketone ||= {}).settingsPages ||= {})["my-extension"] = { title: "My extension", draw: () => t.div(...) };
 // This lists it under Extensions and puts the sidebar, breadcrumbs and footer around what draw returns.
+// A feature with screens of its own keeps its settings there, and has { title, href } here: the list links to them.
 // A section's notices show as lines under the form of the PocketBase page they name.
 // Plain dashboard components (t, store, app.pb).
 (() => {
@@ -161,10 +162,10 @@
     window.pocketone.settings = { mount, form };
 
     // Settings → Extensions: a sidebar group with a page for each section that has fields and no group, and for each
-    // page an extension draws itself. Read when used: the scripts that add pages may load after this one.
+    // page an extension draws itself or keeps with its feature (href). Read when used: the scripts that add pages may load after this one.
     const EXTENSIONS = "Extensions";
-    const hrefOf = (s) => "#/settings/extensions/" + s.extension;
     const drawnPages = () => window.pocketone.settingsPages || {};
+    const hrefOf = (s) => drawnPages()[s.extension]?.href || "#/settings/extensions/" + s.extension;
     const hasPage = (s) => s.extension in drawnPages() || inGroup([s], "").length > 0;
 
     // pagesOf are the group's pages, { extension, title }, by title
@@ -217,6 +218,10 @@
     function extensionPage(route) {
         const extension = route.params?.extension;
         const drawn = drawnPages()[extension];
+        if (drawn?.href) {
+            window.location.replace(drawn.href);
+            return;
+        }
         if (drawn) {
             app.store.title = drawn.title;
             return frame(() => drawn.title, drawn.draw());

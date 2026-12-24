@@ -6,6 +6,19 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Upgrading
+
+- Search moved in the dashboard, from its own item in the top menu to **Settings → Extensions → Search**. Update bookmarks: addresses that start with `#/search` are gone.
+
+### Changed
+
+- Search is one page with tabs: **Buckets**, **Try a search**, **Try a chat** and **Embedding model**. The two tests show what your app's searches and AI answers get from your buckets.
+- Changing the embedding model asks in the dashboard's own dialog, and says your AI provider may charge for embedding everything again.
+
+### Fixed
+
+- In search results and a bucket's documents, a link to a record opens that record. It only opened the collection.
+
 ## 0.1.1 (2026-12-20)
 
 - Its token scopes are `llm_search` and `llm_search:read` (were `search` and `search:read`); `llm_search` also covers the reads.

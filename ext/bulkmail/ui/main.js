@@ -1674,6 +1674,8 @@
     // ---------------------------------------------------------------------------------------------------------
     // settings: Bulk mail's own page in its sidebar (the sender and SMTP stay the app's, on Settings → Mail settings)
 
+    // Settings → Extensions links to these settings
+    ((window.pocketone ||= {}).settingsPages ||= {}).bulkmail = { title: "Mail", href: "#/bulkmail/settings" };
     app.routes.superuserOnly("#/bulkmail/settings", () => {
         app.store.title = "Bulk mail settings";
         return layout({ crumbs: ["Mail", "Settings"] }, bulkmailSettings());

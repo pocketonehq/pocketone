@@ -14,6 +14,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - An extension can add to its section in the dashboard, beyond its fields: `mount:settingsSection:<extension>` fires with the section's element, which fires `saved` after each save.
 - An extension can draw its own page under **Settings → Extensions** when a form can't hold it: `window.pocketone.settingsPages["<extension>"] = { title, draw }` in its dashboard script ([A page you draw yourself](../../docs/extensions.md#a-page-you-draw-yourself)).
+- **Settings → Extensions** links to the settings of features that have their own screens: Billing and Mail. An extension adds such a link with `{ title, href }` in `window.pocketone.settingsPages`.
 - A field can depend on a switch: `ShowIf` names a `bool` field, and the form shows the field only while that one is on. `TestIf` on the section's `Info` does the same for Test.
 - An extension can show one line under the form on Settings → Mail settings, with a puzzle icon and a link to its own page if it has one, while it matters there. In Go, a section with a `Notices` method (`settingsv1.Noticer`); `GET /api/_c/settings/v1` returns them as `notices`.
 

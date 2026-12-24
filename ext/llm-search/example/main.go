@@ -1,5 +1,5 @@
 // Command example is a PocketBase app with search buckets: the llm extension embeds, search keeps the buckets. Add a
-// provider with embedding models in Settings → Extensions → LLM, run `go run . serve`, open the dashboard's Search screen, make a
+// provider with embedding models in Settings → Extensions → LLM, run `go run . serve`, open Settings → Extensions → Search, make a
 // bucket and drop Markdown files on it. Or over HTTP as a superuser:
 //
 //	POST /api/_c/search/v1/ensure   {"name": "docs"}

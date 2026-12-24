@@ -16,7 +16,7 @@ itself; llm.text/v1 and llm.chat/v1 calls take `enrich` to add a search's passag
 [`Enrich`](enrich.go) helper every provider of those contracts uses.
 
 A wire contract at `/api/_c/llm.search/v1` ([search.go](search.go)), one provider. The [llm-search](../../../../llm-search/README.md)
-extension provides it. It brings the dashboard's **Search** screen ([ui/main.js](ui/main.js)), which calls only this
+extension provides it. It brings the dashboard's **Settings → Extensions → Search** page ([ui/main.js](ui/main.js)), which calls only this
 contract (and llm.embed/v1's model list), so it works whoever provides it.
 
 ## Use

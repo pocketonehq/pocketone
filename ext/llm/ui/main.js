@@ -639,7 +639,7 @@
         function person(subject) {
             const u = userOf(subject);
             if (u) {
-                return t.a({ href: `#/collections?collection=${encodeURIComponent(u.collection)}&recordId=${encodeURIComponent(u.id)}`, title: subject },
+                return t.a({ href: `#/collections?collection=${encodeURIComponent(u.collection)}&record=${encodeURIComponent(u.id)}`, title: subject },
                     () => usage.names[subject] || u.id);
             }
             if (!subject) return t.span({ className: "txt-hint", title: "Calls made with plain $llm" }, "The app itself");

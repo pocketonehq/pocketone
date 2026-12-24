@@ -1,5 +1,5 @@
 // Package searchv1 is the llm.search/v1 contract: named buckets of content an app searches. An app makes the bucket it
-// needs (Ensure); its admins fill it from the dashboard's Search screen. A bucket holds sources, each one tracked unit
+// needs (Ensure); its admins fill it in the dashboard, Settings → Extensions → Search. A bucket holds sources, each one tracked unit
 // however many documents it brings: a file, pasted text, a folder, a zip, a web page, a Git repository or one of the
 // app's collections, or a folder on the server. Adding a source of the same name again replaces it: unchanged documents cost nothing, missing
 // ones go. URL, repository and collection sources keep themselves current. The provider splits each document into
