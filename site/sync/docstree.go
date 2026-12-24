@@ -42,6 +42,7 @@ import (
 // docsTreeGlobs are the folders (repo paths, filepath.Match patterns) whose docs/ folder is a docs tree.
 var docsTreeGlobs = []string{
 	"ext/*",                // an extension's end-user docs (its README is its technical reference, /docs/extensions/<name>)
+	"ext/jsvm/wasm",        // the WebAssembly guides
 	"ext/pages/starters",   // the Starter kits hub
 	"ext/pages/starters/*", // a page per starter kit
 	"examples/*",           // a page per example app; the Example apps hub is examples/pocketone/docs, inside a
