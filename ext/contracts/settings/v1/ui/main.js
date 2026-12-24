@@ -63,7 +63,7 @@
                     t.label({ htmlFor: id }, t.span({ className: "txt" }, f.label)));
             }
             case "textarea":
-                return t.textarea({ rows: 8, required, placeholder: f.placeholder || "",
+                return t.textarea({ rows: () => Math.min(12, Math.max(4, String(v() ?? "").split("\n").length + 1)), required, placeholder: f.placeholder || "",
                     value: () => v() ?? "", oninput: (e) => set(e.target.value) });
             case "select": {
                 // a value set outside the form (pocketone.yaml, the API) stays selectable, so saving keeps it
@@ -141,7 +141,8 @@
             return t.form({ className: "grid", inert: () => data.saving || info.readOnly, onsubmit: save },
                 t.div({ className: "col-lg-12" },
                     t.h6({ className: "m-b-xs" }, info.title),
-                    info.description ? t.p({ className: "txt-hint" }, info.description) : null,
+                    info.description || info.viewPath ? t.p({ className: "txt-hint" }, info.description || "",
+                        info.viewPath ? [" ", t.a({ href: app.pb.buildURL(info.viewPath), target: "_blank", rel: "noopener noreferrer" }, "Open " + info.viewPath)] : null) : null,
                     info.readOnly ? t.p({ className: "txt-hint" }, "Only the host can change these.") : null),
                 ...(info.fields || []).map(field),
                 () => data.result && isOn(info.testIf, data) ? t.div({ className: "col-lg-12" },

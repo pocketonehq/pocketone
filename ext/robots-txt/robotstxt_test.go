@@ -71,14 +71,37 @@ func get(t *testing.T, h http.Handler, method, p string) (int, string, http.Head
 	return rec.Code, rec.Body.String(), rec.Header()
 }
 
-func save(t *testing.T, app core.App, s Settings) {
+// form is the page as it opens.
+func form(t *testing.T, app core.App) Form {
 	t.Helper()
 	sec, ok := settingsv1.SectionOf(app, Name)
 	if !ok {
 		t.Fatal("no settings section")
 	}
-	v, _ := json.Marshal(s)
-	if _, err := sec.(settingsv1.Saver).Save(context.Background(), v); err != nil {
+	raw, err := sec.Get(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f Form
+	if err := json.Unmarshal(raw, &f); err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+func saveForm(app core.App, f Form) error {
+	sec, _ := settingsv1.SectionOf(app, Name)
+	v, _ := json.Marshal(f)
+	_, err := sec.(settingsv1.Saver).Save(context.Background(), v)
+	return err
+}
+
+// save opens the page, makes change and saves.
+func save(t *testing.T, app core.App, change func(f *Form)) {
+	t.Helper()
+	f := form(t, app)
+	change(&f)
+	if err := saveForm(app, f); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -110,7 +133,9 @@ func TestRulesSettingsAndPrivate(t *testing.T) {
 		robotstxtv1.Add(app, robotstxtv1.Rule{Sitemap: "https://cdn.example/s.xml"})
 		robotstxtv1.Add(app, robotstxtv1.Rule{Disallow: "/mcp"}) // a duplicate
 	})
-	save(t, app, Settings{Private: "/account\n\n  /admin/ ", Disallow: "/search", BlockAITraining: true})
+	save(t, app, func(f *Form) {
+		f.Private, f.Disallow, f.AITraining = "/account\n\n  /admin/ ", "/search", AIBlock
+	})
 
 	_, body, _ := get(t, h, http.MethodGet, "/robots.txt")
 	want := "User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nDisallow: /_/\nDisallow: /mcp\nDisallow: /account\nDisallow: /admin/\nDisallow: /search\n\n" +
@@ -134,16 +159,16 @@ func TestRulesSettingsAndPrivate(t *testing.T) {
 	if found, err := kvv1.Get(app, settingsKey, &stored); err != nil || !found || !stored.BlockAITraining {
 		t.Errorf("kv/v1: %v %v %+v", found, err, stored)
 	}
-	bad, _ := json.Marshal(Settings{Private: "not a path"})
-	sec, _ := settingsv1.SectionOf(app, Name)
-	if _, err := sec.(settingsv1.Saver).Save(context.Background(), bad); err == nil {
+	bad := form(t, app)
+	bad.Private = "not a path"
+	if err := saveForm(app, bad); err == nil {
 		t.Error("a prefix with a space was saved")
 	}
 }
 
 func TestNoIndex(t *testing.T) {
 	app, h := newApp(t, nil)
-	save(t, app, Settings{NoIndex: true})
+	save(t, app, func(f *Form) { f.SearchEngines = SearchHide })
 	if robotstxtv1.Indexable(app) {
 		t.Error("Indexable with noIndex on")
 	}
@@ -273,8 +298,6 @@ func signalLine(t *testing.T, body string) string {
 	return ""
 }
 
-func boolp(b bool) *bool { return &b }
-
 // Built-in defaults, then pocketone.yaml, then the host's layers, then the admin's settings.
 func TestContentSignalLayers(t *testing.T) {
 	extkit.SetSectionSource(jsonSource{Name: `{"content_signal": {"ai_train": true, "ai_input": false}}`})
@@ -291,23 +314,16 @@ func TestContentSignalLayers(t *testing.T) {
 	}
 
 	// the form shows what applies now; saving it unchanged stores no override
-	sec, _ := settingsv1.SectionOf(app, Name)
-	raw, _ := sec.Get(context.Background())
-	var form Settings
-	_ = json.Unmarshal(raw, &form)
-	if form.SignalUserAgents == nil || *form.SignalUserAgents != "*" || !*form.Search || !*form.AIInput || !*form.AITrain {
-		t.Fatalf("form: %s", raw)
+	if f := form(t, app); f != (Form{SearchEngines: SearchList, AIAnswers: AIAllow, AITraining: AIAllow, SignalUserAgents: "*"}) {
+		t.Fatalf("form: %+v", f)
 	}
-	if _, err := sec.(settingsv1.Saver).Save(context.Background(), raw); err != nil {
-		t.Fatal(err)
-	}
-	if s, _ := LoadSettings(app); s.SignalUserAgents != nil || s.Search != nil || s.AIInput != nil || s.AITrain != nil {
+	save(t, app, func(*Form) {})
+	if s, _ := LoadSettings(app); s != (Settings{}) {
 		t.Errorf("an unchanged form stored overrides: %+v", s)
 	}
 
 	// the admin wins
-	form.AITrain = boolp(false)
-	save(t, app, form)
+	save(t, app, func(f *Form) { f.AITraining = AIAsk })
 	if _, body, _ := get(t, h, http.MethodGet, "/robots.txt"); signalLine(t, body) != "search=yes, ai-input=yes, ai-train=no" {
 		t.Errorf("admin over host:\n%s", body)
 	}
@@ -316,12 +332,55 @@ func TestContentSignalLayers(t *testing.T) {
 	}
 }
 
-// A blocked AI training group or a noindex app never says yes to what the file closes.
-func TestContentSignalFollowsSwitches(t *testing.T) {
+// Every combination of choices is what the page shows after a save, and what the file says.
+func TestChoices(t *testing.T) {
 	app, h := newApp(t, nil)
-	save(t, app, Settings{BlockAITraining: true, NoIndex: true, AITrain: boolp(true)})
-	if _, body, _ := get(t, h, http.MethodGet, "/robots.txt"); signalLine(t, body) != "search=no, ai-input=yes, ai-train=no" {
-		t.Errorf("%s", body)
+	for _, search := range []string{SearchList, SearchAsk, SearchHide} {
+		for _, answers := range []string{AIAllow, AIAsk} {
+			for _, training := range []string{AIAllow, AIAsk, AIBlock} {
+				save(t, app, func(f *Form) { f.SearchEngines, f.AIAnswers, f.AITraining = search, answers, training })
+				if f := form(t, app); f.SearchEngines != search || f.AIAnswers != answers || f.AITraining != training {
+					t.Errorf("saved %s %s %s, the page shows %+v", search, answers, training, f)
+				}
+				_, body, _ := get(t, h, http.MethodGet, "/robots.txt")
+				want := ContentSignal{Search: search == SearchList, AIInput: answers == AIAllow, AITrain: training == AIAllow}.value()
+				if got := signalLine(t, body); got != want {
+					t.Errorf("%s %s %s: %s, want %s", search, answers, training, got, want)
+				}
+				if blocked := strings.Contains(body, "User-agent: GPTBot\n"); blocked != (training == AIBlock) {
+					t.Errorf("%s: GPTBot blocked: %v", training, blocked)
+				}
+				_, _, hdr := get(t, h, http.MethodGet, "/page")
+				if hidden := hdr.Get("X-Robots-Tag") != ""; hidden != (search == SearchHide) {
+					t.Errorf("%s: noindex: %v", search, hidden)
+				}
+			}
+		}
+	}
+	for _, bad := range []Form{{}, {SearchEngines: "yes", AIAnswers: AIAllow, AITraining: AIAsk}, {SearchEngines: SearchList, AIAnswers: AIBlock, AITraining: AIAsk}} {
+		if err := saveForm(app, bad); err == nil {
+			t.Errorf("saved %+v", bad)
+		}
+	}
+}
+
+// Settings saved by the five switches, which could disagree: the page shows what the file says, and saving it keeps the file.
+func TestSwitchesSavedBefore(t *testing.T) {
+	app, h := newApp(t, nil)
+	yes := true
+	if err := SaveSettings(app, Settings{BlockAITraining: true, NoIndex: true, AITrain: &yes, Search: &yes}); err != nil {
+		t.Fatal(err)
+	}
+	_, before, _ := get(t, h, http.MethodGet, "/robots.txt")
+	if signalLine(t, before) != "search=no, ai-input=yes, ai-train=no" {
+		t.Errorf("%s", before)
+	}
+	if f := form(t, app); f.SearchEngines != SearchHide || f.AITraining != AIBlock {
+		t.Errorf("the page shows %+v", f)
+	}
+	save(t, app, func(*Form) {})
+	if _, after, _ := get(t, h, http.MethodGet, "/robots.txt"); after != before {
+		t.Errorf("saving the page changed the file:\n%s\nto\n%s", before, after)
 	}
 }
 
@@ -329,8 +388,7 @@ func TestContentSignalFollowsSwitches(t *testing.T) {
 // own group skips the * one.
 func TestContentSignalUserAgents(t *testing.T) {
 	app, h := newApp(t, nil)
-	agents := "Googlebot\n  Bingbot \n\nGooglebot"
-	save(t, app, Settings{SignalUserAgents: &agents, Search: boolp(true)})
+	save(t, app, func(f *Form) { f.SignalUserAgents = "Googlebot\n  Bingbot \n\nGooglebot" })
 	_, body, _ := get(t, h, http.MethodGet, "/robots.txt")
 	want := "User-agent: *\nDisallow: /_/\n\nUser-agent: Googlebot\nUser-agent: Bingbot\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nDisallow: /_/\n"
 	if body != want {

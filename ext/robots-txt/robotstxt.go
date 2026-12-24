@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 
@@ -101,7 +102,7 @@ func (x *Extension) Register(app core.App, cfg extkit.Config) error {
 	return nil
 }
 
-// Settings are what the app's admins set in Settings → Extensions → robots.txt.
+// Settings are what the app's admins set in Settings → Extensions → robots.txt, as stored ([Form] is the page's).
 type Settings struct {
 	// NoIndex keeps search engines out of the whole app (staging, previews): X-Robots-Tag: noindex on every response
 	// and an empty sitemap. robots.txt still lets crawlers in, so they see the header.
@@ -426,72 +427,137 @@ func BindJS(app core.App, rt js.Runtime) {
 	})
 }
 
+// Form is what Settings → Extensions → robots.txt shows and saves. Each choice is one drop-down, so the page can't say
+// one thing and the file another; [Settings] is how they're kept.
+type Form struct {
+	SearchEngines    string `json:"searchEngines"` // SearchList, SearchAsk or SearchHide
+	AIAnswers        string `json:"aiAnswers"`     // AIAllow or AIAsk
+	AITraining       string `json:"aiTraining"`    // AIAllow, AIAsk or AIBlock
+	SignalUserAgents string `json:"signalUserAgents"`
+	Private          string `json:"private"`
+	Disallow         string `json:"disallow"`
+}
+
+// The choices in a [Form].
+const (
+	SearchList = "list" // search=yes
+	SearchAsk  = "ask"  // search=no
+	SearchHide = "hide" // [Settings.NoIndex]
+
+	AIAllow = "allow" // ai-input=yes, ai-train=yes
+	AIAsk   = "ask"   // ai-input=no, ai-train=no
+	AIBlock = "block" // [Settings.BlockAITraining]
+)
+
 // settingsSection is the form in Settings → Extensions.
 type settingsSection struct{ b *builder }
 
 func (s settingsSection) Info() settingsv1.Info {
-	desc := "What /robots.txt tells search engines and other crawlers. Extensions and your pb_hooks add their own lines; open /robots.txt to see the whole file."
+	desc := "What this app tells search engines, AI crawlers and other bots. Extensions and your pb_hooks add their own lines."
 	if s.b.file.AppServesOwn() {
-		desc = "Your app serves its own /robots.txt (pb_public, pb_pages or a route), so it replaces the generated file and only Private paths and Index still apply, through the X-Robots-Tag header."
+		desc = "Your app serves its own /robots.txt (pb_public, pb_pages or a route), so it replaces the generated file. Only Private paths and keeping the app out of search still apply, through the X-Robots-Tag header."
 	}
-	return settingsv1.Info{Extension: Name, Title: "robots.txt", Description: desc,
+	return settingsv1.Info{Extension: Name, Title: "robots.txt", Description: desc, ViewPath: robotstxtv1.Path,
 		Fields: []settingsv1.Field{
-			{Key: "noIndex", Label: "Keep this app out of search results", Type: settingsv1.FieldBool,
-				Help: "For a staging or preview app: every response says noindex, and the sitemap is empty. Dev mode always does this."},
-			{Key: "blockAITraining", Label: "Block AI training crawlers", Type: settingsv1.FieldBool,
-				Help: "Closes the app to crawlers that collect pages to train AI models (GPTBot, ClaudeBot, Google-Extended, ...). Assistants fetching a page because someone asked are still let in."},
+			{Key: "searchEngines", Label: "Search engines", Type: settingsv1.FieldSelect,
+				Options: []settingsv1.Option{
+					{Value: SearchList, Label: "List this app"},
+					{Value: SearchAsk, Label: "Ask not to be indexed"},
+					{Value: SearchHide, Label: "Keep it out completely"},
+				},
+				Help: "Keeping it out marks every page noindex and empties the sitemap: use it for a staging or preview app. Dev mode always does."},
+			{Key: "aiAnswers", Label: "AI answers", Type: settingsv1.FieldSelect,
+				Options: []settingsv1.Option{
+					{Value: AIAllow, Label: "Allowed"},
+					{Value: AIAsk, Label: "Ask them not to"},
+				},
+				Help: "AI assistants and AI search using your pages to answer someone's question."},
+			{Key: "aiTraining", Label: "AI training", Type: settingsv1.FieldSelect,
+				Options: []settingsv1.Option{
+					{Value: AIAllow, Label: "Allowed"},
+					{Value: AIAsk, Label: "Ask them not to"},
+					{Value: AIBlock, Label: "Block training crawlers"},
+				},
+				Help: "Blocking tells crawlers that collect pages to train AI models (GPTBot, ClaudeBot, Google-Extended, ...) to stay out of the whole app. Assistants fetching a page because someone asked are still let in."},
+			{Key: "signalUserAgents", Label: "Crawlers these choices are for", Type: settingsv1.FieldTextarea,
+				Help: "One crawler name per line; * is every crawler. Keeping the app out of search and blocking training crawlers don't depend on this list.", Placeholder: "*"},
 			{Key: "private", Label: "Private paths", Type: settingsv1.FieldTextarea,
-				Help: "One path prefix per line, such as /account. Kept out of search, the sitemap and llms.txt. Anyone can read robots.txt: this doesn't protect anything.", Placeholder: "/account"},
-			{Key: "disallow", Label: "Extra disallow", Type: settingsv1.FieldTextarea,
-				Help: "One path prefix per line that crawlers shouldn't fetch (they may still list it if it's linked from elsewhere).", Placeholder: "/search"},
-			{Key: "signalUserAgents", Label: "Content signals: user agents", Type: settingsv1.FieldTextarea,
-				Help: "The crawlers the Content-Signal line is for, one User-agent per line. * is every crawler. Overrides pocketone.yaml.", Placeholder: "*"},
-			{Key: "search", Label: "search: crawlers may build a search index", Type: settingsv1.FieldBool,
-				Help: "Listing pages in search results with links and short excerpts. Overrides pocketone.yaml. Always no while the app is kept out of search."},
-			{Key: "aiInput", Label: "ai-input: AI may answer from your pages", Type: settingsv1.FieldBool,
-				Help: "An AI assistant or AI search using a page to answer someone's question. Overrides pocketone.yaml."},
-			{Key: "aiTrain", Label: "ai-train: AI models may train on your pages", Type: settingsv1.FieldBool,
-				Help: "Training or fine-tuning AI models. Overrides pocketone.yaml. Always no while AI training crawlers are blocked."},
+				Help: "One per line, such as /account; everything under it counts. Kept out of search, the sitemap and llms.txt. Anyone can read robots.txt: this doesn't protect anything.", Placeholder: "/account"},
+			{Key: "disallow", Label: "Paths crawlers shouldn't open", Type: settingsv1.FieldTextarea,
+				Help: "One per line; everything under it counts. A search engine may still list a page here if another site links to it.", Placeholder: "/search"},
 		}}
 }
 
-// Get shows the Content-Signal fields as they apply now: the admin's value, else pocketone.yaml's, else the default.
+// Get shows what applies now: the admin's value, else pocketone.yaml's, else the default.
 func (s settingsSection) Get(context.Context) (json.RawMessage, error) {
 	cur := s.b.current()
 	sig := cur.over(s.b.baseSignal())
-	agents := strings.Join(sig.UserAgents, "\n")
-	cur.SignalUserAgents, cur.Search, cur.AIInput, cur.AITrain = &agents, &sig.Search, &sig.AIInput, &sig.AITrain
-	return json.Marshal(cur)
+	f := Form{SearchEngines: SearchList, AIAnswers: AIAllow, AITraining: AIAllow,
+		SignalUserAgents: strings.Join(sig.UserAgents, "\n"), Private: cur.Private, Disallow: cur.Disallow}
+	switch {
+	case cur.NoIndex:
+		f.SearchEngines = SearchHide
+	case !sig.Search:
+		f.SearchEngines = SearchAsk
+	}
+	if !sig.AIInput {
+		f.AIAnswers = AIAsk
+	}
+	switch {
+	case cur.BlockAITraining:
+		f.AITraining = AIBlock
+	case !sig.AITrain:
+		f.AITraining = AIAsk
+	}
+	return json.Marshal(f)
 }
 
 func (s settingsSection) Save(_ context.Context, values json.RawMessage) (json.RawMessage, error) {
-	var next Settings
-	if err := json.Unmarshal(values, &next); err != nil {
-		return nil, &extkit.Error{Code: "bad_request", Message: `expected {"noIndex": false, "blockAITraining": false, "private": "", "disallow": "", "signalUserAgents": "*", "search": true, "aiInput": true, "aiTrain": false}`, Status: 400}
+	bad := func(format string, args ...any) (json.RawMessage, error) {
+		return nil, &extkit.Error{Code: "bad_request", Message: fmt.Sprintf(format, args...), Status: 400}
 	}
-	for _, p := range append(lines(next.Private), lines(next.Disallow)...) {
+	var f Form
+	if err := json.Unmarshal(values, &f); err != nil {
+		return bad(`expected {"searchEngines": "list", "aiAnswers": "allow", "aiTraining": "ask", "signalUserAgents": "*", "private": "", "disallow": ""}`)
+	}
+	for _, c := range []struct {
+		key, value string
+		choices    []string
+	}{
+		{"searchEngines", f.SearchEngines, []string{SearchList, SearchAsk, SearchHide}},
+		{"aiAnswers", f.AIAnswers, []string{AIAllow, AIAsk}},
+		{"aiTraining", f.AITraining, []string{AIAllow, AIAsk, AIBlock}},
+	} {
+		if !slices.Contains(c.choices, c.value) {
+			return bad("%s: %q isn't one of %s", c.key, c.value, strings.Join(c.choices, ", "))
+		}
+	}
+	for _, p := range append(lines(f.Private), lines(f.Disallow)...) {
 		if robotstxtv1.CleanPrefix(p) == "" {
-			return nil, &extkit.Error{Code: "bad_request", Message: fmt.Sprintf("%q isn't a path prefix", p), Status: 400}
+			return bad("%q isn't a path prefix", p)
 		}
 	}
 	// keep only what differs from pocketone.yaml and the host, so a later change there still reaches this app
 	base := s.b.baseSignal()
-	if next.SignalUserAgents != nil {
-		agents := cleanAgents(lines(*next.SignalUserAgents))
-		if len(agents) == 0 || strings.Join(agents, "\n") == strings.Join(base.UserAgents, "\n") {
-			next.SignalUserAgents = nil
-		} else {
-			joined := strings.Join(agents, "\n")
-			next.SignalUserAgents = &joined
-		}
-	}
-	same := func(v *bool, b bool) *bool {
-		if v == nil || *v == b {
+	differs := func(v, base bool) *bool {
+		if v == base {
 			return nil
 		}
-		return v
+		return &v
 	}
-	next.Search, next.AIInput, next.AITrain = same(next.Search, base.Search), same(next.AIInput, base.AIInput), same(next.AITrain, base.AITrain)
+	next := Settings{Private: f.Private, Disallow: f.Disallow,
+		NoIndex: f.SearchEngines == SearchHide, BlockAITraining: f.AITraining == AIBlock,
+		AIInput: differs(f.AIAnswers == AIAllow, base.AIInput)}
+	if !next.NoIndex { // the file says search=no while it's on
+		next.Search = differs(f.SearchEngines == SearchList, base.Search)
+	}
+	if !next.BlockAITraining { // and ai-train=no
+		next.AITrain = differs(f.AITraining == AIAllow, base.AITrain)
+	}
+	if agents := cleanAgents(lines(f.SignalUserAgents)); len(agents) > 0 && !slices.Equal(agents, base.UserAgents) {
+		joined := strings.Join(agents, "\n")
+		next.SignalUserAgents = &joined
+	}
 	if err := SaveSettings(s.b.app, next); err != nil {
 		return nil, err
 	}

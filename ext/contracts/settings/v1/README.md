@@ -49,6 +49,8 @@ When a form can't hold it, an extension draws its page from a dashboard script: 
 only if it has settings. A feature that keeps its settings on its own screens sets `{ title, href }` instead, and the
 list links to them; `window.pocketone.settings.mount("<extension>")` draws the form there.
 
+`ViewPath` is a path on the app that shows what the settings produce, such as `/robots.txt`; the form links to it.
+
 To show more than fields, such as when something last ran, add a script to the dashboard that listens for
 `mount:settingsSection:<extension>` and appends to the section's element (`e.detail`). The element fires `saved` after
 each save. A section without a `Save` method is read-only: the form shows its values and says the host sets them.

@@ -21,7 +21,7 @@ answers it when your app has no `sitemap.xml` of its own, from every source that
 - **Extensions and pb_hooks.** `$sitemapXml.add(...)` and `sitemapxmlv1.Add`.
 
 Private paths ([robots.txt](../robots-txt/README.md)) are left out of all of them, duplicates are dropped, and when
-the app isn't indexable (dev mode, or **Keep this app out of search results**) the sitemap is empty. An empty sitemap
+the app isn't indexable (dev mode, or robots.txt's **Keep it out completely**) the sitemap is empty. An empty sitemap
 answers 404 and robots.txt doesn't point at it.
 
 - **Your own file always wins.** Put `sitemap.xml` in `pb_public` or `pb_pages` (or serve the path from a route) and

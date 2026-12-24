@@ -218,7 +218,7 @@ func BindJS(app core.App, rt js.Runtime) {
 type settingsSection struct{ app core.App }
 
 func (s settingsSection) Info() settingsv1.Info {
-	return settingsv1.Info{Extension: Name, Title: "llms.txt",
+	return settingsv1.Info{Extension: Name, Title: "llms.txt", ViewPath: llmstxtv1.Path,
 		Description: "What /llms.txt tells AI agents about this app, unless pb_public or pb_pages has an llms.txt of its own. Extensions add their own sections (MCP says how to connect). Anyone can read it.",
 		Fields: []settingsv1.Field{{Key: "preamble", Label: "Preamble", Type: settingsv1.FieldTextarea,
 			Help:        "Markdown after the app name, before the sections. Start it with your own # heading to replace the name.",

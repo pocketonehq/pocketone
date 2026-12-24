@@ -57,6 +57,9 @@ type Info struct {
 	Testable    bool   `json:"testable"`
 	ReadOnly    bool   `json:"readOnly"` // shown, not changed here (a host sets them)
 
+	// ViewPath is a path on the app that shows what the settings produce, such as "/robots.txt". The page links to it.
+	ViewPath string `json:"viewPath,omitempty"`
+
 	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
 	// Each field's Key is a top-level key of Values. A section without fields has
 	// no page unless its extension draws one (window.pocketone.settingsPages; docs/extensions.md, "A page you draw yourself").

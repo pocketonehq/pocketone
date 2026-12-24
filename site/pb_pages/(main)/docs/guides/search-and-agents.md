@@ -107,7 +107,7 @@ export const sitemap = ({ app }) =>
 
 ## Keep a staging app out of search
 
-On a staging or preview copy, turn on **Settings → Extensions → robots.txt → Keep this app out of search results**.
+On a staging or preview copy, open **Settings → Extensions → robots.txt** and set **Search engines** to **Keep it out completely**.
 Every page then says `noindex` and the sitemap is empty. Apps run with `--dev` do this on their own, so a local copy
 never ends up in search results.
 
@@ -115,7 +115,7 @@ never ends up in search results.
 
 Crawlers that collect pages to train AI models can fetch pages by default, and robots.txt's `Content-Signal` line
 asks them not to train on them (`ai-train=no`; change it on the same settings page or in `pocketone.yaml`).
-**Block AI training crawlers** closes the app to them (GPTBot, ClaudeBot, Google-Extended and others), while assistants fetching a page
+Setting **AI training** to **Block training crawlers** closes the app to them (GPTBot, ClaudeBot, Google-Extended and others), while assistants fetching a page
 because someone asked are still let in.
 
 ## Write a file yourself

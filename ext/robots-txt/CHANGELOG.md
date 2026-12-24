@@ -6,6 +6,15 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Upgrading
+
+- If a script or agent saves robots.txt's settings through settings/v1 (`settings_save`), send the new values: `searchEngines` (`list`, `ask`, `hide`), `aiAnswers` (`allow`, `ask`) and `aiTraining` (`allow`, `ask`, `block`) replace `noIndex`, `blockAITraining`, `search`, `aiInput` and `aiTrain`. Saved settings and `pocketone.yaml` stay as they are.
+
+### Changed
+
+- **Settings → Extensions → robots.txt** has one drop-down each for search engines, AI answers and AI training, instead of five switches. Before, two of them could disagree: with training crawlers blocked, the page could still show training as allowed.
+- The page links to `/robots.txt`.
+
 ## 0.0.1 (2026-12-20)
 
 ### Added

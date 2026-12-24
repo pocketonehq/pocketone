@@ -489,11 +489,11 @@ func toTime(v any) (time.Time, error) {
 type settingsSection struct{ b *builder }
 
 func (s settingsSection) Info() settingsv1.Info {
-	desc := "The pages /sitemap.xml lists for search engines: your Pages pages and pb_public HTML files, plus what extensions and pb_hooks add. Private paths (robots.txt) are left out. Open /sitemap.xml to see it."
+	desc := "The pages /sitemap.xml lists for search engines: your Pages pages and pb_public HTML files, plus what extensions and pb_hooks add. Private paths (robots.txt) are left out. There's no file until it has a page to list."
 	if s.b.file.AppServesOwn() {
 		desc = "Your app serves its own /sitemap.xml (pb_public, pb_pages or a route), so it replaces the generated one and these settings don't apply."
 	}
-	return settingsv1.Info{Extension: Name, Title: "sitemap.xml", Description: desc,
+	return settingsv1.Info{Extension: Name, Title: "sitemap.xml", Description: desc, ViewPath: sitemapxmlv1.Path,
 		Fields: []settingsv1.Field{
 			{Key: "skipPublic", Label: "Leave out pb_public's HTML files", Type: settingsv1.FieldBool,
 				Help: "By default every .html file in pb_public is listed (index.html as its folder)."},

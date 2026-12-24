@@ -23,11 +23,13 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 - A notice can go on another extension's settings: `settingsv1.PageOf("billing")`. A page an extension draws itself shows them with `window.pocketone.settings.notices("extensions/<name>")`.
 - A saved secret can be removed: a **Remove** link under the field, applied by Save. Over the API, save `null`. A field's `OnRemove` says what stops working without it.
 - A notice can carry a value with a copy button: `Copy` on `settingsv1.Notice`.
+- A section can link to what its settings produce: `ViewPath` on `settingsv1.Info` (`/robots.txt`).
 
 ### Changed
 
 - The pages under **Extensions** are listed by title.
 - Each extension's settings have their own page in the dashboard, listed by name under **Extensions** in the Settings sidebar. Before, every form was on one Settings → Extensions page; its address now opens the first extension's page.
+- A field for several lines starts at four and grows as you type.
 - Settings only the host can change say "Only the host can change these."
 
 ### Fixed
