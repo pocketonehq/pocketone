@@ -2,7 +2,7 @@
   "description": "Summarizes a text: its first words, and a word count. Written by hand in LLVM IR",
   "functions": ["run"],
   "language": "LLVM IR",
-  "repository": "https://github.com/pockethost/pocketone/tree/main/ext/wasm/example/summary/llvm",
+  "repository": "https://github.com/pocketonehq/pocketone/tree/main/ext/jsvm/wasm/example/summary/llvm",
   "examples": [
     {
       "function": "run",

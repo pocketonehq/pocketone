@@ -5,7 +5,7 @@
     "run"
   ],
   "language": "Rust",
-  "repository": "https://github.com/pockethost/pocketone/tree/main/ext/wasm/example/order-xml",
+  "repository": "https://github.com/pocketonehq/pocketone/tree/main/ext/jsvm/wasm/example/order-xml",
   "examples": [
     {
       "function": "run",

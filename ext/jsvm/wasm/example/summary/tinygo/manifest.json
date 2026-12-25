@@ -2,7 +2,7 @@
   "description": "Summarizes a post: its title and first words, and a word count",
   "functions": ["run"],
   "language": "TinyGo",
-  "repository": "https://github.com/pockethost/pocketone/tree/main/ext/wasm/example/summary/tinygo",
+  "repository": "https://github.com/pocketonehq/pocketone/tree/main/ext/jsvm/wasm/example/summary/tinygo",
   "examples": [
     {
       "function": "run",

@@ -54,7 +54,7 @@ func wasiRun(t *testing.T, vm *VM, file, fn, input string) (status float64, stdo
 	return status, stdout, stderr
 }
 
-// Every module the docs use, as kept built beside its source, gives what its manifest's examples say.
+// Every module the docs use, as kept built beside its source, gives what its manifest's examples say, and its manifest.
 func TestWASIExamples(t *testing.T) {
 	var files []string
 	_ = filepath.WalkDir("wasm/example", func(p string, _ fs.DirEntry, err error) error {
@@ -84,6 +84,14 @@ func TestWASIExamples(t *testing.T) {
 				t.Fatal("no examples", err)
 			}
 			vm := wasiVM(t, VMConfig{})
+			abs, _ := filepath.Abs(file)
+			// The manifest built into it is the one beside it: a changed manifest.json needs a rebuild.
+			var kept, built any
+			status, stdout, stderr := wasiRun(t, vm, abs, "--describe", "")
+			_ = json.Unmarshal(b, &kept)
+			if err := json.Unmarshal([]byte(stdout), &built); err != nil || !reflect.DeepEqual(kept, built) {
+				t.Errorf("--describe isn't manifest.json (status %v): %s%s", status, stdout, stderr)
+			}
 			for i, ex := range manifest.Examples {
 				if len(ex.Output) == 0 {
 					continue // it shows a failure
@@ -96,7 +104,6 @@ func TestWASIExamples(t *testing.T) {
 				if ex.Function == "" {
 					ex.Function = "run"
 				}
-				abs, _ := filepath.Abs(file)
 				status, stdout, stderr := wasiRun(t, vm, abs, ex.Function, input)
 				if status != 0 {
 					t.Errorf("example %d (%s): status %v, %s", i, ex.Function, status, stderr)

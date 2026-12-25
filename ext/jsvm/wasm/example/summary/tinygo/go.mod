@@ -1,3 +1,3 @@
-module pocketone.dev/ext/wasm/example/summary/tinygo
+module pocketone.dev/ext/jsvm/wasm/example/summary/tinygo
 
 go 1.24

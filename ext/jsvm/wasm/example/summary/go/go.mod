@@ -1,3 +1,3 @@
-module pocketone.dev/ext/wasm/example/summary/go
+module pocketone.dev/ext/jsvm/wasm/example/summary/go
 
 go 1.24
