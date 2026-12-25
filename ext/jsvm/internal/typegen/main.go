@@ -72,6 +72,8 @@ func main() {
 		}
 	}
 	body = strings.Replace(body, "// GENERATED CODE - DO NOT MODIFY BY HAND\n", "", 1)
+	// a Go function that takes bytes also takes the web's
+	body = regexp.MustCompile(`(\w: string\|Array<number>)([,)])`).ReplaceAllString(body, "$1|Uint8Array$2")
 	body = embeddedEvents(normalize(body))
 
 	extra, err := os.ReadFile(filepath.Join(jsvmDir, "pocketone.d.ts"))

@@ -166,6 +166,7 @@ func TestTypesCheckWithTSC(t *testing.T) {
 		import http, { type IncomingMessage } from "http"
 		import * as https from "node:https"
 		import { WASI } from "node:wasi"
+		import { run, runJSON, module as program } from "./markdown.pb.wasm"
 		import { createRequire } from "module"
 		import { createCipheriv, createDecipheriv, generateKeyPairSync, createSign, createPublicKey, sign, verify, createHash, createECDH } from "crypto"
 
@@ -215,7 +216,10 @@ func TestTypesCheckWithTSC(t *testing.T) {
 		const { instance } = await WebAssembly.instantiate(sealed, { env: { memory: new WebAssembly.Memory({ initial: 1 }) } })
 		const out: string = WASI.run(new WebAssembly.Module(sealed), { args: ["a"], input: "x", encoding: "utf8" }).stdout
 		const raw: Buffer = WASI.run(new WebAssembly.Module(sealed)).stdout
-		console.log(instance.exports.add(1, 2), out, raw, createRequire(import.meta.url)("x"), import.meta.resolve("x"))
+		const html: string = run("# Hello") + run(sealed, "small")
+		const report: { count: number } = runJSON({ values: [1] }, "add")
+		WASI.run(program, { input: html })
+		console.log(report.count, instance.exports.add(1, 2), out, raw, createRequire(import.meta.url)("x"), import.meta.resolve("x"))
 
 		const worker = new Worker(new URL("./lib/w.mjs", import.meta.url), { type: "module", name: "w" })
 		worker.onmessage = (e: MessageEvent<{ n: number }>) => console.log(e.data.n)

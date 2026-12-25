@@ -99,6 +99,7 @@ const stdBootJS = `
 	}
 	const hide = (name, value) => Object.defineProperty(globalThis, name, { value, writable: true, configurable: true })
 	hide("__builtin", (spec) => { const name = builtin(spec); return name ? { exports: load(name) } : null })
+	hide("__loadWasm", (bytes, filename, require) => load("internal/wasmfile")(bytes, filename, require)) // a .wasm file's exports
 	const lazy = (module, names) => {
 		for (const name of names.split(" ")) {
 			Object.defineProperty(globalThis, name, {

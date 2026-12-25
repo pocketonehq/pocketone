@@ -490,7 +490,7 @@ func (r *request) moduleKey(file string) (string, error) {
 }
 
 // module returns what the driver needs to run a JS module (CommonJS) from pb_pages: { fn, filename, dirname, ts },
-// or { json } (the file's text) for a .json file.
+// { json } (the file's text) for a .json file, or { wasm, filename } (its bytes) for a .wasm file.
 func (r *request) module(file string) (js.Object, error) {
 	hash := r.p.hashes.get(r.root, file)
 	if hash == "" {
@@ -503,6 +503,13 @@ func (r *request) module(file string) (js.Object, error) {
 			return nil, err
 		}
 		return o, o.Set("json", string(src))
+	}
+	if path.Ext(file) == ".wasm" {
+		src, err := r.readFile(file)
+		if err != nil {
+			return nil, err
+		}
+		return o, errors.Join(o.Set("wasm", src), o.Set("filename", r.absPath(file)))
 	}
 	key := "m:" + hash
 	fn := r.cache.Get(key) // this VM's, when it has met the file

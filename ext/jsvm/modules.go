@@ -7,6 +7,8 @@ package jsvm
 //   - Hook files: *.pb.mjs, *.pb.mts and *.pb.ts run as ES modules (their top-level names are private to the file;
 //     share through export/import), *.pb.js, *.pb.cjs and *.pb.cts run as scripts in the app's one global scope.
 //     Migrations the same way.
+//   - .wasm is WebAssembly, by its full name: a WASI program gives run and runJSON, any other file what it exports
+//     (std/internal/wasmfile.js).
 //   - require() of an ES module works when the module has no top-level await (as in Node 22): it returns the module's
 //     namespace.
 //   - import of a CommonJS module gives its module.exports as the default export, plus its identifier keys as named
@@ -181,7 +183,7 @@ func init() {
 	}
 }
 
-// loadModule compiles the module at path: an ES module as is, a CommonJS or JSON one as a small ES module that
+// loadModule compiles the module at path: an ES module as is, a CommonJS, JSON or .wasm one as a small ES module that
 // re-exports what require() returns.
 func (vm *VM) loadModule(path string) (uintptr, error) {
 	if vm.mods.isESM(path) {

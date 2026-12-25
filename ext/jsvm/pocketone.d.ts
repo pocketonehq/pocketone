@@ -166,8 +166,8 @@ interface Buffer extends Uint8Array {
   equals(other: Uint8Array): boolean;
   compare(target: Uint8Array, targetStart?: number, targetEnd?: number, sourceStart?: number, sourceEnd?: number): -1 | 0 | 1;
   copy(target: Uint8Array, targetStart?: number, sourceStart?: number, sourceEnd?: number): number;
-  subarray(start?: number, end?: number): Buffer;
-  slice(start?: number, end?: number): Buffer;
+  subarray(start?: number, end?: number): this;
+  slice(start?: number, end?: number): Buffer & { readonly buffer: ArrayBuffer };
   write(text: string, encoding?: BufferEncoding): number;
   write(text: string, offset: number, encoding?: BufferEncoding): number;
   write(text: string, offset: number, length: number, encoding?: BufferEncoding): number;
@@ -1428,9 +1428,9 @@ declare module "node:buffer" {
   export * from "buffer";
 }
 declare module "timers/promises" {
-  export function setTimeout<T = void>(ms?: number, value?: T): Promise<T>;
-  export function setImmediate<T = void>(value?: T): Promise<T>;
-  export function setInterval<T = void>(ms?: number, value?: T): AsyncIterable<T>;
+  export function setTimeout<T = void>(ms?: number, value?: T, options?: { signal?: AbortSignal; ref?: boolean }): Promise<T>;
+  export function setImmediate<T = void>(value?: T, options?: { signal?: AbortSignal; ref?: boolean }): Promise<T>;
+  export function setInterval<T = void>(ms?: number, value?: T, options?: { signal?: AbortSignal; ref?: boolean }): AsyncIterable<T>;
 }
 declare module "node:timers/promises" {
   export * from "timers/promises";
@@ -1779,6 +1779,29 @@ declare module "wasi" {
 }
 declare module "node:wasi" {
   export * from "wasi";
+}
+/**
+ * A WASI program: a command line program compiled to WebAssembly. `run` and `runJSON` run it with an input and give what
+ * it prints; each call has new, empty memory. A `.wasm` file that isn't a program gives its own exports instead: load
+ * those with `import * as lib` or `require()`.
+ *
+ * ```ts
+ * import { run } from "./markdown.wasm"
+ * const html = run("# Hello")
+ * ```
+ */
+declare module "*.wasm" {
+  /**
+   * Runs the program with `input` as its standard input and returns its standard output. `fn` is its first argument,
+   * "run" unless you give another. An exit status other than 0 throws an error with `status`, `stdout` and `stderr`.
+   */
+  export function run(input?: string | ArrayBuffer | ArrayBufferView, fn?: string): string;
+  /** The same with JSON both ways. */
+  export function runJSON<T = any>(input?: any, fn?: string): T;
+  /** The compiled program, for `WASI.run` with options of your own. */
+  export const module: WebAssembly.Module;
+  const file: any;
+  export default file;
 }
 declare module "module" {
   export function createRequire(from: string | URL): typeof require;

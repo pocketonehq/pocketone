@@ -21,12 +21,14 @@ Sections named after a PocketOne release are from before extensions had versions
   `WebSocket`.
 - Workers: `new Worker("lib/work.mjs")` runs a script on its own thread, for work that computes for longer than a request
   should. It gets what you send with `postMessage`, and has no `$app`. With `MessageChannel` and `MessagePort`
-  ([Workers](docs/index.md#workers)).
-- `WebAssembly`, and Node's `node:wasi` with a `WASI.run` of PocketOne's own ([WebAssembly](wasm/docs/index.md)). They
+  ([Workers](docs/workers.md)).
+- `WebAssembly`, and Node's `node:wasi` with a `WASI.run` of PocketOne's own ([WebAssembly](docs/webassembly/index.md)). They
   replace the WASM extension.
+- `import` and `require()` of a `.wasm` file: a WASI program gives `run` and `runJSON`, which run it with an input and return
+  what it prints; any other file gives its own functions, as in Node.
 - The web file system, `navigator.storage.getDirectory()`. Its files are in `pb_data/opfs`.
 - `localStorage`, kept in the app's key-value store, and `sessionStorage`, kept in memory until the app stops or its hooks
-  reload. Every visitor shares them ([how they work](README.md#web-standards-and-nodes-modules)).
+  reload. Every visitor shares them ([Storage](docs/storage.md)).
 - Web streams, with `CompressionStream` and `DecompressionStream`.
 - `crypto.subtle`: keys, signatures, encryption and hashes.
 - More web standard globals: `URL`, `URLSearchParams`, `TextEncoder`, `TextDecoder`, `atob`, `btoa`, `structuredClone`,
@@ -35,7 +37,7 @@ Sections named after a PocketOne release are from before extensions had versions
 - Node's built-in modules, by `import` or `require()`, as `fs` or `node:fs`: `fs`, `fs/promises`, `path`, `crypto`,
   `http` and `https` (requests, no servers), `stream`, `zlib`, `util`, `events`, `url`, `assert`, `os`, `querystring`,
   `string_decoder`, `punycode`, `timers` and more
-  ([what each one has](README.md#web-standards-and-nodes-modules)). npm packages such as `axios`, `openai`, `jose`,
+  ([what each one has](docs/node-modules.md)). npm packages such as `axios`, `openai`, `jose`,
   `jsonwebtoken`, `pdfkit`, `csv-parse`, `joi`, `uuid`, `markdown-it` and `sql.js` run unchanged. Node's other modules
   load, and throw an error with their name when they're used.
 - `Buffer` has all of Node's methods, and `process` has `cwd()`, `nextTick`, `hrtime`, `memoryUsage()` and more.

@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Added
+
+- Page code can `require()` a `.wasm` file: `require('markdown.wasm').run(text)` runs a WASI program ([WebAssembly](../jsvm/docs/webassembly/index.md)).
+
 ## 0.3.0 (2026-12-24)
 
 ### Upgrading

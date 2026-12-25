@@ -93,7 +93,7 @@ func TestStdTypesMatchModules(t *testing.T) {
 	}
 	vm, lines := nodeVM(t, t.TempDir())
 	n := 0
-	for _, m := range regexp.MustCompile(`(?ms)^declare module "([^":]+)" \{\n(.*?)^\}`).FindAllStringSubmatch(string(src), -1) {
+	for _, m := range regexp.MustCompile(`(?ms)^declare module "([^":*]+)" \{\n(.*?)^\}`).FindAllStringSubmatch(string(src), -1) {
 		for _, e := range regexp.MustCompile(`(?m)^  (?:export (?:function|const|class) |  (?:function|class|const) )(\w+)`).FindAllStringSubmatch(m[2], -1) {
 			n++
 			if err := vm.Eval(`if (require("`+m[1]+`").`+e[1]+` === undefined) __print("`+m[1]+`.`+e[1]+`")`, "t.js"); err != nil {

@@ -75,6 +75,12 @@
         cache[key] = v
         return v
       }
+      if (m.wasm !== undefined) {
+        // what the app's own loader gives for a .wasm file (ext/jsvm)
+        return (cache[key] = globalThis.__loadWasm(m.wasm, m.filename, function (name) {
+          return requireFrom(file, String(name), cache.loader)
+        }))
+      }
       var module = { exports: {} }
       cache['l:' + key] = module
       try {

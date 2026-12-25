@@ -42,6 +42,11 @@ const nodeJS = `
 		cache[m.path] = mod
 		if (m.path.endsWith(".json")) {
 			mod.exports = JSON.parse(m.source)
+		} else if (m.path.endsWith(".wasm")) {
+			__runModule(m.path, () => {
+				mod.exports = __loadWasm(__moduleBytes(m.path), m.path, makeRequire(m.dir))
+				mod.loaded = true
+			})
 		} else {
 			__runModule(m.path, () => {
 				const fn = __compileModule(m.path, "(function (exports, require, module, __filename, __dirname) {" + m.source + "\n})")
@@ -101,6 +106,9 @@ func bindNode(vm *VM, root string, load func(string) ([]byte, error)) error {
 		if vm.mods.isESM(found) {
 			return &resolvedModule{Path: found, Dir: filepath.Dir(found), ESM: true}, nil
 		}
+		if filepath.Ext(found) == ".wasm" { // __moduleBytes reads it
+			return &resolvedModule{Path: found, Dir: filepath.Dir(found)}, nil
+		}
 		code := string(src)
 		if isTS(found) {
 			var err error
@@ -109,6 +117,14 @@ func bindNode(vm *VM, root string, load func(string) ([]byte, error)) error {
 			}
 		}
 		return &resolvedModule{Path: found, Dir: filepath.Dir(found), Source: code}, nil
+	}, false))
+
+	vm.setHidden("__moduleBytes", vm.nativeValue(func(c *call) (any, error) {
+		b, ok := vm.mods.read(c.str(0))
+		if !ok {
+			return nil, fmt.Errorf("Cannot read module '%s'", c.str(0))
+		}
+		return vm.newArrayBuffer(b), nil
 	}, false))
 
 	// require() of an ES module: its namespace, when it finishes loading synchronously (no top-level await)
