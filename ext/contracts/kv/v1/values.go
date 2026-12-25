@@ -3,7 +3,6 @@ package kvv1
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strconv"
 
@@ -28,14 +27,7 @@ func GetString(app core.App, name string) (value string, found bool, err error) 
 	if err != nil {
 		return "", false, err
 	}
-	e, err := s.Get(ctx, extkit.Internal, Key{Name: name})
-	if errors.Is(err, ErrNotFound) {
-		return "", false, nil
-	}
-	if err != nil {
-		return "", false, err
-	}
-	return e.Value, true, nil
+	return s.Get(ctx, name)
 }
 
 // SetString stores value under name, replacing any value it had.
@@ -44,8 +36,7 @@ func SetString(app core.App, name, value string) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.Set(ctx, extkit.Internal, SetInput{Name: name, Value: value})
-	return err
+	return s.Set(ctx, name, value)
 }
 
 // GetInt returns name's value as a whole number; a value that isn't one is an error.
@@ -94,7 +85,7 @@ func Delete(app core.App, name string) error {
 	if err != nil {
 		return err
 	}
-	return s.Delete(ctx, extkit.Internal, Key{Name: name})
+	return s.Delete(ctx, name)
 }
 
 // List returns the values whose names start with prefix (every value when it's empty), sorted by name.
@@ -103,6 +94,5 @@ func List(app core.App, prefix string) ([]Entry, error) {
 	if err != nil {
 		return nil, err
 	}
-	l, err := s.List(ctx, extkit.Internal, ListInput{Prefix: prefix})
-	return l.Entries, err
+	return s.List(ctx, prefix)
 }

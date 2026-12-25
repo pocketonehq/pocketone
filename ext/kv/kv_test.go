@@ -160,24 +160,19 @@ func (p memory) Register(app core.App, _ extkit.Config) error {
 	kvv1.Contract.Provide(app, p)
 	return nil
 }
-func (p memory) Get(_ context.Context, _ extkit.Auth, in kvv1.Key) (kvv1.Entry, error) {
-	v, ok := p.m[in.Name]
-	if !ok {
-		return kvv1.Entry{}, kvv1.ErrNotFound
-	}
-	return kvv1.Entry{Name: in.Name, Value: v}, nil
+func (p memory) Get(_ context.Context, name string) (string, bool, error) {
+	v, ok := p.m[name]
+	return v, ok, nil
 }
-func (p memory) Set(_ context.Context, _ extkit.Auth, in kvv1.SetInput) (kvv1.Entry, error) {
-	p.m[in.Name] = in.Value
-	return kvv1.Entry{Name: in.Name, Value: in.Value}, nil
-}
-func (p memory) Delete(_ context.Context, _ extkit.Auth, in kvv1.Key) error {
-	delete(p.m, in.Name)
+func (p memory) Set(_ context.Context, name, value string) error {
+	p.m[name] = value
 	return nil
 }
-func (memory) List(context.Context, extkit.Auth, kvv1.ListInput) (kvv1.Listing, error) {
-	return kvv1.Listing{}, nil
+func (p memory) Delete(_ context.Context, name string) error {
+	delete(p.m, name)
+	return nil
 }
+func (memory) List(context.Context, string) ([]kvv1.Entry, error) { return nil, nil }
 
 // With another provider, every read and write goes to it and none to _params; with none, they fail.
 func TestAnotherProvider(t *testing.T) {
@@ -213,33 +208,26 @@ func TestAnotherProvider(t *testing.T) {
 	}
 }
 
-// Through the contract: superusers only, a missing name is not_found.
-func TestContract(t *testing.T) {
+// The store has a value's dates, and refuses an empty name.
+func TestStore(t *testing.T) {
 	app := newApp(t)
-	s := kvv1.Contract.Must(app)
-	ctx, su := context.Background(), extkit.Auth{Kind: "superuser"}
-	if _, err := s.Set(ctx, su, kvv1.SetInput{Name: "a/b", Value: `[1, 2]`}); err != nil {
+	s, ctx := kvv1.Contract.Must(app), context.Background()
+	if err := s.Set(ctx, "a/b", `[1, 2]`); err != nil {
 		t.Fatal(err)
 	}
-	if e, err := s.Get(ctx, su, kvv1.Key{Name: "a/b"}); err != nil || e.Value != `[1, 2]` {
-		t.Fatalf("get: %s %v", e.Value, err)
-	}
-	if l, err := s.List(ctx, su, kvv1.ListInput{Prefix: "a/"}); err != nil || len(l.Entries) != 1 {
+	if l, err := s.List(ctx, "a/"); err != nil || len(l) != 1 || l[0].Value != `[1, 2]` || l[0].Created.IsZero() || l[0].Updated.IsZero() {
 		t.Fatalf("list: %+v %v", l, err)
 	}
-	if err := s.Delete(ctx, su, kvv1.Key{Name: "a/b"}); err != nil {
-		t.Fatal(err)
+	if err := s.Set(ctx, "", "x"); !errors.Is(err, kvv1.ErrInvalidName) {
+		t.Fatalf("no name: %v", err)
 	}
-	if _, err := s.Get(ctx, su, kvv1.Key{Name: "a/b"}); !errors.Is(err, kvv1.ErrNotFound) {
-		t.Fatalf("missing: %v", err)
-	}
-	if _, err := s.Get(ctx, extkit.Auth{Kind: "record", Collection: "users"}, kvv1.Key{Name: "a/b"}); !errors.Is(err, extkit.ErrNotSuperuser) {
-		t.Fatalf("a user: %v", err)
+	if err := s.Set(ctx, "big", strings.Repeat("x", 1<<20+1)); !errors.Is(err, kvv1.ErrTooLarge) {
+		t.Fatalf("too large: %v", err)
 	}
 }
 
-// Over HTTP at /api/_c/kv/v1: a superuser sets, gets and lists; a guest is refused.
-func TestHTTP(t *testing.T) {
+// Only code in the app reaches the store: a superuser has no route to it, and there's no scope, tool or command for it.
+func TestNotServed(t *testing.T) {
 	factory := func(t testing.TB) *tests.TestApp {
 		app, err := tests.NewTestApp()
 		if err != nil {
@@ -248,32 +236,26 @@ func TestHTTP(t *testing.T) {
 		if _, err := extkit.Setup(app, []extkit.Extension{kv.New()}, nil, nil); err != nil {
 			t.Fatal(err)
 		}
-		_ = kvv1.SetObject(app, "seed/one", map[string]int{"n": 1})
+		_ = kvv1.SetInt(app, "seed", 1)
 		return app
 	}
-	token := func(t testing.TB) string {
-		app, _ := tests.NewTestApp()
-		defer app.Cleanup()
-		su, err := app.FindAuthRecordByEmail(core.CollectionNameSuperusers, "test@example.com")
-		if err != nil {
-			t.Fatal(err)
+	app := newApp(t)
+	su, err := app.FindAuthRecordByEmail(core.CollectionNameSuperusers, "test@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tok, err := su.NewAuthToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, url := range []string{"/api/_c/kv/v1", "/api/_c/kv/v1/get?name=seed"} {
+		(&tests.ApiScenario{Name: url, Method: http.MethodGet, URL: url, Headers: map[string]string{"Authorization": tok},
+			ExpectedStatus: 404, ExpectedContent: []string{`"status":404`}, TestAppFactory: factory}).Test(t)
+	}
+	for _, w := range extkit.Wires() {
+		if w.ID == "kv/v1" {
+			t.Error("kv/v1 has operations")
 		}
-		tok, err := su.NewAuthToken()
-		if err != nil {
-			t.Fatal(err)
-		}
-		return tok
-	}(t)
-	auth := map[string]string{"Authorization": token}
-	for _, sc := range []tests.ApiScenario{
-		{Name: "get", Method: http.MethodGet, URL: "/api/_c/kv/v1/get?name=seed/one", Headers: auth, ExpectedStatus: 200, ExpectedContent: []string{`"name":"seed/one"`, `"value":"{\"n\":1}"`}, TestAppFactory: factory},
-		{Name: "get missing", Method: http.MethodGet, URL: "/api/_c/kv/v1/get?name=seed/none", Headers: auth, ExpectedStatus: 404, ExpectedContent: []string{"not_found"}, TestAppFactory: factory},
-		{Name: "set", Method: http.MethodPost, URL: "/api/_c/kv/v1/set", Body: strings.NewReader(`{"name":"seed/two","value":"hi"}`), Headers: auth, ExpectedStatus: 200, ExpectedContent: []string{`"value":"hi"`}, TestAppFactory: factory},
-		{Name: "list", Method: http.MethodGet, URL: "/api/_c/kv/v1?prefix=seed/", Headers: auth, ExpectedStatus: 200, ExpectedContent: []string{`"entries":[{"name":"seed/one"`}, TestAppFactory: factory},
-		{Name: "no name", Method: http.MethodPost, URL: "/api/_c/kv/v1/set", Body: strings.NewReader(`{"value":"1"}`), Headers: auth, ExpectedStatus: 400, ExpectedContent: []string{"invalid_name"}, TestAppFactory: factory},
-		{Name: "guest", Method: http.MethodGet, URL: "/api/_c/kv/v1/get?name=seed/one", ExpectedStatus: 401, ExpectedContent: []string{"unauthorized"}, TestAppFactory: factory},
-	} {
-		sc.Test(t)
 	}
 }
 

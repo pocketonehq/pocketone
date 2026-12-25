@@ -88,6 +88,7 @@ func (t *text) Scan(v any) error {
 	return nil
 }
 
+// find returns name's row, nil when there is none.
 func find(app core.App, name string) (*row, error) {
 	if name == "" {
 		return nil, kvv1.ErrInvalidName
@@ -95,61 +96,60 @@ func find(app core.App, name string) (*row, error) {
 	r := &row{}
 	err := app.ModelQuery(r).Model(name, r)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, kvv1.ErrNotFound
+		return nil, nil
 	}
-	return r, err
+	if err != nil {
+		return nil, err
+	}
+	return r, nil
 }
 
-func (s store) List(ctx context.Context, _ extkit.Auth, in kvv1.ListInput) (kvv1.Listing, error) {
+func (s store) List(ctx context.Context, prefix string) ([]kvv1.Entry, error) {
 	var rows []*row
 	q := s.db(ctx).ModelQuery(&row{})
-	if in.Prefix != "" {
-		q.AndWhere(dbx.NewExp("substr([[id]], 1, length({:p})) = {:p}", dbx.Params{"p": in.Prefix}))
+	if prefix != "" {
+		q.AndWhere(dbx.NewExp("substr([[id]], 1, length({:p})) = {:p}", dbx.Params{"p": prefix}))
 	}
 	if err := q.All(&rows); err != nil {
-		return kvv1.Listing{}, err
+		return nil, err
 	}
-	out := kvv1.Listing{Entries: make([]kvv1.Entry, 0, len(rows))}
+	out := make([]kvv1.Entry, 0, len(rows))
 	for _, r := range rows {
-		out.Entries = append(out.Entries, r.entry())
+		out = append(out, r.entry())
 	}
-	sort.Slice(out.Entries, func(i, j int) bool { return out.Entries[i].Name < out.Entries[j].Name })
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
 }
 
-func (s store) Get(ctx context.Context, _ extkit.Auth, in kvv1.Key) (kvv1.Entry, error) {
-	r, err := find(s.db(ctx), in.Name)
-	if err != nil {
-		return kvv1.Entry{}, err
+func (s store) Get(ctx context.Context, name string) (string, bool, error) {
+	r, err := find(s.db(ctx), name)
+	if err != nil || r == nil {
+		return "", false, err
 	}
-	return r.entry(), nil
+	return string(r.Value), true, nil
 }
 
-func (s store) Set(ctx context.Context, _ extkit.Auth, in kvv1.SetInput) (e kvv1.Entry, err error) {
-	if len(in.Value) > maxValueBytes {
-		return e, kvv1.ErrTooLarge
+func (s store) Set(ctx context.Context, name, value string) error {
+	if len(value) > maxValueBytes {
+		return kvv1.ErrTooLarge
 	}
-	if in.Name == "settings" && !loads(s.db(ctx), in.Value) {
-		return e, &extkit.Error{Code: "invalid_value", Message: "PocketBase can't load these settings", Status: 400}
+	if name == "settings" && !loads(s.db(ctx), value) {
+		return &extkit.Error{Code: "invalid_value", Message: "PocketBase can't load these settings", Status: 400}
 	}
-	err = s.db(ctx).RunInTransaction(func(tx core.App) error {
+	return s.db(ctx).RunInTransaction(func(tx core.App) error {
 		now := types.NowDateTime()
-		r, err := find(tx, in.Name)
-		if errors.Is(err, kvv1.ErrNotFound) {
+		r, err := find(tx, name)
+		if err != nil {
+			return err
+		}
+		if r == nil {
 			r = &row{Created: now}
-			r.Id = in.Name
+			r.Id = name
 			r.MarkAsNew()
-		} else if err != nil {
-			return err
 		}
-		r.Updated, r.Value = now, text(in.Value)
-		if err := tx.Save(r); err != nil {
-			return err
-		}
-		e = r.entry()
-		return nil
+		r.Updated, r.Value = now, text(value)
+		return tx.Save(r)
 	})
-	return e, err
 }
 
 // loads says whether PocketBase can load value as its settings: an app whose settings row doesn't load won't start.
@@ -165,12 +165,9 @@ func loads(app core.App, value string) bool {
 	return err == nil && jsonv2.Unmarshal(plain, &core.Settings{}) == nil
 }
 
-func (s store) Delete(ctx context.Context, _ extkit.Auth, in kvv1.Key) error {
-	r, err := find(s.db(ctx), in.Name)
-	if errors.Is(err, kvv1.ErrNotFound) {
-		return nil
-	}
-	if err != nil {
+func (s store) Delete(ctx context.Context, name string) error {
+	r, err := find(s.db(ctx), name)
+	if err != nil || r == nil {
 		return err
 	}
 	return s.db(ctx).Delete(r)

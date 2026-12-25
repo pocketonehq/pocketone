@@ -95,32 +95,18 @@ own, use a collection.
 
 ## From outside the app
 
-Superusers can read and change values from the API, the `pocketone` command and agents, for example to fix a setting
-on a live app:
+Only your app's code reaches the store: it has no API, MCP tools or commands. To change a value on a live app, add a
+route to `pb_hooks` that decides who may:
 
-```bash
-curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/kv/v1?prefix=storytime/"           # list
-curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/kv/v1/get?name=storytime/settings" # one value
-curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings","value":"{\"minutes\":15}"}' \
-  https://app.example.com/api/_c/kv/v1/set
-curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings"}' https://app.example.com/api/_c/kv/v1/delete
+```js
+routerAdd("POST", "/api/storytime/minutes", (e) => {
+  const settings = $kv.get("storytime/settings") ?? {}
+  $kv.set("storytime/settings", { ...settings, minutes: Number(e.requestInfo().body.minutes) })
+  return e.noContent(204)
+}, $apis.requireSuperuserAuth())
 ```
 
-`$TOKEN` is a superuser's token, or an [API token](../../api-tokens/README.md) with the `kv:read` scope (list, get) or
-`kv` (all four). Either reaches every value in the store, extensions' API keys included. A value is a string over HTTP: the JSON text of what `$kv.set` stored.
-
-From your project folder, `pocketone remote kv` does the same on the project's remote:
-
-```bash
-pocketone remote kv list --prefix storytime/
-pocketone remote kv get --name storytime/settings
-pocketone remote kv set --name storytime/settings --value '{"minutes":15}'
-pocketone remote kv set --name storytime/settings --value "$(cat settings.json)"
-pocketone remote kv delete --name storytime/settings
-```
-
-Agents get them as MCP tools (`kv_list`, `kv_get`, `kv_set`, `kv_delete`). Users and guests can't reach the store:
-your page code decides what, if anything, they see.
+An extension's settings are changed on its own page in the dashboard's Settings.
 
 ## Good to know
 

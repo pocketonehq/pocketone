@@ -474,8 +474,8 @@ What each part does:
   `app.IsBootstrapped()`.
 - **Storage** is yours. The app's key-value store ([kv/v1](../ext/contracts/kv/v1/README.md)) needs no collection or
   migration: declare it in `Requires`, and read and write with `kvv1.GetObject` and `kvv1.SetObject`. Start the name
-  with your extension's. Superusers and API tokens with the `kv` or `kv:read` scope can read everything in the store,
-  secrets included.
+  with your extension's. Only code in the app reaches the store, but all of it does, so page code can read your
+  secrets.
 - **Secrets** never leave the server. `Get` returns the field empty with `<key>Set: true` beside it, and an empty value
   in `Save` or `Test` means the saved one, and `null` (the form's **Remove**) means none: `settingsv1.Secret` works out
   which. A field's `OnRemove` tells the admin what stops working without it. Keep the saved secret only while the address it's sent to is the same, as

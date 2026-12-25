@@ -59,8 +59,7 @@ in the dialog or on a provider's row, checks its key without spending anything. 
 
 The screen never shows a saved key again, and a key is never sent to an endpoint other than the
 one it was entered for (change a provider's endpoint and you enter its key again). The settings are in the app's
-[key-value store](../kv/README.md) as `_llm/settings`, where superusers and API tokens with the `kv` or `kv:read` scope
-can read them, keys included.
+[key-value store](../kv/README.md) as `_llm/settings`, where the app's own code can read them, keys included.
 
 The **Limits** tab has the limits on what the app spends: the whole app, each signed-in user, each guest or all guests
 together, at most so many US dollars, output tokens, input tokens or calls a UTC day or month, optionally for one kind

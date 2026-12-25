@@ -102,8 +102,7 @@ and this app at `https://api.example.com`, set it to `https://api.example.com`; 
 the frontend, which has no such page, and one-click unsubscribe fails.
 
 The settings are stored in the app's [key-value store](../kv/README.md) as `_bulkmail/settings`, so they go along with its
-backups. The screen never shows secrets again after saving; superusers and API tokens with the `kv` or `kv:read` scope
-can read them in the store.
+backups. The screen never shows secrets again after saving; the app's own code can read them in the store.
 
 ## Use
 

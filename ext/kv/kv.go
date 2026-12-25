@@ -1,5 +1,5 @@
 // Package kv is a PocketOne extension: the app's key-value store. It provides kv/v1 (named strings in PocketBase's
-// _params, served to superusers at /api/_c/kv/v1) and gives page code $kv. Other extensions read and write through the
+// _params) and gives page code $kv. Only code in the app reaches it. Other extensions read and write through the
 // contract (kvv1.GetObject, kvv1.SetObject, ...), never this package.
 package kv
 

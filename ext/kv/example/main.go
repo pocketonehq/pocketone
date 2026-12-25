@@ -1,6 +1,5 @@
-// Command example is a PocketBase app with the key-value store (kv/v1): page code and pb_hooks get $kv, and
-// superusers read and change values at /api/_c/kv/v1, e.g.
-// `curl -H "Authorization: <superuser token>" "http://127.0.0.1:8090/api/_c/kv/v1/get?name=example/greeting"`.
+// Command example is a PocketBase app with the key-value store (kv/v1): page code and pb_hooks get $kv, Go
+// code the kvv1 functions.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password.
 package main

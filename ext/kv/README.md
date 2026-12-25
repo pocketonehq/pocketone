@@ -10,7 +10,7 @@ summary: "Named JSON values for an app's settings and state, with no collection 
 
 A place for an app's settings and small pieces of state: a name and a value, kept without a collection or a migration.
 Values live in PocketBase's own `_params` table, so they ride along in backups. Page code reads and writes them with
-`$kv`, Go code through [kv/v1](../contracts/kv/v1/README.md), and superusers through the API, the CLI or an agent.
+`$kv`, and Go code through [kv/v1](../contracts/kv/v1/README.md).
 
 ## Install
 
@@ -41,20 +41,18 @@ $kv.list("storytime/")                                       // [{ name, value, 
 
 The store is flat: a name is the id of the value's row in `_params`, as it is. Start yours with a prefix of your own
 (`storytime/`) so they stay apart from other code's. Extensions' settings and keys are here too (`_llm/settings`,
-`_bulkmail/settings`), and so is PocketBase's own `settings`: `$kv` and the API below read and change them like any
+`_bulkmail/settings`), and so is PocketBase's own `settings`: `$kv` reads and changes them like any
 other value.
 
-Superusers (or an API token with the `kv` / `kv:read` scope) reach the same values over HTTP:
+Only code in the app reaches the store: it has no API, MCP tools or CLI commands. To let people read or change a value,
+write a route that decides who may:
 
-```bash
-curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/kv/v1?prefix=storytime/"             # list
-curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/kv/v1/get?name=storytime/settings"   # one value
-curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings","value":"{\"minutes\":15}"}' \
-  https://app.example.com/api/_c/kv/v1/set
-curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings"}' https://app.example.com/api/_c/kv/v1/delete
+```js
+routerAdd("POST", "/api/storytime/minutes", (e) => {
+  $kv.set("storytime/settings", { minutes: Number(e.requestInfo().body.minutes) })
+  return e.noContent(204)
+}, $apis.requireSuperuserAuth())
 ```
-
-Over HTTP a value is a string: the JSON text `$kv` stored. The same operations are `pocketone remote kv ...` commands and MCP tools (`kv_list`, `kv_get`, `kv_set`, `kv_delete`).
 
 ## Integrations
 
@@ -63,8 +61,6 @@ Over HTTP a value is a string: the JSON text `$kv` stored. The same operations a
 | [Access](../access/README.md), [API URL](../api-url/README.md), [Billing](../billing/README.md), [Bulk Mail](../bulkmail/README.md), [Creem](../creem/README.md), [LLM](../llm/README.md), [LLM Search](../llm-search/README.md), [llms.txt](../llms-txt/README.md), [OAuth Server](../oauth-server/README.md), [Paddle](../paddle/README.md), [robots.txt](../robots-txt/README.md), [Amazon SES](../ses/README.md), [sitemap.xml](../sitemap-xml/README.md), [Stripe](../stripe/README.md) | Keep their settings and keys here, and need a provider of kv/v1. |
 | [Contracts](../contracts/README.md) | kv/v1 is the contract. Other extensions keep their own values through it (`kvv1.GetObject(app, name, &v)`, `kvv1.SetObject`, ...) and declare `Requires: kv/v1`. Another extension can provide it in place of this one. |
 | [Pages](../pages/README.md) | Page code gets `$kv`. |
-| [API Tokens](../api-tokens/README.md) | Tokens with the `kv:read` or `kv` scope reach the API, and with it every value in the store. |
-| [MCP](../mcp/README.md) | Agents get the operations as tools. |
 | [Multisite](../multisite/README.md) | Every instance that runs PocketOne has its own store, in its own `_params`. |
 
 ## Example
@@ -72,9 +68,8 @@ Over HTTP a value is a string: the JSON text `$kv` stored. The same operations a
 The example serves a PocketBase app with the store, and keeps a greeting in it from Go:
 
 ```go
-// Command example is a PocketBase app with the key-value store (kv/v1): page code and pb_hooks get $kv, and
-// superusers read and change values at /api/_c/kv/v1, e.g.
-// `curl -H "Authorization: <superuser token>" "http://127.0.0.1:8090/api/_c/kv/v1/get?name=example/greeting"`.
+// Command example is a PocketBase app with the key-value store (kv/v1): page code and pb_hooks get $kv, Go
+// code the kvv1 functions.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password.
 package main

@@ -25,8 +25,6 @@ err = kvv1.Delete(app, "storytime/settings")                // no error when the
 entries, err := kvv1.List(app, "storytime/")                // by name prefix, sorted by name; "" lists all
 ```
 
-`kvv1.Contract.Must(app)` is the store itself, whose `Get` also returns when a value was created and updated.
-
 Call these from hooks, routes and jobs, not from an extension's `Register`, where contracts can't be looked up yet.
 
 Inside a transaction, pass its app, as with any PocketBase call, and the read or write is part of it:
@@ -48,23 +46,12 @@ $kv.delete("storytime/settings")
 $kv.list("storytime/") // [{ name, value, created, updated }]
 ```
 
-**Over HTTP** (superusers, or an API token with the scope):
-
-| Operation | HTTP | Token scope |
-|---|---|---|
-| List | `GET /api/_c/kv/v1?prefix=storytime/` | `kv:read` |
-| Get | `GET /api/_c/kv/v1/get?name=storytime/settings` | `kv:read` |
-| Set | `POST /api/_c/kv/v1/set` with `{"name": "storytime/settings", "value": "{\"minutes\":15}"}` | `kv` |
-| Delete | `POST /api/_c/kv/v1/delete` with `{"name": "storytime/settings"}` | `kv` |
-
-`value` is a string, here and in the answers. Get answers `404 not_found` for a name with no value. The same operations
-are `pocketone remote kv ...` commands and MCP tools (`kv_list`, `kv_get`, `kv_set`, `kv_delete`).
-
 **Names:** the store is flat, and no part of a name means anything to it. Start yours with a prefix of your own
 (`storytime/`) so they stay apart from other code's.
 
-**Who can read it:** a superuser or a token with the `kv:read` scope reads every value, extensions' API keys and signing
-keys included, and `kv` changes them. Give those scopes only to something you'd trust with a superuser's rights.
+**Only code in the app reaches it.** It's a service contract: no HTTP API, MCP tools, CLI commands or token scopes,
+because every value is in it, extensions' API keys and signing keys included. To let people change a value, give your
+extension [settings](../../settings/v1/README.md) or a route of its own, which decide who may.
 
 ## Provide
 
@@ -72,7 +59,7 @@ Implement `kvv1.Store` and provide it in `Register` (`kvv1.Contract.Provide(app,
 over PocketBase's `_params` table, and steps aside for yours. Every reader and writer then uses yours; values already in
 the old store aren't copied.
 
-- Return a value exactly as it was set, `ErrNotFound` for a name with none, `ErrInvalidName` for an empty name and
+- Return a value exactly as it was set, `found` false for a name with none, `ErrInvalidName` for an empty name and
   `ErrTooLarge` for a value bigger than you keep.
 - If you keep values in the app's database, read and write with `extkit.AppFor(ctx, app)`: it's the caller's
   transaction when there is one. A store outside it can't take part: its writes stay when the transaction fails.

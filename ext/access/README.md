@@ -72,7 +72,7 @@ access:
 | `description` | Shown in Settings. |
 
 In Settings, a row is a line: `who [where filter] => grant, grant`, such as
-`users where role = 'support' => kv:read`. A row whose collection isn't an auth collection, whose filter doesn't run
+`users where role = 'support' => billing:read`. A row whose collection isn't an auth collection, whose filter doesn't run
 or whose grants aren't scopes is refused when saved, and a bad `pocketone.yaml` row stops the app at start.
 
 ## Use
