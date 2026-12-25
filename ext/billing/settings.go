@@ -132,8 +132,8 @@ func (s settingsSection) Notices(ctx context.Context) ([]settingsv1.Notice, erro
 	}
 	var out []settingsv1.Notice
 	for _, p := range l.Processors {
-		if page, ok := strings.CutPrefix(p.SetupURL, "#/settings/"); ok {
-			out = append(out, settingsv1.Notice{Page: page, Text: "Webhook URL:", Copy: p.WebhookURL})
+		if page, ok := strings.CutPrefix(p.SetupURL, "/_/"); ok {
+			out = append(out, settingsv1.Notice{Page: settingsv1.PageOf(strings.TrimSuffix(page, "/")), Text: "Webhook URL:", Copy: p.WebhookURL})
 		}
 	}
 	return out, nil

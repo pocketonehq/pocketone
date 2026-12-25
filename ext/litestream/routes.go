@@ -2,31 +2,18 @@ package litestream
 
 import (
 	"context"
-	"embed"
 	"encoding/json"
-	"io/fs"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/extkit"
 )
 
-//go:embed ui
-var uiFiles embed.FS
-
-// UI returns the admin extension (main.js): the history and restore part of Settings → Extensions → Litestream. The
-// form under it is rendered from the settings/v1 fields.
-func UI() fs.FS {
-	sub, _ := fs.Sub(uiFiles, "ui")
-	return sub
-}
-
 // Litestream has no routes of its own: restores go through litestream/v1 and its S3 destination through settings/v1.
 func (a *appHistory) onServe(se *core.ServeEvent) error {
 	if err := a.attach(); err != nil {
 		return err
 	}
-	se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: UI()})
 	return se.Next()
 }
 

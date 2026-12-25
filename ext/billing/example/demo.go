@@ -97,7 +97,7 @@ func (d *demo) ParseWebhook(_ context.Context, in extkit.RawIn) (paymentsv1.Even
 }
 
 func (d *demo) Portal(_ context.Context, in paymentsv1.PortalInput) (paymentsv1.Link, error) {
-	return paymentsv1.Link{URL: "/_/#/billing/customers"}, nil
+	return paymentsv1.Link{URL: "/_/billing/customers"}, nil
 }
 func (d *demo) Subscription(_ context.Context, in paymentsv1.Ref) (paymentsv1.Subscription, error) {
 	d.mu.Lock()

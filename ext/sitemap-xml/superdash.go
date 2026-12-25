@@ -13,6 +13,6 @@ func provideSuperdash(app core.App) {
 
 var superdashPages = []pluginv1.StubPage{
 	{Heading: pluginv1.HeadingSite, Order: 40, Label: "sitemap.xml", Path: "",
-		Now: "/_classic/#/settings/extensions/sitemap-xml", About: "The pages search engines should know about.",
-		Has: []string{"Pages to add and leave out", "The file as it's served"}},
+		About: "The pages search engines should know about.",
+		Has:   []string{"Pages to add and leave out", "The file as it's served"}},
 }

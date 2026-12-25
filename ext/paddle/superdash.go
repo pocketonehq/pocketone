@@ -13,6 +13,6 @@ func provideSuperdash(app core.App) {
 
 var superdashPages = []pluginv1.StubPage{
 	{Heading: pluginv1.HeadingBilling, Order: 20, Label: "Paddle", Path: "",
-		Now: "/_classic/#/settings/extensions/paddle", About: "Take payments with Paddle.",
-		Has: []string{"Keys and webhook", "Test the connection"}},
+		About: "Take payments with Paddle.",
+		Has:   []string{"Keys and webhook", "Test the connection"}},
 }

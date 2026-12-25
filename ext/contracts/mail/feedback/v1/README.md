@@ -16,7 +16,7 @@ each:
 
 ```json
 {"providers": [{"provider": "ses", "result": {"carries": true, "verified": "2026-12-05T21:04:11Z",
-  "lastReport": "2026-12-05T21:04:11Z", "summary": "Amazon SES · verified Dec 5, 2026 21:04 UTC", "setupUrl": "#/settings/extensions/ses"}}]}
+  "lastReport": "2026-12-05T21:04:11Z", "summary": "Amazon SES · verified Dec 5, 2026 21:04 UTC", "setupUrl": "/_/ses/"}}]}
 ```
 
 The events (`Raise`, `OnEvent`) and `Name` are Go only.

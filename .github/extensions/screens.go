@@ -9,16 +9,13 @@ import (
 	"strings"
 )
 
-// screensOwner is the one script that may add to PocketBase's screens: it draws the extensions' notices.
-const screensOwner = "ext/contracts/settings/v1/ui/main.js"
-
 var (
 	pbEventName = regexp.MustCompile(`pbEvent:\s*"([^"]+)"`)
 	// a listener's event name, or a selector on the attribute the dashboard puts the name in
 	screenUse = regexp.MustCompile("[\"'`](?:un)?mount:([A-Za-z0-9_]+)[\"'`]|data-pb[~|^$*]?=\\\\?[\"']?([A-Za-z0-9_]+)")
 )
 
-// checkScreens: an extension adds to its own pages, never to PocketBase's (docs/extensions.md, Where it goes). A
+// checkScreens: an extension adds to its own pages, never to PocketBase's (docs/extensions.md, Dashboard pages). A
 // PocketBase screen fires mount:<name> and unmount:<name> for each pbEvent in ui/src, and its element has data-pb=<name>;
 // no script in ext/ names one. A name a script puts together as it runs isn't seen.
 func checkScreens() []string {
@@ -36,12 +33,9 @@ func checkScreens() []string {
 	}
 	var problems []string
 	err = scanFiles("ext", func(path, src string) {
-		if path == screensOwner {
-			return
-		}
 		for _, m := range screenUse.FindAllStringSubmatch(src, -1) {
 			if name := m[1] + m[2]; screens[name] {
-				problems = append(problems, fmt.Sprintf("%s: adds to PocketBase's screen %q; show it on the extension's own page, or as a settings/v1 notice (docs/extensions.md, Where it goes)", path, name))
+				problems = append(problems, fmt.Sprintf("%s: adds to PocketBase's screen %q; show it on a page of the extension's own (docs/extensions.md, Dashboard pages)", path, name))
 			}
 		}
 	})

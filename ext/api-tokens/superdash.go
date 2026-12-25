@@ -13,6 +13,6 @@ func provideSuperdash(app core.App) {
 
 var superdashPages = []pluginv1.StubPage{
 	{Heading: pluginv1.HeadingAccess, Order: 30, Label: "API tokens", Path: "",
-		Now: "/_classic/#/settings/extensions/api-tokens", About: "Tokens that let scripts and other apps in.",
-		Has: []string{"Create a token, with what it may do", "When each was last used", "Revoke a token"}},
+		About: "Tokens that let scripts and other apps in.",
+		Has:   []string{"Create a token, with what it may do", "When each was last used", "Revoke a token"}},
 }

@@ -13,6 +13,6 @@ func provideSuperdash(app core.App) {
 
 var superdashPages = []pluginv1.StubPage{
 	{Heading: pluginv1.HeadingSystem, Order: 60, Label: "Database size", Path: "",
-		Now: "/_classic/#/settings/extensions/vacuum", About: "Give freed space in the databases back to the disk.",
-		Has: []string{"When it last ran, and what it freed", "Its schedule"}},
+		About: "Give freed space in the databases back to the disk.",
+		Has:   []string{"When it last ran, and what it freed", "Its schedule"}},
 }

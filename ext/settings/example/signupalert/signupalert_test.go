@@ -101,13 +101,11 @@ func TestGuideShowsTheCode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"signupalert.go", "ui/main.js"} {
-		code, err := os.ReadFile(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !strings.Contains(string(guide), "\n"+string(code)+"```") {
-			t.Errorf("docs/extensions.md must show ext/settings/example/signupalert/%s exactly", name)
-		}
+	code, err := os.ReadFile("signupalert.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(guide), "\n"+string(code)+"```") {
+		t.Error("docs/extensions.md must show ext/settings/example/signupalert/signupalert.go exactly")
 	}
 }

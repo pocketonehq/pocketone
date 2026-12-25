@@ -194,7 +194,7 @@ func TestText(t *testing.T) {
 func TestModelsSetupURL(t *testing.T) {
 	app, _ := setup(t)
 	ctx := context.Background()
-	const want = "#/settings/extensions/llm?tab=providers"
+	const want = "/_/llm/providers"
 	em := embedv1.Contract.Must(app)
 	if ms, err := em.Models(ctx, extkit.Internal, llmcalltypesv1.ModelsInput{}); err != nil || ms.SetupURL != want {
 		t.Fatalf("with a provider: %+v %v", ms, err)

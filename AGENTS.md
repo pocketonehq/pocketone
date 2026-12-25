@@ -30,7 +30,7 @@ Read [docs/contracts.md](docs/contracts.md) (the idea) and [docs/extensions.md](
 Extensions meet only through **contracts**: named, versioned Go interfaces in `ext/contracts/<id path>/vN/`, listed in
 the catalogue [ext/contracts/README.md](ext/contracts/README.md). Design the contracts before the extension, in this
 order of preference ([Adding a contract](ext/contracts/ADDING.md) has the details): **use** an existing contract;
-**extend** one without changing its promise (provide it in a chain, `Contract.Wrap`, `cli.commands/v1`, `Contract.UI`;
+**extend** one without changing its promise (provide it in a chain, `Contract.Wrap`, `cli.commands/v1`;
 a changed promise is a new `vN+1`, never an edit to a published `vN`); **invent** a new one only when none fits, small
 and named for what it does, with the contracts you checked named in the commit message. Contracts are reviewed like
 core.

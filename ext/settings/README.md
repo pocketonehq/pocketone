@@ -9,7 +9,7 @@ summary: "One API for the settings an app's admins change for its extensions. On
 # Settings
 
 One API for the settings an app's admins change for its extensions: Litestream's S3 bucket, Bulk Mail's sending settings,
-and any extension that registers a section. The dashboard screens, the CLI and agents all use it.
+and any extension that registers a section. The HTTP API and agents use it.
 
 ## Install
 
@@ -50,9 +50,9 @@ An app with one extension that has settings, [`signupalert`](example/signupalert
 [Admin settings](../../docs/extensions.md#admin-settings) in the extension guide explains its code.
 
 ```go
-// Command example is a PocketOne app with one extension that has admin settings, signupalert: Settings → Extensions →
-// Signup alert in the dashboard, and `curl -H "Authorization: <superuser token>" http://127.0.0.1:8090/api/_c/settings/v1`.
-// With a `signup-alert: {url: ...}` section in pocketone.yaml, the same page is read-only.
+// Command example is a PocketOne app with one extension that has admin settings, signupalert:
+// `curl -H "Authorization: <superuser token>" http://127.0.0.1:8090/api/_c/settings/v1`.
+// With a `signup-alert: {url: ...}` section in pocketone.yaml, its settings are read-only.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password.
 package main

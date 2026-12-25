@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"maps"
 	"net/http"
 	"net/url"
@@ -556,35 +555,6 @@ func providedWires(app core.App) []mounter {
 	return mine
 }
 
-var (
-	uisMu sync.Mutex
-	uis   = map[ContractID]core.UIExtension{}
-)
-
-// UI gives the contract a dashboard screen (an admin extension: main.js and friends in fsys), shown on every app that
-// provides the contract, whichever extension provides it. The screen calls the contract's API, so it works the same
-// for every provider. Call it where the contract is declared.
-func (c *Contract[T]) UI(name string, fsys fs.FS) *Contract[T] {
-	uisMu.Lock()
-	uis[c.id] = core.UIExtension{Name: name, FS: fsys}
-	uisMu.Unlock()
-	return c
-}
-
-// mountUIs adds the dashboard screens of the contracts app provides.
-func mountUIs(app core.App, se *core.ServeEvent) {
-	uisMu.Lock()
-	defer uisMu.Unlock()
-	if len(uis) == 0 {
-		return
-	}
-	for _, id := range Provided(app) {
-		if u, ok := uis[id]; ok {
-			se.UIExtensions = append(se.UIExtensions, u)
-		}
-	}
-}
-
 // mountWires binds every wire contract that app's seal gave a provider to app's router.
 func mountWires(app core.App) {
 	mine := providedWires(app)
@@ -595,7 +565,6 @@ func mountWires(app core.App) {
 		for _, w := range mine {
 			w.Mount(app, se)
 		}
-		mountUIs(app, se)
 		return se.Next()
 	})
 }

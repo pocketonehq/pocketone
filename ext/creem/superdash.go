@@ -13,6 +13,6 @@ func provideSuperdash(app core.App) {
 
 var superdashPages = []pluginv1.StubPage{
 	{Heading: pluginv1.HeadingBilling, Order: 20, Label: "Creem", Path: "",
-		Now: "/_classic/#/settings/extensions/creem", About: "Take payments with Creem.",
-		Has: []string{"Keys and webhook", "Test the connection"}},
+		About: "Take payments with Creem.",
+		Has:   []string{"Keys and webhook", "Test the connection"}},
 }

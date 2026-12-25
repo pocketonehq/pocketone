@@ -13,6 +13,6 @@ func provideSuperdash(app core.App) {
 
 var superdashPages = []pluginv1.StubPage{
 	{Heading: pluginv1.HeadingMail, Order: 40, Label: "Mail relay", Path: "",
-		Now: "/_classic/#/settings/extensions/mailrelay", About: "Mail the app's host sends for it when the app has no mail server.",
-		Has: []string{"Whether the app uses it", "Its limits"}},
+		About: "Mail the app's host sends for it when the app has no mail server.",
+		Has:   []string{"Whether the app uses it", "Its limits"}},
 }

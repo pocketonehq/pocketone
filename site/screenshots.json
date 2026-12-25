@@ -218,15 +218,6 @@
       "retake": "top nav → Settings; a scratch app with the collections from the Collections and fields, API rules and Authentication pages' migrations and a few posts; dashboard /_/ signed in as a superuser, light theme, 1280x800"
     },
     {
-      "file": "site/pb_pages/(main)/docs/screenshots/dashboard-extension-settings.webp",
-      "shows": "An extension's settings page: a switch, a webhook URL and a token, with Test and Save",
-      "pages": [
-        "/docs/writing-an-extension"
-      ],
-      "feature": "dashboard: Settings → Extensions → an extension's page (ext/contracts/settings/v1/ui, ext/settings/example)",
-      "retake": "cd ext/settings && go run ./example serve; dashboard /_/ signed in as admin@example.com, Settings → Extensions → Signup alert; save a webhook URL (https://hooks.example.com/signups), a token and the switch on; light theme, 1280x800"
-    },
-    {
       "file": "site/pb_pages/assets/home-campaigns.webp",
       "shows": "Mail → Campaigns with three campaigns: a draft, one that repeats every week and one that's done",
       "pages": [

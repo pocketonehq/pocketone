@@ -5,8 +5,8 @@ import (
 	"pocketone.dev/ext/extkit"
 )
 
-// Bulk mail's unpublished API, at /api/_ext/bulkmail/: what its own dashboard screens call and nothing else does.
-// It changes with ui/main.js, with no promise to anyone else; what others call is bulkmail/v1.
+// Bulk mail's unpublished API, at /api/_ext/bulkmail/: for its own dashboard pages, and nothing else.
+// It changes with them, with no promise to anyone else; what others call is bulkmail/v1.
 
 // footerInput is a footer to preview and the postal address to show in it.
 type footerInput struct {

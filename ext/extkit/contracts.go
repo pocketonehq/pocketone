@@ -152,7 +152,6 @@ func autoSeal(app core.App) {
 			for _, w := range providedWires(app) {
 				w.Mount(app, se)
 			}
-			mountUIs(app, se)
 		}
 		return se.Next()
 	})

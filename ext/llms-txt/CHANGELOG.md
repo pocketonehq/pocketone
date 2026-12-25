@@ -8,7 +8,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- Site → llms.txt in the sidebar of [Superdash](../superdash/README.md). The pages only say what they will hold so far.
+- Site → llms.txt in the sidebar of [Superdash](../superdash/README.md). This replaces what the extension showed in PocketBase's dashboard, which is gone. The new pages only say what they will hold so far.
 
 ## 0.0.2 (2026-12-24)
 

@@ -37,7 +37,7 @@ func TestWithBilling(t *testing.T) {
 		t.Fatal("paddle isn't a payments/v1 processor")
 	}
 	// Billing links to its settings page
-	if info, err := p.Info(t.Context()); err != nil || info.SetupURL != "#/settings/extensions/paddle" {
+	if info, err := p.Info(t.Context()); err != nil || info.SetupURL != "/_/paddle/" {
 		t.Fatalf("Info = %+v, %v", info, err)
 	}
 	// its SKU prices live in its own collection

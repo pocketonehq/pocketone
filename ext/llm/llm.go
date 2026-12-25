@@ -7,9 +7,6 @@
 package llm
 
 import (
-	"embed"
-	"io/fs"
-
 	accessv1 "pocketone.dev/ext/contracts/access/v1"
 	"pocketone.dev/ext/contracts/types/llm/call/v1"
 
@@ -67,10 +64,6 @@ func (*Extension) Contracts() extkit.Contracts {
 // Register implements extkit.Extension.
 func (*Extension) Register(app core.App, _ extkit.Config) error {
 	r := &router{app: app}
-	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
-		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: UI()})
-		return se.Next()
-	})
 	provideSuperdash(app)
 	settingsv1.Add(app, settingsSection{r: r})
 	// every signed-in account may see its own usage (llm.ledger/v1 remaining and spent); a superuser may switch it off
@@ -94,13 +87,4 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 	videov1.Contract.Provide(app, videoService{jobService{r, llmcalltypesv1.KindVideo}})
 	ledgerv1.Contract.Provide(app, ledgerService{r})
 	return nil
-}
-
-//go:embed ui
-var uiFiles embed.FS
-
-// UI is the dashboard's Settings → Extensions → LLM screen (main.js).
-func UI() fs.FS {
-	sub, _ := fs.Sub(uiFiles, "ui")
-	return sub
 }

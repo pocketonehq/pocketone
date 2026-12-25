@@ -60,9 +60,8 @@ type Info struct {
 	// ViewPath is a path on the app that shows what the settings produce, such as "/robots.txt". The page links to it.
 	ViewPath string `json:"viewPath,omitempty"`
 
-	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
-	// Each field's Key is a top-level key of Values. A section without fields has
-	// no page unless its extension draws one (window.pocketone.settingsPages; docs/extensions.md, "A page you draw yourself").
+	// Fields describe the section's values as a form, so a page can be drawn from them.
+	// Each field's Key is a top-level key of Values.
 	Fields []Field `json:"fields,omitempty"`
 
 	// TestIf is the Key of a FieldBool: the form offers Test while that one is on. Empty: always.
@@ -81,7 +80,7 @@ const (
 // PageOf is the page of another extension's settings, for a [Notice] about something they depend on.
 func PageOf(extension string) string { return "extensions/" + extension }
 
-// Notice is one line on a settings page of PocketBase or another extension. The dashboard shows it under the page's form, with the section's
+// Notice is one line on a settings page of PocketBase or another extension. A dashboard shows it under the page's form, with the section's
 // Title and, when the section has a page of its own, a link to it.
 type Notice struct {
 	Page string `json:"page"`           // PageApplication, PageMail or PageOf(extension)

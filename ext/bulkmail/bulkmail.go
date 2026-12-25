@@ -8,12 +8,10 @@ package bulkmail
 
 import (
 	"crypto/rand"
-	"embed"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	validation "ganigeorgiev.com/pocketbase/ozzo-validation/v4"
-	"io/fs"
 	"strings"
 	"sync"
 	"time"
@@ -128,9 +126,6 @@ type SuppressEvent struct {
 	Suppression *core.Record
 }
 
-//go:embed ui
-var uiFiles embed.FS
-
 // MustRegister is [Register] that panics on error.
 func MustRegister(app core.App, cfg Config) *BulkMail {
 	bm, err := Register(app, cfg)
@@ -180,11 +175,6 @@ func Register(app core.App, cfg Config) (*BulkMail, error) {
 	bm.provide(app) // bulkmail/v1, mail.suppression/v1, mail.feedback/v1, its settings/v1 section
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
-		ui, err := fs.Sub(uiFiles, "ui")
-		if err != nil {
-			return err
-		}
-		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: "bulkmail", FS: ui})
 		bm.bindScreens(se)
 		if _, err := bm.Settings(); err != nil { // makes the signing secret now, not in a transaction that first needs it
 			return err

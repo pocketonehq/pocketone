@@ -40,10 +40,10 @@ Every extension has its own README (its page in the catalogue), a version, a cha
 | `Register(app, cfg)` | binds it to an app: its hooks, its contracts | every app it runs on |
 | `Contracts()` | the contracts it implements, requires, wraps and works with | the startup lines, the contract catalogue |
 | Settings | its `pocketone.yaml` section, read on start | `pocketone config`, the [pocketone.yaml reference](/docs/config-reference) |
-| Admin settings | what the app's superusers change while it runs ([how to add them](extensions.md#admin-settings)) | its page under Extensions in the dashboard's Settings |
+| Admin settings | what the app's superusers change while it runs ([how to add them](extensions.md#admin-settings)) | the settings API and MCP tools |
 | Migrations | its own tables, tracked apart from the app's `pb_migrations` | `_<name>_*` collections |
 | `BindJS`, `TypeScript()` | a global for hooks and page code (`$llm`, `$kv`) and its types | the [JavaScript API](/docs/reference/javascript) |
-| A dashboard screen | the contract's `UI` | the dashboard's sidebar |
+| Dashboard pages | a [plugin](extensions.md#dashboard-pages) through `dashboard.plugin/v1` | the dashboard's sidebar |
 | Disposable files | caches it can rebuild | `pb_cache/<name>/` |
 
 Everything a client can call is a contract. The only other routes an extension serves are for its own dashboard

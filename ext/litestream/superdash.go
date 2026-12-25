@@ -13,6 +13,6 @@ func provideSuperdash(app core.App) {
 
 var superdashPages = []pluginv1.StubPage{
 	{Heading: pluginv1.HeadingSystem, Order: 50, Label: "Point-in-time restore", Path: "",
-		Now: "/_classic/#/settings/extensions/litestream", About: "Put the database back to how it was at a moment you choose.",
-		Has: []string{"How far back the history goes", "Restore to a moment", "Where the history is kept"}},
+		About: "Put the database back to how it was at a moment you choose.",
+		Has:   []string{"How far back the history goes", "Restore to a moment", "Where the history is kept"}},
 }

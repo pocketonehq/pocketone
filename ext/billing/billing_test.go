@@ -45,7 +45,7 @@ func (f *fakeProc) Name() string { return f.name }
 func (f *fakeProc) Info(context.Context) (paymentsv1.Info, error) {
 	info := paymentsv1.Info{Name: f.name, Title: "Fake", Configured: true, MerchantOfRecord: true, Sandbox: true}
 	if f.name == "new" { // the others have no settings page
-		info.SetupURL = "#/settings/extensions/new"
+		info.SetupURL = "/_/new/"
 	}
 	return info, nil
 }

@@ -7,8 +7,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Stub is a plugin whose pages aren't built yet: each says what it will hold, and where to do that for now. It holds a
-// feature's place in the sidebar. For superusers only.
+// Stub is a plugin whose pages aren't built yet: each says what it will hold. It keeps a feature's place
+// in the sidebar. For superusers only.
 type Stub struct {
 	Folder string // the plugin's Name
 	Pages  []StubPage
@@ -22,7 +22,7 @@ type StubPage struct {
 	Path    string // as [Link]'s
 	About   string // what the page is for, in one sentence
 	Has     []string
-	Now     string // the address of the screen that does it for now
+	Now     string // optional: the address of the PocketBase screen that does it for now
 }
 
 var _ Plugin = Stub{}
@@ -30,7 +30,7 @@ var _ Plugin = Stub{}
 var stubBody = template.Must(template.New("stub").Parse(`<p>{{.About}}</p>
 <p><strong>This page isn't built yet.</strong> It will have:</p>
 <ul>{{range .Has}}<li>{{.}}</li>{{end}}</ul>
-<p>For now, use <a href="{{.Now}}">the page in PocketBase's dashboard</a>.</p>
+{{if .Now}}<p>For now, use <a href="{{.Now}}">the page in PocketBase's dashboard</a>.</p>{{end}}
 `))
 
 // Name implements [Plugin].

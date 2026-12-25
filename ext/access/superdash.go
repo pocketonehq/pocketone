@@ -13,6 +13,6 @@ func provideSuperdash(app core.App) {
 
 var superdashPages = []pluginv1.StubPage{
 	{Heading: pluginv1.HeadingAccess, Order: 20, Label: "Who can do what", Path: "",
-		Now: "/_classic/#/settings/extensions/access", About: "Which accounts may use which features.",
-		Has: []string{"The rules, by collection and by record"}},
+		About: "Which accounts may use which features.",
+		Has:   []string{"The rules, by collection and by record"}},
 }

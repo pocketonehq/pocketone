@@ -34,7 +34,7 @@ type cachedList struct {
 }
 
 // setupURL is the dashboard page where providers are added.
-const setupURL = "#/settings/extensions/" + Name + "?tab=providers"
+const setupURL = "/_/" + Name + "/providers"
 
 // listTTL is how long a provider's model list is kept before it's listed again.
 const listTTL = 30 * time.Minute

@@ -13,15 +13,15 @@ func provideSuperdash(app core.App) {
 
 var superdashPages = []pluginv1.StubPage{
 	{Heading: pluginv1.HeadingAI, Order: 10, Label: "Usage", Path: "",
-		Now: "/_classic/#/settings/extensions/llm", About: "What the app's model calls used and cost.",
-		Has: []string{"Dollars, calls and tokens over time", "By model, kind, person or day", "The latest calls"}},
+		About: "What the app's model calls used and cost.",
+		Has:   []string{"Dollars, calls and tokens over time", "By model, kind, person or day", "The latest calls"}},
 	{Heading: pluginv1.HeadingAI, Order: 10, Label: "Providers", Path: "providers",
-		Now: "/_classic/#/settings/extensions/llm", About: "Where the app's models come from.",
-		Has: []string{"Add, edit and test a provider"}},
+		About: "Where the app's models come from.",
+		Has:   []string{"Add, edit and test a provider"}},
 	{Heading: pluginv1.HeadingAI, Order: 10, Label: "Models", Path: "models",
-		Now: "/_classic/#/settings/extensions/llm", About: "The models the providers offer.",
-		Has: []string{"Search models, with prices", "Which ones the app may use"}},
+		About: "The models the providers offer.",
+		Has:   []string{"Search models, with prices", "Which ones the app may use"}},
 	{Heading: pluginv1.HeadingAI, Order: 10, Label: "Limits", Path: "limits",
-		Now: "/_classic/#/settings/extensions/llm", About: "How much the app, its users and its guests may use.",
-		Has: []string{"Limits by cost, tokens or calls, a day or a month"}},
+		About: "How much the app, its users and its guests may use.",
+		Has:   []string{"Limits by cost, tokens or calls, a day or a month"}},
 }

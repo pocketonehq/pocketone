@@ -13,6 +13,6 @@ func provideSuperdash(app core.App) {
 
 var superdashPages = []pluginv1.StubPage{
 	{Heading: pluginv1.HeadingSite, Order: 30, Label: "robots.txt", Path: "",
-		Now: "/_classic/#/settings/extensions/robots-txt", About: "What crawlers may visit.",
-		Has: []string{"Whether the site may be indexed", "Your own rules", "The file as it's served"}},
+		About: "What crawlers may visit.",
+		Has:   []string{"Whether the site may be indexed", "Your own rules", "The file as it's served"}},
 }

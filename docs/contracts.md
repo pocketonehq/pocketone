@@ -98,8 +98,6 @@ Write the interface, mark its operations, run `go generate`, and a wire contract
 | Hooks | `remotev1.OnRestart(app, ...)` in Go, `onRemoteRestart(...)` in `pb_hooks` |
 | Client | `remotev1.NewClient(url, token, nil).Restart(...)` |
 
-A contract can also bring a dashboard screen that works for any provider, as `settings/v1` does.
-
 ## Who provides what
 
 When an app starts, PocketOne settles every contract and says what it decided:

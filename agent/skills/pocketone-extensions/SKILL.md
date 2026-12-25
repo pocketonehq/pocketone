@@ -48,8 +48,7 @@ Choose in this order:
    put it in `Requires` or `WorksWith`. If one promises what you offer, provide it: your extension then stands in for
    the current provider (a default steps aside; otherwise `providers:` in `pocketone.yaml` picks).
 2. **Extend one without changing its promise:** join a chain (`mail.fallback/v1`), decorate whatever provides it
-   (`Contract.Wrap`, declared in `Wraps`), add or replace `pocketone` commands (`cli.commands/v1`), or give it an
-   admin screen (`Contract.UI`).
+   (`Contract.Wrap`, declared in `Wraps`), or add or replace `pocketone` commands (`cli.commands/v1`).
 3. **Add a new contract only when none fits.** Name it for what it does (`mail.fallback/v1`), not for your extension, unless one technology does the job and its name is what people call it (`litestream/v1`). A
    new optional ability beside an existing contract is a small companion contract (`mail.suppression/v1` beside
    `bulkmail/v1`), not a modified copy. It goes in the same pull request, in `ext/contracts/<id path>/v1/`, with a
@@ -118,7 +117,7 @@ ext/<name>/
   conformance_test.go  required
   modes_test.go        the feature on the real binary, in every mode it runs in
   example/main.go      required: the smallest program that shows it working
-  ui/                  optional: admin screens (embedded main.js)
+  superdash.go         optional: its pages in the dashboard (dashboard.plugin/v1)
   site/                optional: more docs pages, served under its pocketone.dev page
 ```
 
@@ -149,16 +148,16 @@ func (e *Extension) Register(app core.App, cfg extkit.Config) error {
 
 - **Settings in `pocketone.yaml`:** `extkit.NewSection(name, defaults, doc)`, with a `doc:"…"` struct tag on each
   key (it feeds `pocketone config --json` and the key table on your page). An empty section means all defaults.
-- **Settings admins change in the dashboard** go through `settings/v1`: `settingsv1.Add(app, section)` in `Register`,
-  with `Fields` in the section's `Info`, gives a page under Settings → Extensions with Save and Test and no JavaScript.
+- **Settings an app's admins change** go through `settings/v1`: `settingsv1.Add(app, section)` in `Register`,
+  with `Fields` in the section's `Info`, gives the settings an HTTP API and MCP tools, with Save and Test.
   Copy the complete example in the guide's [Admin settings](reference/docs/writing-an-extension.md#admin-settings).
 - **Per-app state** in `app.Store()`; shared resources close through `extkit.Closer` (`Close(ctx) error`).
 - **Per-instance keys** (bucket prefixes, rate-limit keys) from `extkit.AppID(app)`; never build paths from request
   input. One extension value serves many apps on a multisite host.
 - **A JS API** for `pb_hooks`: `BindJS(app, rt)` sets globals, and a `TypeScript()` method declares their types.
-- **Admin screens** that aren't a settings form: append `core.UIExtension{Name, FS}` to `se.UIExtensions` in `OnServe`.
-  Never add to PocketBase's own screens; a `Notices` method on the section puts one line on Settings → Mail settings.
-  The guide's [Where it goes](reference/docs/writing-an-extension.md#where-it-goes) says which place fits.
+- **Dashboard pages** are a plugin of Superdash: provide `dashboard.plugin/v1` in `Register`, from the extension's own
+  `superdash.go`. Never use `se.UIExtensions`, which adds to PocketBase's own dashboard. The guide's
+  [Dashboard pages](reference/docs/writing-an-extension.md#dashboard-pages) has the details.
 - **MCP tools** are named `<name>_<verb>_<noun>` (`pb_` is reserved).
 - **Host extensions** (gates, TLS, middleware, runtimes, instance sources) are `multisite.Extension`s with `Name()`
   and `RegisterHost(h)`.

@@ -4,11 +4,9 @@ package signupalert
 import (
 	"bytes"
 	"context"
-	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"net/http"
 	"net/url"
 	"strings"
@@ -35,9 +33,6 @@ type Settings struct {
 
 // Section is `signup-alert:` in pocketone.yaml.
 var Section = extkit.NewSection(Name, Settings{}, "Posts to a webhook when someone signs up.")
-
-//go:embed ui
-var uiFiles embed.FS
 
 // Extension posts to a webhook when someone signs up.
 type Extension struct{}
@@ -78,11 +73,6 @@ func (*Extension) Register(app core.App, cfg extkit.Config) error {
 			}
 		})
 		return e.Next()
-	})
-	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
-		ui, _ := fs.Sub(uiFiles, "ui")
-		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: ui})
-		return se.Next()
 	})
 	return nil
 }

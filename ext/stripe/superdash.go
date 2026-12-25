@@ -13,6 +13,6 @@ func provideSuperdash(app core.App) {
 
 var superdashPages = []pluginv1.StubPage{
 	{Heading: pluginv1.HeadingBilling, Order: 20, Label: "Stripe", Path: "",
-		Now: "/_classic/#/settings/extensions/stripe", About: "Take payments with Stripe.",
-		Has: []string{"Keys and webhook", "Test the connection"}},
+		About: "Take payments with Stripe.",
+		Has:   []string{"Keys and webhook", "Test the connection"}},
 }

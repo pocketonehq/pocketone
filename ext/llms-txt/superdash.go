@@ -13,6 +13,6 @@ func provideSuperdash(app core.App) {
 
 var superdashPages = []pluginv1.StubPage{
 	{Heading: pluginv1.HeadingSite, Order: 50, Label: "llms.txt", Path: "",
-		Now: "/_classic/#/settings/extensions/llms-txt", About: "What AI agents read about the site.",
-		Has: []string{"Your own text", "The file as it's served"}},
+		About: "What AI agents read about the site.",
+		Has:   []string{"Your own text", "The file as it's served"}},
 }

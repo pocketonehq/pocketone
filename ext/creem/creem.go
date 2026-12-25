@@ -45,7 +45,7 @@ func (c *Creem) Info(context.Context) (paymentsv1.Info, error) {
 	if err != nil {
 		return paymentsv1.Info{}, err
 	}
-	return paymentsv1.Info{Name: Name, Title: "Creem", SetupURL: "#/settings/extensions/" + Name, MerchantOfRecord: true, Sandbox: testKey(set.APIKey),
+	return paymentsv1.Info{Name: Name, Title: "Creem", SetupURL: "/_/" + Name + "/", MerchantOfRecord: true, Sandbox: testKey(set.APIKey),
 		Configured: set.APIKey != "" && set.WebhookSecret != ""}, nil
 }
 

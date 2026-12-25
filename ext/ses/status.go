@@ -99,7 +99,7 @@ func (s *SES) Status(context.Context) (feedbackv1.Status, error) {
 		return feedbackv1.Status{}, err
 	}
 	out := feedbackv1.Status{Carries: s.carries(), Verified: s.verified(st), LastReport: st.LastReport,
-		SetupURL: "#/settings/extensions/" + Name}
+		SetupURL: "/_/" + Name + "/"}
 	parts := []string{"Amazon SES"}
 	switch {
 	case !out.Carries:

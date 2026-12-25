@@ -8,11 +8,9 @@ package vacuum
 import (
 	"context"
 	"database/sql"
-	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"sync"
@@ -116,23 +114,9 @@ func (*Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{Implements: extkit.IDs("vacuum/v1", "dashboard.plugin/v1"), WorksWith: extkit.IDs("settings/v1")}
 }
 
-//go:embed ui
-var uiFiles embed.FS
-
-// UI adds the last and next run to the dashboard's Vacuum section on Settings → Extensions (main.js). The section's form
-// is rendered from its settings/v1 fields.
-func UI() fs.FS {
-	sub, _ := fs.Sub(uiFiles, "ui")
-	return sub
-}
-
 // Register implements extkit.Extension: vacuum/v1, a settings/v1 section and the schedule, unless the app's host
 // provides vacuum/v1 for its instances (then the host does it, and the section shows its schedule, read-only).
 func (*Extension) Register(app core.App, _ extkit.Config) error {
-	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
-		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: UI()})
-		return se.Next()
-	})
 	provideSuperdash(app)
 	if extkit.HostProvides(app, vacuumv1.Contract.ID()) {
 		settingsv1.Add(app, hostSection{app})

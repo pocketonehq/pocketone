@@ -45,7 +45,7 @@ func (p *Paddle) Info(context.Context) (paymentsv1.Info, error) {
 	if err != nil {
 		return paymentsv1.Info{}, err
 	}
-	return paymentsv1.Info{Name: Name, Title: "Paddle", SetupURL: "#/settings/extensions/" + Name, MerchantOfRecord: true, Sandbox: set.sandbox(),
+	return paymentsv1.Info{Name: Name, Title: "Paddle", SetupURL: "/_/" + Name + "/", MerchantOfRecord: true, Sandbox: set.sandbox(),
 		Configured: set.APIKey != "" && set.WebhookSecret != "" && set.ClientToken != ""}, nil
 }
 

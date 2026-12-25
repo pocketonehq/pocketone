@@ -13,6 +13,6 @@ func provideSuperdash(app core.App) {
 
 var superdashPages = []pluginv1.StubPage{
 	{Heading: pluginv1.HeadingMail, Order: 30, Label: "Amazon SES", Path: "",
-		Now: "/_classic/#/settings/extensions/ses", About: "Hear about bounces and complaints from Amazon SES.",
-		Has: []string{"The settings", "A checklist of the setup steps", "Send a test bounce"}},
+		About: "Hear about bounces and complaints from Amazon SES.",
+		Has:   []string{"The settings", "A checklist of the setup steps", "Send a test bounce"}},
 }

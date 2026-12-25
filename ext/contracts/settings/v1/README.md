@@ -37,27 +37,17 @@ and declares `WorksWith: extkit.IDs("settings/v1")`.
 [Admin settings](../../../../docs/extensions.md#admin-settings) in the extension guide walks through a complete one.
 
 Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret`, `bool`, `number`, `select`, `url` or
-`readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. A field with `ShowIf`, the
-key of a `bool` field, shows only while that one is on; `TestIf` on the `Info` does the same for Test. A saved
-`secret` has a **Remove** link, which sends `null`: read the field with `settingsv1.Secret`, and say in `OnRemove` what
-stops working without it. The section gets its own page, listed by its `Title` under **Extensions** in the Settings
-sidebar.
+`readonly`, help), so a dashboard can draw its form. [Superdash](../../../../ext/superdash/README.md) doesn't yet. A field
+with `ShowIf`, the key of a `bool` field, is only for while that one is on; `TestIf` on the `Info` does the same for
+Test. For a saved `secret`, `null` removes it: read the field with `settingsv1.Secret`, and say in `OnRemove` what stops
+working without it. A section without a `Save` method is read-only: the host sets the values.
 
-When a form can't hold it, an extension draws its page from a dashboard script: it sets
-`window.pocketone.settingsPages["<extension>"]` to `{ title, draw }`, and the page is listed under **Extensions** too
-([A page you draw yourself](../../../../docs/extensions.md#a-page-you-draw-yourself)). It needs a section, without fields,
-only if it has settings. A feature that keeps its settings on its own screens sets `{ title, href }` instead, and the
-list links to them; `window.pocketone.settings.mount("<extension>")` draws the form there.
+A page of the extension's own is a [dashboard plugin](../../dashboard/plugin/v1/README.md).
 
-`ViewPath` is a path on the app that shows what the settings produce, such as `/robots.txt`; the form links to it.
+`ViewPath` is a path on the app that shows what the settings produce, such as `/robots.txt`, for a page to link to.
 
-To show more than fields, such as when something last ran, add a script to the dashboard that listens for
-`mount:settingsSection:<extension>` and appends to the section's element (`e.detail`). The element fires `saved` after
-each save. A section without a `Save` method is read-only: the form shows its values and says the host sets them.
-
-A section that is also a `settingsv1.Noticer` can put one line on a PocketBase settings page, with its title and, if
-it has one, a link to its own page. Return a notice only while the extension changes what that page does, or needs setting up because of what's
-set there: Amazon SES returns one while the app's SMTP server is SES's. The pages are `settingsv1.PageApplication`
+A section that is also a `settingsv1.Noticer` can say one line about another settings page. Return a
+notice only while the extension changes what that page does, or needs setting up because of what's set there: Amazon SES returns one while the app's SMTP server is SES's. The pages are `settingsv1.PageApplication`
 (Settings → Application), `settingsv1.PageMail` (Settings → Mail settings) and `settingsv1.PageOf("billing")` (another
 extension's settings). `Copy` is a value to show with a copy button. List returns the notices with each section.
 

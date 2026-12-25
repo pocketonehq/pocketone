@@ -13,11 +13,9 @@ package apitokens
 import (
 	"crypto/sha256"
 	"database/sql"
-	"embed"
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io/fs"
 	issuev1 "pocketone.dev/ext/contracts/api-tokens/issue/v1"
 	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
 	verifyv1 "pocketone.dev/ext/contracts/api-tokens/verify/v1"
@@ -77,9 +75,6 @@ type Tokens struct {
 	expiring sync.Map // ids DeleteExpired is deleting right now (OnRevoke callbacks skip them: a refresh token outlives its expired access token)
 }
 
-//go:embed ui
-var uiFiles embed.FS
-
 // MustRegister is [Register] that panics on error.
 func MustRegister(app core.App, cfg Config) *Tokens {
 	t, err := Register(app, cfg)
@@ -89,8 +84,8 @@ func MustRegister(app core.App, cfg Config) *Tokens {
 	return t
 }
 
-// Register adds API tokens to app: the _api_tokens_tokens collection (on bootstrap), the bearer middleware, routes and
-// dashboard screen (on serve; shown by settings/v1), and on a *pocketbase.PocketBase the `token` command. Call it before app.Start(), or
+// Register adds API tokens to app: the _api_tokens_tokens collection (on bootstrap), the bearer middleware and
+// routes (on serve), and on a *pocketbase.PocketBase the `token` command. Call it before app.Start(), or
 // from an extension's Register (as [Extension] does).
 func Register(app core.App, cfg Config) (*Tokens, error) {
 	if cfg.Now == nil {
@@ -133,11 +128,6 @@ func Register(app core.App, cfg Config) (*Tokens, error) {
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.Router.Bind(t.middleware(), t.scopeHeadersMiddleware())
-		ui, err := fs.Sub(uiFiles, "ui")
-		if err != nil {
-			return err
-		}
-		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: "api-tokens", FS: ui})
 		return se.Next()
 	})
 

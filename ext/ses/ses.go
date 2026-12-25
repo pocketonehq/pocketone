@@ -10,8 +10,6 @@ package ses
 
 import (
 	"context"
-	"embed"
-	"io/fs"
 	"net/http"
 	"sync"
 	"time"
@@ -53,20 +51,10 @@ func (*Extension) Contracts() extkit.Contracts {
 	}
 }
 
-//go:embed ui
-var uiFiles embed.FS
-
-// UI is the dashboard's SES setup checklist on Settings → Extensions → Amazon SES (main.js).
-func UI() fs.FS {
-	sub, _ := fs.Sub(uiFiles, "ui")
-	return sub
-}
-
 // Register implements extkit.Extension.
 func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	s := newSES(app, e.cfg)
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
-		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: UI()})
 		s.bindScreens(se)
 		return se.Next()
 	})

@@ -13,6 +13,6 @@ func provideSuperdash(app core.App) {
 
 var superdashPages = []pluginv1.StubPage{
 	{Heading: pluginv1.HeadingSite, Order: 20, Label: "API URL", Path: "",
-		Now: "/_classic/#/settings/extensions/api-url", About: "The API's address, when the website is somewhere else.",
-		Has: []string{"The address"}},
+		About: "The API's address, when the website is somewhere else.",
+		Has:   []string{"The address"}},
 }

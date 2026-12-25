@@ -146,7 +146,7 @@ type ModelInfo struct {
 // Models is a models operation's answer.
 type Models struct {
 	Models []ModelInfo `json:"models"`
-	// SetupURL is the dashboard page where the app's admins add providers ("#/settings/extensions/llm"), to send someone
+	// SetupURL is the dashboard page where the app's admins add providers ("/_/llm/providers"), to send someone
 	// to when Models is empty; "" when there's none.
 	SetupURL string `json:"setupUrl,omitempty"`
 	// Failed are the providers whose models couldn't be listed, so Models is missing theirs. It's not an error: Models
