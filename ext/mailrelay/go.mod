@@ -11,7 +11,9 @@ require (
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/mailtrap v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/pocker v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/standard v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/superdash v0.0.0-00010101000000-000000000000
 )
 
 require (
@@ -112,7 +114,6 @@ require (
 	pocketone.dev/ext/s3redirect v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/sandbox v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/ses v0.0.0-00010101000000-000000000000 // indirect
-	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/sitemap-xml v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/templates v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/uicache v0.0.0-00010101000000-000000000000 // indirect
@@ -209,3 +210,5 @@ replace pocketone.dev/ext/sitemap-xml => ../sitemap-xml
 replace pocketone.dev/ext/ses => ../ses
 
 replace pocketone.dev/ext/oauth-server => ../oauth-server
+
+replace pocketone.dev/ext/superdash => ../superdash

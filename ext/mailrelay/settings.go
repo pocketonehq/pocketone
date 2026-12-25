@@ -33,8 +33,8 @@ func (r *appRelay) status(app core.App) Status {
 	}
 }
 
-// relaySection is the relay's settings/v1 section. It has no fields, so no page in the dashboard: the relay is the
-// host's, and an instance's admins have nothing to set.
+// relaySection is the relay's settings/v1 section. It has no fields: the relay is the host's, and an instance's admins
+// have nothing to set. The dashboard page shows its values.
 type relaySection struct{ r *appRelay }
 
 func (s relaySection) Info() settingsv1.Info {

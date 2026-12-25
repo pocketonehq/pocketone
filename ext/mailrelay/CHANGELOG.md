@@ -8,7 +8,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- Mail → Mail relay in [Superdash](../superdash/README.md). This replaces what the extension showed in PocketBase's dashboard, which is gone. The new pages only say what they will hold so far.
+- Mail → Mail relay in [Superdash](../superdash/README.md): whether the host sends the app's mail, as which address, how many messages it sent today, and the limits.
 
 ## 0.0.1 (2026-12-24)
 

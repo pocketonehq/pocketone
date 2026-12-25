@@ -14,7 +14,7 @@ process: isolates (an isolate runtime such as [Pocker](../pocker/README.md)).
 Stock PocketBase falls back to the host's `sendmail` when SMTP is off. With apps sharing a process, that would run
 `sendmail` on the shared host for every tenant. With this extension:
 
-- **SMTP on** in an instance's Settings → Mail settings: the app sends the mail itself. Bring your own SMTP always wins.
+- **SMTP on** in an instance's Mail → Sender and server: the app sends the mail itself. Bring your own SMTP always wins.
 - **SMTP off:** the mail goes through your relay as `<instance>@<Domain>`, within per-instance limits. `sendmail`
   never runs.
 
@@ -62,9 +62,10 @@ Limits set in Go win over this section. Each instance can override it (see [Per-
 
 Once it's in, there's nothing to run. Each instance's mail is relayed whenever its SMTP is off.
 
-- **Settings → Mail settings** in an instance's dashboard has one line while SMTP is off: the host sends the app's mail,
+- **Mail → Sender and server** in an instance's dashboard has one line while SMTP is off: the host sends the app's mail,
   the address it's sent as and the daily limit. When sending is off for the instance, it says so and to turn on SMTP.
-  There is no settings page, because only the host can change the relay.
+- **Mail → Mail relay** says the same, with how many messages went out today and the limits. Only the host can change
+  them.
 - **The app's log** (Admin > Logs, which Pocker copies to the instance's own log) gets one line per message, with
   masked addresses: `mailrelay: sent from=blog@… to=a***@x.org`. Refusals and upstream failures are warnings.
 - **A refused message** returns an error to whoever triggered the mail, such as a password-reset request: sending
@@ -80,6 +81,7 @@ Once it's in, there's nothing to run. Each instance's mail is relayed whenever i
 | [Multisite](../multisite/README.md) | What it's built for: isolates, instances that share the host's process (an isolate runtime such as [Pocker](../pocker/README.md)). Every instance gets the relay, its own address and its own limits. |
 | [Mail Trap](../mailtrap/README.md) | In development, point `SMTPUpstream` at the trap's SMTP port and every relayed message lands in one inbox, tagged with the instance. The example below does this. |
 | [Bulk Mail](../bulkmail/README.md) | Campaigns go through PocketBase's mailer by default, so with SMTP off they are relayed and count against the instance's limits. |
+| [Superdash](../superdash/README.md) | Mail → Mail relay says whether the host sends the app's mail, as which address, and how much of today's limit is used. |
 
 ### Per-instance settings (pocker)
 
@@ -107,7 +109,6 @@ instance, and with SMTP off PocketBase then falls back to the host's `sendmail`.
 - **Go API.** `(*mailrelay.Extension).Address(id)` returns the From address an instance sends as.
 - **settings/v1** (superusers): `GET /api/_c/settings/v1/get?extension=mailrelay` returns the instance's relay status, a read-only section: `active`, `send`, `address`,
   `perMinute`, `daily`, `sentToday`.
-| [Superdash](../superdash/README.md) | Its tabs: Mail → Mail relay. The pages only say what they will hold so far. |
 
 ## Example
 
@@ -119,7 +120,7 @@ password reset on any instance:
 curl -X POST http://alpha.localhost:8090/api/collections/users/request-password-reset -d email=user@example.com
 ```
 
-Log in to an instance's dashboard as `admin@example.com` / `password` to see the relay on Settings → Mail settings. `--listen`
+Log in to an instance's dashboard as `admin@example.com` / `password` to see the relay on Mail → Sender and server. `--listen`
 changes the instances' port; `P1_MAILTRAP_HTTP` and `P1_MAILTRAP_SMTP` change the trap's.
 
 ```go
