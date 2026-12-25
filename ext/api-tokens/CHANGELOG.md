@@ -9,7 +9,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Added
 
-- Access → API tokens in [Superdash](../superdash/README.md). This replaces what the extension showed in PocketBase's dashboard, which is gone. The new pages only say what they will hold so far.
+- Access → API tokens in [Superdash](../superdash/README.md): list every token with its owner, scopes, expiry and last use, make one, and revoke one. This replaces what the extension showed in PocketBase's dashboard, which is gone. Times are in UTC.
 
 ## 0.4.0 (2026-12-24)
 

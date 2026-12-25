@@ -1,4 +1,4 @@
-// Command example runs one PocketOne app with API tokens: Settings → Extensions → API tokens in the dashboard, the token API (/api/_c/api-tokens/v1)
+// Command example runs one PocketOne app with API tokens: Access → API tokens in the dashboard, the token API (/api/_c/api-tokens/v1)
 // and the `token` command.
 //
 //	go run ./example serve
@@ -18,7 +18,9 @@ import (
 	"pocketone.dev/ext/api-tokens"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/settings"
+	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/pages"
+	"pocketone.dev/ext/superdash"
 )
 
 func main() {
@@ -31,8 +33,10 @@ func main() {
 	// an extension's scope: a token limited to "hello" only authenticates under /api/hello; a JWT or unscoped token
 	// holds it too, and every request that holds it carries X-Token-Scope-Hello: 1 for rules and hooks
 	tk.MustRegisterScope(apitokens.Scope{Name: "hello", Description: "Say hello", Paths: []string{"/api/hello"}, Methods: []string{"GET"}})
-	// Settings lists the API tokens screen under Settings → Extensions. Setup closes registration, so it comes last.
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New()}, nil, nil); err != nil {
+	jsvm.MustRegister(app, jsvm.Config{}) // runs the dashboard's pages
+	// Superdash is the dashboard, with the API tokens page. Setup closes registration, so it comes last.
+	exts := []extkit.Extension{pages.New(pages.Config{}), superdash.New(superdash.Config{})}
+	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 

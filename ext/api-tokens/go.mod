@@ -11,7 +11,8 @@ require (
 	pocketone.dev/ext/devusers v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/jsvm v0.0.0-00010101000000-000000000000
-	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/pages v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/superdash v0.0.0-00010101000000-000000000000
 )
 
 require (
@@ -36,12 +37,15 @@ require (
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/spf13/cast v1.10.0 // indirect
 	github.com/spf13/pflag v1.1.0 // indirect
+	github.com/yuin/goldmark v1.8.7 // indirect
 	golang.org/x/image v0.49.0 // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
+	gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c // indirect
+	gopkg.in/yaml.v3 v3.0.1 // indirect
 	modernc.org/libc v1.80.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
@@ -77,3 +81,47 @@ replace pocketone.dev/ext/jsvm => ../jsvm
 replace pocketone.dev/ext/templates => ../templates
 
 replace pocketone.dev/ext/settings => ../settings
+
+replace pocketone.dev/ext/access => ../access
+
+replace pocketone.dev/ext/bulkmail => ../bulkmail
+
+replace pocketone.dev/ext/deploy => ../deploy
+
+replace pocketone.dev/ext/mcp => ../mcp
+
+replace pocketone.dev/ext/litestream => ../litestream
+
+replace pocketone.dev/ext/s3-fallback => ../s3-fallback
+
+replace pocketone.dev/ext/s3redirect => ../s3redirect
+
+replace pocketone.dev/ext/standard => ../standard
+
+replace pocketone.dev/ext/cache => ../cache
+
+replace pocketone.dev/ext/wasm => ../wasm
+
+replace pocketone.dev/ext/llm => ../llm
+
+replace pocketone.dev/ext/uicache => ../uicache
+
+replace pocketone.dev/ext/llm-chat => ../llm-chat
+
+replace pocketone.dev/ext/kv => ../kv
+
+replace pocketone.dev/ext/llm-search => ../llm-search
+
+replace pocketone.dev/ext/llms-txt => ../llms-txt
+
+replace pocketone.dev/ext/api-url => ../api-url
+
+replace pocketone.dev/ext/robots-txt => ../robots-txt
+
+replace pocketone.dev/ext/sitemap-xml => ../sitemap-xml
+
+replace pocketone.dev/ext/ses => ../ses
+
+replace pocketone.dev/ext/oauth-server => ../oauth-server
+
+replace pocketone.dev/ext/superdash => ../superdash

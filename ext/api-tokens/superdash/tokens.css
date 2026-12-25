@@ -1,0 +1,12 @@
+.new-token:has([name=full]:checked) .scopes{display:none}
+.scopes>p{margin:12px 0}
+.scope{display:flex;gap:16px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.scope .about{flex:1;min-width:0}
+.scope label{margin:0;color:inherit;font-size:inherit}
+.scope .about p{margin:2px 0 0}
+.scope select{flex:0 0 140px;width:140px}
+.scope select:has([value=R]:checked){border-color:#2f7de1;box-shadow:inset 3px 0 #2f7de1}
+.scope select:has([value=W]:checked){border-color:#2c9a5b;box-shadow:inset 3px 0 #2c9a5b}
+.scope .only{margin-top:10px}
+.scope:has(select [value=""]:checked) .only{display:none}
+.token{max-width:640px}

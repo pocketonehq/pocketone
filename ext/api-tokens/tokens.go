@@ -6,8 +6,8 @@
 //	apitokens.MustRegister(app, apitokens.Config{})
 //
 // It adds the _api_tokens_tokens collection, the token API (api-tokens/v1, /api/_c/api-tokens/v1) and, on a
-// *pocketbase.PocketBase, the `token` command. With the settings extension in the app, the dashboard also has an "API
-// tokens" screen under Settings → Extensions.
+// *pocketbase.PocketBase, the `token` command. With Superdash in the app, the dashboard has an "API tokens" page under
+// Access.
 package apitokens
 
 import (

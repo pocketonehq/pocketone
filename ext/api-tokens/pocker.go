@@ -50,8 +50,7 @@ func (p *Extension) Register(app core.App, layers extkit.Config) error {
 
 // Contracts implements [extkit.Declarer].
 func (p *Extension) Contracts() extkit.Contracts {
-	return extkit.Contracts{Implements: extkit.IDs("api-tokens/v1", "api-tokens.verify/v1", "api-tokens.issue/v1", "dashboard.plugin/v1"),
-		WorksWith: extkit.IDs("settings/v1")} // its dashboard page is listed and framed by settings/v1's script
+	return extkit.Contracts{Implements: extkit.IDs("api-tokens/v1", "api-tokens.verify/v1", "api-tokens.issue/v1", "dashboard.plugin/v1")}
 }
 
 // issuer is api-tokens/v1 over this app's tokens.
