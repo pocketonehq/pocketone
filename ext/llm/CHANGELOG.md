@@ -8,7 +8,11 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- AI → Usage, Providers, Models, Limits in [Superdash](../superdash/README.md). This replaces what the extension showed in PocketBase's dashboard, which is gone. The new pages only say what they will hold so far.
+- The dashboard's **AI** pages, in [Superdash](../superdash/README.md): **Usage**, **Providers**, **Models** and **Limits**. They replace **Settings → Extensions → LLM** in PocketBase's dashboard, which is gone. Each call in **Usage** opens on a page with everything the ledger has on it, and **Limits** shows what's left of a limit as well as what's used.
+
+### Removed
+
+- `window.pocketone.llm`, the model drop-down and browser for screens of PocketBase's dashboard.
 
 ## 0.2.0 (2026-12-24)
 

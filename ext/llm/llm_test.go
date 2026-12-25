@@ -63,7 +63,7 @@ func (f *fakeCloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	f.bodies[r.URL.Path] = body
 	f.mu.Unlock()
-	if r.Header.Get("Authorization") != "Bearer k1" {
+	if auth := r.Header.Get("Authorization"); auth != "Bearer k1" && auth != "Bearer "+dashKey {
 		w.WriteHeader(401)
 		_, _ = io.WriteString(w, `{"error":{"message":"bad key"}}`)
 		return
@@ -312,7 +312,7 @@ func TestMediaAndErrors(t *testing.T) {
 	}
 }
 
-// Settings → Extensions → LLM: the key never comes back, and an empty key keeps the saved one for the same endpoint only.
+// AI → Providers: the key never comes back, and an empty key keeps the saved one for the same endpoint only.
 func TestSettingsSection(t *testing.T) {
 	app, _ := setup(t)
 	ctx := context.Background()

@@ -1,4 +1,4 @@
-// Command example is a PocketBase app with the llm extension. Add a provider named "vultr" in Settings → Extensions → LLM (or
+// Command example is a PocketBase app with the llm extension. Add a provider named "vultr" in AI → Providers (or
 // change the model below), run `go run . serve`, and watch the log for "llm: answer".
 package main
 

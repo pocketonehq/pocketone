@@ -14,7 +14,7 @@ import (
 )
 
 // The ledger: one row per call that reached a provider (and per call a limit refused), in a system collection. Limits
-// count from it, Settings → Extensions → LLM shows spend from it, and since rows are ordinary records an app can hook
+// count from it, AI → Usage shows spend from it, and since rows are ordinary records an app can hook
 // onRecordAfterCreateSuccess on it (to debit its own per-user credits, say).
 const (
 	LedgerCollection   = "_llm_calls"

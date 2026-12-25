@@ -20,7 +20,7 @@ const answer = await $llm.text.completeAsync({
 // answer.text is the answer; answer.passages are the passages it was grounded in
 ```
 
-It uses the provider you added in Settings → Extensions → LLM ([AI in your app](../index.md)), which needs embedding models
+It uses the provider you added in AI → Providers ([AI in your app](../index.md)), which needs embedding models
 (Vultr's, for one). The embedding model is picked for you and kept; you never name one.
 
 ## Why not just put everything in the prompt?

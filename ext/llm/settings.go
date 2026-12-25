@@ -24,7 +24,7 @@ const (
 	TypeOpenAI     = "openai"
 )
 
-// Types lists the provider types, with what Settings → Extensions → LLM shows for each.
+// Types lists the provider types, with what AI → Providers shows for each.
 var Types = []TypeInfo{
 	{Type: TypeVultr, Title: "Vultr", Endpoint: "https://api.vultrinference.com/v1", Name: "vultr",
 		About: "Vultr Serverless Inference: text, images, speech, transcription, music, video and embeddings."},
@@ -36,7 +36,7 @@ var Types = []TypeInfo{
 		About: "Any API shaped like OpenAI's: OpenAI, Groq, Together, Ollama or llama-server on localhost. The endpoint includes its version path (/v1)."},
 }
 
-// TypeInfo describes a provider type in Settings → Extensions → LLM.
+// TypeInfo describes a provider type in AI → Providers.
 type TypeInfo struct {
 	Type     string `json:"type"`
 	Title    string `json:"title"`
@@ -55,7 +55,7 @@ func typeInfo(t string) (TypeInfo, bool) {
 	return TypeInfo{}, false
 }
 
-// Provider is one connection the app's admins added in Settings → Extensions → LLM.
+// Provider is one connection the app's admins added in AI → Providers.
 type Provider struct {
 	Name     string `json:"name"` // what calls name before the slash: "vultr" in "vultr/glm-5.3"
 	Type     string `json:"type"`
@@ -73,7 +73,7 @@ func (p Provider) endpoint() string {
 	return ti.Endpoint
 }
 
-// Settings are Settings → Extensions → LLM: the providers calls name, and the limits every call passes first (limits.go). Stored
+// Settings are AI → Providers and AI → Limits: the providers calls name, and the limits every call passes first (limits.go). Stored
 // in the app's key-value store (kv/v1).
 type Settings struct {
 	Providers []Provider `json:"providers"`
@@ -106,7 +106,7 @@ func SaveSettings(app core.App, s Settings) error {
 	return kvv1.SetObject(app, settingsName, s)
 }
 
-// settingsSection is Settings → Extensions → LLM, over settings/v1.
+// settingsSection is what AI → Providers and AI → Limits edit, over settings/v1.
 type settingsSection struct {
 	r *router
 }
@@ -293,7 +293,7 @@ func keyHint(key string) string {
 	return "••••••••"
 }
 
-// keyWord is what the provider type calls its key in Settings → Extensions → LLM.
+// keyWord is what the provider type calls its key in AI → Providers.
 func keyWord(ti TypeInfo) string {
 	if ti.Account {
 		return "API token"
