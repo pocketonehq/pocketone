@@ -1,6 +1,6 @@
 // The summary module in C: a plain WASI program, built with zig cc (which brings wasi-libc).
 //
-//   stdin:  the post's text, as is (the hook passes a string: $wasm.run.async("summary", body))
+//   stdin:  the post's text, as is (the hook passes a string: summary.run(body))
 //   stdout: {"text": "<first 12 words> …", "words": <word count>}
 //
 // C has no JSON in its standard library, so this one takes plain text in and prints JSON out. To take JSON in, add

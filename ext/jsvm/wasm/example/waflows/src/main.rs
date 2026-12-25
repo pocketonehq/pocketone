@@ -9,10 +9,10 @@
 //!
 //! So the module is only those two, bytes as base64 in and out; the hook does the rest:
 //!
-//!   const key = $wasm.call("waflows", "rsa-decrypt", { privateKey, data: body.encrypted_aes_key }).data
-//!   const req = $wasm.call("waflows", "gcm-open", { key, iv: body.initial_vector, data: body.encrypted_flow_data })
+//!   const key = waflows.runJSON({ privateKey, data: body.encrypted_aes_key }, "rsa-decrypt").data
+//!   const req = waflows.runJSON({ key, iv: body.initial_vector, data: body.encrypted_flow_data }, "gcm-open")
 //!   const flipped = Buffer.from(body.initial_vector, "base64").map((b) => ~b).toString("base64")
-//!   const out = $wasm.call("waflows", "gcm-seal", { key, iv: flipped, data: Buffer.from(JSON.stringify(answer)).toString("base64") })
+//!   const out = waflows.runJSON({ key, iv: flipped, data: Buffer.from(JSON.stringify(answer)).toString("base64") }, "gcm-seal")
 //!
 //! Build: cargo build --release --target wasm32-wasip1
 use aes_gcm::aead::{consts::U16, Aead, KeyInit};

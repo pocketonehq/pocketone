@@ -1,7 +1,7 @@
 // The summary module in AssemblyScript: a plain WASI program, made one by @assemblyscript/wasi-shim (process.argv,
 // process.stdin, process.stdout, process.exit).
 //
-//   stdin:  the post's text, as is (the hook passes a string: $wasm.run.async("summary", body))
+//   stdin:  the post's text, as is (the hook passes a string: summary.run(body))
 //   stdout: {"text": "<first 12 words> …", "words": <word count>}
 //
 // AssemblyScript's standard library has no JSON, so, like the C example, this one takes plain text in and prints JSON

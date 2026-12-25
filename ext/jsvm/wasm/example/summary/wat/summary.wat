@@ -1,6 +1,6 @@
 ;; The summary module written by hand in WebAssembly text (WAT): no compiler, no libc, only WASI calls.
 ;;
-;;   stdin:  a text, as is (the hook passes a string: $wasm.run.async("summary", body))
+;;   stdin:  a text, as is (the hook passes a string: summary.run(body))
 ;;   stdout: {"text": "<first 12 words> …", "words": <word count>}
 ;;
 ;; Build (WABT 1.0.41):  wat2wasm summary.wat -o summary.pb.wasm

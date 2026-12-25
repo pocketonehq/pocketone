@@ -1,7 +1,7 @@
 ; The summary module written by hand in LLVM IR, the language compilers hand to LLVM. clang turns it into a WASI
 ; program and links wasi-libc, so it calls read, write and malloc like C does.
 ;
-;   stdin:  a text, as is (the hook passes a string: $wasm.run.async("summary", body))
+;   stdin:  a text, as is (the hook passes a string: summary.run(body))
 ;   stdout: {"text": "<first 12 words> …", "words": <word count>}
 ;
 ; Build (Zig 0.17, whose clang reads .ll files like .c ones):
