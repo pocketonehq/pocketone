@@ -24,7 +24,7 @@ var superdashPages = []pluginv1.StubPage{
 	{Heading: pluginv1.HeadingBilling, Order: 10, Label: "Events", Path: "events",
 		About: "What the payment processors told the app.",
 		Has:   []string{"Every event, newest first"}},
-	{Heading: pluginv1.HeadingBilling, Order: 10, Label: "Billing settings", Path: "settings",
+	{Heading: pluginv1.HeadingBilling, Order: 10, Label: "Settings", Path: "settings",
 		About: "How billing works in this app.",
 		Has:   []string{"The settings"}},
 }

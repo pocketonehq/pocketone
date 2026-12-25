@@ -171,7 +171,7 @@ transcription, `tts` is speech, `embed` is embeddings, and so on; anything else 
 | [Settings](../settings/README.md) | Settings → Extensions → LLM is its `settings/v1` section. |
 | [API Tokens](../api-tokens/README.md) | A token with the `llm` scope can call the contracts over HTTP, and MCP clients get them as tools. |
 | [Multisite](../multisite/README.md) | Each instance has its own Settings → Extensions → LLM, providers and keys. |
-| [Superdash](../superdash/README.md) | Its links in the sidebar: AI → Usage, Providers, Models, Limits. The pages only say what they will hold so far. |
+| [Superdash](../superdash/README.md) | Its tabs: AI → Usage, Providers, Models, Limits. The pages only say what they will hold so far. |
 
 ## Example
 

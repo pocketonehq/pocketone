@@ -163,7 +163,7 @@ A bucket in an instance's settings is refused, so credentials never sit in insta
   (superusers): `GET /api/_c/litestream/v1` for the window, size, destination and last restore,
   `POST /api/_c/litestream/v1/restore` with `{"at": "<RFC 3339 time>"}` to restore. From a terminal:
   `pocketone remote litestream status` and `pocketone remote litestream restore --at -2h`.
-| [Superdash](../superdash/README.md) | Its links in the sidebar: System → Point-in-time restore. The pages only say what they will hold so far. |
+| [Superdash](../superdash/README.md) | Its tabs: System → Point-in-time restore. The pages only say what they will hold so far. |
 
 ## Example
 

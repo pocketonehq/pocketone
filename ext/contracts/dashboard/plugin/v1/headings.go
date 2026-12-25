@@ -1,6 +1,6 @@
 package pluginv1
 
-// The sidebar's usual headings. Plugins that use the same one share it. A plugin with none of these in mind names its
+// The sidebar's usual items. Plugins that use the same one share it, each with its own tabs. A plugin with none of these in mind names its
 // own, which comes after them.
 const (
 	HeadingCollections = "Collections" // the app's records

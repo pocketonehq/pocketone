@@ -1,12 +1,12 @@
 ---
 owners: ["@benallfree"]
-summary: "What an extension adds to the app's dashboard: sections of the sidebar, and pages of its own."
+summary: "What an extension adds to the app's dashboard: items in the sidebar, tabs and pages of its own."
 ---
 
 # dashboard.plugin/v1
 
-What an extension adds to the dashboard at `/_/`: a heading in the sidebar with links under it, and the pages they lead
-to. Each page is an ordinary server-rendered page with its own address.
+What an extension adds to the dashboard at `/_/`: an item in the sidebar, the tabs on its page, and the
+pages they lead to. Each page is an ordinary server-rendered page with its own address.
 
 An extension with something to show in the dashboard brings its own plugin, so its pages are there exactly when it is.
 
@@ -43,9 +43,12 @@ pluginv1.Contract.Provide(app, reports{})
 - **Check who's asking in both methods.** `e.Auth` is the signed-in account, a superuser or one of the app's users.
   Leaving a link out of the menu doesn't stop someone from typing its address, so `Page` returns `nil` for an account
   that may not see the page.
-- **Share a heading when one fits.** `pluginv1.HeadingMail`, `HeadingSystem` and the [others](headings.go) are always in
-  the same order, and every plugin's links under the same heading are drawn together. A heading of your own comes after
-  them. A section's `Order` places its links among the others under the same heading.
+- **Share a sidebar item when one fits.** A section's `Heading` is the item, and its links are tabs on the item's page.
+  `pluginv1.HeadingMail`, `HeadingSystem` and the [others](headings.go) are always in the same order, and every plugin's
+  tabs for the same item are drawn together: Stripe is a tab of Billing. An item of your own comes after them. A
+  section's `Order` places its tabs among the others.
+- **Name the pages above a page** in `Parents` when it's reached from another one, such as a list. Its heading then reads
+  "Collections > posts", and the sidebar and tabs still show where you are.
 - **Render the body with `html/template`,** which escapes the values in it. Headings, paragraphs, links and tables get
   the dashboard's look; put a wide table in `<div class="scroll">`. Inline scripts and styles don't run.
 

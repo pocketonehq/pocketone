@@ -1,0 +1,1 @@
+{{range .Parents}}<a href="{{.Path}}">{{.Label}}</a> <span class="muted">&gt;</span> {{end}}{{.Title}}

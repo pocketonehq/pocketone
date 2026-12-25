@@ -13,6 +13,7 @@ if (location.hash.startsWith("#/") && location.hash.length > 2) location.replace
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 h1{font-size:20px;margin:0 0 4px}
+main h2{font-size:16px;margin:24px 0 0}
 p{margin:0 0 12px}.muted{color:var(--muted)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:28px}
 .signin{width:100%;max-width:400px;margin:0 auto;position:relative;top:12vh}
@@ -26,18 +27,23 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 
 header strong{margin-right:auto}
 header a{text-decoration:none}
 .shell{display:flex;align-items:flex-start}
-nav{flex:0 0 220px;padding:20px 12px;position:sticky;top:0;max-height:calc(100vh - 56px);overflow-y:auto}
-nav h2{font-size:13px;color:var(--muted);margin:0 0 6px;padding:0 12px}
-nav ul{list-style:none;margin:0 0 20px;padding:0}
-nav li a{display:block;padding:4px 12px;border-radius:8px;text-decoration:none;overflow-wrap:anywhere}
-nav li a:hover{background:var(--card)}
-nav li a[aria-current]{background:var(--card);box-shadow:inset 3px 0 var(--accent);font-weight:600}
+nav ul{list-style:none;margin:0;padding:0}
+nav a{text-decoration:none}
+.shell>nav{flex:0 0 200px;padding:20px 12px}
+.shell>nav a{display:block;padding:6px 12px;border-radius:8px;overflow-wrap:anywhere}
+.shell>nav a:hover{background:var(--card)}
+.shell>nav a[aria-current]{background:var(--card);box-shadow:inset 3px 0 var(--accent);font-weight:600}
+.tabs{border-bottom:1px solid var(--line);margin:10px 0 18px}
+.tabs ul{display:flex;flex-wrap:wrap;gap:0 4px}
+.tabs a{display:block;padding:8px 12px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a:hover{color:var(--fg)}
+.tabs a[aria-current]{color:var(--fg);border-color:var(--accent);font-weight:600}
 main.page{flex:1;min-width:0;padding:24px 20px}
 .scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;margin:14px 0}
 table{border-collapse:collapse;width:100%}
 th,td{text-align:left;vertical-align:top;padding:9px 14px;border-top:1px solid var(--line);max-width:380px;overflow-wrap:anywhere}
 td{min-width:90px}
 thead th{border-top:0;font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap}
-@media (max-width:700px){.shell{flex-direction:column}nav{flex:none;width:100%;position:static;max-height:40vh}main.page{width:100%}}
+@media (max-width:700px){.shell{flex-direction:column}.shell>nav{flex:none;width:100%;padding-bottom:0}.shell>nav ul{display:flex;flex-wrap:wrap}main.page{width:100%}}
 a{color:inherit}
 </style></head><body>

@@ -521,8 +521,8 @@ show these lines yet.
 
 ## Dashboard pages
 
-An extension's pages in the dashboard are a plugin of [Superdash](../ext/superdash/README.md): links in the sidebar, and
-server-rendered pages under `/_/<name>/`. Your extension owns its plugin and provides it in `Register`, through
+An extension's pages in the dashboard are a plugin of [Superdash](../ext/superdash/README.md): tabs of an item in the
+sidebar, and server-rendered pages under `/_/<name>/`. Your extension owns its plugin and provides it in `Register`, through
 [dashboard.plugin/v1](../ext/contracts/dashboard/plugin/v1/README.md):
 
 ```go
@@ -532,8 +532,8 @@ pluginv1.Contract.Provide(app, reports{}) // Name, Menu and Page
 Superdash asks for the plugins when the app starts, so nothing else lists yours. Declare
 `Implements: extkit.IDs("dashboard.plugin/v1")`, and keep the plugin in its own file, `superdash.go`.
 
-- **Put the links under a heading that's already there** when one fits, such as `pluginv1.HeadingMail`.
-- **Say what's coming with a stub.** `pluginv1.Stub` holds a feature's place in the sidebar until its page is built.
+- **Make them tabs of an item that's already there** when one fits, such as `pluginv1.HeadingMail`.
+- **Say what's coming with a stub.** `pluginv1.Stub` holds a feature's tab until its page is built.
 - **Don't add to PocketBase's own dashboard** (`se.UIExtensions`). Superdash replaces it, and
   `go run ./.github/extensions check` fails when a script in `ext/` adds to one of its screens.
 

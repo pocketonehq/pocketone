@@ -2,12 +2,14 @@ package collections
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 
+	pluginv1 "pocketone.dev/ext/contracts/dashboard/plugin/v1"
 	"pocketone.dev/ext/devusers"
 )
 
@@ -54,25 +56,30 @@ func TestPlugin(t *testing.T) {
 	super := as(core.CollectionNameSuperusers, devusers.SuperuserEmail)
 
 	menu, err := plugin{}.Menu(super)
-	if err != nil || len(menu) != 1 || menu[0].Heading != "Collections" {
+	if err != nil || len(menu) != 1 || len(menu[0].Links) != 1 || menu[0].Links[0] != (pluginv1.Link{Label: "Collections"}) {
 		t.Fatalf("menu: %+v, %v", menu, err)
 	}
 	all, err := super.App.FindAllCollections()
 	if err != nil {
 		t.Fatal(err)
 	}
-	names := make([]string, len(menu[0].Links))
-	for i, l := range menu[0].Links {
-		names[i] = l.Path
+	listed, err := plugin{}.Page(super, "")
+	if err != nil || listed == nil || listed.Title != "Collections" || len(listed.Parents) != 0 {
+		t.Fatalf("list: %+v, %v", listed, err)
+	}
+	var names []string
+	for _, m := range regexp.MustCompile(`<a href="/_/collections/([^"]+)">([^<]+)</a>`).FindAllStringSubmatch(string(listed.Body), -1) {
+		name := m[1]
+		names = append(names, name)
 		// every collection's page opens, and never shows a password hash or a token key
-		page, err := plugin{}.Page(super, l.Path)
-		if err != nil || page == nil || page.Title != l.Label {
-			t.Errorf("%s: %+v, %v", l.Path, page, err)
+		page, err := plugin{}.Page(super, name)
+		if err != nil || page == nil || page.Title != m[2] || len(page.Parents) != 1 || page.Parents[0] != menu[0].Links[0] {
+			t.Errorf("%s: %+v, %v", name, page, err)
 			continue
 		}
 		for _, secret := range []string{">password<", ">tokenKey<", "$2a$"} {
 			if strings.Contains(string(page.Body), secret) {
-				t.Errorf("%s: shows %s", l.Path, secret)
+				t.Errorf("%s: shows %s", name, secret)
 			}
 		}
 	}
@@ -92,7 +99,7 @@ func TestPlugin(t *testing.T) {
 	if b := string(page.Body); !strings.Contains(b, "The first 100 of 101 records") || !strings.Contains(b, "note 000") || strings.Contains(b, "note 100") {
 		t.Errorf("a view: %.300s", b)
 	}
-	for _, path := range []string{"", "nope", "notes/x"} {
+	for _, path := range []string{"nope", "notes/x"} {
 		if page, err := (plugin{}).Page(super, path); page != nil || err != nil {
 			t.Errorf("%q: %+v, %v", path, page, err)
 		}
@@ -104,5 +111,8 @@ func TestPlugin(t *testing.T) {
 	}
 	if page, err := (plugin{}).Page(user, "notes"); page != nil || err != nil {
 		t.Errorf("a user's page: %+v, %v", page, err)
+	}
+	if page, err := (plugin{}).Page(user, ""); page != nil || err != nil {
+		t.Errorf("a user's list: %+v, %v", page, err)
 	}
 }

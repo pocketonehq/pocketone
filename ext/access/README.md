@@ -104,7 +104,7 @@ accessv1.AddDefault(app, "billing", accessv1.Default{
 - [KV](../kv/README.md): Settings → Extensions → Access is stored at `_access/settings`.
 - [API tokens](../api-tokens/README.md): an OAuth consent screen offers only the contract scopes the account holds.
 - [MCP](../mcp/README.md): `tools/list` shows each caller only the contract tools its grants allow.
-- [Superdash](../superdash/README.md): **Who can do what**, under Access in its sidebar. The page only says what it will hold so far.
+- [Superdash](../superdash/README.md): **Who can do what**, a tab of Access. The page only says what it will hold so far.
 
 ## Example
 

@@ -91,7 +91,7 @@ and items, with actions (cancel, resume, change quantity, sync, refund) and manu
 | [Settings](../settings/README.md) | Billing's settings, on Billing → Settings, and a line with the webhook URL on each processor's page. |
 | [KV](../kv/README.md) | Required: the settings are stored there. |
 | [Contracts](../contracts/README.md) | billing/v1 is what apps call; payments/v1 is what processors provide. |
-| [Superdash](../superdash/README.md) | Its links in the sidebar: Billing → Overview, Customers, SKUs, Events, Billing settings. The pages only say what they will hold so far. |
+| [Superdash](../superdash/README.md) | Its tabs: Billing → Overview, Customers, SKUs, Events, Settings. The pages only say what they will hold so far. |
 
 ## Example
 

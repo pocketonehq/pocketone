@@ -133,7 +133,7 @@ links, if your section needs one and has no URL setting of its own.
 
 Another extension can provide `llmstxt/v1` and serve the file its own way from `llmstxtv1.Sections(app)`. This one
 then steps aside: it serves nothing.
-| [Superdash](../superdash/README.md) | Its links in the sidebar: Site → llms.txt. The pages only say what they will hold so far. |
+| [Superdash](../superdash/README.md) | Its tabs: Site → llms.txt. The pages only say what they will hold so far. |
 
 ## Example
 

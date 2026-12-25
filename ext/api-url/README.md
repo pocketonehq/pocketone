@@ -56,7 +56,7 @@ base, err := apiurlv1.Base(app) // https://api.example.com
 | [Billing](../billing/README.md) | Webhook and checkout-page URLs start with it. |
 | [Amazon SES](../ses/README.md) | The SNS endpoint starts with it. |
 | [Settings](../settings/README.md) | Shows the setting in the dashboard, and the lines that link to it. |
-| [Superdash](../superdash/README.md) | Its links in the sidebar: Site → API URL. The pages only say what they will hold so far. |
+| [Superdash](../superdash/README.md) | Its tabs: Site → API URL. The pages only say what they will hold so far. |
 
 ## Example
 

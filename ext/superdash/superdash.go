@@ -187,11 +187,13 @@ type PageData struct {
 	Account     string // its email, else its username, else its id
 	AccountType string
 	Superuser   bool
-	Menu        []menuSection
+	Menu        []menuItem
 
 	// A plugin's page. Error is set instead of Body when there's none to show.
 	Title string
 	Body  template.HTML
+	// Parents are the pages above this one.
+	Parents []menuLink
 }
 
 func (d *dash) render(e *core.RequestEvent, page string, status int, data PageData) error {

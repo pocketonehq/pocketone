@@ -50,18 +50,18 @@ the superusers, then each auth collection that may sign in, and uses the first a
 - Links to `/_/#/...`, such as the ones in PocketBase's password reset and email confirmation messages, open in
   `/_classic/`.
 
-### The sidebar
+### The sidebar and tabs
 
-Everything in the sidebar comes from a plugin. Superdash has its own for PocketBase's features
+The sidebar has one item for each area of the app, and an area's pages are tabs. They all come from plugins. Superdash has its own for PocketBase's features
 ([superdash/plugins](plugins)), and each extension brings one for its own features: an app with
-[Stripe](../stripe/README.md) has a Stripe link, and an app without it doesn't. When the app starts, Superdash asks
+[Stripe](../stripe/README.md) has a Stripe tab in Billing, and an app without it doesn't. When the app starts, Superdash asks
 which plugins there are, so there's no list to keep and nothing to add to your build.
 
 Superdash's own, for superusers only:
 
-| Heading | Links |
+| Item | Tabs |
 |---|---|
-| Collections | Every collection by name, yours first. Each opens a table of its newest 100 records. |
+| Collections | No tabs: a list of every collection by name, with the system ones below yours. Each opens a table of its newest 100 records. |
 | Database | Fields and rules, Export, Import, API preview, SQL console |
 | Mail | Sender and server |
 | Site | Application |
@@ -83,7 +83,7 @@ plugin decides what the signed-in account may see.
 |---|---|
 | [Templates](../templates/README.md) | The pages are the `superdash` template set: `template eject superdash` copies them to `pb_templates/superdash/` to edit. Without Templates the built-in pages are served. |
 | [UI Cache](../uicache/README.md) | Superdash's pages are never cached. The files PocketBase's dashboard loads keep UI Cache's headers. |
-| Every extension with pages of its own | They're in the sidebar when the app has the extension. |
+| Every extension with pages of its own | They're tabs when the app has the extension. |
 
 ## Example
 

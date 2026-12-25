@@ -68,11 +68,13 @@ func TestPlugins(t *testing.T) {
 		status      int
 		has, hasNot []string
 	}{
-		{"/_/", user, 200, []string{"<h2>Notes &amp; such</h2>", `<a href="/_/notes/one">&lt;One&gt;</a>`, `href="/_/notes/a%20b/two%3F"`},
-			[]string{`aria-current="page"`, "nothing here"}},
-		{"/_/notes/one", user, 200, []string{"<h1>&lt;one&gt;</h1>", "<p>body for " + devusers.UserEmail + "</p>", `<a href="/_/notes/one" aria-current="page">`,
-			"<title>&lt;one&gt; - "}, nil},
-		{"/_/notes/a%20b/two%3F", user, 200, []string{"&lt;a b/two?&gt;", `two%3F" aria-current="page"`}, nil},
+		{"/_/", user, 200, []string{`<a href="/_/notes/one">Notes &amp; such</a>`},
+			[]string{` aria-current="`, "nothing here", "&lt;One&gt;"}},
+		{"/_/notes/one", user, 200, []string{"<h1>Notes &amp; such</h1>", "<p>body for " + devusers.UserEmail + "</p>", `<a href="/_/notes/one" aria-current="page">Notes &amp; such</a>`,
+			`<a href="/_/notes/one" aria-current="page">&lt;One&gt;</a>`, `<a href="/_/notes/a%20b/two%3F">Two</a>`,
+			"<title>&lt;one&gt; - "}, []string{"<h2>"}},
+		{"/_/notes/one/deeper", user, 200, []string{`<a href="/_/notes/one" aria-current="true">&lt;One&gt;</a>`, "<h2>&lt;one/deeper&gt;</h2>"}, nil},
+		{"/_/notes/a%20b/two%3F", user, 200, []string{"<title>&lt;a b/two?&gt;", `<a href="/_/notes/one" aria-current="true">Notes`, `two%3F" aria-current="page"`}, nil},
 		{"/_/notes/", user, 200, []string{"<h1>&lt;&gt;</h1>"}, nil},
 		{"/_/notes/missing", user, 404, []string{"Not found", "Notes &amp; such"}, nil},
 		{"/_/broken/x", user, 500, []string{"Something went wrong", "Notes &amp; such"}, []string{"page failure"}},
@@ -142,7 +144,7 @@ func (twin) Contracts() extkit.Contracts {
 	return extkit.Contracts{Implements: extkit.IDs("dashboard.plugin/v1")}
 }
 
-// placed is an extension whose plugin puts one link under each heading.
+// placed is an extension whose plugin has one tab under each heading.
 type placed struct {
 	name     string
 	order    int
@@ -162,44 +164,80 @@ func (p placed) Register(app core.App, _ extkit.Config) error {
 	return nil
 }
 
-// Extensions Superdash knows nothing about report their plugins, and share its headings.
-func TestHeadings(t *testing.T) {
-	t.Parallel()
-	s := newSite(t, nil, placed{"late", 30, []string{"Own", pluginv1.HeadingMail}}, placed{"early", 5, []string{pluginv1.HeadingMail, "Own"}})
-	page := body(t, s.do("GET", "/_/", nil, s.signedIn(devusers.SuperuserEmail)))
+// inOrder fails the test unless page has every one of want, in that order.
+func inOrder(t *testing.T, page string, want ...string) {
+	t.Helper()
 	at := 0
-	for _, want := range []string{"<h2>Collections</h2>", "<h2>Database</h2>", "<h2>Mail</h2>", ">early in Mail<", ">Sender and server<", ">late in Mail<",
-		"<h2>Site</h2>", "<h2>Access</h2>", "<h2>System</h2>", "<h2>Own</h2>", ">early in Own<", ">late in Own<"} {
-		i := strings.Index(page[at:], want)
+	for _, w := range want {
+		i := strings.Index(page[at:], w)
 		if i < 0 {
-			t.Fatalf("%s is missing or out of order", want)
+			t.Fatalf("%s is missing or out of order", w)
 		}
 		at += i
 	}
-	if n := strings.Count(page, "<h2>"); n != 7 {
-		t.Errorf("%d headings, want 7", n)
+}
+
+// Extensions Superdash knows nothing about report their plugins, and share its sidebar items.
+func TestHeadings(t *testing.T) {
+	t.Parallel()
+	s := newSite(t, nil, placed{"late", 30, []string{"Own", pluginv1.HeadingMail}}, placed{"early", 5, []string{pluginv1.HeadingMail, "Own"}})
+	super := s.signedIn(devusers.SuperuserEmail)
+	page := body(t, s.do("GET", "/_/late/Mail", nil, super))
+	inOrder(t, page, `/">Collections</a>`, ">Database</a>", ` aria-current="true">Mail</a>`, ">Site</a>", ">Access</a>", ">System</a>", ">Own</a>", "</nav>",
+		"<h1>Mail</h1>", ">early in Mail</a>", ">Sender and server</a>", ` aria-current="page">late in Mail</a>`, "</nav>")
+	if strings.Contains(page, "in Own") || strings.Contains(page, "Billing") {
+		t.Error("shows another item's tabs, or Billing in an app without the extension")
 	}
-	if strings.Contains(page, "Billing") {
-		t.Error("shows Billing in an app without the extension")
+	inOrder(t, body(t, s.do("GET", "/_/early/Own", nil, super)), "<h1>Own</h1>", ">early in Own</a>", ">late in Own</a>")
+}
+
+// A page under a tab has its parents in the heading.
+func TestParents(t *testing.T) {
+	t.Parallel()
+	s := newSite(t, nil)
+	page := body(t, s.do("GET", "/_/collections/users", nil, s.signedIn(devusers.SuperuserEmail)))
+	inOrder(t, page, "<title>users - ", `<a href="/_/collections/" aria-current="true">Collections</a>`,
+		`<h1><a href="/_/collections/">Collections</a> <span class="muted">&gt;</span> users</h1>`)
+	if strings.Contains(page, `class="tabs"`) {
+		t.Error("an item with one page has tabs")
+	}
+	for _, c := range []struct {
+		path, parent string
+		want         bool
+	}{{"a", "", true}, {"", "a", false}, {"a/b", "a", true}, {"ab", "a", false}, {"a", "a", true}} {
+		if within(c.path, c.parent) != c.want {
+			t.Errorf("within(%q, %q) isn't %v", c.path, c.parent, c.want)
+		}
 	}
 }
 
-// Every link of Superdash's own plugins opens a page, for superusers only.
+var menuHref = regexp.MustCompile(`<li><a href="([^"]+)"`)
+
+// Every sidebar item and tab of Superdash's own plugins opens a page, for superusers only.
 func TestBuiltin(t *testing.T) {
 	t.Parallel()
 	s := newSite(t, nil)
 	super, user := s.signedIn(devusers.SuperuserEmail), s.signedIn(devusers.UserEmail)
-	links := regexp.MustCompile(`<li><a href="([^"]+)"`).FindAllStringSubmatch(body(t, s.do("GET", "/_/", nil, super)), -1)
-	if len(links) < 13 {
-		t.Fatalf("%d links", len(links))
+	todo, seen := []string{"/_/"}, map[string]bool{"/_/": true}
+	for len(todo) > 0 {
+		at := todo[0]
+		todo = todo[1:]
+		res := s.do("GET", at, nil, super)
+		page := body(t, res)
+		if res.StatusCode != 200 || (at != "/_/" && !strings.Contains(page, `<a href="`+at+`" aria-current="page"`)) {
+			t.Errorf("%s: %d", at, res.StatusCode)
+		}
+		for _, l := range menuHref.FindAllStringSubmatch(page, -1) {
+			if !seen[l[1]] {
+				seen[l[1]] = true
+				todo = append(todo, l[1])
+			}
+		}
+		if res := s.do("GET", at, nil, user); at != "/_/" && res.StatusCode != 404 {
+			t.Errorf("%s for a user: %d", at, res.StatusCode)
+		}
 	}
-	for _, l := range links {
-		res := s.do("GET", l[1], nil, super)
-		if page := body(t, res); res.StatusCode != 200 || strings.Count(page, `aria-current="page"`) != 1 {
-			t.Errorf("%s: %d", l[1], res.StatusCode)
-		}
-		if res := s.do("GET", l[1], nil, user); res.StatusCode != 404 {
-			t.Errorf("%s for a user: %d", l[1], res.StatusCode)
-		}
+	if len(seen) != 15 {
+		t.Errorf("%d pages: %v", len(seen), seen)
 	}
 }

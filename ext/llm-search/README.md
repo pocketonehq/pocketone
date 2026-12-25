@@ -165,7 +165,7 @@ document shows what embedding it cost. `qwen3-embedding-4b` on Vultr is $0.05 pe
 | [Settings](../settings/README.md) | Shows Search's page, Settings → Extensions → Search. Without it there's no page; the API and `$llm.search` still work. |
 | [Sandbox](../sandbox/README.md) | On a Pocker host, its egress guard covers page and repository fetches. |
 | [Multisite](../multisite/README.md) | Each instance keeps its own buckets and model in its own database. |
-| [Superdash](../superdash/README.md) | Its links in the sidebar: AI → Search. The pages only say what they will hold so far. |
+| [Superdash](../superdash/README.md) | Its tabs: AI → Search. The pages only say what they will hold so far. |
 
 ## Example
 

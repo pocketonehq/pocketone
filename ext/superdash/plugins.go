@@ -71,27 +71,35 @@ func pluginPath(plugin, path string) string {
 	return HomePath + plugin + "/" + (&url.URL{Path: path}).EscapedPath()
 }
 
-type menuSection struct {
-	Heading string
-	Links   []menuLink
+// menuItem is an item in the sidebar. It opens its first tab.
+type menuItem struct {
+	Label string
+	Tabs  []menuLink
+	// Current is the item's aria-current: "page" when its first tab is this page, "true" when this page is one of its others.
+	Current string
 }
+
+// Path is where the item leads.
+func (m menuItem) Path() string { return m.Tabs[0].Path }
 
 type menuLink struct {
 	Label, Path string
-	Current     bool
+	Current     string // the link's aria-current: "page" when it's this page, "true" when this page is under it
 }
 
-// placedLinks are one plugin's links under a heading, with their place there.
-type placedLinks struct {
+// placedTabs are one plugin's tabs of an item, with their place there.
+type placedTabs struct {
 	order int
-	links []menuLink
+	tabs  []menuLink
 }
 
-// menu is the sidebar: every plugin's sections, those with the same heading as one. The usual headings come first, in
-// their own order. A plugin that fails is left out, so the rest of the dashboard works.
-func (d *dash) menu(e *core.RequestEvent, plugin, path string) []menuSection {
-	byHeading := map[string][]placedLinks{}
+// menu is the sidebar: an item for each heading, with every plugin's tabs for it. The usual ones come first, in their
+// own order. A plugin that fails is left out, so the rest of the dashboard works.
+func (d *dash) menu(e *core.RequestEvent, plugin, path string) []menuItem {
+	byHeading := map[string][]placedTabs{}
 	headings := slices.Clone(pluginv1.Headings)
+	here := -1 // the length of the current tab's path: the longest one this page is under
+	var current *menuLink
 	for _, p := range d.plugins {
 		sections, err := p.Menu(e)
 		if err != nil {
@@ -102,26 +110,69 @@ func (d *dash) menu(e *core.RequestEvent, plugin, path string) []menuSection {
 			if !slices.Contains(headings, s.Heading) {
 				headings = append(headings, s.Heading)
 			}
-			links := placedLinks{order: s.Order}
-			for _, l := range s.Links {
-				links.links = append(links.links, menuLink{Label: l.Label, Path: pluginPath(p.Name(), l.Path),
-					Current: p.Name() == plugin && l.Path == path})
+			tabs := make([]menuLink, len(s.Links))
+			for i, l := range s.Links {
+				tabs[i] = menuLink{Label: l.Label, Path: pluginPath(p.Name(), l.Path)}
+				if p.Name() == plugin && len(l.Path) > here && within(path, l.Path) {
+					here, current = len(l.Path), &tabs[i]
+				}
 			}
-			byHeading[s.Heading] = append(byHeading[s.Heading], links)
+			byHeading[s.Heading] = append(byHeading[s.Heading], placedTabs{s.Order, tabs})
 		}
 	}
-	var out []menuSection
-	for _, h := range headings {
-		slices.SortStableFunc(byHeading[h], func(a, b placedLinks) int { return a.order - b.order })
-		m := menuSection{Heading: h}
-		for _, l := range byHeading[h] {
-			m.Links = append(m.Links, l.links...)
+	if current != nil {
+		current.Current = "true"
+		if here == len(path) {
+			current.Current = "page"
 		}
-		if len(m.Links) > 0 {
+	}
+	var out []menuItem
+	for _, h := range headings {
+		slices.SortStableFunc(byHeading[h], func(a, b placedTabs) int { return a.order - b.order })
+		m := menuItem{Label: h}
+		for _, t := range byHeading[h] {
+			m.Tabs = append(m.Tabs, t.tabs...)
+		}
+		for i, t := range m.Tabs {
+			if t.Current != "" {
+				m.Current = "true"
+				if i == 0 {
+					m.Current = t.Current
+				}
+			}
+		}
+		if len(m.Tabs) > 0 {
 			out = append(out, m)
 		}
 	}
 	return out
+}
+
+// Item is the sidebar item this page is under, when it has more than one tab; else nil, and the page has its own heading.
+func (p PageData) Item() *menuItem {
+	for i, m := range p.Menu {
+		if m.Current != "" && len(m.Tabs) > 1 {
+			return &p.Menu[i]
+		}
+	}
+	return nil
+}
+
+// OnTab says whether this page is a tab itself, so the tab names it.
+func (p PageData) OnTab() bool {
+	if m := p.Item(); m != nil {
+		for _, t := range m.Tabs {
+			if t.Current == "page" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// within says whether path is the page at parent or one under it.
+func within(path, parent string) bool {
+	return parent == "" || path == parent || strings.HasPrefix(path, parent+"/")
 }
 
 func (d *dash) pluginPage(p pluginv1.Plugin) func(e *core.RequestEvent) error {
@@ -142,6 +193,9 @@ func (d *dash) pluginPage(p pluginv1.Plugin) func(e *core.RequestEvent) error {
 			return d.render(e, "page", http.StatusNotFound, data)
 		}
 		data.Title, data.Body = page.Title, page.Body
+		for _, l := range page.Parents {
+			data.Parents = append(data.Parents, menuLink{Label: l.Label, Path: pluginPath(p.Name(), l.Path)})
+		}
 		return d.render(e, "page", http.StatusOK, data)
 	}
 }

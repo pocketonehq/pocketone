@@ -166,7 +166,7 @@ Declare `WorksWith: extkit.IDs("robotstxt/v1")`. Rules that change at run time c
 
 Another extension can provide `robotstxt/v1` and serve the file its own way from `robotstxtv1.Rules(app)`. This one
 then steps aside: no file, no `noindex` header.
-| [Superdash](../superdash/README.md) | Its links in the sidebar: Site → robots.txt. The pages only say what they will hold so far. |
+| [Superdash](../superdash/README.md) | Its tabs: Site → robots.txt. The pages only say what they will hold so far. |
 
 ## Example
 

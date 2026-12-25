@@ -1,11 +1,11 @@
-// Package collections is Superdash's plugin for the app's collections: it lists them in the sidebar and shows a
-// collection's newest 100 records in a table. For superusers only.
+// Package collections is Superdash's plugin for the app's collections: a page that lists them, and one for each
+// with its newest 100 records in a table. For superusers only.
 package collections
 
 import (
 	"bytes"
 	"database/sql"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,10 +23,15 @@ import (
 // Limit is how many records a page shows.
 const Limit = 100
 
-//go:embed table.tpl
-var tableSource string
+const title = "Collections"
 
-var table = template.Must(template.New("table").Parse(tableSource))
+//go:embed *.tpl
+var files embed.FS
+
+var (
+	list  = template.Must(template.ParseFS(files, "list.tpl"))
+	table = template.Must(template.ParseFS(files, "table.tpl"))
+)
 
 // New returns the plugin.
 func New() pluginv1.Plugin { return plugin{} }
@@ -35,35 +40,21 @@ type plugin struct{}
 
 func (plugin) Name() string { return "collections" }
 
-// Menu lists every collection by name, PocketBase's and the extensions' own (system) ones after the app's.
+// Menu is one link, to the list.
 func (plugin) Menu(e *core.RequestEvent) ([]pluginv1.Section, error) {
 	if !e.Auth.IsSuperuser() {
 		return nil, nil
 	}
-	cols, err := e.App.FindAllCollections()
-	if err != nil {
-		return nil, err
-	}
-	slices.SortFunc(cols, func(a, b *core.Collection) int {
-		if a.System != b.System {
-			if a.System {
-				return 1
-			}
-			return -1
-		}
-		return strings.Compare(a.Name, b.Name)
-	})
-	s := pluginv1.Section{Heading: pluginv1.HeadingCollections}
-	for _, c := range cols {
-		s.Links = append(s.Links, pluginv1.Link{Label: c.Name, Path: c.Name})
-	}
-	return []pluginv1.Section{s}, nil
+	return []pluginv1.Section{{Heading: pluginv1.HeadingCollections, Links: []pluginv1.Link{{Label: title}}}}, nil
 }
 
-// Page is the table of the collection named path.
+// Page is the list of collections, or the table of the collection named path.
 func (plugin) Page(e *core.RequestEvent, path string) (*pluginv1.Page, error) {
 	if !e.Auth.IsSuperuser() {
 		return nil, nil
+	}
+	if path == "" {
+		return listPage(e.App)
 	}
 	col, err := e.App.FindCachedCollectionByNameOrId(path)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -107,7 +98,35 @@ func (plugin) Page(e *core.RequestEvent, path string) (*pluginv1.Page, error) {
 	if err := table.Execute(&body, data); err != nil {
 		return nil, err
 	}
-	return &pluginv1.Page{Title: col.Name, Body: template.HTML(body.String())}, nil
+	return &pluginv1.Page{Title: col.Name, Parents: []pluginv1.Link{{Label: title}}, Body: template.HTML(body.String())}, nil
+}
+
+// group is some of the collections, under a heading.
+type group struct {
+	Heading string
+	Rows    []*core.Collection
+}
+
+// listPage lists every collection by name, PocketBase's and the extensions' own (system) ones after the app's.
+func listPage(app core.App) (*pluginv1.Page, error) {
+	cols, err := app.FindAllCollections()
+	if err != nil {
+		return nil, err
+	}
+	slices.SortFunc(cols, func(a, b *core.Collection) int { return strings.Compare(a.Name, b.Name) })
+	groups := []group{{}, {Heading: "System"}}
+	for _, c := range cols {
+		g := &groups[0]
+		if c.System {
+			g = &groups[1]
+		}
+		g.Rows = append(g.Rows, c)
+	}
+	var body bytes.Buffer
+	if err := list.Execute(&body, groups); err != nil {
+		return nil, err
+	}
+	return &pluginv1.Page{Title: title, Body: template.HTML(body.String())}, nil
 }
 
 // shown leaves out password hashes and token keys, which PocketBase's API gives to nobody either.

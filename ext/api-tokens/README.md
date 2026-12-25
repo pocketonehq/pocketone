@@ -287,7 +287,7 @@ the token allows with the [api-tokens.verify/v1](../contracts/api-tokens/verify/
 `POST /api/_c/api-tokens.verify/v1` with `{"token": "pbt_...", "ip": "<client address>"}`, as a superuser (scope
 `api_tokens_verify`). The answer is `{"valid": true, "grant": {...}}` with the owner and the scopes (values included),
 or `{"valid": false, "reason": "invalid" | "expired"}`. In Go, `verifyv1.NewClient(appURL, superuserToken, nil)`.
-| [Superdash](../superdash/README.md) | Its links in the sidebar: Access → API tokens. The pages only say what they will hold so far. |
+| [Superdash](../superdash/README.md) | Its tabs: Access → API tokens. The pages only say what they will hold so far. |
 
 ## Example
 

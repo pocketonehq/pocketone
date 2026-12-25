@@ -14,11 +14,11 @@ type Stub struct {
 	Pages  []StubPage
 }
 
-// StubPage is one page of a [Stub], and its link.
+// StubPage is one page of a [Stub], and its tab.
 type StubPage struct {
-	Heading string // the sidebar heading it's under
+	Heading string // the sidebar item it's a tab of
 	Order   int    // as [Section]'s
-	Label   string // the link's text, and the page's title
+	Label   string // the tab's text, and the page's title
 	Path    string // as [Link]'s
 	About   string // what the page is for, in one sentence
 	Has     []string
