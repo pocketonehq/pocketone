@@ -830,7 +830,7 @@ ext/<name>/
   guides and recipes, written for someone learning to use it, go in an optional `docs/` folder of [Pages](https://pocketone.dev/docs/pages)
   pages beside it. pocketone.dev stands alone: sync copies your `docs/` folder into the site's own docs, at the place
   its `index.md` names, so your pages are /docs pages like the rest. Never write a page about your extension in
-  `site/`. [`ext/pages/docs`](../ext/pages/docs) (Pages' docs), [`ext/wasm/docs`](../ext/wasm/docs) and
+  `site/`. [`ext/pages/docs`](../ext/pages/docs) (Pages' docs), [`ext/jsvm/docs`](../ext/jsvm/docs) (QuickJS) and
   [`ext/bulkmail/docs`](../ext/bulkmail/docs) (a single walkthrough) are the examples. It's the same `docs/` folder
   every page on pocketone.dev that comes from the repo uses, the starter kits and example apps included
   ([site/README.md](../site/README.md)).

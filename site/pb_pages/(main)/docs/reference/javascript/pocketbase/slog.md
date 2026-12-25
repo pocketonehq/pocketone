@@ -53,9 +53,9 @@ Has everything <code>Number</code> has.
 | Member | Type | |
 |---|---|---|
 | `string()` | <code>(): string</code> | `string()` returns a name for the level. If the level has a name, then that name in uppercase is returned. If the level is between named values, then an integer is appended to the uppercased name. Examples: |
-| `appendText()` | <code>(b: string&#124;Array&lt;number&gt;): string&#124;Array&lt;number&gt;</code> | `appendText()` implements `encoding.textAppender` by calling [`Level.string`](/docs/reference/javascript/pocketbase/slog#sloglevel). |
+| `appendText()` | <code>(b: string&#124;Array&lt;number&gt;&#124;Uint8Array): string&#124;Array&lt;number&gt;</code> | `appendText()` implements `encoding.textAppender` by calling [`Level.string`](/docs/reference/javascript/pocketbase/slog#sloglevel). |
 | `marshalText()` | <code>(): string&#124;Array&lt;number&gt;</code> | `marshalText()` implements `encoding.textMarshaler` by calling [`Level.appendText`](/docs/reference/javascript/pocketbase/slog#sloglevel). |
-| `unmarshalText()` | <code>(data: string&#124;Array&lt;number&gt;): void</code> | `unmarshalText()` implements `encoding.textUnmarshaler`. It accepts any string produced by [`Level.marshalText`](/docs/reference/javascript/pocketbase/slog#sloglevel), ignoring case. It also accepts numeric offsets that would result in a different string on output. For example, "Error-8" would marshal as "INFO". |
+| `unmarshalText()` | <code>(data: string&#124;Array&lt;number&gt;&#124;Uint8Array): void</code> | `unmarshalText()` implements `encoding.textUnmarshaler`. It accepts any string produced by [`Level.marshalText`](/docs/reference/javascript/pocketbase/slog#sloglevel), ignoring case. It also accepts numeric offsets that would result in a different string on output. For example, "Error-8" would marshal as "INFO". |
 | `level()` | <code>(): <a href="/docs/reference/javascript/pocketbase/slog#sloglevel">Level</a></code> | `level()` returns the receiver. It implements `Leveler`. |
 
 ## slog.Logger

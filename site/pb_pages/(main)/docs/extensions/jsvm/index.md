@@ -25,6 +25,9 @@ PocketOne's JS engine for `pb_hooks` and `pb_migrations`. It runs the same JS AP
   can wait for several calls at once: `await $app.findRecordById.async("posts", id)`.
 - **Timers.** `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` and `queueMicrotask`, as in browsers and
   Node.js. A timer set while serving a request is cleared once the request is answered or its client goes away.
+- **npm packages.** The web's APIs (`fetch`, streams, `WebSocket`, `crypto.subtle`, `WebAssembly`) and Node's modules
+  (`fs`, `crypto`, `http`, `stream`, `zlib`, ...) are built in, so many packages written for Node run unchanged.
+- **Workers.** `new Worker(...)` runs JS on its own thread, for work that takes long to compute.
 - **Cancellation.** Go contexts, as in PocketBase: `TimeoutContext` and `$app.withContext(ctx)`, plus `CancelContext`
   for stopping work for any other reason. A Go function that takes a `context.Context` gets one, and
   `fn.async(ctx, ...args)` rejects as soon as `ctx` ends.
@@ -134,7 +137,7 @@ routerAdd("GET", "/post/{slug}", async (e) => {
 - Other requests run while a call waits, with or without `.async`: under load, a plain `sleep(100)` keeps pace with
   `await sleep.async(100)` ([benchmark](/docs/quickjs#how-it-performs)). `.async` takes less memory for each waiting
   call and lets one handler wait for several things at once.
-- `process.env` and a small `Buffer` (`from`, `toString` with utf8, base64, hex) are there.
+- Web standard globals and Node's built-in modules are there ([below](#web-standards-and-nodes-modules)).
 
 ### Cancelling Go calls
 
@@ -211,6 +214,88 @@ routerAdd("GET", "/hit", (e) => e.json(200, { hits: bump() }))
   module that throws while it loads is loaded anew by the next `require()`, as in Node.
 - `require()` of an ES module returns its namespace (the same instance `import` gives), as in Node 22, as long as the
   module has no top-level `await`; for one that does, use `await import("./lib/x.mjs")`.
+- A `.wasm` file loads by its full name. A WASI program gives `run` and `runJSON`, which run it with an input and return
+  what it prints, and `module`, the compiled `WebAssembly.Module`. Any other file gives what it exports, as in Node
+  ([WebAssembly](/docs/quickjs/webassembly)).
+
+### Web standards and Node's modules
+
+[Web and Node APIs](/docs/quickjs/web-apis) has examples of the common ones.
+
+Globals, as in browsers and Node:
+
+| For | Globals |
+|---|---|
+| Requests | `fetch`, `Headers`, `Request`, `Response`, `FormData`, `WebSocket`, `AbortController`, `AbortSignal` |
+| Data | `Blob`, `File`, `ReadableStream`, `WritableStream`, `TransformStream`, `CompressionStream`, `DecompressionStream`, `TextEncoder`, `TextDecoder` and their streams, `atob`, `btoa`, `structuredClone`, `URL`, `URLSearchParams` |
+| Cryptography | `crypto.subtle`, `crypto.getRandomValues`, `crypto.randomUUID` |
+| Other threads | `Worker`, `MessageChannel`, `MessagePort` ([Workers](/docs/quickjs/workers)) |
+| WebAssembly | `WebAssembly` ([WebAssembly](/docs/quickjs/webassembly)) |
+| Files | `navigator.storage.getDirectory()`, the web file system |
+| Text under keys | `localStorage`, kept in the app's [key-value store](/docs/extensions/kv); `sessionStorage`, kept in memory until the app stops or its hooks reload |
+| The rest | `Event`, `EventTarget`, `CustomEvent`, `DOMException`, `performance`, `navigator.userAgent`, `self`, and Node's `Buffer`, `process`, `global` and `setImmediate` |
+
+A hook file can declare its own variable by any of these names.
+
+In a browser, `localStorage` and `sessionStorage` belong to one visitor. Here every visitor shares them, so don't keep one
+user's data in them. Workers have neither. `localStorage`:
+
+- keeps an item as the value `localStorage/<key>` in whatever provides [`kv/v1`](/docs/contracts/kv/v1), so its
+  items are in the app's backups. With the [Key-Value Store](/docs/extensions/kv), an item holds up to 1 MiB of text; a larger
+  one throws a `QuotaExceededError`.
+- throws when the app has no key-value store, and at the top level of a hook file, which runs before the database is
+  open. Use it in a hook, a route or a job.
+- is part of the transaction it's used in: a hook's, or a `$app.runInTransaction` callback's. If that rolls back, so do
+  its changes.
+
+Built-in modules, by `import` or `require()`, as `fs` or `node:fs`:
+
+| Module | What's there |
+|---|---|
+| `fs`, `fs/promises` | files, folders, links and permissions, open files, `createReadStream` and `createWriteStream`, in blocking, callback and promise forms. No watching, no `chown` |
+| `crypto` | hashes, HMAC, random values, `pbkdf2`, `scrypt`, `hkdf`, AES (CBC, CTR, ECB, GCM) and ChaCha20-Poly1305, keys and signatures (RSA, ECDSA, Ed25519), ECDH and X25519 |
+| `http`, `https` | `request` and `get`. No servers: use `routerAdd` |
+| `stream`, `stream/promises`, `stream/consumers`, `stream/web`, `zlib` | as in Node; `zlib` has gzip, deflate and Brotli, no Zstandard |
+| `wasi` | runs WASI programs, with a `WASI.run` of PocketOne's own |
+| `path`, `util`, `events`, `url`, `assert`, `querystring`, `string_decoder`, `punycode`, `buffer`, `os`, `timers`, `perf_hooks`, `module` | as in Node |
+
+```js
+import { createReadStream } from "node:fs"
+import { createHash } from "node:crypto"
+import { pipeline } from "node:stream/promises"
+import path from "node:path"
+
+routerAdd("GET", "/sum/{name}", async (e) => {
+  const hash = createHash("sha256")
+  await pipeline(createReadStream(`${__hooks}/../files/${path.basename(e.request.pathValue("name"))}`), hash)
+  return e.string(200, hash.digest("hex"))
+})
+```
+
+- Node's other modules (`net`, `tls`, `dns`, `child_process`, `worker_threads`, ...) load, so a package that only
+  mentions one works. Using one throws an error with its name: `http.createServer isn't available in PocketOne`.
+  `process.exit` throws too.
+- A built-in module comes before an npm package of the same name, as in Node. `require("events/")`, with a slash, loads
+  the package.
+- Relative paths in `fs` start from the folder the app was started in; `__hooks` is the hooks folder. Under the sandbox
+  extension, `fs` reaches only the app's folder.
+- The blocking forms (`readFileSync`) hold up the app's other requests while they run; the promise and callback forms
+  don't.
+- `fetch`, `http`, `https` and `WebSocket` go out as `$http.send` does, so the sandbox extension's network rules apply
+  to them. A request belongs to the call that made it, and ends when that call is given up. An app and its
+  workers can have 256 WebSockets, 256 files and 512 responses open at once; a response is open until its body is read
+  to the end or cancelled. A WebSocket opened at the top of a hook file stays open.
+- `http.request` refuses what PocketOne can't do for it (an agent for a proxy, `createConnection`, `socketPath`, TLS
+  options of its own, `rejectUnauthorized: false`) with an error that names the option.
+- RSA keys are 1024 to 4096 bits, with the usual exponent, 65537. The curve secp256k1 and classic Diffie-Hellman aren't
+  there.
+- The web file system keeps its files in `pb_data/opfs`, so they're in the app's backups. The app and its workers share
+  it. As in browsers, `createSyncAccessHandle()` works only in a worker.
+- One `scrypt` call may use as much memory as the app's `MemoryLimit` and go through 1 GB in all
+  (`N * r * p * 128`); above that it throws. An app's `pbkdf2`, `scrypt` and `hkdf` calls with a callback run one at a
+  time. The `Sync` forms hold up its other requests, so use the callback forms in a sign-in route.
+- Each one loads when it's first used, so an app that uses none pays about 70 KB of memory and 1 ms at start. The
+  first `fetch` takes 0.4 MB and 5 ms, Node's streams 0.8 MB and 14 ms.
 
 ### TypeScript
 
@@ -232,7 +317,8 @@ When the app starts, `types.d.ts` in the project root (the folder holding `pb_ho
 - PocketBase's API generated from PocketOne's core (its extra hooks included), by PocketBase's own generator.
 - What this engine adds ([`pocketone.d.ts`](https://github.com/pocketonehq/pocketone/blob/main/ext/jsvm/pocketone.d.ts)): `.async` on every Go function, fully typed
   (`await $app.findRecordById.async(...)` is a `Promise<core.Record>`, and a `context.Context` first parameter is
-  optional), `CancelContext`, `require`, `process`, `Buffer`, `console`, `import.meta`.
+  optional), `CancelContext`, `require`, `console`, `import.meta`, the web standard globals and Node's modules. You
+  don't need `@types/node`; with it installed, both work together.
 - Each extension's own API, for the extensions on in that app (`$mcp`, `$apiTokens`, `$bulkmail`, `onContracts` and
   the contracts' action hooks).
 
@@ -273,7 +359,9 @@ Extensions plug in through `Config.Extensions` with the engine-neutral types in
   `tsc` (appended to `types.d.ts`). `FilterTypes(decl)`: change the finished declarations (the sandbox
   declares what it hides `never`).
 - `OnCall(rt)`: wrap every handler call; an error refuses it.
-- `HTTPClient(rt)`: the client `$http.send` uses.
+- `HTTPClient(rt)`: the client `$http.send`, `fetch`, `http` and `WebSocket` use.
+- `FileSystem(rt)`: the files Node's `fs` and the web file system reach. An app with one shares its host, so `os` and `process` give no
+  details of the machine.
 - `HookFiles`, `MigrationFiles`, `Modules`: hooks, migrations and `require()` modules from somewhere other than disk.
 - `OnLoad(rt, root, file, content)`: wrap loading each hook file.
 
@@ -298,8 +386,8 @@ the other arguments and the engine fills in the context, which is cancelled when
 In PocketBase's JS API, a context comes with the object you call: `$app.withContext(ctx)` returns a copy of `$app`
 whose every call uses `ctx`, and `$app.context()` returns it. An extension API that page code can set a time limit on
 or cancel follows the same convention, with `withContext(ctx)` and `context()`, so page code writes
-`$mine.withContext(deadline).completeAsync(...)`. [`$llm`](/docs/extensions/llm) and [`$wasm`](/docs/extensions/wasm) work
-this way:
+`$mine.withContext(deadline).completeAsync(...)`. [`$llm`](/docs/extensions/llm) works this
+way:
 
 ```js
 // Go: n.Set("call", func(ctx context.Context, kind, op, opts string) (string, error) { ... })

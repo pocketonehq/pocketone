@@ -33,7 +33,7 @@ A file may implement `io.readerAt` or `io.seeker` as optimizations.
 | Member | Type | |
 |---|---|---|
 | `stat()` | <code>(): <a href="/docs/reference/javascript/pocketbase/fs#fsfileinfo">FileInfo</a></code> |  |
-| `read()` | <code>(_arg0: string&#124;Array&lt;number&gt;): number</code> |  |
+| `read()` | <code>(_arg0: string&#124;Array&lt;number&gt;&#124;Uint8Array): number</code> |  |
 | `close()` | <code>(): void</code> |  |
 
 ## fs.DirEntry

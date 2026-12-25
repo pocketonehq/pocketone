@@ -39,5 +39,5 @@ Config is the PocketBase initialization config struct.
 
 | Member | Type | |
 |---|---|---|
-| `write()` | <code>(p: string&#124;Array&lt;number&gt;): number</code> |  |
+| `write()` | <code>(p: string&#124;Array&lt;number&gt;&#124;Uint8Array): number</code> |  |
 

@@ -26,7 +26,6 @@
 - [LLM](/docs/reference/javascript/llm)
 - [MCP](/docs/reference/javascript/mcp)
 - [Pages](/docs/reference/javascript/pages)
-- [WASM](/docs/reference/javascript/wasm)
 - [llms.txt](/docs/reference/javascript/llms-txt)
 - [robots.txt](/docs/reference/javascript/robots-txt)
 - [sitemap.xml](/docs/reference/javascript/sitemap-xml)
@@ -50,6 +49,7 @@
 
 # Types from Go libraries
 
+- [WebAssembly](/docs/reference/javascript/pocketbase/WebAssembly)
 - [bufio](/docs/reference/javascript/pocketbase/bufio)
 - [bytes](/docs/reference/javascript/pocketbase/bytes)
 - [cobra](/docs/reference/javascript/pocketbase/cobra)

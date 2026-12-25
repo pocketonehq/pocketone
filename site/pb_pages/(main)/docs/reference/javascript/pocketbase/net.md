@@ -29,8 +29,8 @@ Multiple goroutines may invoke methods on a Conn simultaneously.
 
 | Member | Type | |
 |---|---|---|
-| `read()` | <code>(b: string&#124;Array&lt;number&gt;): number</code> | `read()` reads data from the connection. Read can be made to time out and return an error after a fixed time limit; see SetDeadline and SetReadDeadline. |
-| `write()` | <code>(b: string&#124;Array&lt;number&gt;): number</code> | `write()` writes data to the connection. Write can be made to time out and return an error after a fixed time limit; see SetDeadline and SetWriteDeadline. |
+| `read()` | <code>(b: string&#124;Array&lt;number&gt;&#124;Uint8Array): number</code> | `read()` reads data from the connection. Read can be made to time out and return an error after a fixed time limit; see SetDeadline and SetReadDeadline. |
+| `write()` | <code>(b: string&#124;Array&lt;number&gt;&#124;Uint8Array): number</code> | `write()` writes data to the connection. Write can be made to time out and return an error after a fixed time limit; see SetDeadline and SetWriteDeadline. |
 | `close()` | <code>(): void</code> | `close()` closes the connection. Any blocked Read or Write operations will be unblocked and return errors. Close may or may not block until any buffered data is sent; for TCP connections see [*TCPConn.SetLinger]. |
 | `localAddr()` | <code>(): <a href="/docs/reference/javascript/pocketbase/net#netaddr">Addr</a></code> | `localAddr()` returns the local network address, if known. |
 | `remoteAddr()` | <code>(): <a href="/docs/reference/javascript/pocketbase/net#netaddr">Addr</a></code> | `remoteAddr()` returns the remote network address, if known. |

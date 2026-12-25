@@ -88,7 +88,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/io#ioreadclo
 
 | Member | Type | |
 |---|---|---|
-| `read()` | <code>(b: string&#124;Array&lt;number&gt;): number</code> |  |
+| `read()` | <code>(b: string&#124;Array&lt;number&gt;&#124;Uint8Array): number</code> |  |
 | `reread()` | <code>(): void</code> |  |
 | `close()` | <code>(): void</code> |  |
 
@@ -123,7 +123,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/http#httpres
 | Member | Type | |
 |---|---|---|
 | `writeHeader()` | <code>(code: number): void</code> |  |
-| `write()` | <code>(b: string&#124;Array&lt;number&gt;): number</code> |  |
+| `write()` | <code>(b: string&#124;Array&lt;number&gt;&#124;Uint8Array): number</code> |  |
 | `flush()` | <code>(): void</code> |  |
 | `hijack()` | <code>(): [<a href="/docs/reference/javascript/pocketbase/net#netconn">net.Conn</a>, (<a href="/docs/reference/javascript/pocketbase/bufio#bufioreadwriter">bufio.ReadWriter</a>)]</code> |  |
 | `push()` | <code>(target: string, opts: <a href="/docs/reference/javascript/pocketbase/http#httppushoptions">http.PushOptions</a>): void</code> |  |
@@ -311,7 +311,7 @@ ServeConfig defines a configuration struct for apis.Serve().
 
 | Member | Type | |
 |---|---|---|
-| `write()` | <code>(p: string&#124;Array&lt;number&gt;): number</code> |  |
+| `write()` | <code>(p: string&#124;Array&lt;number&gt;&#124;Uint8Array): number</code> |  |
 
 ## apis.runSQLForm
 

@@ -5,3 +5,43 @@
 - [← PocketOne docs](/docs)
 - [Home](/docs/quickjs)
 - [goja notes](/docs/quickjs/goja)
+
+# Web and Node APIs
+
+- [Overview](/docs/quickjs/web-apis)
+- [HTTP requests](/docs/quickjs/requests)
+- [Files](/docs/quickjs/files)
+- [Streams and compression](/docs/quickjs/streams)
+- [Cryptography](/docs/quickjs/crypto)
+- [Storage](/docs/quickjs/storage)
+- [WebSockets](/docs/quickjs/websockets)
+- [Workers](/docs/quickjs/workers)
+- [Text, bytes and URLs](/docs/quickjs/data)
+- [Timers, cancelling and events](/docs/quickjs/events)
+- [npm packages](/docs/quickjs/npm)
+- [Node's modules](/docs/quickjs/node-modules)
+
+# WebAssembly
+
+- [Overview](/docs/quickjs/webassembly)
+- [Keeping state in JS](/docs/quickjs/webassembly/state)
+- [Choosing a language](/docs/quickjs/webassembly/languages)
+- [C and C++](/docs/quickjs/webassembly/languages/c)
+- [Go](/docs/quickjs/webassembly/languages/go)
+- [TinyGo](/docs/quickjs/webassembly/languages/tinygo)
+- [Rust](/docs/quickjs/webassembly/languages/rust)
+- [Zig](/docs/quickjs/webassembly/languages/zig)
+- [AssemblyScript](/docs/quickjs/webassembly/languages/assemblyscript)
+- [WebAssembly text (WAT)](/docs/quickjs/webassembly/languages/wat)
+- [LLVM IR](/docs/quickjs/webassembly/languages/llvm)
+- [Other languages](/docs/quickjs/webassembly/languages/others)
+
+# WebAssembly recipes
+
+- [Overview](/docs/quickjs/webassembly/recipes)
+- [Markdown to HTML](/docs/quickjs/webassembly/recipes/markdown)
+- [Sanitize HTML](/docs/quickjs/webassembly/recipes/sanitize-html)
+- [Text diffs](/docs/quickjs/webassembly/recipes/diff)
+- [Image thumbnails](/docs/quickjs/webassembly/recipes/thumbnail)
+- [QR codes](/docs/quickjs/webassembly/recipes/qrcode)
+- [CSV import](/docs/quickjs/webassembly/recipes/csv)

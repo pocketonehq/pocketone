@@ -13,20 +13,20 @@ Types from the Go package `bytes` (a library PocketBase builds on), as JavaScrip
 A Reader implements the [`io.reader`](/docs/reference/javascript/pocketbase/io#ioreader), `io.readerAt`, `io.writerTo`, `io.seeker`,
 `io.byteScanner`, and `io.runeScanner` interfaces by reading from
 a byte slice.
-Unlike a `Buffer`, a Reader is read-only and supports seeking.
+Unlike a [`Buffer`](/docs/reference/javascript/pocketbase#buffer), a Reader is read-only and supports seeking.
 The zero value for Reader operates like a Reader of an empty slice.
 
 | Member | Type | |
 |---|---|---|
 | `len()` | <code>(): number</code> | `len()` returns the number of bytes of the unread portion of the slice. |
 | `size()` | <code>(): number</code> | `size()` returns the original length of the underlying byte slice. Size is the number of bytes available for reading via [`Reader.readAt`](/docs/reference/javascript/pocketbase/bytes#bytesreader). The result is unaffected by any method calls except [`Reader.reset`](/docs/reference/javascript/pocketbase/bytes#bytesreader). |
-| `read()` | <code>(b: string&#124;Array&lt;number&gt;): number</code> | `read()` implements the [`io.reader`](/docs/reference/javascript/pocketbase/io#ioreader) interface. |
-| `readAt()` | <code>(b: string&#124;Array&lt;number&gt;, off: number): number</code> | `readAt()` implements the `io.readerAt` interface. |
+| `read()` | <code>(b: string&#124;Array&lt;number&gt;&#124;Uint8Array): number</code> | `read()` implements the [`io.reader`](/docs/reference/javascript/pocketbase/io#ioreader) interface. |
+| `readAt()` | <code>(b: string&#124;Array&lt;number&gt;&#124;Uint8Array, off: number): number</code> | `readAt()` implements the `io.readerAt` interface. |
 | `readByte()` | <code>(): number</code> | `readByte()` implements the `io.byteReader` interface. |
 | `unreadByte()` | <code>(): void</code> | `unreadByte()` complements [`Reader.readByte`](/docs/reference/javascript/pocketbase/bytes#bytesreader) in implementing the `io.byteScanner` interface. |
 | `readRune()` | <code>(): [number, number]</code> | `readRune()` implements the `io.runeReader` interface. |
 | `unreadRune()` | <code>(): void</code> | `unreadRune()` complements [`Reader.readRune`](/docs/reference/javascript/pocketbase/bytes#bytesreader) in implementing the `io.runeScanner` interface. |
 | `seek()` | <code>(offset: number, whence: number): number</code> | `seek()` implements the `io.seeker` interface. |
 | `writeTo()` | <code>(w: <a href="/docs/reference/javascript/pocketbase/io#iowriter">io.Writer</a>): number</code> | `writeTo()` implements the `io.writerTo` interface. |
-| `reset()` | <code>(b: string&#124;Array&lt;number&gt;): void</code> | `reset()` resets the [`Reader`](/docs/reference/javascript/pocketbase/bytes#bytesreader) to be reading from b. |
+| `reset()` | <code>(b: string&#124;Array&lt;number&gt;&#124;Uint8Array): void</code> | `reset()` resets the [`Reader`](/docs/reference/javascript/pocketbase/bytes#bytesreader) to be reading from b. |
 

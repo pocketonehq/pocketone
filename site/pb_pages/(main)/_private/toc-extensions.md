@@ -41,7 +41,6 @@
 - [UI Cache](/docs/extensions/uicache)
 - [Upgrade](/docs/extensions/upgrade)
 - [Vacuum](/docs/extensions/vacuum)
-- [WASM](/docs/extensions/wasm)
 
 # Run many instances
 

@@ -45,7 +45,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 | `json()` | <code>(status: number, data: any): void</code> | `json()` writes a JSON response. |
 | `xml()` | <code>(status: number, data: any): void</code> | `xml()` writes an XML response. It automatically prepends the generic `xml.header` string to the response. |
 | `stream()` | <code>(status: number, contentType: string, reader: <a href="/docs/reference/javascript/pocketbase/io#ioreader">io.Reader</a>): void</code> | `stream()` streams the specified reader into the response. |
-| `blob()` | <code>(status: number, contentType: string, b: string&#124;Array&lt;number&gt;): void</code> | `blob()` writes a blob (bytes slice) response. |
+| `blob()` | <code>(status: number, contentType: string, b: string&#124;Array&lt;number&gt;&#124;Uint8Array): void</code> | `blob()` writes a blob (bytes slice) response. |
 | `fileFS()` | <code>(fsys: <a href="/docs/reference/javascript/pocketbase/fs#fsfs">fs.FS</a>, filename: string): void</code> | `fileFS()` serves the specified filename from fsys. |
 | `noContent()` | <code>(status: number): void</code> | `noContent()` writes a response with no body (ex. 204). |
 | `redirect()` | <code>(status: number, url: string): void</code> | `redirect()` writes a redirect response to the specified url. The status code must be in between 300 – 399 range. |

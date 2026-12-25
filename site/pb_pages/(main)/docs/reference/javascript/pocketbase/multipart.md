@@ -28,7 +28,7 @@ A Part represents a single part in a multipart body.
 | `header` | <code><a href="/docs/reference/javascript/pocketbase/textproto#textprotomimeheader">textproto.MIMEHeader</a></code> | The headers of the body, if any, with the keys canonicalized in the same fashion that the Go http.Request headers are. For example, "foo-bar" changes case to "Foo-Bar" |
 | `formName()` | <code>(): string</code> | `formName()` returns the name parameter if p has a Content-Disposition of type "form-data". Otherwise it returns the empty string. |
 | `fileName()` | <code>(): string</code> | `fileName()` returns the filename parameter of the [`Part`](/docs/reference/javascript/pocketbase/multipart#multipartpart)'s Content-Disposition header. If not empty, the filename is passed through filepath.Base (which is platform dependent) before being returned. |
-| `read()` | <code>(d: string&#124;Array&lt;number&gt;): number</code> | `read()` reads the body of a part, after its headers and before the next part (if any) begins. |
+| `read()` | <code>(d: string&#124;Array&lt;number&gt;&#124;Uint8Array): number</code> | `read()` reads the body of a part, after its headers and before the next part (if any) begins. |
 | `close()` | <code>(): void</code> |  |
 
 ## multipart.Reader

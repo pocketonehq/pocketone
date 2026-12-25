@@ -246,7 +246,7 @@ A ResponseWriter may not be used after [`Handler.serveHTTP`](/docs/reference/jav
 | Member | Type | |
 |---|---|---|
 | `header()` | <code>(): <a href="/docs/reference/javascript/pocketbase/http#httpheader">Header</a></code> | `header()` returns the header map that will be sent by [`ResponseWriter.writeHeader`](/docs/reference/javascript/pocketbase/http#httpresponsewriter). The [`Header`](/docs/reference/javascript/pocketbase/http#httpheader) map also is the mechanism with which [`Handler`](/docs/reference/javascript/pocketbase/http#httphandler) implementations can set HTTP trailers. |
-| `write()` | <code>(_arg0: string&#124;Array&lt;number&gt;): number</code> | `write()` writes the data to the connection as part of an HTTP reply. |
+| `write()` | <code>(_arg0: string&#124;Array&lt;number&gt;&#124;Uint8Array): number</code> | `write()` writes the data to the connection as part of an HTTP reply. |
 | `writeHeader()` | <code>(statusCode: number): void</code> | `writeHeader()` sends an HTTP response header with the provided status code. |
 
 ## http.Server

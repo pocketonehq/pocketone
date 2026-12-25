@@ -44,7 +44,7 @@ Implementations must not retain p.
 
 | Member | Type | |
 |---|---|---|
-| `read()` | <code>(p: string&#124;Array&lt;number&gt;): number</code> |  |
+| `read()` | <code>(p: string&#124;Array&lt;number&gt;&#124;Uint8Array): number</code> |  |
 
 ## io.Writer
 
@@ -60,7 +60,7 @@ Implementations must not retain p.
 
 | Member | Type | |
 |---|---|---|
-| `write()` | <code>(p: string&#124;Array&lt;number&gt;): number</code> |  |
+| `write()` | <code>(p: string&#124;Array&lt;number&gt;&#124;Uint8Array): number</code> |  |
 
 ## io.ReadCloser
 

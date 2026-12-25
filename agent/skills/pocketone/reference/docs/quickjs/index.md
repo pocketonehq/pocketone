@@ -9,6 +9,10 @@ PocketBase hook files run unchanged, with [a few exceptions](https://pocketone.d
 - **Imports.** ES modules with `import`/`export`, and `node_modules` packages.
 - **TypeScript.** `.ts` hooks run directly.
 - **Async.** Handlers can `await`, and the app keeps serving other requests while they wait.
+- **[Web and Node APIs](https://pocketone.dev/docs/quickjs/web-apis).** `fetch`, streams, `WebSocket`, `fs`, `crypto`, `http` and more.
+- **[npm packages](https://pocketone.dev/docs/quickjs/npm).** Many run as they are.
+- **[Workers](https://pocketone.dev/docs/quickjs/workers).** Long computing runs on its own thread.
+- **[WebAssembly](https://pocketone.dev/docs/quickjs/webassembly).** Programs and libraries written in Rust, Go or C.
 - **Limits.** Set a memory or time limit, and a runaway script stops with an error instead of taking the app down.
 
 Each app gets one QuickJS VM. The engine is pure Go, so builds need no cgo, as with stock PocketBase.
@@ -120,6 +124,8 @@ curl "http://127.0.0.1:8090/slug/Hello%20World%21"
 
 - `.mjs` files are ES modules; `.js` and `.cjs` files are CommonJS. Both kinds can load each other.
 - `import` and `require()` find files the same way: relative paths first, then packages in `node_modules`.
+- Node's modules (`node:fs`, `node:crypto`) are built in, and so are web standards such as `fetch`: see [Web and Node
+  APIs](web-apis.md).
 - A module loads once per app, so every file that imports it shares the same instance and its state. If two requests need
   a new module at the same moment, the second one waits until it's loaded.
 
@@ -259,7 +265,7 @@ the handler picks up again when its result arrives, whether it used `await` or a
 globals, so nothing needs a pool (`--hooksPool` is accepted and ignored).
 
 As in Node.js, the JS itself runs one piece at a time. A handler that computes for a long time holds up the others until it
-finishes, or hits its time limit if you set one. Keep heavy work out of the request path, or move it into Go.
+finishes, or hits its time limit if you set one. Move heavy work into a [worker](https://pocketone.dev/docs/quickjs/workers), or into Go.
 
 ## 6. Memory and time limits
 
@@ -444,7 +450,7 @@ What it shows:
   as load grows. On a host running many apps, that's the difference that counts.
 - **Waiting doesn't hold up other requests.** A plain `sleep(100)` and `await sleep.async(100)` both kept pace with
   goja's pool.
-- **CPU-heavy JS is slower.** Move heavy work into Go, a cron job, or a background task.
+- **CPU-heavy JS is slower.** Move heavy work into Go or a [worker](https://pocketone.dev/docs/quickjs/workers).
 
 ## Going back to goja
 
@@ -461,6 +467,9 @@ contracts, shared globals and async handlers.
 ## Next
 
 - [QuickJS and goja](https://pocketone.dev/docs/quickjs/goja): how the engines differ, for hook files written for PocketBase.
+- [Web and Node APIs](https://pocketone.dev/docs/quickjs/web-apis): requests, files, streams, cryptography, WebSockets and workers, by example.
+- [npm packages](https://pocketone.dev/docs/quickjs/npm): which ones run, and how to use them.
+- [WebAssembly](https://pocketone.dev/docs/quickjs/webassembly): run code written in Rust, Go or C.
 - [JSVM](https://pocketone.dev/docs/extensions/jsvm): every file type, module resolution rule and setting.
 - [Hooks](https://pocketone.dev/docs/hooks) and [Custom routes](https://pocketone.dev/docs/routes): what to write in a hook file.
 - [JavaScript API](https://pocketone.dev/docs/reference/javascript/pocketbase): every global, hook and type.

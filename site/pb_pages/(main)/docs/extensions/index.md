@@ -159,7 +159,6 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [UI Cache](/docs/extensions/uicache) | Dashboard cache headers that let updates through browsers and CDNs. On by default. |
 | [Upgrade](/docs/extensions/upgrade) | pocketone upgrade to the latest release, keeping the old executable. |
 | [Vacuum](/docs/extensions/vacuum) | Compact your app's SQLite databases on a schedule, so space freed by deleted records goes back to the disk. |
-| [WASM](/docs/extensions/wasm) | Bring your own WASM: Go, Rust or Zig modules called from page code, each a closed box. |
 
 ### Run many instances
 

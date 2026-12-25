@@ -638,8 +638,8 @@ Has everything <code>Array&lt;<a href="/docs/reference/javascript/pocketbase/cor
 | `removeByName()` | <code>(fieldName: string): void</code> | `removeByName()` removes a single field by its name. |
 | `add()` | <code>(...fields: <a href="/docs/reference/javascript/pocketbase/core/fields#corefield">Field</a>[]): void</code> | `add()` adds one or more fields to the current list. |
 | `addAt()` | <code>(pos: number, ...fields: <a href="/docs/reference/javascript/pocketbase/core/fields#corefield">Field</a>[]): void</code> | `addAt()` is the same as Add but insert/move the fields at the specific position. |
-| `addMarshaledJSON()` | <code>(rawJSON: string&#124;Array&lt;number&gt;): void</code> | `addMarshaledJSON()` parses the provided raw json data and adds the found fields into the current list (following the same rule as the Add method). |
-| `addMarshaledJSONAt()` | <code>(pos: number, rawJSON: string&#124;Array&lt;number&gt;): void</code> | `addMarshaledJSONAt()` is the same as AddMarshaledJSON but insert/move the fields at the specific position. |
+| `addMarshaledJSON()` | <code>(rawJSON: string&#124;Array&lt;number&gt;&#124;Uint8Array): void</code> | `addMarshaledJSON()` parses the provided raw json data and adds the found fields into the current list (following the same rule as the Add method). |
+| `addMarshaledJSONAt()` | <code>(pos: number, rawJSON: string&#124;Array&lt;number&gt;&#124;Uint8Array): void</code> | `addMarshaledJSONAt()` is the same as AddMarshaledJSON but insert/move the fields at the specific position. |
 | `string()` | <code>(): string</code> | `string()` returns the string representation of the current list. |
 
 ## core.queryField

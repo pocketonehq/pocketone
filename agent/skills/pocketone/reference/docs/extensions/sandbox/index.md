@@ -65,9 +65,10 @@ There's nothing to operate day to day. Hooks that stick to normal app code (`rou
   `$os.args` is empty; process-wide Go methods such as `$app.restart` read as `undefined`. The app's `types.d.ts`
   declares each of them `never`, so `tsc` and your editor refuse a call to one before you deploy it.
 - Files outside the app's folder can't be read or written, by any API, including through `..` or symlinks.
-- `$os.getenv` and `process.env` see only the app's own environment.
+- `$os.getenv` and `process.env` see only the app's own environment. `process.argv` is empty, and Node's `os` gives
+  placeholder values for the host's name, user, home folder, CPUs and network. `fs.symlink` fails.
 - A JS call that runs past its time limit is interrupted with an error; so is one that asks for a huge allocation.
-- `$http.send` to a private or loopback address is refused.
+- `$http.send`, `fetch`, Node's `http` and `WebSocket` to a private or loopback address are refused.
 
 Under Pocker, `console.*` output and hook errors go to the instance's own `logs/exec.log`.
 
@@ -84,7 +85,7 @@ Under Pocker, `console.*` output and hook errors go to the instance's own `logs/
 
 ### Building on Sandbox
 
-- **`Sandbox`** is a jsvm extension (`OnInit`, `Modules`, `HTTPClient`, `HideField`/`HideMethod` to hide
+- **`Sandbox`** is a jsvm extension (`OnInit`, `Modules`, `HTTPClient`, `FileSystem`, `HideField`/`HideMethod` to hide
   process-reaching Go members, and `FilterTypes` to declare those members `never` in the app's `types.d.ts`); add it
   to `jsvm.Config.Extensions`.
 - **`GuardedDBConnect(maxQuery)`** is a `core.DBConnectFunc`: set it as the app's `DBConnect` to open the databases
@@ -184,6 +185,7 @@ They must not be able to:
 
 Every file API reachable from JS goes through an `os.Root` opened on the instance's folder. That covers:
 - `$os.*`
+- Node's `fs` and `fs/promises`, the folders `node:wasi` opens for a program, and the web file system
 - `$filepath.glob`/`walk`
 - `$filesystem.fileFromPath`
 - `$template.loadFiles`
@@ -228,7 +230,7 @@ Statements without a deadline get one (`max_query_duration`).
 #### 6. Outbound network: public addresses only
 
 PocketOne installs one dialer process-wide, on Go's default HTTP transport and PocketBase's SMTP client. It covers:
-- `$http.send`
+- `$http.send`, `fetch`, Node's `http` and `https`, `WebSocket`
 - `$filesystem.fileFromURL`
 - S3 storage and backups
 - OAuth2/JWKS fetches

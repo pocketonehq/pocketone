@@ -75,6 +75,396 @@ Inside a CommonJS module: `module.exports`. @group PocketOne
 
 Type: <code>any</code>.
 
+### Buffer
+
+```ts
+Buffer: BufferConstructor
+```
+
+Node's `Buffer`: bytes with text, base64 and hex conversions. @group PocketOne
+
+Type: <code><a href="/docs/reference/javascript/pocketbase#bufferconstructor">BufferConstructor</a></code>.
+
+### global
+
+```ts
+global: typeof globalThis
+```
+
+The global object. @group PocketOne
+
+Type: <code>typeof globalThis</code>.
+
+### self
+
+```ts
+self: typeof globalThis
+```
+
+The global object, as in browsers. @group PocketOne
+
+Type: <code>typeof globalThis</code>.
+
+### TextEncoder
+
+```ts
+TextEncoder: { prototype: TextEncoder; new (): TextEncoder }
+```
+
+Text to UTF-8 bytes. @group PocketOne
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#textencoder">TextEncoder</a>; new (): <a href="/docs/reference/javascript/pocketbase#textencoder">TextEncoder</a> }</code>.
+
+### crypto
+
+```ts
+crypto: Crypto
+```
+
+Random values and web cryptography. @group PocketOne
+
+Type: <code><a href="/docs/reference/javascript/pocketbase#crypto">Crypto</a></code>.
+
+### performance
+
+```ts
+performance: Performance
+```
+
+Type: <code><a href="/docs/reference/javascript/pocketbase#performance">Performance</a></code>.
+
+### navigator
+
+```ts
+navigator: Navigator
+```
+
+Type: <code><a href="/docs/reference/javascript/pocketbase#navigator">Navigator</a></code>.
+
+### Storage
+
+```ts
+Storage: { prototype: Storage }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#storage">Storage</a> }</code>.
+
+### localStorage
+
+```ts
+localStorage: Storage
+```
+
+Text kept in the app's key-value store, up to 1 MiB an item. Everyone who uses the app shares it, so never keep one
+visitor's data in it. It throws when the app has no key-value store, and at the top level of a hook file, before the
+database is open. Workers don't have it.
+
+Type: <code><a href="/docs/reference/javascript/pocketbase#storage">Storage</a></code>.
+
+### sessionStorage
+
+```ts
+sessionStorage: Storage
+```
+
+Text kept in memory until the app stops or its hooks reload. Everyone who uses the app shares it, so never keep one
+visitor's data in it. Workers don't have it.
+
+Type: <code><a href="/docs/reference/javascript/pocketbase#storage">Storage</a></code>.
+
+### DOMException
+
+```ts
+DOMException: { prototype: DOMException; new (message?: string, nameOrOptions?: string | { name?: string; cause?: any }): DOMException }
+```
+
+The error web APIs throw. @group PocketOne
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#domexception">DOMException</a>; new (message?: string, nameOrOptions?: string &#124; { name?: string; cause?: any }): <a href="/docs/reference/javascript/pocketbase#domexception">DOMException</a> }</code>.
+
+### Event
+
+```ts
+Event: { prototype: Event; new (type: string, init?: { bubbles?: boolean; cancelable?: boolean; composed?: boolean }): Event }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#event">Event</a>; new (type: string, init?: { bubbles?: boolean; cancelable?: boolean; composed?: boolean }): <a href="/docs/reference/javascript/pocketbase#event">Event</a> }</code>.
+
+### EventTarget
+
+```ts
+EventTarget: { prototype: EventTarget; new (): EventTarget }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#eventtarget">EventTarget</a>; new (): <a href="/docs/reference/javascript/pocketbase#eventtarget">EventTarget</a> }</code>.
+
+### CustomEvent
+
+```ts
+CustomEvent: { prototype: Event & { readonly detail: any }; new <T = any>(type: string, init?: { detail?: T; bubbles?: boolean; cancelable?: boolean; composed?: boolean }): Event & { readonly detail: T } }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#event">Event</a> &amp; { readonly detail: any }; new &lt;T = any&gt;(type: string, init?: { detail?: T; bubbles?: boolean; cancelable?: boolean; composed?: boolean }): <a href="/docs/reference/javascript/pocketbase#event">Event</a> &amp; { readonly detail: T } }</code>.
+
+### AbortController
+
+```ts
+AbortController: { prototype: AbortController; new (): AbortController }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#abortcontroller">AbortController</a>; new (): <a href="/docs/reference/javascript/pocketbase#abortcontroller">AbortController</a> }</code>.
+
+### Blob
+
+```ts
+Blob: { prototype: Blob; new (parts?: Iterable<BlobPart>, options?: { type?: string; endings?: "transparent" | "native" }): Blob }
+```
+
+Bytes with a type. @group PocketOne
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#blob">Blob</a>; new (parts?: Iterable&lt;<a href="/docs/reference/javascript/pocketbase#blobpart">BlobPart</a>&gt;, options?: { type?: string; endings?: &#34;transparent&#34; &#124; &#34;native&#34; }): <a href="/docs/reference/javascript/pocketbase#blob">Blob</a> }</code>.
+
+### File
+
+```ts
+File: { prototype: File; new (parts: Iterable<BlobPart>, name: string, options?: { type?: string; lastModified?: number }): File }
+```
+
+A `Blob` with a name. @group PocketOne
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#file">File</a>; new (parts: Iterable&lt;<a href="/docs/reference/javascript/pocketbase#blobpart">BlobPart</a>&gt;, name: string, options?: { type?: string; lastModified?: number }): <a href="/docs/reference/javascript/pocketbase#file">File</a> }</code>.
+
+### FormData
+
+```ts
+FormData: { prototype: FormData; new (): FormData }
+```
+
+A form's fields and files, for `fetch` and `$http.send`. @group PocketOne
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#formdata">FormData</a>; new (): <a href="/docs/reference/javascript/pocketbase#formdata">FormData</a> }</code>.
+
+### ReadableStreamDefaultReader
+
+```ts
+ReadableStreamDefaultReader: { prototype: ReadableStreamDefaultReader; new <R = any>(stream: ReadableStream<R>): ReadableStreamDefaultReader<R> }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#readablestreamdefaultreader">ReadableStreamDefaultReader</a>; new &lt;R = any&gt;(stream: <a href="/docs/reference/javascript/pocketbase#readablestream">ReadableStream</a>&lt;R&gt;): <a href="/docs/reference/javascript/pocketbase#readablestreamdefaultreader">ReadableStreamDefaultReader</a>&lt;R&gt; }</code>.
+
+### ReadableStreamBYOBReader
+
+```ts
+ReadableStreamBYOBReader: { prototype: ReadableStreamBYOBReader; new (stream: ReadableStream): ReadableStreamBYOBReader }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#readablestreambyobreader">ReadableStreamBYOBReader</a>; new (stream: <a href="/docs/reference/javascript/pocketbase#readablestream">ReadableStream</a>): <a href="/docs/reference/javascript/pocketbase#readablestreambyobreader">ReadableStreamBYOBReader</a> }</code>.
+
+### WritableStreamDefaultWriter
+
+```ts
+WritableStreamDefaultWriter: { prototype: WritableStreamDefaultWriter; new <W = any>(stream: WritableStream<W>): WritableStreamDefaultWriter<W> }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#writablestreamdefaultwriter">WritableStreamDefaultWriter</a>; new &lt;W = any&gt;(stream: <a href="/docs/reference/javascript/pocketbase#writablestream">WritableStream</a>&lt;W&gt;): <a href="/docs/reference/javascript/pocketbase#writablestreamdefaultwriter">WritableStreamDefaultWriter</a>&lt;W&gt; }</code>.
+
+### ByteLengthQueuingStrategy
+
+```ts
+ByteLengthQueuingStrategy: { new (init: { highWaterMark: number }): QueuingStrategy<ArrayBufferView> }
+```
+
+Type: <code>{ new (init: { highWaterMark: number }): <a href="/docs/reference/javascript/pocketbase#queuingstrategy">QueuingStrategy</a>&lt;ArrayBufferView&gt; }</code>.
+
+### CountQueuingStrategy
+
+```ts
+CountQueuingStrategy: { new (init: { highWaterMark: number }): QueuingStrategy }
+```
+
+Type: <code>{ new (init: { highWaterMark: number }): <a href="/docs/reference/javascript/pocketbase#queuingstrategy">QueuingStrategy</a> }</code>.
+
+### TextEncoderStream
+
+```ts
+TextEncoderStream: { new (): TransformStream<string, Uint8Array> & { readonly encoding: string } }
+```
+
+Text to UTF-8 bytes, as a stream. @group PocketOne
+
+Type: <code>{ new (): <a href="/docs/reference/javascript/pocketbase#transformstream">TransformStream</a>&lt;string, Uint8Array&gt; &amp; { readonly encoding: string } }</code>.
+
+### TextDecoderStream
+
+```ts
+TextDecoderStream: { new (encoding?: string, options?: { fatal?: boolean; ignoreBOM?: boolean }): TransformStream<BufferSource, string> & { readonly encoding: string } }
+```
+
+Bytes to text, as a stream. @group PocketOne
+
+Type: <code>{ new (encoding?: string, options?: { fatal?: boolean; ignoreBOM?: boolean }): <a href="/docs/reference/javascript/pocketbase#transformstream">TransformStream</a>&lt;<a href="/docs/reference/javascript/pocketbase#buffersource">BufferSource</a>, string&gt; &amp; { readonly encoding: string } }</code>.
+
+### CompressionStream
+
+```ts
+CompressionStream: { new (format: CompressionFormat): TransformStream<BufferSource, Uint8Array> }
+```
+
+Compresses a stream. @group PocketOne
+
+Type: <code>{ new (format: <a href="/docs/reference/javascript/pocketbase#compressionformat">CompressionFormat</a>): <a href="/docs/reference/javascript/pocketbase#transformstream">TransformStream</a>&lt;<a href="/docs/reference/javascript/pocketbase#buffersource">BufferSource</a>, Uint8Array&gt; }</code>.
+
+### DecompressionStream
+
+```ts
+DecompressionStream: { new (format: CompressionFormat): TransformStream<BufferSource, Uint8Array> }
+```
+
+Decompresses a stream. @group PocketOne
+
+Type: <code>{ new (format: <a href="/docs/reference/javascript/pocketbase#compressionformat">CompressionFormat</a>): <a href="/docs/reference/javascript/pocketbase#transformstream">TransformStream</a>&lt;<a href="/docs/reference/javascript/pocketbase#buffersource">BufferSource</a>, Uint8Array&gt; }</code>.
+
+### Headers
+
+```ts
+Headers: { prototype: Headers; new (init?: HeadersInit): Headers }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#headers">Headers</a>; new (init?: <a href="/docs/reference/javascript/pocketbase#headersinit">HeadersInit</a>): <a href="/docs/reference/javascript/pocketbase#headers">Headers</a> }</code>.
+
+### Request
+
+```ts
+Request: { prototype: Request; new (input: string | URL | Request, init?: RequestInit): Request }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#request">Request</a>; new (input: string &#124; <a href="/docs/reference/javascript/pocketbase#url">URL</a> &#124; <a href="/docs/reference/javascript/pocketbase#request">Request</a>, init?: <a href="/docs/reference/javascript/pocketbase#requestinit">RequestInit</a>): <a href="/docs/reference/javascript/pocketbase#request">Request</a> }</code>.
+
+### MessageEvent
+
+```ts
+MessageEvent: { prototype: MessageEvent; new <T>(type: string, init?: { data?: T; origin?: string; lastEventId?: string; source?: any; ports?: MessagePort[] }): MessageEvent<T> }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#messageevent">MessageEvent</a>; new &lt;T&gt;(type: string, init?: { data?: T; origin?: string; lastEventId?: string; source?: any; ports?: <a href="/docs/reference/javascript/pocketbase#messageport">MessagePort</a>[] }): <a href="/docs/reference/javascript/pocketbase#messageevent">MessageEvent</a>&lt;T&gt; }</code>.
+
+### CloseEvent
+
+```ts
+CloseEvent: { prototype: CloseEvent; new (type: string, init?: { code?: number; reason?: string; wasClean?: boolean }): CloseEvent }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#closeevent">CloseEvent</a>; new (type: string, init?: { code?: number; reason?: string; wasClean?: boolean }): <a href="/docs/reference/javascript/pocketbase#closeevent">CloseEvent</a> }</code>.
+
+### ErrorEvent
+
+```ts
+ErrorEvent: { prototype: ErrorEvent; new (type: string, init?: { message?: string; filename?: string; lineno?: number; colno?: number; error?: any }): ErrorEvent }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#errorevent">ErrorEvent</a>; new (type: string, init?: { message?: string; filename?: string; lineno?: number; colno?: number; error?: any }): <a href="/docs/reference/javascript/pocketbase#errorevent">ErrorEvent</a> }</code>.
+
+### CryptoKey
+
+```ts
+CryptoKey: { prototype: CryptoKey }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#cryptokey">CryptoKey</a> }</code>.
+
+### SubtleCrypto
+
+```ts
+SubtleCrypto: { prototype: SubtleCrypto }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#subtlecrypto">SubtleCrypto</a> }</code>.
+
+### MessagePort
+
+```ts
+MessagePort: { prototype: MessagePort }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#messageport">MessagePort</a> }</code>.
+
+### MessageChannel
+
+```ts
+MessageChannel: { prototype: MessageChannel; new (): MessageChannel }
+```
+
+Two connected ports. @group PocketOne
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#messagechannel">MessageChannel</a>; new (): <a href="/docs/reference/javascript/pocketbase#messagechannel">MessageChannel</a> }</code>.
+
+### Worker
+
+```ts
+Worker: { prototype: Worker; new (script: string | URL, options?: { name?: string; type?: "module" | "classic" }): Worker }
+```
+
+Runs a script of the app on its own thread, for work that would keep the app from serving requests. It gets copies of
+what `postMessage` sends; it has the web and Node APIs, but no `$app` or hooks.
+
+```js
+const worker = new Worker(new URL("./lib/report.mjs", import.meta.url)) // or a path from pb_hooks
+worker.onmessage = (e) => { console.log(e.data); worker.terminate() }
+worker.postMessage({ rows })
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#worker">Worker</a>; new (script: string &#124; <a href="/docs/reference/javascript/pocketbase#url">URL</a>, options?: { name?: string; type?: &#34;module&#34; &#124; &#34;classic&#34; }): <a href="/docs/reference/javascript/pocketbase#worker">Worker</a> }</code>.
+
+### onmessage
+
+```ts
+onmessage: ((event: MessageEvent) => void) | null
+```
+
+In a worker: called with each message from `worker.postMessage`. @group PocketOne
+
+Type: <code>((event: <a href="/docs/reference/javascript/pocketbase#messageevent">MessageEvent</a>) =&gt; void) &#124; null</code>.
+
+### FileSystemHandle
+
+```ts
+FileSystemHandle: { prototype: FileSystemHandle }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#filesystemhandle">FileSystemHandle</a> }</code>.
+
+### FileSystemFileHandle
+
+```ts
+FileSystemFileHandle: { prototype: FileSystemFileHandle }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#filesystemfilehandle">FileSystemFileHandle</a> }</code>.
+
+### FileSystemDirectoryHandle
+
+```ts
+FileSystemDirectoryHandle: { prototype: FileSystemDirectoryHandle }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#filesystemdirectoryhandle">FileSystemDirectoryHandle</a> }</code>.
+
+### FileSystemWritableFileStream
+
+```ts
+FileSystemWritableFileStream: { prototype: FileSystemWritableFileStream }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#filesystemwritablefilestream">FileSystemWritableFileStream</a> }</code>.
+
+### FileSystemSyncAccessHandle
+
+```ts
+FileSystemSyncAccessHandle: { prototype: FileSystemSyncAccessHandle }
+```
+
+Type: <code>{ prototype: <a href="/docs/reference/javascript/pocketbase#filesystemsyncaccesshandle">FileSystemSyncAccessHandle</a> }</code>.
+
 ## $dbx
 
 `$dbx` defines common utility for working with the DB abstraction.
@@ -547,7 +937,7 @@ Returns <code>string</code>.
 ### $security.encrypt()
 
 ```ts
-$security.encrypt(data: string|Array<number>, key: string): string
+$security.encrypt(data: string|Array<number>|Uint8Array, key: string): string
 ```
 
 `encrypt()` encrypts "data" with the specified "key" (must be valid 32 char AES key).
@@ -562,7 +952,7 @@ const opened = toString($security.decrypt(sealed, key)) // "my secret"
 
 | Parameter | Type |
 |---|---|
-| `data` | <code>string&#124;Array&lt;number&gt;</code> |
+| `data` | <code>string&#124;Array&lt;number&gt;&#124;Uint8Array</code> |
 | `key` | <code>string</code> |
 
 Returns <code>string</code>.
@@ -757,7 +1147,7 @@ Returns <code>(<a href="/docs/reference/javascript/pocketbase/filesystem#filesys
 ### $filesystem.fileFromBytes()
 
 ```ts
-$filesystem.fileFromBytes(b: string|Array<number>, name: string): (File)
+$filesystem.fileFromBytes(b: string|Array<number>|Uint8Array, name: string): (File)
 ```
 
 NewFileFromBytes creates a new File instance from the provided byte slice.
@@ -770,7 +1160,7 @@ console.log(file.name, file.size)
 
 | Parameter | Type |
 |---|---|
-| `b` | <code>string&#124;Array&lt;number&gt;</code> |
+| `b` | <code>string&#124;Array&lt;number&gt;&#124;Uint8Array</code> |
 | `name` | <code>string</code> |
 
 Returns <code>(<a href="/docs/reference/javascript/pocketbase/filesystem#filesystemfile">File</a>)</code>.
@@ -1355,7 +1745,7 @@ Returns <code>string&#124;Array&lt;number&gt;</code>.
 ### $os.writeFile()
 
 ```ts
-$os.writeFile(name: string, data: string|Array<number>, perm: FileMode): void
+$os.writeFile(name: string, data: string|Array<number>|Uint8Array, perm: FileMode): void
 ```
 
 `writeFile()` writes data to the named file, creating it if necessary.
@@ -1371,7 +1761,7 @@ $os.writeFile(`${$os.tempDir()}/report.txt`, "done", 0o644)
 | Parameter | Type |
 |---|---|
 | `name` | <code>string</code> |
-| `data` | <code>string&#124;Array&lt;number&gt;</code> |
+| `data` | <code>string&#124;Array&lt;number&gt;&#124;Uint8Array</code> |
 | `perm` | <code><a href="/docs/reference/javascript/pocketbase/os#osfilemode">FileMode</a></code> |
 
 ### $os.stat()
@@ -2300,6 +2690,118 @@ routerAdd("GET", "/api/slug/{text}", (e) => {
 
 Returns <code>any</code>.
 
+### setImmediate()
+
+```ts
+setImmediate(callback: (...args: A) => void, ...args: A): any
+```
+
+Runs `callback` after what's already queued. @group PocketOne
+
+| Parameter | Type |
+|---|---|
+| `callback` | <code>(...args: A) =&gt; void</code> |
+| `...args` | <code>A</code> (optional) |
+
+Returns <code>any</code>.
+
+### clearImmediate()
+
+```ts
+clearImmediate(id: any): void
+```
+
+Cancels a `setImmediate`. @group PocketOne
+
+| Parameter | Type |
+|---|---|
+| `id` | <code>any</code> |
+
+### atob()
+
+```ts
+atob(data: string): string
+```
+
+Decodes base64 to a string of bytes. @group PocketOne
+
+| Parameter | Type |
+|---|---|
+| `data` | <code>string</code> |
+
+Returns <code>string</code>.
+
+### btoa()
+
+```ts
+btoa(data: string): string
+```
+
+Encodes a string of bytes as base64. @group PocketOne
+
+| Parameter | Type |
+|---|---|
+| `data` | <code>string</code> |
+
+Returns <code>string</code>.
+
+### structuredClone()
+
+```ts
+structuredClone(value: T, options?: { transfer?: any[] }): T
+```
+
+Copies a value deeply: maps, sets, dates, errors, typed arrays and references to itself included. @group PocketOne
+
+| Parameter | Type |
+|---|---|
+| `value` | <code>T</code> |
+| `options` | <code>{ transfer?: any[] }</code> (optional) |
+
+Returns <code>T</code>.
+
+### fetch()
+
+```ts
+fetch(input: string | URL | Request, init?: RequestInit): Promise<Response>
+```
+
+Sends an HTTP request, as in browsers and Node. The promise resolves when the headers arrive.
+
+```js
+const res = await fetch("https://api.example.com/items", { signal: AbortSignal.timeout(5000) })
+if (!res.ok) throw new Error("the API answered " + res.status)
+const items = await res.json()
+```
+
+| Parameter | Type |
+|---|---|
+| `input` | <code>string &#124; <a href="/docs/reference/javascript/pocketbase#url">URL</a> &#124; <a href="/docs/reference/javascript/pocketbase#request">Request</a></code> |
+| `init` | <code><a href="/docs/reference/javascript/pocketbase#requestinit">RequestInit</a></code> (optional) |
+
+Returns <code>Promise&lt;<a href="/docs/reference/javascript/pocketbase#response">Response</a>&gt;</code>.
+
+### postMessage()
+
+```ts
+postMessage(message: any, transfer?: any[] | { transfer?: any[] }): void
+```
+
+In a worker: sends a message to the `Worker`'s `onmessage`. @group PocketOne
+
+| Parameter | Type |
+|---|---|
+| `message` | <code>any</code> |
+| `transfer` | <code>any[] &#124; { transfer?: any[] }</code> (optional) |
+
+### close()
+
+```ts
+close(): void
+```
+
+In a worker: ends it. @group PocketOne
+
 ## Classes
 
 ### DynamicModel
@@ -2930,18 +3432,45 @@ Is a <code><a href="/docs/reference/javascript/pocketbase/context#contextcontext
 
 ### process
 
-### Buffer
-
-A Node-style Buffer: bytes with utf8, base64, base64url, hex and latin1 conversions, and numbers read and written
-at an offset.
-
-Is a <code>Uint8Array</code>.
-
 ### GoError
 
 What a failed Go call ($app.findRecordById, $http.send, ...) throws: value is the Go error.
 
 Is a <code>Error</code>.
+
+### URL
+
+Parses and edits a URL. @group PocketOne
+
+### URLSearchParams
+
+Reads and builds a query string. @group PocketOne
+
+### TextDecoder
+
+Bytes to text, in any encoding browsers know. @group PocketOne
+
+### AbortSignal
+
+Says when to stop: pass one to `fetch`, a stream or `fs/promises`. @group PocketOne
+
+### ReadableStream
+
+Data that arrives in pieces: `for await (const piece of stream)`. @group PocketOne
+
+### WritableStream
+
+Takes data in pieces. @group PocketOne
+
+### TransformStream
+
+Changes data on its way from one stream to another. @group PocketOne
+
+### Response
+
+### WebSocket
+
+A WebSocket client. As in Node, `{ protocols, headers }` in place of the protocols also sets request headers. @group PocketOne
 
 ## Hooks
 
@@ -3141,5 +3670,595 @@ The arguments JS passes to Go function `F`: all of them, or all but the first wh
 
 ### BufferEncoding
 
-<code>&#34;utf8&#34; &#124; &#34;utf-8&#34; &#124; &#34;base64&#34; &#124; &#34;base64url&#34; &#124; &#34;hex&#34; &#124; &#34;latin1&#34; &#124; &#34;binary&#34;</code>
+<code>&#34;ascii&#34; &#124; &#34;utf8&#34; &#124; &#34;utf-8&#34; &#124; &#34;utf16le&#34; &#124; &#34;utf-16le&#34; &#124; &#34;ucs2&#34; &#124; &#34;ucs-2&#34; &#124; &#34;base64&#34; &#124; &#34;base64url&#34; &#124; &#34;latin1&#34; &#124; &#34;binary&#34; &#124; &#34;hex&#34;</code>
+
+### Buffer
+
+<code>extends Uint8Array</code>
+
+| Member | Type | |
+|---|---|---|
+| `toString()` | <code>(encoding?: <a href="/docs/reference/javascript/pocketbase#bufferencoding">BufferEncoding</a>, start?: number, end?: number): string</code> |  |
+| `toJSON()` | <code>(): { type: &#34;<a href="/docs/reference/javascript/pocketbase#buffer">Buffer</a>&#34;; data: number[] }</code> |  |
+| `equals()` | <code>(other: Uint8Array): boolean</code> |  |
+| `compare()` | <code>(target: Uint8Array, targetStart?: number, targetEnd?: number, sourceStart?: number, sourceEnd?: number): -1 &#124; 0 &#124; 1</code> |  |
+| `copy()` | <code>(target: Uint8Array, targetStart?: number, sourceStart?: number, sourceEnd?: number): number</code> |  |
+| `subarray()` | <code>(start?: number, end?: number): this</code> |  |
+| `slice()` | <code>(start?: number, end?: number): <a href="/docs/reference/javascript/pocketbase#buffer">Buffer</a> &amp; { readonly buffer: ArrayBuffer }</code> |  |
+| `write()` | <code>(text: string, encoding?: <a href="/docs/reference/javascript/pocketbase#bufferencoding">BufferEncoding</a>): number</code> |  |
+| `write()` | <code>(text: string, offset: number, encoding?: <a href="/docs/reference/javascript/pocketbase#bufferencoding">BufferEncoding</a>): number</code> |  |
+| `write()` | <code>(text: string, offset: number, length: number, encoding?: <a href="/docs/reference/javascript/pocketbase#bufferencoding">BufferEncoding</a>): number</code> |  |
+| `fill()` | <code>(value: string &#124; Uint8Array &#124; number, offset?: number, end?: number, encoding?: <a href="/docs/reference/javascript/pocketbase#bufferencoding">BufferEncoding</a>): this</code> |  |
+| `fill()` | <code>(value: string &#124; Uint8Array &#124; number, encoding?: <a href="/docs/reference/javascript/pocketbase#bufferencoding">BufferEncoding</a>): this</code> |  |
+| `indexOf()` | <code>(value: string &#124; number &#124; Uint8Array, byteOffset?: number, encoding?: <a href="/docs/reference/javascript/pocketbase#bufferencoding">BufferEncoding</a>): number</code> |  |
+| `lastIndexOf()` | <code>(value: string &#124; number &#124; Uint8Array, byteOffset?: number, encoding?: <a href="/docs/reference/javascript/pocketbase#bufferencoding">BufferEncoding</a>): number</code> |  |
+| `includes()` | <code>(value: string &#124; number &#124; Uint8Array, byteOffset?: number, encoding?: <a href="/docs/reference/javascript/pocketbase#bufferencoding">BufferEncoding</a>): boolean</code> |  |
+| `swap16()` | <code>(): <a href="/docs/reference/javascript/pocketbase#buffer">Buffer</a></code> |  |
+| `swap32()` | <code>(): <a href="/docs/reference/javascript/pocketbase#buffer">Buffer</a></code> |  |
+| `swap64()` | <code>(): <a href="/docs/reference/javascript/pocketbase#buffer">Buffer</a></code> |  |
+| `readInt8()` | <code>(offset?: number): number</code> |  |
+| `writeInt8()` | <code>(value: number, offset?: number): number</code> |  |
+| `readUInt8()` | <code>(offset?: number): number</code> |  |
+| `writeUInt8()` | <code>(value: number, offset?: number): number</code> |  |
+| `readInt16LE()` | <code>(offset?: number): number</code> |  |
+| `writeInt16LE()` | <code>(value: number, offset?: number): number</code> |  |
+| `readInt16BE()` | <code>(offset?: number): number</code> |  |
+| `writeInt16BE()` | <code>(value: number, offset?: number): number</code> |  |
+| `readUInt16LE()` | <code>(offset?: number): number</code> |  |
+| `writeUInt16LE()` | <code>(value: number, offset?: number): number</code> |  |
+| `readUInt16BE()` | <code>(offset?: number): number</code> |  |
+| `writeUInt16BE()` | <code>(value: number, offset?: number): number</code> |  |
+| `readInt32LE()` | <code>(offset?: number): number</code> |  |
+| `writeInt32LE()` | <code>(value: number, offset?: number): number</code> |  |
+| `readInt32BE()` | <code>(offset?: number): number</code> |  |
+| `writeInt32BE()` | <code>(value: number, offset?: number): number</code> |  |
+| `readUInt32LE()` | <code>(offset?: number): number</code> |  |
+| `writeUInt32LE()` | <code>(value: number, offset?: number): number</code> |  |
+| `readUInt32BE()` | <code>(offset?: number): number</code> |  |
+| `writeUInt32BE()` | <code>(value: number, offset?: number): number</code> |  |
+| `readFloatLE()` | <code>(offset?: number): number</code> |  |
+| `writeFloatLE()` | <code>(value: number, offset?: number): number</code> |  |
+| `readFloatBE()` | <code>(offset?: number): number</code> |  |
+| `writeFloatBE()` | <code>(value: number, offset?: number): number</code> |  |
+| `readDoubleLE()` | <code>(offset?: number): number</code> |  |
+| `writeDoubleLE()` | <code>(value: number, offset?: number): number</code> |  |
+| `readDoubleBE()` | <code>(offset?: number): number</code> |  |
+| `writeDoubleBE()` | <code>(value: number, offset?: number): number</code> |  |
+| `readBigInt64LE()` | <code>(offset?: number): bigint</code> |  |
+| `writeBigInt64LE()` | <code>(value: bigint, offset?: number): number</code> |  |
+| `readBigInt64BE()` | <code>(offset?: number): bigint</code> |  |
+| `writeBigInt64BE()` | <code>(value: bigint, offset?: number): number</code> |  |
+| `readBigUInt64LE()` | <code>(offset?: number): bigint</code> |  |
+| `writeBigUInt64LE()` | <code>(value: bigint, offset?: number): number</code> |  |
+| `readBigUInt64BE()` | <code>(offset?: number): bigint</code> |  |
+| `writeBigUInt64BE()` | <code>(value: bigint, offset?: number): number</code> |  |
+| `readIntLE()` | <code>(offset: number, byteLength: number): number</code> |  |
+| `writeIntLE()` | <code>(value: number, offset: number, byteLength: number): number</code> |  |
+| `readIntBE()` | <code>(offset: number, byteLength: number): number</code> |  |
+| `writeIntBE()` | <code>(value: number, offset: number, byteLength: number): number</code> |  |
+| `readUIntLE()` | <code>(offset: number, byteLength: number): number</code> |  |
+| `writeUIntLE()` | <code>(value: number, offset: number, byteLength: number): number</code> |  |
+| `readUIntBE()` | <code>(offset: number, byteLength: number): number</code> |  |
+| `writeUIntBE()` | <code>(value: number, offset: number, byteLength: number): number</code> |  |
+
+### BufferConstructor
+
+| Member | Type | |
+|---|---|---|
+| `prototype` | <code><a href="/docs/reference/javascript/pocketbase#buffer">Buffer</a></code> |  |
+| `from()` | <code>(value: string, encoding?: <a href="/docs/reference/javascript/pocketbase#bufferencoding">BufferEncoding</a>): <a href="/docs/reference/javascript/pocketbase#buffer">Buffer</a></code> |  |
+| `from()` | <code>(value: ArrayBuffer &#124; SharedArrayBuffer, byteOffset?: number, length?: number): <a href="/docs/reference/javascript/pocketbase#buffer">Buffer</a></code> |  |
+| `from()` | <code>(value: ArrayLike&lt;number&gt; &#124; Iterable&lt;number&gt; &#124; { type: &#34;<a href="/docs/reference/javascript/pocketbase#buffer">Buffer</a>&#34;; data: number[] }): <a href="/docs/reference/javascript/pocketbase#buffer">Buffer</a></code> |  |
+| `of()` | <code>(...bytes: number[]): <a href="/docs/reference/javascript/pocketbase#buffer">Buffer</a></code> |  |
+| `alloc()` | <code>(size: number, fill?: string &#124; Uint8Array &#124; number, encoding?: <a href="/docs/reference/javascript/pocketbase#bufferencoding">BufferEncoding</a>): <a href="/docs/reference/javascript/pocketbase#buffer">Buffer</a></code> |  |
+| `allocUnsafe()` | <code>(size: number): <a href="/docs/reference/javascript/pocketbase#buffer">Buffer</a></code> |  |
+| `allocUnsafeSlow()` | <code>(size: number): <a href="/docs/reference/javascript/pocketbase#buffer">Buffer</a></code> |  |
+| `isBuffer()` | <code>(value: any): value is <a href="/docs/reference/javascript/pocketbase#buffer">Buffer</a></code> |  |
+| `isEncoding()` | <code>(encoding: string): encoding is <a href="/docs/reference/javascript/pocketbase#bufferencoding">BufferEncoding</a></code> |  |
+| `byteLength()` | <code>(value: string &#124; ArrayBuffer &#124; ArrayBufferView, encoding?: <a href="/docs/reference/javascript/pocketbase#bufferencoding">BufferEncoding</a>): number</code> |  |
+| `concat()` | <code>(list: readonly Uint8Array[], totalLength?: number): <a href="/docs/reference/javascript/pocketbase#buffer">Buffer</a></code> |  |
+| `compare()` | <code>(a: Uint8Array, b: Uint8Array): -1 &#124; 0 &#124; 1</code> |  |
+
+### URL
+
+| Member | Type | |
+|---|---|---|
+| `hash` | <code>string</code> |  |
+| `host` | <code>string</code> |  |
+| `hostname` | <code>string</code> |  |
+| `href` | <code>string</code> |  |
+| `origin` | <code>string</code> |  |
+| `password` | <code>string</code> |  |
+| `pathname` | <code>string</code> |  |
+| `port` | <code>string</code> |  |
+| `protocol` | <code>string</code> |  |
+| `search` | <code>string</code> |  |
+| `searchParams` | <code><a href="/docs/reference/javascript/pocketbase#urlsearchparams">URLSearchParams</a></code> |  |
+| `username` | <code>string</code> |  |
+| `toString()` | <code>(): string</code> |  |
+| `toJSON()` | <code>(): string</code> |  |
+
+### URLSearchParams
+
+| Member | Type | |
+|---|---|---|
+| `size` | <code>number</code> |  |
+| `append()` | <code>(name: string, value: string): void</code> |  |
+| `delete()` | <code>(name: string, value?: string): void</code> |  |
+| `get()` | <code>(name: string): string &#124; null</code> |  |
+| `getAll()` | <code>(name: string): string[]</code> |  |
+| `has()` | <code>(name: string, value?: string): boolean</code> |  |
+| `set()` | <code>(name: string, value: string): void</code> |  |
+| `sort()` | <code>(): void</code> |  |
+| `toString()` | <code>(): string</code> |  |
+| `forEach()` | <code>(callback: (value: string, key: string, parent: <a href="/docs/reference/javascript/pocketbase#urlsearchparams">URLSearchParams</a>) =&gt; void, thisArg?: any): void</code> |  |
+| `entries()` | <code>(): IterableIterator&lt;[string, string]&gt;</code> |  |
+| `keys()` | <code>(): IterableIterator&lt;string&gt;</code> |  |
+| `values()` | <code>(): IterableIterator&lt;string&gt;</code> |  |
+
+### TextEncoder
+
+| Member | Type | |
+|---|---|---|
+| `encoding` | <code>string</code> |  |
+| `encode()` | <code>(text?: string): Uint8Array</code> |  |
+| `encodeInto()` | <code>(text: string, target: Uint8Array): { read: number; written: number }</code> |  |
+
+### TextDecoder
+
+| Member | Type | |
+|---|---|---|
+| `encoding` | <code>string</code> |  |
+| `fatal` | <code>boolean</code> |  |
+| `ignoreBOM` | <code>boolean</code> |  |
+| `decode()` | <code>(bytes?: ArrayBuffer &#124; ArrayBufferView, options?: { stream?: boolean }): string</code> |  |
+
+### Crypto
+
+| Member | Type | |
+|---|---|---|
+| `getRandomValues()` | <code>(array: T): T</code> | Fills an integer typed array with random values. |
+| `randomUUID()` | <code>(): `${string}-${string}-${string}-${string}-${string}`</code> | A random version 4 UUID. |
+| `subtle` | <code><a href="/docs/reference/javascript/pocketbase#subtlecrypto">SubtleCrypto</a></code> | Hashes, signatures, encryption and keys. |
+
+### Performance
+
+| Member | Type | |
+|---|---|---|
+| `timeOrigin` | <code>number</code> |  |
+| `now()` | <code>(): number</code> | Milliseconds since the app's JS started, with fractions. |
+
+### Navigator
+
+| Member | Type | |
+|---|---|---|
+| `storage` | <code><a href="/docs/reference/javascript/pocketbase#storagemanager">StorageManager</a></code> |  |
+| `userAgent` | <code>string</code> |  |
+
+### Storage
+
+Text kept under keys. An item can be read and written as a property too. @group PocketOne
+
+| Member | Type | |
+|---|---|---|
+| `length` | <code>number</code> |  |
+| `key()` | <code>(index: number): string &#124; null</code> |  |
+| `getItem()` | <code>(key: string): string &#124; null</code> |  |
+| `setItem()` | <code>(key: string, value: string): void</code> |  |
+| `removeItem()` | <code>(key: string): void</code> |  |
+| `clear()` | <code>(): void</code> |  |
+
+### DOMException
+
+<code>extends Error</code>
+
+| Member | Type | |
+|---|---|---|
+| `code` | <code>number</code> |  |
+
+### Event
+
+| Member | Type | |
+|---|---|---|
+| `type` | <code>string</code> |  |
+| `target` | <code><a href="/docs/reference/javascript/pocketbase#eventtarget">EventTarget</a> &#124; null</code> |  |
+| `currentTarget` | <code><a href="/docs/reference/javascript/pocketbase#eventtarget">EventTarget</a> &#124; null</code> |  |
+| `bubbles` | <code>boolean</code> |  |
+| `cancelable` | <code>boolean</code> |  |
+| `composed` | <code>boolean</code> |  |
+| `defaultPrevented` | <code>boolean</code> |  |
+| `timeStamp` | <code>number</code> |  |
+| `preventDefault()` | <code>(): void</code> |  |
+| `stopPropagation()` | <code>(): void</code> |  |
+| `stopImmediatePropagation()` | <code>(): void</code> |  |
+
+### EventTarget
+
+| Member | Type | |
+|---|---|---|
+| `addEventListener()` | <code>(type: string, listener: ((event: any) =&gt; void) &#124; { handleEvent(event: any): void } &#124; null, options?: boolean &#124; { once?: boolean; capture?: boolean; passive?: boolean }): void</code> |  |
+| `removeEventListener()` | <code>(type: string, listener: ((event: any) =&gt; void) &#124; { handleEvent(event: any): void } &#124; null, options?: boolean &#124; { capture?: boolean }): void</code> |  |
+| `dispatchEvent()` | <code>(event: <a href="/docs/reference/javascript/pocketbase#event">Event</a>): boolean</code> |  |
+
+### AbortSignal
+
+<code>extends <a href="/docs/reference/javascript/pocketbase#eventtarget">EventTarget</a></code>
+
+| Member | Type | |
+|---|---|---|
+| `aborted` | <code>boolean</code> |  |
+| `reason` | <code>any</code> |  |
+| `onabort` | <code>((event: any) =&gt; void) &#124; null</code> |  |
+| `throwIfAborted()` | <code>(): void</code> |  |
+
+### AbortController
+
+| Member | Type | |
+|---|---|---|
+| `signal` | <code><a href="/docs/reference/javascript/pocketbase#abortsignal">AbortSignal</a></code> |  |
+| `abort()` | <code>(reason?: any): void</code> |  |
+
+### BufferSource
+
+<code>ArrayBufferView &#124; ArrayBuffer</code>
+
+### BlobPart
+
+<code><a href="/docs/reference/javascript/pocketbase#buffersource">BufferSource</a> &#124; <a href="/docs/reference/javascript/pocketbase#blob">Blob</a> &#124; string</code>
+
+### Blob
+
+| Member | Type | |
+|---|---|---|
+| `size` | <code>number</code> |  |
+| `type` | <code>string</code> |  |
+| `arrayBuffer()` | <code>(): Promise&lt;ArrayBuffer&gt;</code> |  |
+| `bytes()` | <code>(): Promise&lt;Uint8Array&gt;</code> |  |
+| `slice()` | <code>(start?: number, end?: number, type?: string): <a href="/docs/reference/javascript/pocketbase#blob">Blob</a></code> |  |
+| `stream()` | <code>(): <a href="/docs/reference/javascript/pocketbase#readablestream">ReadableStream</a>&lt;Uint8Array&gt;</code> |  |
+| `text()` | <code>(): Promise&lt;string&gt;</code> |  |
+
+### File
+
+<code>extends <a href="/docs/reference/javascript/pocketbase#blob">Blob</a></code>
+
+| Member | Type | |
+|---|---|---|
+| `name` | <code>string</code> |  |
+| `lastModified` | <code>number</code> |  |
+
+### FormData
+
+| Member | Type | |
+|---|---|---|
+| `delete()` | <code>(name: string): void</code> |  |
+| `get()` | <code>(name: string): <a href="/docs/reference/javascript/pocketbase#file">File</a> &#124; string &#124; null</code> |  |
+| `getAll()` | <code>(name: string): (<a href="/docs/reference/javascript/pocketbase#file">File</a> &#124; string)[]</code> |  |
+| `has()` | <code>(name: string): boolean</code> |  |
+| `forEach()` | <code>(callback: (value: <a href="/docs/reference/javascript/pocketbase#file">File</a> &#124; string, key: string, parent: <a href="/docs/reference/javascript/pocketbase#formdata">FormData</a>) =&gt; void, thisArg?: any): void</code> |  |
+| `entries()` | <code>(): IterableIterator&lt;[string, <a href="/docs/reference/javascript/pocketbase#file">File</a> &#124; string]&gt;</code> |  |
+| `keys()` | <code>(): IterableIterator&lt;string&gt;</code> |  |
+| `values()` | <code>(): IterableIterator&lt;<a href="/docs/reference/javascript/pocketbase#file">File</a> &#124; string&gt;</code> |  |
+
+### QueuingStrategy
+
+### ReadableStreamReadResult
+
+<code>{ done: false; value: T } &#124; { done: true; value: T &#124; undefined }</code>
+
+### ReadableStreamDefaultController
+
+| Member | Type | |
+|---|---|---|
+| `desiredSize` | <code>number &#124; null</code> |  |
+| `close()` | <code>(): void</code> |  |
+| `enqueue()` | <code>(chunk?: R): void</code> |  |
+| `error()` | <code>(reason?: any): void</code> |  |
+
+### ReadableByteStreamController
+
+| Member | Type | |
+|---|---|---|
+| `byobRequest` | <code>{ readonly view: ArrayBufferView &#124; null; respond(bytesWritten: number): void; respondWithNewView(view: ArrayBufferView): void } &#124; null</code> |  |
+| `desiredSize` | <code>number &#124; null</code> |  |
+| `close()` | <code>(): void</code> |  |
+| `enqueue()` | <code>(chunk: ArrayBufferView): void</code> |  |
+| `error()` | <code>(reason?: any): void</code> |  |
+
+### ReadableStreamDefaultReader
+
+| Member | Type | |
+|---|---|---|
+| `closed` | <code>Promise&lt;undefined&gt;</code> |  |
+| `cancel()` | <code>(reason?: any): Promise&lt;void&gt;</code> |  |
+| `read()` | <code>(): Promise&lt;<a href="/docs/reference/javascript/pocketbase#readablestreamreadresult">ReadableStreamReadResult</a>&lt;R&gt;&gt;</code> |  |
+| `releaseLock()` | <code>(): void</code> |  |
+
+### ReadableStreamBYOBReader
+
+| Member | Type | |
+|---|---|---|
+| `closed` | <code>Promise&lt;undefined&gt;</code> |  |
+| `cancel()` | <code>(reason?: any): Promise&lt;void&gt;</code> |  |
+| `read()` | <code>(view: T, options?: { min?: number }): Promise&lt;<a href="/docs/reference/javascript/pocketbase#readablestreamreadresult">ReadableStreamReadResult</a>&lt;T&gt;&gt;</code> |  |
+| `releaseLock()` | <code>(): void</code> |  |
+
+### StreamPipeOptions
+
+### ReadableStream
+
+| Member | Type | |
+|---|---|---|
+| `locked` | <code>boolean</code> |  |
+| `cancel()` | <code>(reason?: any): Promise&lt;void&gt;</code> |  |
+| `getReader()` | <code>(): <a href="/docs/reference/javascript/pocketbase#readablestreamdefaultreader">ReadableStreamDefaultReader</a>&lt;R&gt;</code> |  |
+| `getReader()` | <code>(options: { mode: &#34;byob&#34; }): <a href="/docs/reference/javascript/pocketbase#readablestreambyobreader">ReadableStreamBYOBReader</a></code> |  |
+| `pipeThrough()` | <code>(transform: { writable: <a href="/docs/reference/javascript/pocketbase#writablestream">WritableStream</a>&lt;R&gt;; readable: <a href="/docs/reference/javascript/pocketbase#readablestream">ReadableStream</a>&lt;T&gt; }, options?: <a href="/docs/reference/javascript/pocketbase#streampipeoptions">StreamPipeOptions</a>): <a href="/docs/reference/javascript/pocketbase#readablestream">ReadableStream</a>&lt;T&gt;</code> |  |
+| `pipeTo()` | <code>(destination: <a href="/docs/reference/javascript/pocketbase#writablestream">WritableStream</a>&lt;R&gt;, options?: <a href="/docs/reference/javascript/pocketbase#streampipeoptions">StreamPipeOptions</a>): Promise&lt;void&gt;</code> |  |
+| `tee()` | <code>(): [<a href="/docs/reference/javascript/pocketbase#readablestream">ReadableStream</a>&lt;R&gt;, <a href="/docs/reference/javascript/pocketbase#readablestream">ReadableStream</a>&lt;R&gt;]</code> |  |
+| `values()` | <code>(options?: { preventCancel?: boolean }): AsyncIterableIterator&lt;R&gt;</code> |  |
+
+### WritableStreamDefaultWriter
+
+| Member | Type | |
+|---|---|---|
+| `closed` | <code>Promise&lt;undefined&gt;</code> |  |
+| `desiredSize` | <code>number &#124; null</code> |  |
+| `ready` | <code>Promise&lt;undefined&gt;</code> |  |
+| `abort()` | <code>(reason?: any): Promise&lt;void&gt;</code> |  |
+| `close()` | <code>(): Promise&lt;void&gt;</code> |  |
+| `releaseLock()` | <code>(): void</code> |  |
+| `write()` | <code>(chunk?: W): Promise&lt;void&gt;</code> |  |
+
+### WritableStreamDefaultController
+
+### WritableStream
+
+| Member | Type | |
+|---|---|---|
+| `locked` | <code>boolean</code> |  |
+| `abort()` | <code>(reason?: any): Promise&lt;void&gt;</code> |  |
+| `close()` | <code>(): Promise&lt;void&gt;</code> |  |
+| `getWriter()` | <code>(): <a href="/docs/reference/javascript/pocketbase#writablestreamdefaultwriter">WritableStreamDefaultWriter</a>&lt;W&gt;</code> |  |
+
+### TransformStreamDefaultController
+
+### TransformStream
+
+### CompressionFormat
+
+<code>&#34;gzip&#34; &#124; &#34;deflate&#34; &#124; &#34;deflate-raw&#34; &#124; &#34;brotli&#34;</code>
+
+### HeadersInit
+
+<code><a href="/docs/reference/javascript/pocketbase#headers">Headers</a> &#124; [string, string][] &#124; Record&lt;string, string&gt;</code>
+
+### Headers
+
+| Member | Type | |
+|---|---|---|
+| `append()` | <code>(name: string, value: string): void</code> |  |
+| `delete()` | <code>(name: string): void</code> |  |
+| `get()` | <code>(name: string): string &#124; null</code> |  |
+| `getSetCookie()` | <code>(): string[]</code> |  |
+| `has()` | <code>(name: string): boolean</code> |  |
+| `set()` | <code>(name: string, value: string): void</code> |  |
+| `forEach()` | <code>(callback: (value: string, key: string, parent: <a href="/docs/reference/javascript/pocketbase#headers">Headers</a>) =&gt; void, thisArg?: any): void</code> |  |
+| `entries()` | <code>(): IterableIterator&lt;[string, string]&gt;</code> |  |
+| `keys()` | <code>(): IterableIterator&lt;string&gt;</code> |  |
+| `values()` | <code>(): IterableIterator&lt;string&gt;</code> |  |
+
+### BodyInit
+
+<code>string &#124; <a href="/docs/reference/javascript/pocketbase#buffersource">BufferSource</a> &#124; <a href="/docs/reference/javascript/pocketbase#blob">Blob</a> &#124; <a href="/docs/reference/javascript/pocketbase#formdata">FormData</a> &#124; <a href="/docs/reference/javascript/pocketbase#urlsearchparams">URLSearchParams</a> &#124; <a href="/docs/reference/javascript/pocketbase#readablestream">ReadableStream</a></code>
+
+### Body
+
+| Member | Type | |
+|---|---|---|
+| `body` | <code><a href="/docs/reference/javascript/pocketbase#readablestream">ReadableStream</a>&lt;Uint8Array&gt; &#124; null</code> |  |
+| `bodyUsed` | <code>boolean</code> |  |
+| `arrayBuffer()` | <code>(): Promise&lt;ArrayBuffer&gt;</code> |  |
+| `blob()` | <code>(): Promise&lt;<a href="/docs/reference/javascript/pocketbase#blob">Blob</a>&gt;</code> |  |
+| `bytes()` | <code>(): Promise&lt;Uint8Array&gt;</code> |  |
+| `formData()` | <code>(): Promise&lt;<a href="/docs/reference/javascript/pocketbase#formdata">FormData</a>&gt;</code> |  |
+| `json()` | <code>(): Promise&lt;any&gt;</code> |  |
+| `text()` | <code>(): Promise&lt;string&gt;</code> |  |
+
+### RequestInit
+
+| Member | Type | |
+|---|---|---|
+| `method?` | <code>string</code> |  |
+| `headers?` | <code><a href="/docs/reference/javascript/pocketbase#headersinit">HeadersInit</a></code> |  |
+| `body?` | <code><a href="/docs/reference/javascript/pocketbase#bodyinit">BodyInit</a> &#124; null</code> |  |
+| `redirect?` | <code>&#34;follow&#34; &#124; &#34;error&#34; &#124; &#34;manual&#34;</code> |  |
+| `signal?` | <code><a href="/docs/reference/javascript/pocketbase#abortsignal">AbortSignal</a> &#124; null</code> |  |
+| `duplex?` | <code>&#34;half&#34;</code> | Needed when `body` is a stream. |
+
+### Request
+
+<code>extends <a href="/docs/reference/javascript/pocketbase#body">Body</a></code>
+
+| Member | Type | |
+|---|---|---|
+| `headers` | <code><a href="/docs/reference/javascript/pocketbase#headers">Headers</a></code> |  |
+| `method` | <code>string</code> |  |
+| `redirect` | <code>string</code> |  |
+| `signal` | <code><a href="/docs/reference/javascript/pocketbase#abortsignal">AbortSignal</a></code> |  |
+| `url` | <code>string</code> |  |
+| `clone()` | <code>(): <a href="/docs/reference/javascript/pocketbase#request">Request</a></code> |  |
+
+### ResponseInit
+
+### Response
+
+<code>extends <a href="/docs/reference/javascript/pocketbase#body">Body</a></code>
+
+| Member | Type | |
+|---|---|---|
+| `headers` | <code><a href="/docs/reference/javascript/pocketbase#headers">Headers</a></code> |  |
+| `ok` | <code>boolean</code> |  |
+| `redirected` | <code>boolean</code> |  |
+| `status` | <code>number</code> |  |
+| `statusText` | <code>string</code> |  |
+| `type` | <code>string</code> |  |
+| `url` | <code>string</code> |  |
+| `clone()` | <code>(): <a href="/docs/reference/javascript/pocketbase#response">Response</a></code> |  |
+
+### MessageEvent
+
+<code>extends <a href="/docs/reference/javascript/pocketbase#event">Event</a></code>
+
+### CloseEvent
+
+<code>extends <a href="/docs/reference/javascript/pocketbase#event">Event</a></code>
+
+### ErrorEvent
+
+<code>extends <a href="/docs/reference/javascript/pocketbase#event">Event</a></code>
+
+### WebSocket
+
+<code>extends <a href="/docs/reference/javascript/pocketbase#eventtarget">EventTarget</a></code>
+
+| Member | Type | |
+|---|---|---|
+| `binaryType` | <code>&#34;blob&#34; &#124; &#34;arraybuffer&#34;</code> |  |
+| `bufferedAmount` | <code>number</code> |  |
+| `extensions` | <code>string</code> |  |
+| `protocol` | <code>string</code> |  |
+| `readyState` | <code>number</code> |  |
+| `url` | <code>string</code> |  |
+| `onopen` | <code>((event: <a href="/docs/reference/javascript/pocketbase#event">Event</a>) =&gt; void) &#124; null</code> |  |
+| `onmessage` | <code>((event: <a href="/docs/reference/javascript/pocketbase#messageevent">MessageEvent</a>) =&gt; void) &#124; null</code> |  |
+| `onerror` | <code>((event: <a href="/docs/reference/javascript/pocketbase#event">Event</a>) =&gt; void) &#124; null</code> |  |
+| `onclose` | <code>((event: <a href="/docs/reference/javascript/pocketbase#closeevent">CloseEvent</a>) =&gt; void) &#124; null</code> |  |
+| `close()` | <code>(code?: number, reason?: string): void</code> |  |
+| `send()` | <code>(data: string &#124; <a href="/docs/reference/javascript/pocketbase#buffersource">BufferSource</a> &#124; <a href="/docs/reference/javascript/pocketbase#blob">Blob</a>): void</code> |  |
+| `CONNECTING` | <code>0</code> |  |
+| `OPEN` | <code>1</code> |  |
+| `CLOSING` | <code>2</code> |  |
+| `CLOSED` | <code>3</code> |  |
+
+### CryptoKey
+
+| Member | Type | |
+|---|---|---|
+| `algorithm` | <code>{ name: string; [option: string]: any }</code> |  |
+| `extractable` | <code>boolean</code> |  |
+| `type` | <code>&#34;public&#34; &#124; &#34;private&#34; &#124; &#34;secret&#34;</code> |  |
+| `usages` | <code>string[]</code> |  |
+
+### CryptoAlgorithm
+
+<code>string &#124; { name: string; [option: string]: any }</code>
+
+### SubtleCrypto
+
+| Member | Type | |
+|---|---|---|
+| `decrypt()` | <code>(algorithm: <a href="/docs/reference/javascript/pocketbase#cryptoalgorithm">CryptoAlgorithm</a>, key: <a href="/docs/reference/javascript/pocketbase#cryptokey">CryptoKey</a>, data: <a href="/docs/reference/javascript/pocketbase#buffersource">BufferSource</a>): Promise&lt;ArrayBuffer&gt;</code> |  |
+| `deriveBits()` | <code>(algorithm: <a href="/docs/reference/javascript/pocketbase#cryptoalgorithm">CryptoAlgorithm</a>, key: <a href="/docs/reference/javascript/pocketbase#cryptokey">CryptoKey</a>, length?: number &#124; null): Promise&lt;ArrayBuffer&gt;</code> |  |
+| `deriveKey()` | <code>(algorithm: <a href="/docs/reference/javascript/pocketbase#cryptoalgorithm">CryptoAlgorithm</a>, key: <a href="/docs/reference/javascript/pocketbase#cryptokey">CryptoKey</a>, derived: <a href="/docs/reference/javascript/pocketbase#cryptoalgorithm">CryptoAlgorithm</a>, extractable: boolean, usages: string[]): Promise&lt;<a href="/docs/reference/javascript/pocketbase#cryptokey">CryptoKey</a>&gt;</code> |  |
+| `digest()` | <code>(algorithm: <a href="/docs/reference/javascript/pocketbase#cryptoalgorithm">CryptoAlgorithm</a>, data: <a href="/docs/reference/javascript/pocketbase#buffersource">BufferSource</a>): Promise&lt;ArrayBuffer&gt;</code> |  |
+| `encrypt()` | <code>(algorithm: <a href="/docs/reference/javascript/pocketbase#cryptoalgorithm">CryptoAlgorithm</a>, key: <a href="/docs/reference/javascript/pocketbase#cryptokey">CryptoKey</a>, data: <a href="/docs/reference/javascript/pocketbase#buffersource">BufferSource</a>): Promise&lt;ArrayBuffer&gt;</code> |  |
+| `exportKey()` | <code>(format: &#34;jwk&#34;, key: <a href="/docs/reference/javascript/pocketbase#cryptokey">CryptoKey</a>): Promise&lt;{ [member: string]: any }&gt;</code> |  |
+| `exportKey()` | <code>(format: &#34;raw&#34; &#124; &#34;pkcs8&#34; &#124; &#34;spki&#34;, key: <a href="/docs/reference/javascript/pocketbase#cryptokey">CryptoKey</a>): Promise&lt;ArrayBuffer&gt;</code> |  |
+| `generateKey()` | <code>(algorithm: <a href="/docs/reference/javascript/pocketbase#cryptoalgorithm">CryptoAlgorithm</a>, extractable: boolean, usages: string[]): Promise&lt;any&gt;</code> |  |
+| `importKey()` | <code>(format: &#34;jwk&#34;, key: { [member: string]: any }, algorithm: <a href="/docs/reference/javascript/pocketbase#cryptoalgorithm">CryptoAlgorithm</a>, extractable: boolean, usages: string[]): Promise&lt;<a href="/docs/reference/javascript/pocketbase#cryptokey">CryptoKey</a>&gt;</code> |  |
+| `importKey()` | <code>(format: &#34;raw&#34; &#124; &#34;pkcs8&#34; &#124; &#34;spki&#34;, key: <a href="/docs/reference/javascript/pocketbase#buffersource">BufferSource</a>, algorithm: <a href="/docs/reference/javascript/pocketbase#cryptoalgorithm">CryptoAlgorithm</a>, extractable: boolean, usages: string[]): Promise&lt;<a href="/docs/reference/javascript/pocketbase#cryptokey">CryptoKey</a>&gt;</code> |  |
+| `sign()` | <code>(algorithm: <a href="/docs/reference/javascript/pocketbase#cryptoalgorithm">CryptoAlgorithm</a>, key: <a href="/docs/reference/javascript/pocketbase#cryptokey">CryptoKey</a>, data: <a href="/docs/reference/javascript/pocketbase#buffersource">BufferSource</a>): Promise&lt;ArrayBuffer&gt;</code> |  |
+| `unwrapKey()` | <code>(format: &#34;raw&#34; &#124; &#34;pkcs8&#34; &#124; &#34;spki&#34; &#124; &#34;jwk&#34;, wrapped: <a href="/docs/reference/javascript/pocketbase#buffersource">BufferSource</a>, key: <a href="/docs/reference/javascript/pocketbase#cryptokey">CryptoKey</a>, algorithm: <a href="/docs/reference/javascript/pocketbase#cryptoalgorithm">CryptoAlgorithm</a>, keyAlgorithm: <a href="/docs/reference/javascript/pocketbase#cryptoalgorithm">CryptoAlgorithm</a>, extractable: boolean, usages: string[]): Promise&lt;<a href="/docs/reference/javascript/pocketbase#cryptokey">CryptoKey</a>&gt;</code> |  |
+| `verify()` | <code>(algorithm: <a href="/docs/reference/javascript/pocketbase#cryptoalgorithm">CryptoAlgorithm</a>, key: <a href="/docs/reference/javascript/pocketbase#cryptokey">CryptoKey</a>, signature: <a href="/docs/reference/javascript/pocketbase#buffersource">BufferSource</a>, data: <a href="/docs/reference/javascript/pocketbase#buffersource">BufferSource</a>): Promise&lt;boolean&gt;</code> |  |
+| `wrapKey()` | <code>(format: &#34;raw&#34; &#124; &#34;pkcs8&#34; &#124; &#34;spki&#34; &#124; &#34;jwk&#34;, key: <a href="/docs/reference/javascript/pocketbase#cryptokey">CryptoKey</a>, wrapping: <a href="/docs/reference/javascript/pocketbase#cryptokey">CryptoKey</a>, algorithm: <a href="/docs/reference/javascript/pocketbase#cryptoalgorithm">CryptoAlgorithm</a>): Promise&lt;ArrayBuffer&gt;</code> |  |
+
+### MessagePort
+
+<code>extends <a href="/docs/reference/javascript/pocketbase#eventtarget">EventTarget</a></code>
+
+| Member | Type | |
+|---|---|---|
+| `onmessage` | <code>((event: <a href="/docs/reference/javascript/pocketbase#messageevent">MessageEvent</a>) =&gt; void) &#124; null</code> |  |
+| `onmessageerror` | <code>((event: <a href="/docs/reference/javascript/pocketbase#messageevent">MessageEvent</a>) =&gt; void) &#124; null</code> |  |
+| `close()` | <code>(): void</code> |  |
+| `postMessage()` | <code>(message: any, transfer?: any[] &#124; { transfer?: any[] }): void</code> |  |
+| `start()` | <code>(): void</code> |  |
+
+### MessageChannel
+
+### Worker
+
+<code>extends <a href="/docs/reference/javascript/pocketbase#eventtarget">EventTarget</a></code>
+
+| Member | Type | |
+|---|---|---|
+| `onmessage` | <code>((event: <a href="/docs/reference/javascript/pocketbase#messageevent">MessageEvent</a>) =&gt; void) &#124; null</code> |  |
+| `onmessageerror` | <code>((event: <a href="/docs/reference/javascript/pocketbase#messageevent">MessageEvent</a>) =&gt; void) &#124; null</code> |  |
+| `onerror` | <code>((event: <a href="/docs/reference/javascript/pocketbase#errorevent">ErrorEvent</a>) =&gt; void) &#124; null</code> |  |
+| `postMessage()` | <code>(message: any, transfer?: any[] &#124; { transfer?: any[] }): void</code> |  |
+| `terminate()` | <code>(): void</code> | Stops the worker at once, whatever it is doing. |
+
+### StorageManager
+
+| Member | Type | |
+|---|---|---|
+| `getDirectory()` | <code>(): Promise&lt;<a href="/docs/reference/javascript/pocketbase#filesystemdirectoryhandle">FileSystemDirectoryHandle</a>&gt;</code> | The root folder of the app's web file system, kept in `pb_data/opfs`. |
+| `persist()` | <code>(): Promise&lt;boolean&gt;</code> |  |
+| `persisted()` | <code>(): Promise&lt;boolean&gt;</code> |  |
+
+### FileSystemHandle
+
+| Member | Type | |
+|---|---|---|
+| `kind` | <code>&#34;file&#34; &#124; &#34;directory&#34;</code> |  |
+| `name` | <code>string</code> |  |
+| `isSameEntry()` | <code>(other: <a href="/docs/reference/javascript/pocketbase#filesystemhandle">FileSystemHandle</a>): Promise&lt;boolean&gt;</code> |  |
+
+### FileSystemFileHandle
+
+<code>extends <a href="/docs/reference/javascript/pocketbase#filesystemhandle">FileSystemHandle</a></code>
+
+| Member | Type | |
+|---|---|---|
+| `kind` | <code>&#34;file&#34;</code> |  |
+| `createSyncAccessHandle()` | <code>(options?: { mode?: &#34;readwrite&#34; &#124; &#34;read-only&#34; &#124; &#34;readwrite-unsafe&#34; }): Promise&lt;<a href="/docs/reference/javascript/pocketbase#filesystemsyncaccesshandle">FileSystemSyncAccessHandle</a>&gt;</code> | In a worker: reads and writes the file in place. |
+| `createWritable()` | <code>(options?: { keepExistingData?: boolean }): Promise&lt;<a href="/docs/reference/javascript/pocketbase#filesystemwritablefilestream">FileSystemWritableFileStream</a>&gt;</code> | Writes a copy that replaces the file when it is closed. |
+| `getFile()` | <code>(): Promise&lt;<a href="/docs/reference/javascript/pocketbase#file">File</a>&gt;</code> |  |
+
+### FileSystemDirectoryHandle
+
+<code>extends <a href="/docs/reference/javascript/pocketbase#filesystemhandle">FileSystemHandle</a></code>
+
+| Member | Type | |
+|---|---|---|
+| `kind` | <code>&#34;directory&#34;</code> |  |
+| `getDirectoryHandle()` | <code>(name: string, options?: { create?: boolean }): Promise&lt;<a href="/docs/reference/javascript/pocketbase#filesystemdirectoryhandle">FileSystemDirectoryHandle</a>&gt;</code> |  |
+| `getFileHandle()` | <code>(name: string, options?: { create?: boolean }): Promise&lt;<a href="/docs/reference/javascript/pocketbase#filesystemfilehandle">FileSystemFileHandle</a>&gt;</code> |  |
+| `removeEntry()` | <code>(name: string, options?: { recursive?: boolean }): Promise&lt;void&gt;</code> |  |
+| `resolve()` | <code>(descendant: <a href="/docs/reference/javascript/pocketbase#filesystemhandle">FileSystemHandle</a>): Promise&lt;string[] &#124; null&gt;</code> |  |
+| `entries()` | <code>(): AsyncIterableIterator&lt;[string, <a href="/docs/reference/javascript/pocketbase#filesystemdirectoryhandle">FileSystemDirectoryHandle</a> &#124; <a href="/docs/reference/javascript/pocketbase#filesystemfilehandle">FileSystemFileHandle</a>]&gt;</code> |  |
+| `keys()` | <code>(): AsyncIterableIterator&lt;string&gt;</code> |  |
+| `values()` | <code>(): AsyncIterableIterator&lt;<a href="/docs/reference/javascript/pocketbase#filesystemdirectoryhandle">FileSystemDirectoryHandle</a> &#124; <a href="/docs/reference/javascript/pocketbase#filesystemfilehandle">FileSystemFileHandle</a>&gt;</code> |  |
+
+### FileSystemWritableFileStream
+
+<code>extends <a href="/docs/reference/javascript/pocketbase#writablestream">WritableStream</a></code>
+
+| Member | Type | |
+|---|---|---|
+| `seek()` | <code>(position: number): Promise&lt;void&gt;</code> |  |
+| `truncate()` | <code>(size: number): Promise&lt;void&gt;</code> |  |
+| `write()` | <code>(data: <a href="/docs/reference/javascript/pocketbase#blobpart">BlobPart</a> &#124; { type: &#34;write&#34;; data: <a href="/docs/reference/javascript/pocketbase#blobpart">BlobPart</a>; position?: number } &#124; { type: &#34;seek&#34;; position: number } &#124; { type: &#34;truncate&#34;; size: number }): Promise&lt;void&gt;</code> |  |
+
+### FileSystemSyncAccessHandle
+
+| Member | Type | |
+|---|---|---|
+| `close()` | <code>(): void</code> |  |
+| `flush()` | <code>(): void</code> |  |
+| `getSize()` | <code>(): number</code> |  |
+| `read()` | <code>(buffer: <a href="/docs/reference/javascript/pocketbase#buffersource">BufferSource</a>, options?: { at?: number }): number</code> |  |
+| `truncate()` | <code>(size: number): void</code> |  |
+| `write()` | <code>(buffer: <a href="/docs/reference/javascript/pocketbase#buffersource">BufferSource</a>, options?: { at?: number }): number</code> |  |
 

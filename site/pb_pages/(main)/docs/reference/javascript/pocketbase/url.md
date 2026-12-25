@@ -65,8 +65,8 @@ The [`URL.string`](/docs/reference/javascript/pocketbase/url#urlurl) method uses
 | `hostname()` | <code>(): string</code> | `hostname()` returns u.Host, stripping any valid port number if present. |
 | `port()` | <code>(): string</code> | `port()` returns the port part of u.Host, without the leading colon. |
 | `marshalBinary()` | <code>(): string&#124;Array&lt;number&gt;</code> |  |
-| `appendBinary()` | <code>(b: string&#124;Array&lt;number&gt;): string&#124;Array&lt;number&gt;</code> |  |
-| `unmarshalBinary()` | <code>(text: string&#124;Array&lt;number&gt;): void</code> |  |
+| `appendBinary()` | <code>(b: string&#124;Array&lt;number&gt;&#124;Uint8Array): string&#124;Array&lt;number&gt;</code> |  |
+| `unmarshalBinary()` | <code>(text: string&#124;Array&lt;number&gt;&#124;Uint8Array): void</code> |  |
 | `joinPath()` | <code>(...elem: string[]): (<a href="/docs/reference/javascript/pocketbase/url#urlurl">URL</a>)</code> | `joinPath()` returns a new [`URL`](/docs/reference/javascript/pocketbase/url#urlurl) with the provided path elements joined to any existing path and the resulting path cleaned of any ./ or ../ elements. Any sequences of multiple / characters will be reduced to a single /. Path elements must already be in escaped form, as produced by `PathEscape`. |
 | `clone()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/url#urlurl">URL</a>)</code> | `clone()` creates a deep copy of the fields of the subject [`URL`](/docs/reference/javascript/pocketbase/url#urlurl). |
 

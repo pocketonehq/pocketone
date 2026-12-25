@@ -335,8 +335,8 @@ Runtime provider pocker: instances run as isolates in this process (root folder,
 | `max_call_stack_size` | int | `2000` | Deepest JS recursion allowed. |
 | `max_sleep` | duration | `10s` | Longest a JS sleep() call may wait. |
 | `max_query_duration` | duration | `30s` | Longest an SQL statement without its own deadline may run. |
-| `http_send_max_timeout` | duration | `1m0s` | Longest timeout a JS $http.send call may use. |
-| `http_send_max_body` | int | `10485760` | Largest response body a JS $http.send call may read, such as 10MiB. |
+| `http_send_max_timeout` | duration | `1m0s` | Longest timeout a JS $http.send call may use; also how long fetch waits for an answer and for each piece of it. |
+| `http_send_max_body` | int | `10485760` | Largest response body a JS $http.send or fetch call may read, such as 10MiB. |
 | `egress_allow` | list of string |  | Private networks (CIDRs) instances may still connect to. Default none: public addresses only. |
 | `isolate_config` | map of map of interface |  | Every instance's config, in pocketone.yaml's shape: one section per extension the instances run, such as api-tokens: {enabled: false}. Each takes what an instance's extensions.<name> takes, and an instance's own extensions.<name> overrides it. |
 
@@ -502,14 +502,4 @@ Defaults for compacting the app's SQLite databases (VACUUM): on or off, and how 
 | `every` | string | `168h` | How often, e.g. 24h or 168h (weekly). |
 
 Owned by [Vacuum](https://pocketone.dev/docs/extensions/vacuum).
-
-#### `wasm:`
-
-Turns the wasm extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.wasm`.
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
-
-Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
 

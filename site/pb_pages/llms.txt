@@ -34,7 +34,6 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Hooks](https://pocketone.dev/docs/hooks): Run your own code when something happens in your app - before or after a record is saved, on an API request, when mail is sent, when the app starts. The hook model, written in TypeScript or Go.
 - [Custom routes](https://pocketone.dev/docs/routes): Add your own API endpoints to your app - path parameters, request bodies, JSON and HTML answers, auth requirements, middleware and errors - in TypeScript or Go.
 - [QuickJS](https://pocketone.dev/docs/quickjs): PocketOne runs pb_hooks on QuickJS, with PocketBase's JS API plus imports, TypeScript, async handlers, shared globals and hard memory and time limits.
-- [WASM modules](https://pocketone.dev/docs/wasm): Bring your own WASM: call code written in Go, Rust, C or Zig from your page code, for libraries JavaScript doesn't have and work JavaScript does too slowly.
 
 ## Websites
 
@@ -216,7 +215,6 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [UI Cache](https://pocketone.dev/docs/extensions/uicache): Dashboard cache headers that let updates through browsers and CDNs. On by default.
 - [Upgrade](https://pocketone.dev/docs/extensions/upgrade): pocketone upgrade to the latest release, keeping the old executable.
 - [Vacuum](https://pocketone.dev/docs/extensions/vacuum): Compact your app's SQLite databases on a schedule, so space freed by deleted records goes back to the disk.
-- [WASM](https://pocketone.dev/docs/extensions/wasm): Bring your own WASM: Go, Rust or Zig modules called from page code, each a closed box.
 
 ## Extensions: Run many instances
 
@@ -323,7 +321,6 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [LLM](https://pocketone.dev/docs/reference/javascript/llm): Every function and type LLM adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [MCP](https://pocketone.dev/docs/reference/javascript/mcp): Every function and type MCP adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [Pages](https://pocketone.dev/docs/reference/javascript/pages): Every function and type Pages adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
-- [WASM](https://pocketone.dev/docs/reference/javascript/wasm): Every function and type WASM adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [llms.txt](https://pocketone.dev/docs/reference/javascript/llms-txt): Every function and type llms.txt adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [robots.txt](https://pocketone.dev/docs/reference/javascript/robots-txt): Every function and type robots.txt adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [sitemap.xml](https://pocketone.dev/docs/reference/javascript/sitemap-xml): Every function and type sitemap.xml adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
@@ -347,6 +344,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 
 ## JavaScript API: Types from Go libraries
 
+- [WebAssembly](https://pocketone.dev/docs/reference/javascript/pocketbase/WebAssembly): The WebAssembly types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [bufio](https://pocketone.dev/docs/reference/javascript/pocketbase/bufio): The bufio types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [bytes](https://pocketone.dev/docs/reference/javascript/pocketbase/bytes): The bytes types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [cobra](https://pocketone.dev/docs/reference/javascript/pocketbase/cobra): The cobra types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
@@ -374,6 +372,46 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 ## QuickJS
 
 - [goja notes](https://pocketone.dev/docs/quickjs/goja): PocketBase runs hooks on goja, PocketOne on QuickJS, which works like Node.js. What that changes for a hook file written for PocketBase.
+
+## QuickJS: Web and Node APIs
+
+- [Overview](https://pocketone.dev/docs/quickjs/web-apis): The web standards and Node.js modules built into PocketOne's JS engine, what each is for, and how to use them in hooks and pages.
+- [HTTP requests](https://pocketone.dev/docs/quickjs/requests): Call other APIs from PocketOne hooks and pages with fetch, with JSON, forms, uploads, timeouts, retries and answers read as they arrive.
+- [Files](https://pocketone.dev/docs/quickjs/files): Read, write, list and clean up files in PocketOne hooks with Node's fs and path modules, or with the web file system.
+- [Streams and compression](https://pocketone.dev/docs/quickjs/streams): Work through large files and downloads piece by piece in PocketOne with web streams and Node's stream and zlib modules, and compress on the way.
+- [Cryptography](https://pocketone.dev/docs/quickjs/crypto): Hash, sign, verify and encrypt in PocketOne with Node's crypto module or crypto.subtle, with examples for webhooks, signed links and stored secrets.
+- [Storage](https://pocketone.dev/docs/quickjs/storage): Keep small values in PocketOne with localStorage, which survives restarts, and sessionStorage, which stays in memory, and when to use $kv or a collection instead.
+- [WebSockets](https://pocketone.dev/docs/quickjs/websockets): Connect PocketOne to another server's WebSocket, keep the connection open while the app runs, reconnect when it drops, and pass what arrives to your users.
+- [Workers](https://pocketone.dev/docs/quickjs/workers): Run work that computes for a long time on its own thread in PocketOne with the web's Worker, so the rest of your app keeps answering.
+- [Text, bytes and URLs](https://pocketone.dev/docs/quickjs/data): Build and read URLs, convert between text, bytes, base64 and hex, decode old text encodings, and copy values in PocketOne hooks.
+- [Timers, cancelling and events](https://pocketone.dev/docs/quickjs/events): Wait, run something later, give up on slow work with AbortController, and send events between parts of your app in PocketOne.
+- [npm packages](https://pocketone.dev/docs/quickjs/npm): Install npm packages next to pb_hooks and import them in PocketOne hooks and pages, which packages run, and what to do when one doesn't.
+- [Node's modules](https://pocketone.dev/docs/quickjs/node-modules): Every Node.js built-in module and web standard global in PocketOne's JS engine, what each has and what's missing.
+
+## QuickJS: WebAssembly
+
+- [Overview](https://pocketone.dev/docs/quickjs/webassembly): Run code written in Go, Rust, C or Zig from your hooks and pages, for libraries JavaScript doesn't have and work JavaScript does too slowly.
+- [Keeping state in JS](https://pocketone.dev/docs/quickjs/webassembly/state): A .wasm program keeps nothing between calls. Keep its state in a JS variable or a record, pass it in with each call, and save what comes back. With a TinyGo example.
+- [Choosing a language](https://pocketone.dev/docs/quickjs/webassembly/languages): Which languages build WASM modules for your app, what each one costs per call, and how to pick.
+- [C and C++](https://pocketone.dev/docs/quickjs/webassembly/languages/c): Build a WASM module for your app from C or C++ with zig cc, which brings its own WASI libc.
+- [Go](https://pocketone.dev/docs/quickjs/webassembly/languages/go): Build a WASM module for your app with Go's own compiler (GOOS=wasip1), and when its size matters.
+- [TinyGo](https://pocketone.dev/docs/quickjs/webassembly/languages/tinygo): Build Go code into small, fast WASM modules for your app with TinyGo.
+- [Rust](https://pocketone.dev/docs/quickjs/webassembly/languages/rust): Build WASM modules for your app from Rust, and use crates from crates.io in them.
+- [Zig](https://pocketone.dev/docs/quickjs/webassembly/languages/zig): Build small WASM modules for your app with Zig.
+- [AssemblyScript](https://pocketone.dev/docs/quickjs/webassembly/languages/assemblyscript): Build a WASM module for your app in AssemblyScript, a TypeScript-like language, with the WASI shim.
+- [WebAssembly text (WAT)](https://pocketone.dev/docs/quickjs/webassembly/languages/wat): Write a WASM module for your app by hand in WebAssembly's own text format, calling WASI directly, with no compiler and no libc.
+- [LLVM IR](https://pocketone.dev/docs/quickjs/webassembly/languages/llvm): Write a WASM module for your app in LLVM IR, the assembly language compilers hand to LLVM, and let clang build it.
+- [Other languages](https://pocketone.dev/docs/quickjs/webassembly/languages/others): What another language needs to build a WASM module your app can run, and how the usual candidates fit.
+
+## QuickJS: WebAssembly recipes
+
+- [Overview](https://pocketone.dev/docs/quickjs/webassembly/recipes): WASM modules built on real libraries, each with page code that calls it: Markdown, HTML sanitizing, QR codes, thumbnails, diffs, CSV, EDIFACT and XML orders, and crypto.
+- [Markdown to HTML](https://pocketone.dev/docs/quickjs/webassembly/recipes/markdown): Render Markdown posts to HTML in page code with pulldown-cmark, then clean them with sanitize-html.
+- [Sanitize HTML](https://pocketone.dev/docs/quickjs/webassembly/recipes/sanitize-html): Clean untrusted HTML from users with ammonia, so it's safe to show on your pages.
+- [Text diffs](https://pocketone.dev/docs/quickjs/webassembly/recipes/diff): Keep a revision history of a text field as unified diffs, with the similar crate.
+- [Image thumbnails](https://pocketone.dev/docs/quickjs/webassembly/recipes/thumbnail): Make a PNG thumbnail of an uploaded photo in page code, with the image crate.
+- [QR codes](https://pocketone.dev/docs/quickjs/webassembly/recipes/qrcode): Draw a QR code as SVG for a ticket, a check-in link or a Wi-Fi login, with the qrcode crate.
+- [CSV import](https://pocketone.dev/docs/quickjs/webassembly/recipes/csv): Import records from a CSV file, quoted fields and all, with the csv crate.
 
 ## AI in your app: How it works
 
@@ -498,33 +536,6 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [instance/v1](https://pocketone.dev/docs/types/instance/v1): An instance record: one app a multisite host serves (id, hosts, version, secrets, limits, extension settings), and a change to one.
 - [llm/call/v1](https://pocketone.dev/docs/types/llm/call/v1): What every llm.* contract takes and returns: model references, files, usage and prices, model info, jobs, results and errors.
 - [search/v1](https://pocketone.dev/docs/types/search/v1): What every search shares, whatever does the searching: who a search is for, and what it found (a hit: the item, where to read it, the matched text).
-
-## WASM modules: Languages
-
-- [Choosing a language](https://pocketone.dev/docs/wasm/languages): Which languages build WASM modules for your app, what each one costs per call, and how to pick.
-- [C and C++](https://pocketone.dev/docs/wasm/languages/c): Build a WASM module for your app from C or C++ with zig cc, which brings its own WASI libc.
-- [Go](https://pocketone.dev/docs/wasm/languages/go): Build a WASM module for your app with Go's own compiler (GOOS=wasip1), and when its size matters.
-- [TinyGo](https://pocketone.dev/docs/wasm/languages/tinygo): Build Go code into small, fast WASM modules for your app with TinyGo.
-- [Rust](https://pocketone.dev/docs/wasm/languages/rust): Build WASM modules for your app from Rust, and use crates from crates.io in them.
-- [Zig](https://pocketone.dev/docs/wasm/languages/zig): Build small WASM modules for your app with Zig.
-- [AssemblyScript](https://pocketone.dev/docs/wasm/languages/assemblyscript): Build a WASM module for your app in AssemblyScript, a TypeScript-like language, with the WASI shim.
-- [WebAssembly text (WAT)](https://pocketone.dev/docs/wasm/languages/wat): Write a WASM module for your app by hand in WebAssembly's own text format, calling WASI directly, with no compiler and no libc.
-- [LLVM IR](https://pocketone.dev/docs/wasm/languages/llvm): Write a WASM module for your app in LLVM IR, the assembly language compilers hand to LLVM, and let clang build it.
-- [Other languages](https://pocketone.dev/docs/wasm/languages/others): What another language needs to build a WASM module your app can run, and how the usual candidates fit.
-
-## WASM modules: Guides
-
-- [Keeping state in JS](https://pocketone.dev/docs/wasm/guides/state): Modules keep nothing between calls. Keep the state in the app (a record, or $app.store()), pass it in with each call, and save what comes back. With a TinyGo example.
-
-## WASM modules: Recipes
-
-- [Overview](https://pocketone.dev/docs/wasm/recipes): WASM modules built on real libraries, each with page code that calls it: Markdown, HTML sanitizing, QR codes, thumbnails, diffs, CSV, EDIFACT and XML orders, and crypto JS lacks.
-- [Markdown to HTML](https://pocketone.dev/docs/wasm/recipes/markdown): Render Markdown posts to HTML in page code with pulldown-cmark, then clean them with sanitize-html.
-- [Sanitize HTML](https://pocketone.dev/docs/wasm/recipes/sanitize-html): Clean untrusted HTML from users with ammonia, so it's safe to show on your pages.
-- [Text diffs](https://pocketone.dev/docs/wasm/recipes/diff): Keep a revision history of a text field as unified diffs, with the similar crate.
-- [Image thumbnails](https://pocketone.dev/docs/wasm/recipes/thumbnail): Make a PNG thumbnail of an uploaded photo in page code, with the image crate.
-- [QR codes](https://pocketone.dev/docs/wasm/recipes/qrcode): Draw a QR code as SVG for a ticket, a check-in link or a Wi-Fi login, with the qrcode crate.
-- [CSV import](https://pocketone.dev/docs/wasm/recipes/csv): Import records from a CSV file, quoted fields and all, with the csv crate.
 
 ## Optional
 

@@ -78,7 +78,7 @@ It implements io.ReadSeekCloser, and must be closed after reads are finished.
 
 | Member | Type | |
 |---|---|---|
-| `read()` | <code>(p: string&#124;Array&lt;number&gt;): number</code> | `read()` implements io.Reader (https://golang.org/pkg/io/#Reader). |
+| `read()` | <code>(p: string&#124;Array&lt;number&gt;&#124;Uint8Array): number</code> | `read()` implements io.Reader (https://golang.org/pkg/io/#Reader). |
 | `seek()` | <code>(offset: number, whence: number): number</code> | `seek()` implements io.Seeker (https://golang.org/pkg/io/#Seeker). |
 | `close()` | <code>(): void</code> | `close()` implements io.Closer (https://golang.org/pkg/io/#Closer). |
 | `contentType()` | <code>(): string</code> | `contentType()` returns the MIME type of the blob. |
@@ -95,7 +95,7 @@ closed after all writes are done.
 
 | Member | Type | |
 |---|---|---|
-| `write()` | <code>(p: string&#124;Array&lt;number&gt;): number</code> | `write()` implements the io.Writer interface (https://golang.org/pkg/io/#Writer). |
+| `write()` | <code>(p: string&#124;Array&lt;number&gt;&#124;Uint8Array): number</code> | `write()` implements the io.Writer interface (https://golang.org/pkg/io/#Writer). |
 | `close()` | <code>(): void</code> | `close()` closes the blob writer. The write operation is not guaranteed to have succeeded until Close returns with no error. |
 | `readFrom()` | <code>(r: <a href="/docs/reference/javascript/pocketbase/io#ioreader">io.Reader</a>): number</code> | `readFrom()` reads from r and writes to w until EOF or error. The return value is the number of bytes read from r. |
 

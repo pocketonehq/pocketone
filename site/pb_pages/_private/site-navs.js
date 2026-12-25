@@ -136,9 +136,5 @@ module.exports = {
   "vacuum": {
     "path": "/docs/vacuum",
     "nav": false
-  },
-  "wasm": {
-    "path": "/docs/wasm",
-    "nav": true
   }
 }
