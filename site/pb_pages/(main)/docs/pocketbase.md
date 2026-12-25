@@ -12,9 +12,9 @@ the same API, the same dashboard and the same `pb_data`, `pb_hooks` and `pb_migr
 
 - **Your API and SDKs.** Collections, records, auth, files and realtime work as in PocketBase. The JS and Dart SDKs
   work unchanged.
-- **Your hooks.** The JS API (`$app`, `routerAdd`, `onRecordCreate`, `cronAdd`, …) is PocketBase's, so existing
-  `pb_hooks` run as they are. They run on [QuickJS](/docs/quickjs), which adds imports, TypeScript and async handlers on
-  top.
+- **Your hooks.** The JS API (`$app`, `routerAdd`, `onRecordCreate`, `cronAdd`, …) is PocketBase's, so your
+  hook files run unchanged, with [a few exceptions](/docs/quickjs/goja). They run on [QuickJS](/docs/quickjs), which
+  adds imports, TypeScript and async handlers.
 - **PocketBase's own tests.** PocketBase's test suite runs unmodified against PocketOne's core on every change and
   every day. See the live results on [PocketBase compatibility](/docs/compatibility).
 
@@ -28,7 +28,7 @@ Everything below is on by default. For each one, here's how you'd handle it in P
 ### Hooks
 
 PocketBase runs `pb_hooks` on goja: CommonJS `require`, synchronous handlers, and a pool of runtimes that each load
-your hook files. PocketOne runs the same JS API on QuickJS, so your hooks keep working, and adds `async`/`await`, ES
+your hook files. PocketOne runs the same JS API on QuickJS, with [a few differences](/docs/quickjs/goja), and adds `async`/`await`, ES
 module `import` with `node_modules` packages, `.pb.ts` TypeScript, globals shared by every handler, and memory and time
 limits. [QuickJS hooks](/docs/quickjs)
 

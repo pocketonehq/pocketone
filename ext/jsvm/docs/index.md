@@ -1,6 +1,6 @@
 ---
 title: "QuickJS hooks: async, import and TypeScript"
-description: PocketOne runs pb_hooks on QuickJS, a drop-in replacement for PocketBase's JS engine that adds imports, TypeScript, async handlers, shared globals and hard memory and time limits.
+description: PocketOne runs pb_hooks on QuickJS, with PocketBase's JS API plus imports, TypeScript, async handlers, shared globals and hard memory and time limits.
 path: /docs/quickjs
 section: Server code
 nav: "QuickJS: the JS engine"
@@ -10,7 +10,7 @@ nav: "QuickJS: the JS engine"
 
 PocketOne runs your `pb_hooks` and `pb_migrations` on [QuickJS](/docs/extensions/jsvm) instead of goja, the engine
 stock PocketBase uses. It's the same JS API (`$app`, `routerAdd`, `onRecordCreate`, `cronAdd`, `$http`, …), so your
-existing hooks run unchanged. On top of that you get:
+PocketBase hook files run unchanged, with [a few exceptions](goja.md). On top of that you get:
 
 - **Shared globals.** Top-level helpers and state are visible to every handler.
 - **Imports.** ES modules with `import`/`export`, and `node_modules` packages.
@@ -35,7 +35,7 @@ pocketone serve --dir=pb_data
 
 Leave it running. PocketOne watches `pb_hooks`, so each file you add below is picked up without a restart.
 
-## 1. Your PocketBase hooks run unchanged
+## 1. PocketBase hook files run here
 
 Here's a hook written for stock PocketBase, with `require()` inside the handler and the global `$app`:
 
@@ -57,7 +57,8 @@ curl http://127.0.0.1:8090/legacy
 # {"shout":"HELLO!","users":0}
 ```
 
-A plain `.pb.js` file is still a CommonJS script, as in PocketBase. Nothing in it needs to change.
+A plain `.pb.js` file is still a CommonJS script, as in PocketBase. One difference to know about: a
+`require()`d file is shared by every request, so don't keep one request's data in its variables ([QuickJS and goja](goja.md)).
 
 ## 2. Top-level code is shared by every handler
 
@@ -466,6 +467,7 @@ contracts, shared globals and async handlers.
 
 ## Next
 
+- [QuickJS and goja](goja.md): how the engines differ, for hook files written for PocketBase.
 - [JSVM](/docs/extensions/jsvm): every file type, module resolution rule and setting.
 - [Hooks](/docs/hooks) and [Custom routes](/docs/routes): what to write in a hook file.
 - [JavaScript API](/docs/reference/javascript/pocketbase): every global, hook and type.

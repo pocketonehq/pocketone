@@ -12,6 +12,7 @@ Sections named after a PocketOne release are from before extensions had versions
 - A Go function that takes a `context.Context` gets the transaction its caller runs in with it: `extkit.AppFor(ctx, app)` is the app to read and write with.
 - `require("util")`, `require("buffer")`, `require("process")` and `require("console")`, also as `node:...` and with `import`, as in PocketBase: `util` has `format`. A package of the same name in `node_modules` wins over the plain name.
 - `Buffer` has the methods PocketBase's has: `equals`, `write`, the `read...` and `write...` number methods, and ranges in `toString(encoding, start, end)`.
+- [QuickJS and goja](docs/goja.md): how the engines differ, for hook files written for PocketBase.
 - `jsvm.NoLimit` and `VMConfig.OrNoLimits()` turn limits off, for an app that is alone in its process.
 
 ### Changed

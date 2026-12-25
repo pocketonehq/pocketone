@@ -89,8 +89,8 @@ The module is `pocketone.dev/ext/jsvm`.
 
 ## Use
 
-Write hooks and migrations as in PocketBase's [JS docs](https://pocketbase.io/docs/js-overview/); they run unchanged.
-What's new:
+Write hooks and migrations as in PocketBase's [JS docs](https://pocketbase.io/docs/js-overview/); PocketBase's hook files run
+unchanged, with [a few exceptions](docs/goja.md). What's new:
 
 ```js
 // pb_hooks/main.pb.js
@@ -170,8 +170,8 @@ can't be stopped; give it one if it should be.
 
 ### Modules: import and require
 
-Name a file for what it is: `.mjs` is an ES module, `.cjs` is CommonJS. A plain `.js` file is CommonJS, so existing
-PocketBase hooks run unchanged (inside `node_modules`, Node's rule applies: `"type": "module"` in the package's
+Name a file for what it is: `.mjs` is an ES module, `.cjs` is CommonJS. A plain `.js` file is CommonJS, as in
+PocketBase (inside `node_modules`, Node's rule applies: `"type": "module"` in the package's
 `package.json` makes its `.js` files ES modules). TypeScript is written as ES modules, so `.ts` and `.mts` are ES
 modules and `.cts` is the CommonJS exception.
 
