@@ -47,7 +47,7 @@ func (*Extension) Name() string { return Name }
 // Contracts implements extkit.Declarer.
 func (*Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
-		Implements: extkit.IDs("mail.feedback/v1", "mail.feedback.ses/v1"),
+		Implements: extkit.IDs("mail.feedback/v1", "mail.feedback.ses/v1", "dashboard.plugin/v1"),
 		Requires:   extkit.IDs("kv/v1"), // its settings are there
 		WorksWith:  extkit.IDs("settings/v1", "api-url/v1"),
 	}
@@ -72,6 +72,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	})
 	feedbackv1.Contract.Provide(app, source{s})
 	sesv1.Contract.Provide(app, receiver{s})
+	provideSuperdash(app)
 	settingsv1.Add(app, section{s})
 	apiurlv1.AddUse(app, apiurlv1.Use{Extension: Name, Text: "The SNS endpoint starts with"})
 	return nil

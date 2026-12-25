@@ -25,7 +25,7 @@ type site struct {
 }
 
 // newSite serves an app the way apis.Serve does, PocketBase's own dashboard included, with the devusers accounts.
-func newSite(t *testing.T, layers extkit.Config) *site {
+func newSite(t *testing.T, layers extkit.Config, more ...extkit.Extension) *site {
 	t.Helper()
 	app, err := tests.NewTestApp()
 	if err != nil {
@@ -38,7 +38,7 @@ func newSite(t *testing.T, layers extkit.Config) *site {
 	}
 	setMFA(t, app, false) // the test app's users collection has it on
 	plan := func(string) extkit.Config { return layers }
-	if _, err := extkit.Setup(app, []extkit.Extension{New(Config{})}, plan, nil); err != nil {
+	if _, err := extkit.Setup(app, append([]extkit.Extension{New(Config{})}, more...), plan, nil); err != nil {
 		t.Fatal(err)
 	}
 	r, err := apis.NewRouter(app)

@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Added
+
+- System → Point-in-time restore in the sidebar of [Superdash](../superdash/README.md). The pages only say what they will hold so far.
+
 ## 0.1.0 (2026-12-24)
 
 ### Upgrading

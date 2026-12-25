@@ -58,6 +58,7 @@ templatesv1.Contract.Provide(app, myTemplates)
 |---|---|
 | [templates](../../../../ext/templates/README.md) | provides |
 | [oauth-server](../../../../ext/oauth-server/README.md) | works with |
+| [superdash](../../../../ext/superdash/README.md) | works with |
 
 <!-- /contracts:index -->
 

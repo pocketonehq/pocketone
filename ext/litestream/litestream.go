@@ -193,6 +193,7 @@ func (p *Extension) SetupApp(app core.App, ac AppConfig) error {
 	app.OnBackupRestore().BindFunc(exclude)
 	app.OnServe().BindFunc(a.onServe) // replication starts when the app serves, not for CLI commands
 	litestreamv1.Contract.Provide(app, provider{a})
+	provideSuperdash(app)
 	settingsv1.Add(app, settingsSection{a}) // its page in the dashboard, with its S3 destination
 	return nil
 }

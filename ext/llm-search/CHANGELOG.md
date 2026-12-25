@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Added
+
+- AI → Search in the sidebar of [Superdash](../superdash/README.md). The pages only say what they will hold so far.
+
 ## 0.2.0 (2026-12-24)
 
 ### Upgrading

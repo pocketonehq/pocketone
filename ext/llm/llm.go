@@ -56,7 +56,7 @@ func (*Extension) Name() string { return Name }
 func (*Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
 		Implements: extkit.IDs("llm.text/v1", "llm.image/v1", "llm.speech/v1", "llm.transcribe/v1", "llm.align/v1",
-			"llm.music/v1", "llm.video/v1", "llm.embed/v1", "llm.ledger/v1"),
+			"llm.music/v1", "llm.video/v1", "llm.embed/v1", "llm.ledger/v1", "dashboard.plugin/v1"),
 		// search/v1 (enrich) isn't declared: search works with llm.embed/v1, and the two declarations would order
 		// each other; enrich looks search up at call time.
 		WorksWith: extkit.IDs("settings/v1"),
@@ -71,6 +71,7 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: UI()})
 		return se.Next()
 	})
+	provideSuperdash(app)
 	settingsv1.Add(app, settingsSection{r: r})
 	// every signed-in account may see its own usage (llm.ledger/v1 remaining and spent); a superuser may switch it off
 	accessv1.AddDefault(app, Name, accessv1.Default{Name: "usage", Who: accessv1.EveryCollection, Grant: []string{"llm:usage"},

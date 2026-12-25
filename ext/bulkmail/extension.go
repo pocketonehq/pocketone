@@ -49,7 +49,7 @@ type settings struct {
 // Contracts implements [extkit.Declarer]: bulk mail's API is these contracts.
 func (p *Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
-		Implements: extkit.IDs("bulkmail/v1", "mail.suppression/v1"),
+		Implements: extkit.IDs("bulkmail/v1", "mail.suppression/v1", "dashboard.plugin/v1"),
 		Defaults:   extkit.IDs("mail.suppression/v1"),
 		Requires:   extkit.IDs("kv/v1"), // its settings are there
 		WorksWith:  extkit.IDs("settings/v1", "mail.feedback/v1", "api-url/v1"),

@@ -80,6 +80,7 @@ links to single objects in its dashboard, so Billing shows none.
 | [Billing](../billing/README.md) | Creem provides [payments/v1](../contracts/payments/v1/README.md), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](../settings/README.md) | Creem's settings page, Settings → Extensions → Creem. |
 | [KV](../kv/README.md) | Required: the keys are stored there as `_creem/settings`. |
+| [Superdash](../superdash/README.md) | Its links in the sidebar: Billing → Creem. The pages only say what they will hold so far. |
 
 ## Example
 

@@ -382,6 +382,7 @@ footer preview on Mail → Settings. They change with the screens and aren't for
 Campaigns and suppressions are created and edited through the regular records API. A campaign's `from_name` and
 `from_address` override the app's sender, but only through the records API, JS or Go (the dashboard doesn't show
 them), since the app's mail account can usually send only as identities it has verified.
+| [Superdash](../superdash/README.md) | Its links in the sidebar: Mail → Campaigns, Templates, Topics, Suppressions, Bulk mail settings. The pages only say what they will hold so far. |
 
 ## Example
 

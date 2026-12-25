@@ -1,0 +1,2 @@
+</main></div>
+{{template "foot" .}}

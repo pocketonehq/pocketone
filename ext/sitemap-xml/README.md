@@ -122,6 +122,7 @@ Declare `WorksWith: extkit.IDs("sitemapxml/v1")`.
 
 Another extension can provide `sitemapxml/v1` and serve the file its own way from `sitemapxmlv1.Sources(app)`. This
 one then steps aside.
+| [Superdash](../superdash/README.md) | Its links in the sidebar: Site → sitemap.xml. The pages only say what they will hold so far. |
 
 ## Example
 

@@ -107,6 +107,7 @@ instance, and with SMTP off PocketBase then falls back to the host's `sendmail`.
 - **Go API.** `(*mailrelay.Extension).Address(id)` returns the From address an instance sends as.
 - **settings/v1** (superusers): `GET /api/_c/settings/v1/get?extension=mailrelay` returns the instance's relay status, a read-only section: `active`, `send`, `address`,
   `perMinute`, `daily`, `sentToday`.
+| [Superdash](../superdash/README.md) | Its links in the sidebar: Mail → Mail relay. The pages only say what they will hold so far. |
 
 ## Example
 

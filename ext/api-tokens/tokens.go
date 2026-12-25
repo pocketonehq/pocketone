@@ -107,6 +107,7 @@ func Register(app core.App, cfg Config) (*Tokens, error) {
 	}
 	app.Store().Set(storeKey, t)
 	// api-tokens/v1: Verify in Go, and the token API under /api/_c/api-tokens/v1 (the contracts' seal mounts it)
+	provideSuperdash(app)
 	apitokensv1.Contract.Provide(app, issuer{t})
 	verifyv1.Contract.Provide(app, verifier{t}) // api-tokens.verify/v1: other servers check a token (superusers)
 	is := &issuing{t: t}

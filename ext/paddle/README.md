@@ -73,6 +73,7 @@ so reading one makes a second call for the customer.
 | [Billing](../billing/README.md) | Paddle provides [payments/v1](../contracts/payments/v1/README.md), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](../settings/README.md) | Paddle's settings page, Settings → Extensions → Paddle. |
 | [KV](../kv/README.md) | Required: the keys are stored there as `_paddle/settings`. |
+| [Superdash](../superdash/README.md) | Its links in the sidebar: Billing → Paddle. The pages only say what they will hold so far. |
 
 ## Example
 

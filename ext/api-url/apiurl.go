@@ -33,7 +33,7 @@ func (*Extension) Name() string { return Name }
 // Contracts implements [extkit.Declarer].
 func (*Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
-		Implements: extkit.IDs("api-url/v1"),
+		Implements: extkit.IDs("api-url/v1", "dashboard.plugin/v1"),
 		Defaults:   extkit.IDs("api-url/v1"),
 		Requires:   extkit.IDs("kv/v1"), // the setting is there
 		WorksWith:  extkit.IDs("settings/v1"),
@@ -43,6 +43,7 @@ func (*Extension) Contracts() extkit.Contracts {
 // Register implements [extkit.Extension].
 func (*Extension) Register(app core.App, _ extkit.Config) error {
 	apiurlv1.Contract.ProvideDefault(app, address{app})
+	provideSuperdash(app)
 	settingsv1.Add(app, section{address{app}})
 	return nil
 }

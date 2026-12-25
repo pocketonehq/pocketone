@@ -43,7 +43,7 @@ func (*Extension) Name() string { return Name }
 // Contracts implements extkit.Declarer. Billing runs with no processor (manual grants only) until one is installed.
 func (*Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
-		Implements: extkit.IDs("billing/v1"),
+		Implements: extkit.IDs("billing/v1", "dashboard.plugin/v1"),
 		Defaults:   extkit.IDs("billing/v1"),
 		Requires:   extkit.IDs("kv/v1"), // its settings are there
 		WorksWith:  extkit.IDs("payments/v1", "settings/v1", "api-url/v1"),
@@ -59,6 +59,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	b := &Billing{app: app, cfg: cfg}
 	app.Store().Set(storeKey, b)
 	billingv1.Contract.ProvideDefault(app, api{b})
+	provideSuperdash(app)
 	apiurlv1.AddUse(app, apiurlv1.Use{Extension: Name, Text: "Webhook and checkout-page URLs start with"})
 	// owners manage their own billing; a superuser may switch it off in Settings → Extensions → Access
 	accessv1.AddDefault(app, Name, accessv1.Default{Name: "owners", Grant: []string{"billing"},

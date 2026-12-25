@@ -10,6 +10,7 @@ import (
 	"cmp"
 	"embed"
 	"fmt"
+	"html/template"
 	"io/fs"
 	"net/http"
 	"slices"
@@ -68,7 +69,8 @@ func (*Extension) Name() string { return Name }
 
 // Contracts implements [extkit.Declarer].
 func (*Extension) Contracts() extkit.Contracts {
-	return extkit.Contracts{WorksWith: extkit.IDs("templates/v1")} // its pages are a set a project can eject
+	// its pages are a template set a project can eject, and plugins add the rest
+	return extkit.Contracts{WorksWith: extkit.IDs("templates/v1", "dashboard.plugin/v1")}
 }
 
 // Register implements [extkit.Extension].
@@ -90,6 +92,12 @@ func (x *Extension) Register(app core.App, layers extkit.Config) error {
 	d := &dash{app: app, cfg: cfg, builtin: builtin}
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		d.api.router = se.Router
+		if d.plugins, err = plugins(app); err != nil {
+			return err
+		}
+		for _, p := range d.plugins {
+			se.Router.GET(HomePath+p.Name()+"/{path...}", d.pluginPage(p)).Bind(loadSession())
+		}
 		se.Router.GET(HomePath+"{$}", d.home).Bind(loadSession())
 		se.Router.GET(LoginPath, func(e *core.RequestEvent) error { return e.Redirect(http.StatusSeeOther, HomePath) })
 		se.Router.POST(LoginPath, d.login).BindFunc(sameOrigin)
@@ -104,12 +112,15 @@ func (x *Extension) Register(app core.App, layers extkit.Config) error {
 
 // loadSession signs the request in from the session cookie. It runs before PocketBase reads the Authorization header,
 // so PocketBase's own checks that follow (the superuser IP allowlist, rate limits per audience) see the account. The
-// API never reads this cookie.
+// API never reads this cookie, and these pages take nothing else: an API token in the Authorization header may be
+// limited to a few scopes, which pages know nothing about.
 func loadSession() *hook.Handler[*core.RequestEvent] {
 	return &hook.Handler[*core.RequestEvent]{
 		Id:       "superdashSession",
 		Priority: apis.DefaultLoadAuthTokenMiddlewarePriority - 1,
 		Func: func(e *core.RequestEvent) error {
+			e.Request.Header.Del("Authorization")
+			e.Auth = nil
 			if c, err := e.Request.Cookie(sessionCookie); err == nil && c.Value != "" {
 				if rec, err := e.App.FindAuthRecordByToken(c.Value, core.TokenTypeAuth); err == nil {
 					e.Auth = rec
@@ -176,6 +187,11 @@ type PageData struct {
 	Account     string // its email, else its username, else its id
 	AccountType string
 	Superuser   bool
+	Menu        []menuSection
+
+	// A plugin's page. Error is set instead of Body when there's none to show.
+	Title string
+	Body  template.HTML
 }
 
 func (d *dash) render(e *core.RequestEvent, page string, status int, data PageData) error {
@@ -195,12 +211,21 @@ func (d *dash) render(e *core.RequestEvent, page string, status int, data PageDa
 	return templatesv1.Write(e, d.builtin, page, status, data)
 }
 
+func (d *dash) signedIn(e *core.RequestEvent) bool {
+	return e.Auth != nil && d.allows(e.Auth.Collection())
+}
+
+// page is what every page of a signed-in account gets. plugin and path say which page it is, for the menu.
+func (d *dash) page(e *core.RequestEvent, plugin, path string) PageData {
+	return PageData{Account: accountName(e.Auth), AccountType: e.Auth.Collection().Name, Superuser: e.Auth.IsSuperuser(),
+		Menu: d.menu(e, plugin, path)}
+}
+
 func (d *dash) home(e *core.RequestEvent) error {
-	if e.Auth == nil || !d.allows(e.Auth.Collection()) {
+	if !d.signedIn(e) {
 		return d.signIn(e, http.StatusOK, "", "")
 	}
-	data := PageData{Account: accountName(e.Auth), AccountType: e.Auth.Collection().Name, Superuser: e.Auth.IsSuperuser()}
-	return d.render(e, "home", http.StatusOK, data)
+	return d.render(e, "home", http.StatusOK, d.page(e, "", ""))
 }
 
 func (d *dash) signIn(e *core.RequestEvent, status int, identity, msg string) error {

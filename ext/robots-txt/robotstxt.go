@@ -72,7 +72,7 @@ func (x *Extension) Name() string { return Name }
 // Contracts implements [extkit.Declarer].
 func (x *Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
-		Implements: extkit.IDs("robotstxt/v1"),
+		Implements: extkit.IDs("robotstxt/v1", "dashboard.plugin/v1"),
 		Defaults:   extkit.IDs("robotstxt/v1"),
 		// sitemapxml/v1 is read per request (the Sitemap line), so it isn't declared: sitemap-xml works with robotstxt/v1,
 		// and declaring both ways would be an ordering cycle
@@ -94,6 +94,7 @@ func (x *Extension) Register(app core.App, cfg extkit.Config) error {
 	robotstxtv1.Contract.ProvideDefault(app, b)
 	robotstxtv1.Add(app, robotstxtv1.Rule{Disallow: AdminPath, Source: Name})
 	robotstxtv1.AddFunc(app, b.settingsRules)
+	provideSuperdash(app)
 	settingsv1.Add(app, settingsSection{b})
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		b.file.Bind(se, MiddlewareID)

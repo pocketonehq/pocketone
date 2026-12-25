@@ -62,7 +62,7 @@ func (*Extension) Name() string { return Name }
 // Contracts implements extkit.Declarer.
 func (*Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
-		Implements: extkit.IDs("payments/v1"),
+		Implements: extkit.IDs("payments/v1", "dashboard.plugin/v1"),
 		Requires:   extkit.IDs("kv/v1"), // its settings are there
 		WorksWith:  extkit.IDs("settings/v1"),
 	}
@@ -83,6 +83,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	s.settings = func() (Settings, error) { return load(app) }
 	s.SKUTable = paymentsv1.SKUTable{App: app, Spec: skuSpec}
 	paymentsv1.Contract.Provide(app, s)
+	provideSuperdash(app)
 	settingsv1.Add(app, section{app: app, s: s})
 	return nil
 }

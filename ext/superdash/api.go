@@ -12,6 +12,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
+
+	pluginv1 "pocketone.dev/ext/contracts/dashboard/plugin/v1"
 )
 
 // dash is the extension on one app.
@@ -20,6 +22,7 @@ type dash struct {
 	cfg     Config
 	builtin *template.Template // the built-in pages, for an app without templates/v1
 	api     api
+	plugins []pluginv1.Plugin // set when the app serves
 }
 
 // api calls the app's own REST API in-process, through a handler built from its router.

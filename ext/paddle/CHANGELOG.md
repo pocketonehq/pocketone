@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Added
+
+- Billing → Paddle in the sidebar of [Superdash](../superdash/README.md). The pages only say what they will hold so far.
+
 ## 0.0.3 (2026-12-24)
 
 ### Added

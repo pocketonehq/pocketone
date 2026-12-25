@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>{{.AppName}}</title>
+<meta name="robots" content="noindex"><title>{{with .Title}}{{.}} - {{end}}{{.AppName}}</title>
 {{- if .ClassicPath}}
 <script nonce="{{.Nonce}}">
 // links made for PocketBase's own dashboard (password resets, email confirmations, first setup) look like /_/#/...
@@ -24,6 +24,20 @@ button.primary{width:100%;margin-top:20px;padding:11px;border:0;background:var(-
 .err{color:var(--err);border:1px solid currentColor;border-radius:8px;padding:10px 12px;margin:14px 0 0}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line)}
 header strong{margin-right:auto}
-main.page{max-width:900px;margin:0 auto;padding:28px 20px}
+header a{text-decoration:none}
+.shell{display:flex;align-items:flex-start}
+nav{flex:0 0 220px;padding:20px 12px;position:sticky;top:0;max-height:calc(100vh - 56px);overflow-y:auto}
+nav h2{font-size:13px;color:var(--muted);margin:0 0 6px;padding:0 12px}
+nav ul{list-style:none;margin:0 0 20px;padding:0}
+nav li a{display:block;padding:4px 12px;border-radius:8px;text-decoration:none;overflow-wrap:anywhere}
+nav li a:hover{background:var(--card)}
+nav li a[aria-current]{background:var(--card);box-shadow:inset 3px 0 var(--accent);font-weight:600}
+main.page{flex:1;min-width:0;padding:24px 20px}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;margin:14px 0}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:9px 14px;border-top:1px solid var(--line);max-width:380px;overflow-wrap:anywhere}
+td{min-width:90px}
+thead th{border-top:0;font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap}
+@media (max-width:700px){.shell{flex-direction:column}nav{flex:none;width:100%;position:static;max-height:40vh}main.page{width:100%}}
 a{color:inherit}
 </style></head><body>

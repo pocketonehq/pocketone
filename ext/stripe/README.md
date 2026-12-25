@@ -81,6 +81,7 @@ in Stripe's `incomplete` or `unpaid` state grants nothing until it's paid.
 | [Billing](../billing/README.md) | Stripe provides [payments/v1](../contracts/payments/v1/README.md), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](../settings/README.md) | Stripe's settings page, Settings → Extensions → Stripe. |
 | [KV](../kv/README.md) | Required: the keys are stored there as `_stripe/settings`. |
+| [Superdash](../superdash/README.md) | Its links in the sidebar: Billing → Stripe. The pages only say what they will hold so far. |
 
 ## Example
 

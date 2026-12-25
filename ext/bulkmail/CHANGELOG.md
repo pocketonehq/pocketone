@@ -10,6 +10,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - `$bulkmail.send` has no `app` option any more: it's part of the transaction it's called in. Remove `app: txApp` from your calls; one left in is ignored.
 
+### Added
+
+- Mail → Campaigns, Templates, Topics, Suppressions, Bulk mail settings in the sidebar of [Superdash](../superdash/README.md). The pages only say what they will hold so far.
+
 ### Changed
 
 - `$bulkmail.suppress`, `unsuppress`, `isSuppressed` and `unsubscribe` are part of the transaction they're called in. Before, a write there waited forever.

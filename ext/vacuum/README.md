@@ -61,6 +61,7 @@ pocketone remote vacuum status
 
 `vacuum.App(app)` compacts a running app now and returns what it did. `LoadSettings`/`SaveSettings` read and change the
 app's settings.
+| [Superdash](../superdash/README.md) | Its links in the sidebar: System → Database size. The pages only say what they will hold so far. |
 
 ## Example
 

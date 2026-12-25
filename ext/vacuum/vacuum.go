@@ -113,7 +113,7 @@ func (*Extension) Name() string { return Name }
 
 // Contracts implements extkit.Declarer.
 func (*Extension) Contracts() extkit.Contracts {
-	return extkit.Contracts{Implements: extkit.IDs("vacuum/v1"), WorksWith: extkit.IDs("settings/v1")}
+	return extkit.Contracts{Implements: extkit.IDs("vacuum/v1", "dashboard.plugin/v1"), WorksWith: extkit.IDs("settings/v1")}
 }
 
 //go:embed ui
@@ -133,6 +133,7 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: UI()})
 		return se.Next()
 	})
+	provideSuperdash(app)
 	if extkit.HostProvides(app, vacuumv1.Contract.ID()) {
 		settingsv1.Add(app, hostSection{app})
 		return nil

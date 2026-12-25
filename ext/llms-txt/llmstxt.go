@@ -51,7 +51,7 @@ func (x *Extension) Name() string { return Name }
 // Contracts implements [extkit.Declarer].
 func (x *Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
-		Implements: extkit.IDs("llmstxt/v1"),
+		Implements: extkit.IDs("llmstxt/v1", "dashboard.plugin/v1"),
 		Defaults:   extkit.IDs("llmstxt/v1"),
 		Requires:   extkit.IDs("kv/v1"), // its settings are there
 		WorksWith:  extkit.IDs("settings/v1"),
@@ -62,6 +62,7 @@ func (x *Extension) Contracts() extkit.Contracts {
 func (x *Extension) Register(app core.App, _ extkit.Config) error {
 	b := builderFor(app)
 	llmstxtv1.Contract.ProvideDefault(app, b)
+	provideSuperdash(app)
 	settingsv1.Add(app, settingsSection{app})
 	file := &extkit.Fallback{Path: llmstxtv1.Path, ContentType: "text/plain; charset=utf-8",
 		CacheControl: "public, max-age=300", // settings and dynamic sections change

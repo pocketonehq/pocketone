@@ -67,7 +67,7 @@ func (x *Extension) Name() string { return Name }
 // Contracts implements [extkit.Declarer].
 func (x *Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
-		Implements: extkit.IDs("access/v1"),
+		Implements: extkit.IDs("access/v1", "dashboard.plugin/v1"),
 		Defaults:   extkit.IDs("access/v1"),
 		Requires:   extkit.IDs("kv/v1"), // its settings are there
 		WorksWith:  extkit.IDs("settings/v1"),
@@ -93,6 +93,7 @@ func (x *Extension) Register(app core.App, cfg extkit.Config) error {
 	}
 	p := &Policy{app: app, yaml: yaml, cache: map[extkit.Principal]cached{}}
 	accessv1.Contract.ProvideDefault(app, p)
+	provideSuperdash(app)
 	settingsv1.Add(app, settingsSection{p}) // asks for Info at once
 	p.registered.Store(true)
 	forget := func(e *core.RecordEvent) error {

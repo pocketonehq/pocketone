@@ -33,6 +33,7 @@ func (bm *BulkMail) provide(app core.App) {
 	bulkmailv1.Contract.Provide(app, campaigns{bm})
 	// defaults: another extension can keep the suppression list or receive the reports instead
 	suppressionv1.Contract.ProvideDefault(app, suppressions{bm})
+	provideSuperdash(app)
 	settingsv1.Add(app, settingsSection{bm})
 	apiurlv1.AddUse(app, apiurlv1.Use{Extension: Name, Text: "Unsubscribe and email settings links start with"})
 	// feedback from any mail provider suppresses the address

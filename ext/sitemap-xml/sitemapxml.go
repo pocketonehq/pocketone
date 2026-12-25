@@ -74,7 +74,7 @@ func (x *Extension) Name() string { return Name }
 // Contracts implements [extkit.Declarer].
 func (x *Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
-		Implements: extkit.IDs("sitemapxml/v1"),
+		Implements: extkit.IDs("sitemapxml/v1", "dashboard.plugin/v1"),
 		Defaults:   extkit.IDs("sitemapxml/v1"),
 		Requires:   extkit.IDs("kv/v1"), // its settings are there
 		WorksWith:  extkit.IDs("robotstxt/v1", "settings/v1"),
@@ -92,6 +92,7 @@ func (x *Extension) Register(app core.App, _ extkit.Config) error {
 	sitemapxmlv1.Add(app, sitemapxmlv1.Source{Name: "pb_public", Entries: b.publicEntries})
 	sitemapxmlv1.Add(app, sitemapxmlv1.Source{Name: "settings", Entries: b.settingsEntries})
 	sitemapxmlv1.Add(app, sitemapxmlv1.Source{Name: "pb_hooks", Entries: b.jsEntries})
+	provideSuperdash(app)
 	settingsv1.Add(app, settingsSection{b})
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		b.file.Bind(se, MiddlewareID)
