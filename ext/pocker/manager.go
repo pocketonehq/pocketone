@@ -719,6 +719,7 @@ func (m *Manager) catchRestart(id string, slot *appSlot) {
 			err := e.Next()
 			if caught {
 				caught = false
+				slot.app.release() // this stop doesn't go through stopApp
 				go func() {
 					defer extkit.Recover(nil, "pocker: Manager.catchRestart")
 					if err := m.StartInstance(context.Background(), id); err != nil {

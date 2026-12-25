@@ -104,9 +104,11 @@ func Register(app core.App, config Config) error {
 	js.SetRunner(app, vm)
 
 	if err := p.registerMigrations(); err != nil {
+		vm.Close() // the app won't run, so nothing else may stop the VM
 		return fmt.Errorf("registerMigrations: %w", err)
 	}
 	if err := p.registerHooks(); err != nil {
+		vm.Close()
 		return fmt.Errorf("registerHooks: %w", err)
 	}
 	return nil

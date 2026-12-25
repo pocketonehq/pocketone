@@ -181,8 +181,13 @@ type Wire[T any] struct {
 	titles map[string]string // scope → its name for people ([Wire.Titles])
 	allows map[string]string // scope → what it allows, for people ([Wire.Allows])
 
-	mu    sync.Mutex
-	hooks map[any]map[string]*hook.Hook[*CallEvent] // owner (core.App or host *Scope) → op → hook
+	hooks wireHooks // of the owners that aren't apps (a host's *Scope); an app's are in its Store
+}
+
+// wireHooks are a contract's action hooks: owner → op → hook.
+type wireHooks struct {
+	mu sync.Mutex
+	m  map[any]map[string]*hook.Hook[*CallEvent]
 }
 
 // CallEvent is one contract call passing through its action hooks.
@@ -207,7 +212,7 @@ func NewWire[T any](c *Contract[T], ns string, guarded func(inner T, g *Guard[T]
 			panic(fmt.Sprintf("extkit: %s %s is owned=%s, so the contract must declare OwnerOf", c.id, op.Name, op.Owned))
 		}
 	}
-	w := &Wire[T]{C: c, NS: ns, Ops: ops, hooks: map[any]map[string]*hook.Hook[*CallEvent]{}}
+	w := &Wire[T]{C: c, NS: ns, Ops: ops}
 	c.guard = func(owner any, inner T) T { return guarded(inner, &Guard[T]{w: w, owner: owner, impl: inner}) }
 	wiresMu.Lock()
 	wires = append(wires, w)
@@ -270,14 +275,27 @@ func (op *Op[T]) checkOwned() error {
 
 func (op *Op[T]) reads() bool { return op.Read || op.method() == http.MethodGet }
 
+// hooksOf is where owner's action hooks are kept. An app's are in the app itself: the contract is a package variable, so
+// a map of apps here would keep every app a multisite host ever ran in memory.
+func (w *Wire[T]) hooksOf(owner any) *wireHooks {
+	if app, ok := owner.(core.App); ok && app != nil {
+		return app.Store().GetOrSet("pocketone.extkit.hooks:"+string(w.C.id), func() any { return &wireHooks{} }).(*wireHooks)
+	}
+	return &w.hooks
+}
+
 // On returns the action hook of op for owner (an app, or a host scope for calls the host answers).
 func (w *Wire[T]) On(owner any, op string) *hook.Hook[*CallEvent] {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	m := w.hooks[owner]
+	hs := w.hooksOf(owner)
+	hs.mu.Lock()
+	defer hs.mu.Unlock()
+	if hs.m == nil {
+		hs.m = map[any]map[string]*hook.Hook[*CallEvent]{}
+	}
+	m := hs.m[owner]
 	if m == nil {
 		m = map[string]*hook.Hook[*CallEvent]{}
-		w.hooks[owner] = m
+		hs.m[owner] = m
 	}
 	h := m[op]
 	if h == nil {
@@ -285,6 +303,18 @@ func (w *Wire[T]) On(owner any, op string) *hook.Hook[*CallEvent] {
 		m[op] = h
 	}
 	return h
+}
+
+// bound is the action hook of op for owner if anything asked for it (On), else an empty one that isn't kept: a call on a
+// transaction's app would otherwise add an entry per transaction.
+func (w *Wire[T]) bound(owner any, op string) *hook.Hook[*CallEvent] {
+	hs := w.hooksOf(owner)
+	hs.mu.Lock()
+	defer hs.mu.Unlock()
+	if h := hs.m[owner][op]; h != nil {
+		return h
+	}
+	return &hook.Hook[*CallEvent]{}
 }
 
 // mounter is a wire contract, as Finish sees it: mounted on an app whose seal gave it a provider.
@@ -697,7 +727,7 @@ func Run[T, In, Out any](ctx context.Context, g *Guard[T], a Auth, op string, in
 		return out, err
 	}
 	e := &CallEvent{Contract: g.w.C.id, Op: op, Auth: a, Input: in}
-	err := g.w.On(g.owner, op).Trigger(e, func(e *CallEvent) error {
+	err := g.w.bound(g.owner, op).Trigger(e, func(e *CallEvent) error {
 		var err error
 		out, err = call(e.Input.(*In))
 		return err

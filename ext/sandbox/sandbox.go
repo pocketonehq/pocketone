@@ -106,6 +106,16 @@ func (s *Sandbox) open() error {
 	return s.openErr
 }
 
+// Close closes the app folder's handle, once the app's JS has stopped: file access through the sandbox fails from then
+// on. Safe to call more than once, and on a sandbox that was never used.
+func (s *Sandbox) Close() error {
+	s.once.Do(func() { s.openErr = os.ErrClosed }) // never opened: it stays that way
+	if s.root == nil {
+		return nil
+	}
+	return s.root.Close()
+}
+
 func (s *Sandbox) maxExecution() time.Duration {
 	switch {
 	case s == nil || s.MaxExecution < 0:

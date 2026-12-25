@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- `jsvm.Register` stops the VM it started when a hook or migration file fails to load. Before, the VM stayed in memory.
+
 ## 0.2.2 (2026-12-24)
 
 ### Changed
