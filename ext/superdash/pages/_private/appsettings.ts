@@ -9,8 +9,8 @@ import { read, type Input } from './inputs'
 import { meanwhile, print, refused } from './api'
 import { notices } from './settings'
 
-const at = (v: any, path: string) => path.split('.').reduce((o, k) => o?.[k], v)
-function put(into: any, path: string, v: any) {
+export const at = (v: any, path: string) => path.split('.').reduce((o, k) => o?.[k], v)
+export function put(into: any, path: string, v: any) {
   const keys = path.split('.'), last = keys.pop()!
   keys.reduce((o, k) => (o[k] ??= {}), into)[last] = v
 }

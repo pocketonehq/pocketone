@@ -22,7 +22,7 @@ for (const f of fields) {
 <%= f.type === 'lines' ? (v ?? []).join('\n') : v %></textarea>
 <% } else if (f.type === 'secret') { -%>
 <input type="password" <%- attrs %> autocomplete="new-password" placeholder="<%= saved ? 'Set. Type to replace it.' : f.placeholder || 'Not set' %>">
-<% if (saved) { %><label class="check"><input type="checkbox" name="remove.<%= f.key %>"> Remove the saved one<% if (f.onRemove) { %>. <%= f.onRemove %><% } %></label><% } -%>
+<% if (saved && !f.required) { %><label class="check"><input type="checkbox" name="remove.<%= f.key %>"> Remove the saved one<% if (f.onRemove) { %>. <%= f.onRemove %><% } %></label><% } -%>
 <% } else if (f.type === 'readonly') { -%>
 <div class="copy"><input id="<%= f.key %>" value="<%= v %>" readonly><button type="button" data-copy="<%= v %>">Copy</button></div>
 <% } else { -%>
