@@ -53,7 +53,8 @@ screens, under `/api/_ext/<name>/`, for superusers and with no promise to keep t
 
 Extensions meet only through contracts: named, versioned promises such as `deploy/v1`, `kv/v1` or `llm.text/v1`. Any
 extension that provides a contract can stand in for another, and everything else (the dashboard, the CLI, agents,
-your `pb_hooks`) calls the contract, never the extension. [How contracts work](contracts.md) explains the idea; the
+your `pb_hooks`) calls the contract, never the extension. Some contracts are **internal**: only code in the app calls
+them. The others are **wire contracts**, which clients can call too. [How contracts work](contracts.md) explains the idea; the
 [contract catalogue](../ext/contracts/README.md) lists every one.
 
 When two extensions provide the same contract, `providers:` in `pocketone.yaml` picks one:
@@ -72,7 +73,7 @@ standard: bulkmail off: needs mail.fallback/v1, which nothing provides
 
 ## Extension APIs
 
-A contract with operations is a wire API. Every operation is, from one definition:
+A **wire contract** has operations, and every operation is, from one definition:
 
 | Surface | Where |
 |---|---|
@@ -91,7 +92,7 @@ which an app's own files replace.
 An app's own JS takes part in contracts too:
 
 - Extensions with a JS API add a global (`$llm`, `$kv`, `$bulkmail`) whose types land in the app's `types.d.ts`.
-- Each wire operation has a hook, `on<Contract><Operation>`, that sees the call's input and may change or refuse it.
+- Each operation has a hook, `on<Contract><Operation>`, that sees the call's input and may change or refuse it.
 - `onContracts` in `pb_hooks` provides contracts from JS, and declares the ones the app requires:
 
   ```ts
@@ -115,7 +116,7 @@ The [Contracts JavaScript API](/docs/reference/javascript/contracts) lists every
 ## Find your way
 
 - [Extension catalogue](/docs/extensions#all-extensions): every extension, by group, each with its reference page.
-- [Contracts](/docs/contracts): every contract, who provides it and who uses it.
+- [Contracts](/docs/contracts): every contract, internal or wire, who provides it and who uses it.
 - [Extension APIs](/docs/extensions/apis): every endpoint under `/api/_c/`.
 - [Adding an extension](extensions.md): build one, step by step.
 - [How contracts work](contracts.md): why everything is a contract.

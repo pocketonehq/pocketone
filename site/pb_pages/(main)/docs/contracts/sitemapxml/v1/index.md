@@ -12,7 +12,7 @@ contract owns the sources. Any extension or `pb_hooks` file adds one, whoever pr
 builds the file from them, leaves out private paths ([robotstxt/v1](/docs/contracts/robotstxt/v1)) and serves it when
 the app has no `sitemap.xml` of its own.
 
-A service ([sitemapxml.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/sitemapxml/v1/sitemapxml.go)).
+An internal contract ([sitemapxml.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/sitemapxml/v1/sitemapxml.go)).
 
 ## Use
 

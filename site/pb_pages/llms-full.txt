@@ -1342,14 +1342,14 @@ const settings = $kv.get("storytime/settings") ?? { title: "Story Time", minutes
 
 ```go
 var settings Settings
-found, err := kvv1.Get(app, "storytime/settings", &settings)
+found, err := kvv1.GetObject(app, "storytime/settings", &settings)
 ```
 
 There's no collection to create and no migration to write. Values live in PocketBase's own `_params` table, beside its
 settings, so they ride along in every backup. It's built into `pocketone` and on by default.
 
 The examples show each thing in TypeScript, as [Pages](https://pocketone.dev/docs/pages) page code or `pb_hooks`, and in
-Go. The Go examples use the contract's helpers (`kvv1` is `pocketone.dev/ext/contracts/kv/v1`).
+Go. In Go, `kvv1` is `pocketone.dev/ext/contracts/kv/v1`; call it from hooks, routes and jobs.
 
 ## Read and write values
 
@@ -1365,13 +1365,15 @@ $kv.delete("storytime/settings") // no error when there was nothing to delete
 ```
 
 ```go
-err := kvv1.Set(app, "storytime/settings", Settings{Title: "Story Time", Minutes: 10})
+err := kvv1.SetObject(app, "storytime/settings", Settings{Title: "Story Time", Minutes: 10})
 
 var s Settings
-found, err := kvv1.Get(app, "storytime/settings", &s) // found is false, and s untouched, when there's no value
+found, err := kvv1.GetObject(app, "storytime/settings", &s) // found is false, and s untouched, when there's no value
 
 err = kvv1.Delete(app, "storytime/settings")
 ```
+
+Go code can also store plain strings and whole numbers: `kvv1.SetString` and `GetString`, `SetInt` and `GetInt`.
 
 Every call is quick and local (one read or write of your app's database), so `$kv` has no `Async` forms. `set`
 replaces the whole value: to change one field, read the value, change it and set it again.
@@ -1403,57 +1405,41 @@ $kv.list("storytime/")
 ```
 
 ```go
-entries, err := kvv1.List(app, "storytime/") // each has Name, Value (JSON), Created, Updated
+entries, err := kvv1.List(app, "storytime/") // each has Name, Value (a string), Created, Updated
 ```
 
 `$kv.list()` with no prefix returns every value in the store.
 
 ## Names
 
-A name is 1 to 128 characters: letters, digits and `_ - . : /`, starting with a letter or digit. Start yours with a
-prefix of your own, such as your app's or extension's name (`storytime/settings`), so they never meet another
-extension's. A name that breaks these rules throws (in Go, returns `kvv1.ErrInvalidName`).
-
-Names starting with `_` are private to Go code on the app. Extensions keep their secrets there (LLM's provider keys
-are `_llm/settings`): `$kv`, the API and agents can't read, change or list them.
+The store is one flat list, shared with your app's extensions. Start your names with a
+prefix of your own, such as your app's or extension's name (`storytime/settings`), so they never meet another's.
 
 A value is at most 1 MiB of JSON. For more than that, or for many similar things you want to filter, sort or let users
 own, use a collection.
 
 ## From outside the app
 
-Superusers can read and change values from the API, the `pocketone` command and agents, for example to fix a setting
-on a live app:
+Only your app's code reaches the store: it has no API, MCP tools or commands. To change a value on a live app, add a
+route to `pb_hooks` that decides who may:
 
-```bash
-curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/kv/v1?prefix=storytime/"           # list
-curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/kv/v1/get?name=storytime/settings" # one value
-curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings","value":{"minutes":15}}' \
-  https://app.example.com/api/_c/kv/v1/set
-curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings"}' https://app.example.com/api/_c/kv/v1/delete
+```js
+routerAdd("POST", "/api/storytime/minutes", (e) => {
+  const settings = $kv.get("storytime/settings") ?? {}
+  $kv.set("storytime/settings", { ...settings, minutes: Number(e.requestInfo().body.minutes) })
+  return e.noContent(204)
+}, $apis.requireSuperuserAuth())
 ```
 
-`$TOKEN` is a superuser's token, or an [API token](https://pocketone.dev/docs/extensions/api-tokens) with the `kv:read` scope (list, get) or
-`kv` (all four). From your project folder, `pocketone remote kv` does the same on the project's remote:
-
-```bash
-pocketone remote kv list --prefix storytime/
-pocketone remote kv get --name storytime/settings
-pocketone remote kv set --name storytime/settings --value '{"minutes":15}'   # --value @settings.json reads a file
-pocketone remote kv delete --name storytime/settings
-```
-
-Agents get them as MCP tools (`kv_list`, `kv_get`, `kv_set`, `kv_delete`). Users and guests can't reach the store:
-your page code decides what, if anything, they see.
+An extension's settings are changed on its own page in the dashboard's Settings.
 
 ## Good to know
 
-- **Where values live:** the value named `storytime/settings` is the `_params` row with id `kv:storytime/settings`.
-  The `kv:` prefix keeps your names apart from PocketBase's own rows (its `settings`) and from rows other extensions
-  keep there. Read and write through `$kv` or the helpers, never the table.
-- **Transactions:** the Go helpers take any `core.App`, so inside `app.RunInTransaction` pass the transaction's app and
-  the write is part of it. In JavaScript, `$kv` is part of the transaction it's called in, a `$app.runInTransaction`
-  callback's or a hook's:
+- **Where values live:** the value named `storytime/settings` is the row `kv:storytime/settings` in `_params`. Extensions
+  keep their settings under names like `_llm/settings`, so `$kv.list()` returns those too. PocketBase's own settings
+  aren't in the store: read them with `$app.settings()`.
+- **Transactions:** in Go, inside `app.RunInTransaction` pass the transaction's app and the read or write is part of it.
+  In JavaScript, `$kv` is part of the transaction it's called in, a `$app.runInTransaction` callback's or a hook's:
 
   ```js
   $app.runInTransaction((txApp) => {
@@ -1461,8 +1447,8 @@ your page code decides what, if anything, they see.
     $kv.set("storytime/last", record.id) // undone if the transaction fails
   })
   ```
-- **Turning it off:** `kv: {enabled: false}` in `pocketone.yaml` removes `$kv` and the API. The Go helpers keep
-  working, since they need nothing but the database.
+- **Turning it off:** `kv: {enabled: false}` in `pocketone.yaml` removes `$kv` and turns off the extensions
+  that keep their settings here.
 
 ## Next
 
@@ -6957,91 +6943,6 @@ Calls POST /api/\_c/instance.watch/v1/unwatch on the remote (token scope: instan
 
 From [instance.watch/v1](https://pocketone.dev/docs/contracts/instance.watch/v1) (generated).
 
-### pocketone remote kv
-
-Calls kv/v1 on a remote
-
-### pocketone remote kv delete
-
-Removes a value (kv/v1)
-
-```
-pocketone remote kv delete
-```
-
-Removes a value. Deleting a name with no value is not an error.
-
-Calls POST /api/\_c/kv/v1/delete on the remote (token scope: kv).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--name` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) (generated).
-
-### pocketone remote kv get
-
-Returns one value (kv/v1)
-
-```
-pocketone remote kv get
-```
-
-Returns one value. A name with no value is a not\_found error; a private name is a private error.
-
-Calls GET /api/\_c/kv/v1/get on the remote (token scope: kv or kv:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--name` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) (generated).
-
-### pocketone remote kv list
-
-Returns the values whose names start with prefix (all of them when it's empty), sorted by name (kv/v1)
-
-```
-pocketone remote kv list
-```
-
-Returns the values whose names start with prefix (all of them when it's empty), sorted by name. Private names (starting with \_) are left out.
-
-Calls GET /api/\_c/kv/v1/ on the remote (token scope: kv or kv:read).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--prefix` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-
-From [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) (generated).
-
-### pocketone remote kv set
-
-Stores a JSON value under a name, replacing any value it had (kv/v1)
-
-```
-pocketone remote kv set
-```
-
-Stores a JSON value under a name, replacing any value it had.
-
-Calls POST /api/\_c/kv/v1/set on the remote (token scope: kv).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--name` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--value` | string | – | a JSON value (@file reads a file) |
-
-From [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) (generated).
-
 ### pocketone remote list
 
 Lists remotes and whether you're logged in
@@ -9001,17 +8902,6 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | `instance_watch` | Registers a hostname on a stream and sends its answer there (or, with no live stream, in the reply). |  | `instance_watch` | `conn` (string), `edge` (string), `host` (string) |
 | `instance_watch_unwatch` | Stops changes for a hostname on a stream. |  | `instance_watch` | `conn` (string), `host` (string), `watch` (int) |
 
-## kv/v1
-
-[Contract page](https://pocketone.dev/docs/contracts/kv/v1). Answered by [Key-Value Store](https://pocketone.dev/docs/extensions/kv) in the standard set.
-
-| Tool | What it does | Reads only | Token scope | Arguments |
-|---|---|---|---|---|
-| `kv_list` | Returns the values whose names start with prefix (all of them when it's empty), sorted by name. | yes | `kv` | `prefix` (string) |
-| `kv_get` | Returns one value. | yes | `kv` | `name` (string) |
-| `kv_set` | Stores a JSON value under a name, replacing any value it had. |  | `kv` | `name` (string), `value` (json) |
-| `kv_delete` | Removes a value. |  | `kv` | `name` (string) |
-
 ## litestream/v1
 
 [Contract page](https://pocketone.dev/docs/contracts/litestream/v1). Answered by [Litestream](https://pocketone.dev/docs/extensions/litestream) in the standard set.
@@ -9782,7 +9672,8 @@ provider's own contract can return more fields and convert its results to the sh
 
 ### Generated APIs
 
-Each contract's Go interface generates its HTTP endpoint under `/api/_c/<id>/`, its `pocketone remote` command, its
+Contracts are **internal** (only code in the app calls them) or **wire** (clients can too;
+[the two kinds](https://pocketone.dev/docs/contracts#internal-and-wire-contracts)). A wire contract's Go interface generates its HTTP endpoint under `/api/_c/<id>/`, its `pocketone remote` command, its
 MCP tool, its Go and JavaScript hooks, a typed Go client and its reference page. Every one of those paths checks the
 same token scopes and runs the same hooks.
 
@@ -9878,7 +9769,8 @@ screens, under `/api/_ext/<name>/`, for superusers and with no promise to keep t
 
 Extensions meet only through contracts: named, versioned promises such as `deploy/v1`, `kv/v1` or `llm.text/v1`. Any
 extension that provides a contract can stand in for another, and everything else (the dashboard, the CLI, agents,
-your `pb_hooks`) calls the contract, never the extension. [How contracts work](https://pocketone.dev/docs/contracts) explains the idea; the
+your `pb_hooks`) calls the contract, never the extension. Some contracts are **internal**: only code in the app calls
+them. The others are **wire contracts**, which clients can call too. [How contracts work](https://pocketone.dev/docs/contracts) explains the idea; the
 [contract catalogue](https://pocketone.dev/docs/contracts#all-contracts) lists every one.
 
 When two extensions provide the same contract, `providers:` in `pocketone.yaml` picks one:
@@ -9897,7 +9789,7 @@ standard: bulkmail off: needs mail.fallback/v1, which nothing provides
 
 ## Extension APIs
 
-A contract with operations is a wire API. Every operation is, from one definition:
+A **wire contract** has operations, and every operation is, from one definition:
 
 | Surface | Where |
 |---|---|
@@ -9916,7 +9808,7 @@ which an app's own files replace.
 An app's own JS takes part in contracts too:
 
 - Extensions with a JS API add a global (`$llm`, `$kv`, `$bulkmail`) whose types land in the app's `types.d.ts`.
-- Each wire operation has a hook, `on<Contract><Operation>`, that sees the call's input and may change or refuse it.
+- Each operation has a hook, `on<Contract><Operation>`, that sees the call's input and may change or refuse it.
 - `onContracts` in `pb_hooks` provides contracts from JS, and declares the ones the app requires:
 
   ```ts
@@ -10032,7 +9924,7 @@ The extension contract and tools for building and testing extensions.
 ## Find your way
 
 - [Extension catalogue](https://pocketone.dev/docs/extensions#all-extensions): every extension, by group, each with its reference page.
-- [Contracts](https://pocketone.dev/docs/contracts): every contract, who provides it and who uses it.
+- [Contracts](https://pocketone.dev/docs/contracts): every contract, internal or wire, who provides it and who uses it.
 - [Extension APIs](https://pocketone.dev/docs/extensions/apis): every endpoint under `/api/_c/`.
 - [Adding an extension](https://pocketone.dev/docs/writing-an-extension): build one, step by step.
 - [How contracts work](https://pocketone.dev/docs/contracts): why everything is a contract.
@@ -10053,8 +9945,8 @@ A contract is a promise with a name and a version. `remote/v1` promises one thin
 afar*. It says what you can ask and what you get back. It says nothing about how.
 
 An extension that keeps the promise **provides** the contract. Everything else talks to the contract, never to the
-extension behind it: the dashboard, the `pocketone` command, an AI agent over MCP, your `pb_hooks`, and other
-extensions.
+extension behind it: other extensions, your `pb_hooks` and, for a [wire contract](#internal-and-wire-contracts), the
+dashboard, the `pocketone` command and an AI agent over MCP.
 
 That's the whole rule: **every API an extension offers is a contract.** Extensions never import each other. The one
 exception is an extension's own dashboard screens, which may call its unpublished routes under
@@ -10085,6 +9977,32 @@ Some contracts have one provider and will likely keep it. [litestream/v1](https:
 what Litestream does, so it has Litestream's name. It's a contract for the other reasons below: one surface, the same
 checks on every path, and hooks.
 
+## Internal and wire contracts
+
+Who can call a contract depends on which of two kinds it is:
+
+| | Who calls it | Examples |
+|---|---|---|
+| **Wire contract** | Clients, over HTTP, the `pocketone` command or MCP, and code in the app | `remote/v1`, `deploy/v1`, `billing/v1` |
+| **Internal contract** | Only code in the app: extensions, and your own JS where the contract or an extension offers it (`$kv`) | `kv/v1`, `cache/v1`, `payments/v1` |
+
+Both are Go interfaces with a name and a version, provided, required and replaced the same way. A wire contract also
+marks methods as **operations**, and each operation is an endpoint, a command, a tool and a hook. An internal contract
+has none, so there's no address for it under `/api/_c/` and no token scope to grant.
+
+- **Why one is internal:** it's what features are built on (`kv/v1` holds every extension's settings, keys included), or
+  it deals in things that can't be sent to a client, such as middleware (`http.wrap/v1`) or TLS settings (`tls/v1`).
+- **What people see of one** comes from the extension that provides or uses it. `robotstxt/v1` is internal, and its
+  provider serves `/robots.txt`; `mcp/v1` is internal, and its provider serves `/mcp`.
+- **A wire contract can keep methods to code.** `mail.feedback/v1`'s providers raise their reports as Go events, and its
+  `status` operation tells any client whether bounces come back.
+- **Many providers:** when several extensions provide a wire contract, an operation asks each one and answers with one
+  entry per provider.
+- **Routed:** a wire contract whose API its provider writes by hand, because a protocol fixes its shape (`oauth/v1`) or it
+  carries files (`deploy/v1`). It's served under `/api/_c/<id>/` too, and provided, chosen and listed like any other.
+
+The [catalogue](https://pocketone.dev/docs/contracts#all-contracts) says which kind each contract is.
+
 ## Why it matters
 
 - **Swap anything.** Any extension that provides a contract can stand in for another. One line in `pocketone.yaml`
@@ -10096,17 +10014,17 @@ checks on every path, and hooks.
   `/api/_ext/<extension>/` routes); only paths a standard fixes stay at the root
   (`/.well-known/*`, `/mcp`, and the fallback `/llms.txt`, `/robots.txt` and `/sitemap.xml` (extensions llms-txt,
   robots-txt and sitemap-xml), which an app's own files replace).
-- **Written once, reachable everywhere.** A contract's interface is the source for everything around it. Each
+- **Written once, reachable everywhere.** A wire contract's interface is the source for everything around it. Each
   operation is at once an HTTP endpoint, a `pocketone remote` command, an MCP tool, a hook in Go and in `pb_hooks`,
   and a typed client call. Every one of those paths passes the same checks: superusers only unless the operation is
   public, the token's scopes, and the action hooks.
-- **Nothing hidden.** Each app prints who provides what when it starts; `pocketone remote whoami` lists the contracts
+- **Nothing hidden.** Each app prints who provides what when it starts; `pocketone remote whoami` lists the wire contracts
   an app offers; the [catalogue](https://pocketone.dev/docs/contracts#all-contracts) lists every contract with the extensions that provide it, require it and
   work with it.
 
 ## What one interface gives you
 
-Write the interface, run `go generate`, and a contract like `remote/v1` gets all of this:
+Write the interface, mark its operations, run `go generate`, and a wire contract like `remote/v1` gets all of this:
 
 | Surface | `remote/v1` |
 |---|---|
@@ -10146,19 +10064,6 @@ standard: deploy/v1 ← deploy (default)
   it, so `pocketone remote logs` works there too. The host's own parts are contracts as well: what runs instances
   (`runtime/v1`, Pocker or Docker), what admits requests (`gate/v1`), its TLS (`tls/v1`).
 
-## Operations, and what stays in Go
-
-Every contract is a Go interface other extensions call in the same process. Each method the contract marks as an
-**operation** is also an HTTP endpoint, a command, an MCP tool and a hook, as above (`remote/v1`, `deploy/v1`).
-Methods that aren't operations stay in Go: middleware, TLS settings, the chain mail goes through when SMTP is off
-(`mail.fallback/v1`). One contract can have both: `mail.feedback/v1`'s providers raise their reports as Go events, and
-its `status` operation tells any client whether bounces come back.
-
-- **Many providers:** when several extensions provide a contract, an operation asks each one and answers with one
-  entry per provider.
-- **Routed:** an API that a protocol shapes (`oauth/v1`), served as it is under `/api/_c/<id>/`, but still provided,
-  chosen and listed like any other contract.
-
 ## Versions
 
 A contract's id carries its major version only: `remote/v1`. Within `v1` the promise doesn't change. Changing it
@@ -10190,7 +10095,10 @@ covers when and how.
 
 | Word | Meaning |
 |---|---|
-| **Contract** | A named, versioned promise: a Go interface plus the API, commands, tools and hooks generated from it. |
+| **Contract** | A named, versioned promise: a Go interface that extensions provide and call. |
+| **Wire contract** | A contract clients can call too: its operations are an API, commands, MCP tools and hooks (`remote/v1`). |
+| **Internal contract** | A contract only code in the app can call: no API, commands, tools or token scopes (`kv/v1`, `cache/v1`). |
+| **Operation** | A method of a wire contract that clients can call. |
 | **Types package** | Versioned data two or more contracts share, in `ext/contracts/types/<name>/vN/`. Never provided or required. |
 | **Provide** | An extension keeps the promise for an app. |
 | **Require** | An extension can't work without the contract; without a provider it's turned off, and the startup lines say why. |
@@ -10205,57 +10113,57 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 
 <!-- contracts:catalogue (generated by `go run ./.github/extensions contracts`; edit each contract's README front matter) -->
 
-| Contract | What it promises | Provided by | Required by | Works with | Owners |
-|---|---|---|---|---|---|
-| [`access/v1`](https://pocketone.dev/docs/contracts/access/v1) | The app's policy: which auth collections, and which of their records, hold which contract scopes; the gate in extkit.Run asks it on every call. | access (default) |  |  | @benallfree |
-| [`api-tokens.issue/v1`](https://pocketone.dev/docs/contracts/api-tokens.issue/v1) | Issue and revoke an app's API tokens on an account's behalf, in Go (an OAuth server's access tokens). | api-tokens | oauth-server |  | @benallfree |
-| [`api-tokens.verify/v1`](https://pocketone.dev/docs/contracts/api-tokens.verify/v1) | Another server checks an app's API token: who it acts as and what it may do. | api-tokens |  |  | @benallfree |
-| [`api-tokens/v1`](https://pocketone.dev/docs/contracts/api-tokens/v1) | An app's API tokens: check one, register scopes, read a request's token, limit in-process requests; the token API. | api-tokens | oauth-server | deploy, mcp, remotes | @benallfree |
-| [`api-url/v1`](https://pocketone.dev/docs/contracts/api-url/v1) | The address this app's API is reached at, for links and webhook addresses, when the Application URL is a separate site. | api-url (default) |  | billing, bulkmail, ses | @benallfree |
-| [`billing/v1`](https://pocketone.dev/docs/contracts/billing/v1) | Sell subscriptions and one-time purchases from an app: checkout, who bought what, entitlements and item events, whatever processor takes the money. | billing (default) |  |  | @benallfree |
-| [`bulkmail/v1`](https://pocketone.dev/docs/contracts/bulkmail/v1) | Run bulk mail campaigns: count an audience; start, pause, resume, cancel, preview and test a campaign; send a mail template. | bulkmail |  |  | @benallfree |
-| [`cache.clear/v1`](https://pocketone.dev/docs/contracts/cache.clear/v1) | Emptying an app's cache buckets, one or all, from the dashboard, the CLI or an agent. | cache (default) |  |  | @benallfree |
-| [`cache/v1`](https://pocketone.dev/docs/contracts/cache/v1) | Named buckets of bytes an app keeps for a while, with limits and eviction; memory, disk or a shared cache behind it. | cache (default) | mothership | pages | @benallfree |
-| [`cli.commands/v1`](https://pocketone.dev/docs/contracts/cli.commands/v1) | The pocketone command tree: every contract operation as a remote command by default; extensions replace or add commands. | desktop |  |  | @benallfree |
-| [`deploy/v1`](https://pocketone.dev/docs/contracts/deploy/v1) | A project's code files on an app: check, upload, commit, list, read, write, delete, tree. | deploy (default) |  |  | @benallfree |
-| [`gate/v1`](https://pocketone.dev/docs/contracts/gate/v1) | What admits requests on a multisite host: peer checks, client IPs and rate limits, in order. | firewall |  |  | @benallfree |
-| [`http.wrap/v1`](https://pocketone.dev/docs/contracts/http.wrap/v1) | Middleware around everything a multisite host serves, nested in order. | servertiming |  |  | @benallfree |
-| [`instance.fs/v1`](https://pocketone.dev/docs/contracts/instance.fs/v1) | An instance's code files on disk: its folder, a cache folder, one writers' lock and a restart around a change. | deploy (default), docker, pocker | deploy |  | @benallfree |
-| [`instance.lookup/v1`](https://pocketone.dev/docs/contracts/instance.lookup/v1) | A multisite host asks what a hostname it doesn't know serves. | mothership |  |  | @benallfree |
-| [`instance.resolve/v1`](https://pocketone.dev/docs/contracts/instance.resolve/v1) | On a control plane: what a hostname serves for an edge, and the records the answer was built from. | mothership (default) | mothership |  | @benallfree |
-| [`instance.source/v1`](https://pocketone.dev/docs/contracts/instance.source/v1) | The instance record a multisite host serves, and where the records come from. | mothership | pocker |  | @benallfree |
-| [`instance.status/v1`](https://pocketone.dev/docs/contracts/instance.status/v1) | A multisite host reports each instance's state (starting, running, idle, failed) as it changes. |  |  |  | @benallfree |
-| [`instance.tokens/v1`](https://pocketone.dev/docs/contracts/instance.tokens/v1) | A multisite host checks an API token one of its instances issued, to accept it on the routes it answers. | pocker |  |  | @benallfree |
-| [`instance.watch/v1`](https://pocketone.dev/docs/contracts/instance.watch/v1) | An edge follows a control plane lazily: one stream, hostnames watched as requests name them. | mothership |  |  | @benallfree |
-| [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | access, api-url, billing, bulkmail, creem, llm, llm-search, llms-txt, oauth-server, paddle, robots-txt, ses, sitemap-xml, stripe | @benallfree |
-| [`litestream/v1`](https://pocketone.dev/docs/contracts/litestream/v1) | The recorded history of an app's database: how far back it goes, and restoring the database to a moment in it. | litestream |  |  | @benallfree |
-| [`llm.align/v1`](https://pocketone.dev/docs/contracts/llm.align/v1) | Forced alignment: audio and the exact words spoken in it in, the time of every line and word out. | llm |  |  | @benallfree |
-| [`llm.chat/v1`](https://pocketone.dev/docs/contracts/llm.chat/v1) | Stored conversations with a language model: start a chat, send to it, read its history, find and forget chats by the app's own meta. | llm-chat |  |  | @benallfree |
-| [`llm.embed/v1`](https://pocketone.dev/docs/contracts/llm.embed/v1) | Turn texts into vectors for search by meaning: texts in, one vector each out. | llm |  | llm-search | @benallfree |
-| [`llm.image/v1`](https://pocketone.dev/docs/contracts/llm.image/v1) | Make pictures from a prompt, and from reference pictures you give it; they come back as files. | llm |  |  | @benallfree |
-| [`llm.ledger/v1`](https://pocketone.dev/docs/contracts/llm.ledger/v1) | What an app's model calls used and cost, from the ledger every llm.* call leaves, and how much of each limit is left. | llm |  |  | @benallfree |
-| [`llm.music/v1`](https://pocketone.dev/docs/contracts/llm.music/v1) | Make music from a prompt and lyrics, as a job: start it, follow it, fetch its files (or wait for them). | llm |  |  | @benallfree |
-| [`llm.search/v1`](https://pocketone.dev/docs/contracts/llm.search/v1) | RAG knowledge bases (buckets) with hybrid search: sources (files, folders, zips, pages, Git repositories, collections) kept current, one embedding model per app. | llm-search |  | llm-chat | @benallfree |
-| [`llm.speech/v1`](https://pocketone.dev/docs/contracts/llm.speech/v1) | Read text aloud: text in, an audio file out, in a voice the model offers or one cloned from a clip. | llm |  |  | @benallfree |
-| [`llm.text/v1`](https://pocketone.dev/docs/contracts/llm.text/v1) | Ask a language model: a prompt or a conversation in, text (or JSON matching a schema) out, whole or streamed. | llm | llm-chat |  | @benallfree |
-| [`llm.transcribe/v1`](https://pocketone.dev/docs/contracts/llm.transcribe/v1) | Write down what's said in audio: an audio file in, text out. | llm |  |  | @benallfree |
-| [`llm.video/v1`](https://pocketone.dev/docs/contracts/llm.video/v1) | Make video from a prompt (and a first frame), as a job: start it, follow it, fetch its files (or wait for them). | llm |  |  | @benallfree |
-| [`llmstxt/v1`](https://pocketone.dev/docs/contracts/llmstxt/v1) | The app's /llms.txt for agents browsing the site, built from sections any extension or pb_hooks file adds. | llms-txt (default) |  | mcp, pages | @benallfree |
-| [`mail.fallback/v1`](https://pocketone.dev/docs/contracts/mail.fallback/v1) | Where an app's mail goes when SMTP is off: a chain of providers that send it or pass it on. | mailrelay, mailtrap |  |  | @benallfree |
-| [`mail.feedback.ses/v1`](https://pocketone.dev/docs/contracts/mail.feedback.ses/v1) | Where Amazon SNS delivers SES bounce and complaint notifications; raised as mail.feedback/v1 events. | ses |  |  | @benallfree |
-| [`mail.feedback/v1`](https://pocketone.dev/docs/contracts/mail.feedback/v1) | Mail providers' reports (bounces, complaints, unsubscribes) raised as events any extension can act on, whichever provider sent them. | ses |  | bulkmail | @benallfree |
-| [`mail.suppression/v1`](https://pocketone.dev/docs/contracts/mail.suppression/v1) | Addresses an app must not send bulk mail to, the topics each unsubscribed from, and the unsubscribe and preferences links in every bulk message. | bulkmail (default) |  |  | @benallfree |
-| [`mcp/v1`](https://pocketone.dev/docs/contracts/mcp/v1) | The app's MCP endpoint at /mcp, with every provided contract's operations as tools. | mcp (default) |  | wasm | @benallfree |
-| [`oauth/v1`](https://pocketone.dev/docs/contracts/oauth/v1) | The app's OAuth 2.1 authorization server, so the CLI and MCP clients can sign in. | oauth-server |  | mcp | @benallfree |
-| [`payments/v1`](https://pocketone.dev/docs/contracts/payments/v1) | What a payment processor does for an app (checkout, portal, subscriptions, refunds, webhooks), one interface for Stripe, Paddle, Creem and the rest. | creem, paddle, stripe |  | billing | @benallfree |
-| [`remote/v1`](https://pocketone.dev/docs/contracts/remote/v1) | Remote control of an app: whoami, status, restart, logs. The base every client starts from. | docker, remotes (default) | deploy |  | @benallfree |
-| [`robotstxt/v1`](https://pocketone.dev/docs/contracts/robotstxt/v1) | The app's /robots.txt, built from rules any extension or pb_hooks file adds, plus the app's private paths and whether it may be indexed at all. | robots-txt (default) |  | mcp, pages, sitemap-xml | @benallfree |
-| [`runtime/v1`](https://pocketone.dev/docs/contracts/runtime/v1) | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
-| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | access, api-tokens, api-url, billing, bulkmail, creem, litestream, llm, llm-search, llms-txt, mailrelay, paddle, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
-| [`sitemapxml/v1`](https://pocketone.dev/docs/contracts/sitemapxml/v1) | The app's /sitemap.xml, built from URL sources any extension or pb_hooks file adds. | sitemap-xml (default) |  | pages | @benallfree |
-| [`templates/v1`](https://pocketone.dev/docs/contracts/templates/v1) | An extension's own pages as Go templates a project can eject and edit. | templates |  | oauth-server | @benallfree |
-| [`tls/v1`](https://pocketone.dev/docs/contracts/tls/v1) | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |
-| [`vacuum/v1`](https://pocketone.dev/docs/contracts/vacuum/v1) | Compacting an app's databases so freed space goes back to the disk, and when it last happened. | vacuum |  |  | @benallfree |
+| Contract | Kind | What it promises | Provided by | Required by | Works with | Owners |
+|---|---|---|---|---|---|---|
+| [`access/v1`](https://pocketone.dev/docs/contracts/access/v1) | internal | The app's policy: which auth collections, and which of their records, hold which contract scopes; the gate in extkit.Run asks it on every call. | access (default) |  |  | @benallfree |
+| [`api-tokens.issue/v1`](https://pocketone.dev/docs/contracts/api-tokens.issue/v1) | internal | Issue and revoke an app's API tokens on an account's behalf, in Go (an OAuth server's access tokens). | api-tokens | oauth-server |  | @benallfree |
+| [`api-tokens.verify/v1`](https://pocketone.dev/docs/contracts/api-tokens.verify/v1) | wire | Another server checks an app's API token: who it acts as and what it may do. | api-tokens |  |  | @benallfree |
+| [`api-tokens/v1`](https://pocketone.dev/docs/contracts/api-tokens/v1) | wire | An app's API tokens: check one, register scopes, read a request's token, limit in-process requests; the token API. | api-tokens | oauth-server | deploy, mcp, remotes | @benallfree |
+| [`api-url/v1`](https://pocketone.dev/docs/contracts/api-url/v1) | internal | The address this app's API is reached at, for links and webhook addresses, when the Application URL is a separate site. | api-url (default) |  | billing, bulkmail, ses | @benallfree |
+| [`billing/v1`](https://pocketone.dev/docs/contracts/billing/v1) | wire | Sell subscriptions and one-time purchases from an app: checkout, who bought what, entitlements and item events, whatever processor takes the money. | billing (default) |  |  | @benallfree |
+| [`bulkmail/v1`](https://pocketone.dev/docs/contracts/bulkmail/v1) | wire | Run bulk mail campaigns: count an audience; start, pause, resume, cancel, preview and test a campaign; send a mail template. | bulkmail |  |  | @benallfree |
+| [`cache.clear/v1`](https://pocketone.dev/docs/contracts/cache.clear/v1) | wire | Emptying an app's cache buckets, one or all, from the dashboard, the CLI or an agent. | cache (default) |  |  | @benallfree |
+| [`cache/v1`](https://pocketone.dev/docs/contracts/cache/v1) | internal | Named buckets of bytes an app keeps for a while, with limits and eviction; memory, disk or a shared cache behind it. | cache (default) | mothership | pages | @benallfree |
+| [`cli.commands/v1`](https://pocketone.dev/docs/contracts/cli.commands/v1) | internal | The pocketone command tree: every contract operation as a remote command by default; extensions replace or add commands. | desktop |  |  | @benallfree |
+| [`deploy/v1`](https://pocketone.dev/docs/contracts/deploy/v1) | wire | A project's code files on an app: check, upload, commit, list, read, write, delete, tree. | deploy (default) |  |  | @benallfree |
+| [`gate/v1`](https://pocketone.dev/docs/contracts/gate/v1) | internal | What admits requests on a multisite host: peer checks, client IPs and rate limits, in order. | firewall |  |  | @benallfree |
+| [`http.wrap/v1`](https://pocketone.dev/docs/contracts/http.wrap/v1) | internal | Middleware around everything a multisite host serves, nested in order. | servertiming |  |  | @benallfree |
+| [`instance.fs/v1`](https://pocketone.dev/docs/contracts/instance.fs/v1) | internal | An instance's code files on disk: its folder, a cache folder, one writers' lock and a restart around a change. | deploy (default), docker, pocker | deploy |  | @benallfree |
+| [`instance.lookup/v1`](https://pocketone.dev/docs/contracts/instance.lookup/v1) | internal | A multisite host asks what a hostname it doesn't know serves. | mothership |  |  | @benallfree |
+| [`instance.resolve/v1`](https://pocketone.dev/docs/contracts/instance.resolve/v1) | internal | On a control plane: what a hostname serves for an edge, and the records the answer was built from. | mothership (default) | mothership |  | @benallfree |
+| [`instance.source/v1`](https://pocketone.dev/docs/contracts/instance.source/v1) | internal | The instance record a multisite host serves, and where the records come from. | mothership | pocker |  | @benallfree |
+| [`instance.status/v1`](https://pocketone.dev/docs/contracts/instance.status/v1) | internal | A multisite host reports each instance's state (starting, running, idle, failed) as it changes. |  |  |  | @benallfree |
+| [`instance.tokens/v1`](https://pocketone.dev/docs/contracts/instance.tokens/v1) | internal | A multisite host checks an API token one of its instances issued, to accept it on the routes it answers. | pocker |  |  | @benallfree |
+| [`instance.watch/v1`](https://pocketone.dev/docs/contracts/instance.watch/v1) | wire | An edge follows a control plane lazily: one stream, hostnames watched as requests name them. | mothership |  |  | @benallfree |
+| [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | internal | An app's key-value store: named strings (settings, small state) with no collection or migration. | kv (default) | access, api-url, billing, bulkmail, creem, llm, llm-search, llms-txt, oauth-server, paddle, robots-txt, ses, sitemap-xml, stripe |  | @benallfree |
+| [`litestream/v1`](https://pocketone.dev/docs/contracts/litestream/v1) | wire | The recorded history of an app's database: how far back it goes, and restoring the database to a moment in it. | litestream |  |  | @benallfree |
+| [`llm.align/v1`](https://pocketone.dev/docs/contracts/llm.align/v1) | wire | Forced alignment: audio and the exact words spoken in it in, the time of every line and word out. | llm |  |  | @benallfree |
+| [`llm.chat/v1`](https://pocketone.dev/docs/contracts/llm.chat/v1) | wire | Stored conversations with a language model: start a chat, send to it, read its history, find and forget chats by the app's own meta. | llm-chat |  |  | @benallfree |
+| [`llm.embed/v1`](https://pocketone.dev/docs/contracts/llm.embed/v1) | wire | Turn texts into vectors for search by meaning: texts in, one vector each out. | llm |  | llm-search | @benallfree |
+| [`llm.image/v1`](https://pocketone.dev/docs/contracts/llm.image/v1) | wire | Make pictures from a prompt, and from reference pictures you give it; they come back as files. | llm |  |  | @benallfree |
+| [`llm.ledger/v1`](https://pocketone.dev/docs/contracts/llm.ledger/v1) | wire | What an app's model calls used and cost, from the ledger every llm.* call leaves, and how much of each limit is left. | llm |  |  | @benallfree |
+| [`llm.music/v1`](https://pocketone.dev/docs/contracts/llm.music/v1) | wire | Make music from a prompt and lyrics, as a job: start it, follow it, fetch its files (or wait for them). | llm |  |  | @benallfree |
+| [`llm.search/v1`](https://pocketone.dev/docs/contracts/llm.search/v1) | wire | RAG knowledge bases (buckets) with hybrid search: sources (files, folders, zips, pages, Git repositories, collections) kept current, one embedding model per app. | llm-search |  | llm-chat | @benallfree |
+| [`llm.speech/v1`](https://pocketone.dev/docs/contracts/llm.speech/v1) | wire | Read text aloud: text in, an audio file out, in a voice the model offers or one cloned from a clip. | llm |  |  | @benallfree |
+| [`llm.text/v1`](https://pocketone.dev/docs/contracts/llm.text/v1) | wire | Ask a language model: a prompt or a conversation in, text (or JSON matching a schema) out, whole or streamed. | llm | llm-chat |  | @benallfree |
+| [`llm.transcribe/v1`](https://pocketone.dev/docs/contracts/llm.transcribe/v1) | wire | Write down what's said in audio: an audio file in, text out. | llm |  |  | @benallfree |
+| [`llm.video/v1`](https://pocketone.dev/docs/contracts/llm.video/v1) | wire | Make video from a prompt (and a first frame), as a job: start it, follow it, fetch its files (or wait for them). | llm |  |  | @benallfree |
+| [`llmstxt/v1`](https://pocketone.dev/docs/contracts/llmstxt/v1) | internal | The app's /llms.txt for agents browsing the site, built from sections any extension or pb_hooks file adds. | llms-txt (default) |  | mcp, pages | @benallfree |
+| [`mail.fallback/v1`](https://pocketone.dev/docs/contracts/mail.fallback/v1) | internal | Where an app's mail goes when SMTP is off: a chain of providers that send it or pass it on. | mailrelay, mailtrap |  |  | @benallfree |
+| [`mail.feedback.ses/v1`](https://pocketone.dev/docs/contracts/mail.feedback.ses/v1) | wire | Where Amazon SNS delivers SES bounce and complaint notifications; raised as mail.feedback/v1 events. | ses |  |  | @benallfree |
+| [`mail.feedback/v1`](https://pocketone.dev/docs/contracts/mail.feedback/v1) | wire | Mail providers' reports (bounces, complaints, unsubscribes) raised as events any extension can act on, whichever provider sent them. | ses |  | bulkmail | @benallfree |
+| [`mail.suppression/v1`](https://pocketone.dev/docs/contracts/mail.suppression/v1) | wire | Addresses an app must not send bulk mail to, the topics each unsubscribed from, and the unsubscribe and preferences links in every bulk message. | bulkmail (default) |  |  | @benallfree |
+| [`mcp/v1`](https://pocketone.dev/docs/contracts/mcp/v1) | internal | The app's MCP endpoint at /mcp, with every provided contract's operations as tools. | mcp (default) |  | wasm | @benallfree |
+| [`oauth/v1`](https://pocketone.dev/docs/contracts/oauth/v1) | wire | The app's OAuth 2.1 authorization server, so the CLI and MCP clients can sign in. | oauth-server |  | mcp | @benallfree |
+| [`payments/v1`](https://pocketone.dev/docs/contracts/payments/v1) | internal | What a payment processor does for an app (checkout, portal, subscriptions, refunds, webhooks), one interface for Stripe, Paddle, Creem and the rest. | creem, paddle, stripe |  | billing | @benallfree |
+| [`remote/v1`](https://pocketone.dev/docs/contracts/remote/v1) | wire | Remote control of an app: whoami, status, restart, logs. The base every client starts from. | docker, remotes (default) | deploy |  | @benallfree |
+| [`robotstxt/v1`](https://pocketone.dev/docs/contracts/robotstxt/v1) | internal | The app's /robots.txt, built from rules any extension or pb_hooks file adds, plus the app's private paths and whether it may be indexed at all. | robots-txt (default) |  | mcp, pages, sitemap-xml | @benallfree |
+| [`runtime/v1`](https://pocketone.dev/docs/contracts/runtime/v1) | internal | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
+| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | wire | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | access, api-tokens, api-url, billing, bulkmail, creem, litestream, llm, llm-search, llms-txt, mailrelay, paddle, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
+| [`sitemapxml/v1`](https://pocketone.dev/docs/contracts/sitemapxml/v1) | internal | The app's /sitemap.xml, built from URL sources any extension or pb_hooks file adds. | sitemap-xml (default) |  | pages | @benallfree |
+| [`templates/v1`](https://pocketone.dev/docs/contracts/templates/v1) | internal | An extension's own pages as Go templates a project can eject and edit. | templates |  | oauth-server | @benallfree |
+| [`tls/v1`](https://pocketone.dev/docs/contracts/tls/v1) | internal | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |
+| [`vacuum/v1`](https://pocketone.dev/docs/contracts/vacuum/v1) | wire | Compacting an app's databases so freed space goes back to the disk, and when it last happened. | vacuum |  |  | @benallfree |
 
 <!-- /contracts:catalogue -->
 
@@ -11207,7 +11115,8 @@ that provides it. Ids are unique across PocketOne. Contracts are reviewed like P
 
 A contract is a folder `ext/contracts/<id path>/vN/` (`mail.fallback/v1` → `mail/fallback/v1/`) with:
 
-- the Go package: the interface, its `//contract:` directives and the generated `zz_contract.go`;
+- the Go package: the interface, and for a wire contract its `//contract:` directives and the generated
+  `zz_contract.go` (an internal one can declare itself: `var Contract = extkit.NewContract[Store]("kv/v1", extkit.One)`);
 - a `README.md`, its page on pocketone.dev, with front matter and four sections in this order:
 
   ```markdown
@@ -11218,7 +11127,7 @@ A contract is a folder `ext/contracts/<id path>/vN/` (`mail.fallback/v1` → `ma
 
   # mail.fallback/v1
 
-  ## Use        how to call it: HTTP, Go, pb_hooks, MCP, CLI
+  ## Use        how to call it: Go and pb_hooks, and for a wire contract HTTP, MCP and CLI
   ## Provide    how to implement it
   ## Extensions (generated: who provides, requires and works with it)
   ## License    MIT
@@ -11233,6 +11142,17 @@ The catalogue table and each README's Extensions section are generated from the 
 `Contracts()`: run `go run ./.github/extensions contracts` (CI fails when they're stale, or when an extension names a
 contract that doesn't exist).
 
+## Internal or wire
+
+A contract is **internal** (only code in the app calls it) until one of its methods is an operation, which makes it a
+**wire contract** ([the two kinds](https://pocketone.dev/docs/contracts#internal-and-wire-contracts)). There's nothing to declare:
+the catalogue reads it from the code. Say which it is in the README's introduction.
+
+Make it internal when it's something features are built on, not a feature a person or an agent would use: storage
+(`kv/v1`, `cache/v1`), a chain, middleware. Whoever can call an operation can do all it does, so an operation on
+storage that everyone shares hands out every extension's data. A person's part of an internal contract is
+usually a small wire contract beside it, as `cache.clear/v1` is beside `cache/v1`.
+
 ## Operations
 
 Every contract is a Go interface, looked up in the same process (`fallbackv1.Contract.Of(app)`). A method with an
@@ -11246,13 +11166,12 @@ Every caller (HTTP, MCP, Go) passes the same scope check and hooks. Methods with
 that can't cross the wire (middleware, `*tls.Config`, readers), or plumbing no client should reach.
 
 Mark a method as an operation when a client, an agent or the dashboard would want to call it. One contract can mix
-both: mail.feedback/v1's `Status` is an operation, its `Name` and its events are Go only. A contract without
-operations is called a service contract; one with them, a wire contract.
+both: mail.feedback/v1's `Status` is an operation, its `Name` and its events are Go only.
 
 - **Many providers:** an operation on a contract with many providers asks each one and answers one entry per provider,
   `{"providers": [{"provider": "ses", "result": {...}}, {"provider": "x", "error": "..."}]}` (`extkit.Fanout`). Such
   operations take JSON and return a value. Keyed contracts can't have operations yet.
-- **Routed:** a contract whose provider is an `http.Handler` serving everything under `/api/_c/<id>/` as it is, for an
+- **Routed:** a wire contract whose provider is an `http.Handler` serving everything under `/api/_c/<id>/` as it is, for an
   API a protocol shapes (OAuth) or an existing API moved under a contract (deploy/v1). It has no generated code.
 
 A multisite host can provide a contract with operations (one provider) or a routed one for its instances, so it works
@@ -11364,7 +11283,7 @@ and the grants it gives (`billing`, `billing:read@all`). A caller holds the unio
 Three layers: extension defaults ([`AddDefault`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/access/v1/access.go)), `pocketone.yaml`, and Settings. A superuser may switch
 off any default or yaml row. The superusers row ([`SuperuserRow`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/access/v1/access.go), `*@all`) is fixed.
 
-A Go-only service ([access.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/access/v1/access.go)), one provider per app: [Access](https://pocketone.dev/docs/extensions/access).
+An internal contract ([access.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/access/v1/access.go)), one provider per app: [Access](https://pocketone.dev/docs/extensions/access).
 
 ## Use
 
@@ -11553,7 +11472,7 @@ Another extension issues API tokens for an account and revokes them, in Go. The 
 ([oauth/v1](https://pocketone.dev/docs/contracts/oauth/v1)) issues its access tokens this way: each one is an ordinary API token, bound to
 the client that asked for it and the resource it's for, and listed and revocable beside the account's other tokens.
 
-A service contract ([issue.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/api-tokens/issue/v1/issue.go)): Go only, no HTTP operations. Clients create their own tokens through
+An internal contract ([issue.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/api-tokens/issue/v1/issue.go)): Go only, no HTTP operations. Clients create their own tokens through
 [api-tokens/v1](https://pocketone.dev/docs/contracts/api-tokens/v1)'s token API.
 
 ## Use
@@ -11874,7 +11793,7 @@ An app's API tokens, as other extensions use them. Tokens are scoped: a token li
 requests those scopes reach. Extensions register their own scopes, read the token a request came with, and limit
 requests they make on someone's behalf, all through this package.
 
-A service with its own API ([tokens.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/api-tokens/v1/tokens.go)), served at `/api/_c/api-tokens/v1`.
+A wire contract, routed ([tokens.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/api-tokens/v1/tokens.go)), served at `/api/_c/api-tokens/v1`.
 
 ## Use
 
@@ -12111,7 +12030,7 @@ Some apps have their site at the Application URL (`https://example.com`) and Poc
 (`https://api.example.com`). A link or a webhook address that has to reach the app then can't start with the
 Application URL. This contract keeps the right address in one place.
 
-A service ([apiurl.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/api-url/v1/apiurl.go)).
+An internal contract ([apiurl.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/api-url/v1/apiurl.go)).
 
 ## Use
 
@@ -14153,7 +14072,7 @@ The promise is a cache's: a provider may drop any entry at any time, and a `Get`
 that was deleted, cleared or replaced since, nor one past its TTL. Each app has its own buckets, on a multisite host
 too, even when the provider keeps every app's entries in one shared store.
 
-An app service contract, one provider ([cache.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/cache/v1/cache.go)).
+An internal contract on the app, one provider ([cache.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/cache/v1/cache.go)).
 
 ## Use
 
@@ -14650,7 +14569,7 @@ The `pocketone` command tree. Every operation of every wire contract linked into
 remote. An extension replaces one of those commands by providing the same path, or adds commands of its own. One
 provider per path; when two extensions provide the same path, `pocketone.yaml` picks one.
 
-A keyed contract (by command path), in the developer's `pocketone` process ([commands.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/cli/commands/v1/commands.go)).
+An internal contract, keyed by command path, in the developer's `pocketone` process ([commands.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/cli/commands/v1/commands.go)).
 
 ## Use
 
@@ -14975,7 +14894,7 @@ A project's code on an app: its `pb_*` folders except `pb_data` (`pb_hooks`, `pb
 the app lacks, then swap the new set in at once. Restart and logs are [remote/v1](https://pocketone.dev/docs/contracts/remote/v1)'s, which
 it requires.
 
-A routed contract ([deploy.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/deploy/v1/deploy.go)): its provider is an `http.Handler` serving the file API below. A
+A wire contract, routed ([deploy.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/deploy/v1/deploy.go)): its provider is an `http.Handler` serving the file API below. A
 multisite host can provide it for its instances.
 
 ## Use
@@ -15061,7 +14980,7 @@ What admits requests on a multisite host before an instance is served here or fo
 allow list, the real client IP behind a proxy, rate limits. Gates run in order and every one must admit; a gate may
 answer the request itself (429, 403).
 
-A host-scope service contract, many providers in order ([gate.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/gate/v1/gate.go)).
+A host-scope internal contract, many providers in order ([gate.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/gate/v1/gate.go)).
 
 ## Use
 
@@ -15150,7 +15069,7 @@ Source: https://pocketone.dev/docs/contracts/http.wrap/v1
 Middleware around everything a multisite host serves: health, every instance, forwarded requests. Wrappers nest in
 provider order, the first outermost (a Server-Timing header first, so it measures everything inside it).
 
-A host-scope service contract, many providers in order ([wrap.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/http/wrap/v1/wrap.go)).
+A host-scope internal contract, many providers in order ([wrap.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/http/wrap/v1/wrap.go)).
 
 ## Use
 
@@ -15231,7 +15150,7 @@ The code is the `pb_*` folders except `pb_data` and `pb_cache`, `package.json` a
 `patches/`, and the production `node_modules` tree at the top. **`pb_data` and `pb_cache` are never reachable through
 this contract.**
 
-A service contract ([fs.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/fs/v1/fs.go)), one provider. It holds no request lookup and no auth: callers say which instance
+An internal contract ([fs.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/fs/v1/fs.go)), one provider. It holds no request lookup and no auth: callers say which instance
 by id, and decide for themselves who may call them.
 
 ## Use
@@ -15592,7 +15511,7 @@ Source: https://pocketone.dev/docs/contracts/instance.lookup/v1
 A companion to [instance.source/v1](https://pocketone.dev/docs/contracts/instance.source/v1) for sources that don't hold every instance: the host
 asks on every request it can't route, and the provider answers from its cache or fetches.
 
-A host-scope service contract ([lookup.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/lookup/v1/lookup.go)).
+A host-scope internal contract ([lookup.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/lookup/v1/lookup.go)).
 
 ## Use
 
@@ -15683,7 +15602,7 @@ How a control plane (a mothership) decides what a hostname serves for a given ed
 server ([instance.watch/v1](https://pocketone.dev/docs/contracts/instance.watch/v1)) asks it on every watch and asks again after every write to a
 record an answer depends on, so a resolver only has to be right; it never tracks changes.
 
-A service contract on the mothership app ([resolve.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/resolve/v1/resolve.go)).
+An internal contract on the mothership app ([resolve.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/resolve/v1/resolve.go)).
 
 ## Use
 
@@ -15884,7 +15803,7 @@ The record of one instance on a multisite host: its id, hostnames, PocketBase ve
 superusers, per-extension settings, whether it's blocked or runs elsewhere. Every host contract reads the same record:
 runtimes run it, gates admit requests for it. A source supplies the records and streams changes.
 
-A host-scope service contract ([instance.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/source/v1/instance.go), [limits.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/source/v1/limits.go)).
+A host-scope internal contract ([instance.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/source/v1/instance.go), [limits.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/source/v1/limits.go)).
 
 ## Use
 
@@ -15967,7 +15886,7 @@ What a multisite host knows about the instances it runs, as it changes. The host
 the instance through its runtime, asks the instance's health endpoint until it answers, and listens for the
 runtime's exit signal ([runtime/v1](https://pocketone.dev/docs/contracts/runtime/v1)'s `ExitNotifier`).
 
-A host-scope service contract ([status.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/status/v1/status.go)).
+A host-scope internal contract ([status.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/status/v1/status.go)).
 
 ## Use
 
@@ -16082,7 +16001,7 @@ A multisite host checks an API token one of its instances issued. `pocketone log
 to the instance (its oauth/v1) and get the instance's own token. Where the host, not the instance, answers deploy/v1
 and remote/v1, the host checks that token with this contract, so signing in works the same way on every host.
 
-A service contract ([tokens.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/tokens/v1/tokens.go)), one provider, on the host's scope. It holds no auth of its own: the host
+An internal contract ([tokens.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/tokens/v1/tokens.go)), one provider, on the host's scope. It holds no auth of its own: the host
 decides what an instance token may do there (for example, only the instance's superusers may deploy).
 
 ## Use
@@ -16563,29 +16482,39 @@ Source: https://pocketone.dev/docs/contracts/kv/v1
 
 # kv/v1
 
-An app's key-value store: a name and a JSON value, kept without a collection or a migration. Use it for an app's
-settings, a feature's state, anything that is one blob rather than many records. Each value is a row in PocketBase's
-own `_params` table, so it rides along in backups.
+An app's key-value store: a name and a string, kept without a collection or a migration. Use it for an app's settings,
+a feature's state, anything that is one blob rather than many records. Most values are JSON text.
 
-A wire contract ([kv.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/kv/v1/kv.go)) plus Go helpers ([helpers.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/kv/v1/helpers.go)).
+An internal contract ([kv.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/kv/v1/kv.go)), one provider. [values.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/kv/v1/values.go) has typed functions over
+it: each calls whatever provides kv/v1 on the app and converts the string.
 
 ## Use
 
-**From Go** (an extension, a hook), call the helpers. They need no provider and work inside a transaction when given
-one:
+**From Go** (an extension, a hook), declare `Requires: extkit.IDs("kv/v1")` and call:
 
 ```go
 var s Settings
-found, err := kvv1.Get(app, "storytime/settings", &s) // found is false and s untouched when there's no value
-err = kvv1.Set(app, "storytime/settings", s)          // any value json.Marshal takes
-err = kvv1.Delete(app, "storytime/settings")          // no error when there was no value
-entries, err := kvv1.List(app, "storytime/")          // by name prefix, sorted by name; "" lists all (private too)
-e, found, err := kvv1.Lookup(app, "storytime/settings") // the raw entry, with created and updated
+found, err := kvv1.GetObject(app, "storytime/settings", &s) // JSON; found is false and s untouched when there's no value
+err = kvv1.SetObject(app, "storytime/settings", s)          // any value json.Marshal takes
+n, found, err := kvv1.GetInt(app, "storytime/count")        // and SetInt
+v, found, err := kvv1.GetString(app, "storytime/note")      // the string as it is; and SetString
+err = kvv1.Delete(app, "storytime/settings")                // no error when there was no value
+entries, err := kvv1.List(app, "storytime/")                // by name prefix, sorted by name; "" lists all
 ```
 
-Declare `WorksWith: extkit.IDs("kv/v1")` when you do.
+Call these from hooks, routes and jobs, not from an extension's `Register`, where contracts can't be looked up yet.
 
-**From page code and pb_hooks**, the provider gives `$kv` (sync, local; inside a transaction, part of it):
+Inside a transaction, pass its app, as with any PocketBase call, and the read or write is part of it:
+
+```go
+err := app.RunInTransaction(func(tx core.App) error {
+	return kvv1.SetObject(tx, "storytime/settings", s) // undone if the transaction fails
+})
+```
+
+With the outer `app` there, a write waits for the transaction, which waits for the write.
+
+**From page code and pb_hooks**, ext/kv gives `$kv` (sync, local; inside a transaction, part of it):
 
 ```js
 const settings = $kv.get("storytime/settings") ?? defaults // the parsed value, or null
@@ -16594,104 +16523,24 @@ $kv.delete("storytime/settings")
 $kv.list("storytime/") // [{ name, value, created, updated }]
 ```
 
-**Over HTTP** (superusers, or an API token with the scope):
+**Names:** the store is flat, and no part of a name means anything to it. Start yours with a prefix of your own
+(`storytime/`) so they stay apart from other code's.
 
-| Operation | HTTP | Token scope |
-|---|---|---|
-| List | `GET /api/_c/kv/v1?prefix=storytime/` | `kv:read` |
-| Get | `GET /api/_c/kv/v1/get?name=storytime/settings` | `kv:read` |
-| Set | `POST /api/_c/kv/v1/set` with `{"name": "storytime/settings", "value": {...}}` | `kv` |
-| Delete | `POST /api/_c/kv/v1/delete` with `{"name": "storytime/settings"}` | `kv` |
-
-Get answers `404 not_found` for a name with no value. The same operations are `pocketone remote kv ...` commands and
-MCP tools (`kv_list`, `kv_get`, `kv_set`, `kv_delete`).
-
-**Names** are 1 to 128 characters: letters, digits and `_ - . : /`, starting with a letter or digit. Start yours with a
-prefix of your own (`storytime/`, `myext:`) so they stay apart from other apps' and extensions'. A value is any JSON up
-to 1 MiB.
-
-**Private names** start with `_` (`_myext/settings`): the Go helpers read and write them, but the wire API (HTTP, the
-CLI, MCP) and `$kv` refuse them (`403 private`) and leave them out of lists. Keep secrets there, such as API keys and
-signing keys, which a `kv:read` token must never see.
-
-**Moving an extension's own row:** an extension that kept a `_params` row of its own before kv/v1 moves it once with
-`kvv1.MoveParamOnce(app, "oldrow", "_myext/settings")` before reading (`MoveParam` for a one-off): the value and its
-times move to the name and the old row goes away.
-
-**Storage:** name `storytime/settings` is the `_params` row with id `kv:storytime/settings`, its value the row's
-`value`. The `kv:` prefix keeps every name apart from PocketBase's own params (`settings`) and from rows extensions
-keep there themselves. Write through the helpers, never the table, so the rules above hold.
+**Only code in the app reaches it:** no HTTP API, MCP tools, CLI commands or token scopes,
+because every value is in it, extensions' API keys and signing keys included. To let people change a value, give your
+extension [settings](https://pocketone.dev/docs/contracts/settings/v1) or a route of its own, which decide who may.
 
 ## Provide
 
-**The wire API and `$kv`:** ext/kv provides `kvv1.Store` by default, over the helpers. Another provider implements
-`kvv1.Store` and provides it in `Register` (`kvv1.Contract.Provide(app, s)`); it must keep the storage above, since the
-helpers read and write it directly.
+Implement `kvv1.Store` and provide it in `Register` (`kvv1.Contract.Provide(app, s)`). ext/kv provides it by default,
+over PocketBase's `_params` table, and steps aside for yours. Every reader and writer then uses yours; values already in
+the old store aren't copied.
 
-## Commands and APIs
-
-Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](https://pocketone.dev/docs/remote), or the full [CLI](https://pocketone.dev/docs/reference/cli), [Extension APIs](https://pocketone.dev/docs/extensions/apis) and [MCP](https://pocketone.dev/docs/reference/mcp) references.
-
-### list
-
-Returns the values whose names start with prefix (all of them when it's empty), sorted by name. Private names (starting with \_) are left out.
-
-| | |
-|---|---|
-| REST | `GET /api/_c/kv/v1` |
-| CLI | `pocketone remote kv list --prefix <value>` |
-| MCP | `kv_list` |
-| Token scope | `kv` |
-
-| Input field | Flag | Type |
-|---|---|---|
-| `prefix` | `--prefix` | string |
-
-### get
-
-Returns one value. A name with no value is a not\_found error; a private name is a private error.
-
-| | |
-|---|---|
-| REST | `GET /api/_c/kv/v1/get` |
-| CLI | `pocketone remote kv get --name <value>` |
-| MCP | `kv_get` |
-| Token scope | `kv` |
-
-| Input field | Flag | Type |
-|---|---|---|
-| `name` | `--name` | string |
-
-### set
-
-Stores a JSON value under a name, replacing any value it had.
-
-| | |
-|---|---|
-| REST | `POST /api/_c/kv/v1/set` |
-| CLI | `pocketone remote kv set --name <value> --value <json>` |
-| MCP | `kv_set` |
-| Token scope | `kv` |
-
-| Input field | Flag | Type |
-|---|---|---|
-| `name` | `--name` | string |
-| `value` | `--value` | json |
-
-### delete
-
-Removes a value. Deleting a name with no value is not an error.
-
-| | |
-|---|---|
-| REST | `POST /api/_c/kv/v1/delete` |
-| CLI | `pocketone remote kv delete --name <value>` |
-| MCP | `kv_delete` |
-| Token scope | `kv` |
-
-| Input field | Flag | Type |
-|---|---|---|
-| `name` | `--name` | string |
+- Return a value exactly as it was set, `found` false for a name with none, `ErrInvalidName` for an empty name and
+  `ErrTooLarge` for a value bigger than you keep.
+- If you keep values in the app's database, read and write with `extkit.AppFor(ctx, app)`: it's the caller's
+  transaction when there is one. A store outside it can't take part: its writes stay when the transaction fails.
+- Be quick: extensions read their settings here as they need them, some on every request.
 
 ## Extensions
 
@@ -16700,20 +16549,20 @@ Removes a value. Deleting a name with no value is not an error.
 | Extension | |
 |---|---|
 | [kv](https://pocketone.dev/docs/extensions/kv) | provides (default) |
-| [access](https://pocketone.dev/docs/extensions/access) | works with |
-| [api-url](https://pocketone.dev/docs/extensions/api-url) | works with |
-| [billing](https://pocketone.dev/docs/extensions/billing) | works with |
-| [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
-| [creem](https://pocketone.dev/docs/extensions/creem) | works with |
-| [llm](https://pocketone.dev/docs/extensions/llm) | works with |
-| [llm-search](https://pocketone.dev/docs/extensions/llm-search) | works with |
-| [llms-txt](https://pocketone.dev/docs/extensions/llms-txt) | works with |
-| [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | works with |
-| [paddle](https://pocketone.dev/docs/extensions/paddle) | works with |
-| [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | works with |
-| [ses](https://pocketone.dev/docs/extensions/ses) | works with |
-| [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | works with |
-| [stripe](https://pocketone.dev/docs/extensions/stripe) | works with |
+| [access](https://pocketone.dev/docs/extensions/access) | requires |
+| [api-url](https://pocketone.dev/docs/extensions/api-url) | requires |
+| [billing](https://pocketone.dev/docs/extensions/billing) | requires |
+| [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | requires |
+| [creem](https://pocketone.dev/docs/extensions/creem) | requires |
+| [llm](https://pocketone.dev/docs/extensions/llm) | requires |
+| [llm-search](https://pocketone.dev/docs/extensions/llm-search) | requires |
+| [llms-txt](https://pocketone.dev/docs/extensions/llms-txt) | requires |
+| [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | requires |
+| [paddle](https://pocketone.dev/docs/extensions/paddle) | requires |
+| [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | requires |
+| [ses](https://pocketone.dev/docs/extensions/ses) | requires |
+| [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | requires |
+| [stripe](https://pocketone.dev/docs/extensions/stripe) | requires |
 
 <!-- /contracts:index -->
 
@@ -16724,40 +16573,6 @@ import kvv1 "pocketone.dev/ext/contracts/kv/v1"
 ```
 
 Every exported name in [`ext/contracts/kv/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/kv/v1), with its doc comment.
-
-### Constants
-
-<a id="go-maxnamelength"></a>
-
-```go
-const MaxNameLength = 128
-```
-
-MaxNameLength is the longest name.
-
-<a id="go-maxvaluebytes"></a>
-
-```go
-const MaxValueBytes = 1 << 20
-```
-
-MaxValueBytes is the largest value, as JSON.
-
-<a id="go-prefix"></a>
-
-```go
-const Prefix = "kv:"
-```
-
-Prefix starts the \_params id of every value in the store: name "storytime/settings" is row "kv:storytime/settings".
-
-<a id="go-privateprefix"></a>
-
-```go
-const PrivatePrefix = "_"
-```
-
-PrivatePrefix starts a private name ("\_llm/settings"): Go code reads and writes it through these helpers, but the wire API (HTTP, the CLI, MCP) and page code's $kv never reach or list it. Keep secrets (API keys, signing keys) there.
 
 ### Variables
 
@@ -16772,42 +16587,26 @@ Contract is kv/v1.
 <a id="go-errinvalidname"></a>
 
 ```go
-var ErrInvalidName = &extkit.Error{Code: "invalid_name", Message: "a name is 1 to 128 characters: letters, digits and _ - . : /, starting with a letter or digit (_ first makes it private)", Status: 400}
+var ErrInvalidName = &extkit.Error{Code: "invalid_name", Message: "a value needs a name", Status: 400}
 ```
 
-ErrInvalidName: the name is empty, too long or has a character names can't have.
+ErrInvalidName: the name is empty.
 
-<a id="go-errinvalidvalue"></a>
+<a id="go-errnoprovider"></a>
 
 ```go
-var ErrInvalidValue = &extkit.Error{Code: "invalid_value", Message: "the value must be JSON of at most 1 MiB", Status: 400}
+var ErrNoProvider = &extkit.Error{Code: "not_configured", Message: "nothing provides the key-value store (kv/v1) on this app", Status: 503}
 ```
 
-ErrInvalidValue: the value isn't JSON, or is bigger than [MaxValueBytes](#go-maxvaluebytes).
+ErrNoProvider: nothing provides kv/v1 on this app. An extension that declares it in Requires never sees this.
 
-<a id="go-errnotfound"></a>
+<a id="go-errtoolarge"></a>
 
 ```go
-var ErrNotFound = &extkit.Error{Code: "not_found", Message: "no value under that name", Status: 404}
+var ErrTooLarge = &extkit.Error{Code: "too_large", Message: "the value is too large for the key-value store", Status: 400}
 ```
 
-ErrNotFound: no value under that name.
-
-<a id="go-errprivate"></a>
-
-```go
-var ErrPrivate = &extkit.Error{Code: "private", Message: "names starting with _ are private to the app's Go code", Status: 403}
-```
-
-ErrPrivate: the name is private (starts with \_), so only Go code on the app reaches it.
-
-<a id="go-w"></a>
-
-```go
-var W = extkit.NewWire(…)
-```
-
-W is kv/v1's operations: routes at /api/\_c/kv/v1/\<op>, action hooks, MCP tools and the client.
+ErrTooLarge: the value is bigger than the provider keeps (ext/kv: 1 MiB).
 
 ### Functions
 
@@ -16827,24 +16626,34 @@ Example:
 _ = kvv1.Delete(app, "myapp/settings")
 ```
 
-<a id="go-get"></a>
+<a id="go-getint"></a>
 
-#### Get
+#### GetInt
 
 ```go
-func Get(app core.App, name string, dst any) (found bool, err error)
+func GetInt(app core.App, name string) (value int, found bool, err error)
 ```
 
-Get decodes name's value into dst (as json.Unmarshal). found is false, and dst untouched, when it has none.
+GetInt returns name's value as a whole number; a value that isn't one is an error.
+
+<a id="go-getobject"></a>
+
+#### GetObject
+
+```go
+func GetObject(app core.App, name string, dst any) (found bool, err error)
+```
+
+GetObject decodes name's value, JSON text, into dst (as json.Unmarshal). found is false, and dst untouched, when it has none.
 
 	var s Settings
-	if _, err := kvv1.Get(app, "storytime/settings", &s); err != nil { ... }
+	if _, err := kvv1.GetObject(app, "storytime/settings", &s); err != nil { ... }
 
 Example:
 
 ```go
 var settings struct{ Theme string }
-found, err := kvv1.Get(app, "myapp/settings", &settings)
+found, err := kvv1.GetObject(app, "myapp/settings", &settings)
 if err != nil {
 	return
 }
@@ -16854,170 +16663,56 @@ if !found {
 fmt.Println(settings.Theme)
 ```
 
-<a id="go-isprivate"></a>
+<a id="go-getstring"></a>
 
-#### IsPrivate
-
-```go
-func IsPrivate(name string) bool
-```
-
-IsPrivate says whether name is private (starts with [PrivatePrefix](#go-privateprefix)).
-
-<a id="go-moveparam"></a>
-
-#### MoveParam
+#### GetString
 
 ```go
-func MoveParam(app core.App, fromID, name string) (moved bool, err error)
+func GetString(app core.App, name string) (value string, found bool, err error)
 ```
 
-MoveParam moves the \_params row fromID (an extension's own row from before kv/v1) to name, once: when name has no value yet, it gets the row's value and times, and the row is deleted. When name already has one, a leftover row is just deleted. moved says whether a value was moved. PocketBase's own rows and the store's rows can't be moved.
+GetString returns name's value; found is false when it has none.
 
-<a id="go-moveparamonce"></a>
+<a id="go-setint"></a>
 
-#### MoveParamOnce
+#### SetInt
 
 ```go
-func MoveParamOnce(app core.App, fromID, name string) error
+func SetInt(app core.App, name string, value int) error
 ```
 
-MoveParamOnce is [MoveParam](#go-moveparam) at most once per app and row, for a load path that runs often: after the first call that succeeds, later ones return at once.
+SetInt stores a whole number under name, replacing any value it had.
 
-<a id="go-ondelete"></a>
+<a id="go-setobject"></a>
 
-#### OnDelete
+#### SetObject
 
 ```go
-func OnDelete(owner any, fn func(e *extkit.CallEvent, in *Key) error)
+func SetObject(app core.App, name string, v any) error
 ```
 
-OnDelete binds fn to delete calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
-
-<a id="go-onget"></a>
-
-#### OnGet
-
-```go
-func OnGet(owner any, fn func(e *extkit.CallEvent, in *Key) error)
-```
-
-OnGet binds fn to get calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
-
-<a id="go-onlist"></a>
-
-#### OnList
-
-```go
-func OnList(owner any, fn func(e *extkit.CallEvent, in *ListInput) error)
-```
-
-OnList binds fn to list calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
-
-<a id="go-onset"></a>
-
-#### OnSet
-
-```go
-func OnSet(owner any, fn func(e *extkit.CallEvent, in *SetInput) error)
-```
-
-OnSet binds fn to set calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
-
-<a id="go-paramid"></a>
-
-#### ParamID
-
-```go
-func ParamID(name string) string
-```
-
-ParamID is the \_params id that holds name's value.
-
-<a id="go-set"></a>
-
-#### Set
-
-```go
-func Set(app core.App, name string, v any) error
-```
-
-Set stores v (as json.Marshal) under name, replacing any value it had.
+SetObject stores v as JSON text (as json.Marshal) under name, replacing any value it had.
 
 Example:
 
 ```go
-err := kvv1.Set(app, "myapp/settings", map[string]any{"theme": "dark"})
+err := kvv1.SetObject(app, "myapp/settings", map[string]any{"theme": "dark"})
 if err != nil {
 	return
 }
 ```
 
-<a id="go-validname"></a>
+<a id="go-setstring"></a>
 
-#### ValidName
+#### SetString
 
 ```go
-func ValidName(name string) error
+func SetString(app core.App, name, value string) error
 ```
 
-ValidName returns [ErrInvalidName](#go-errinvalidname) unless name can name a value: after an optional [PrivatePrefix](#go-privateprefix), a letter or digit, then letters, digits and \_ - . : / , at most [MaxNameLength](#go-maxnamelength) in all.
+SetString stores value under name, replacing any value it had.
 
 ### Types
-
-<a id="go-client"></a>
-
-#### Client
-
-```go
-type Client struct {
-	// contains filtered or unexported fields
-}
-```
-
-Client is kv/v1's operations over HTTP, for the CLI and other apps. It implements Store; the token it was made with is the credential, so the extkit.Auth argument is ignored.
-
-<a id="go-newclient"></a>
-
-#### NewClient
-
-```go
-func NewClient(baseURL, token string, hc *http.Client) *Client
-```
-
-NewClient calls kv/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
-
-<a id="go-clientdelete"></a>
-
-#### Client.Delete
-
-```go
-func (c *Client) Delete(ctx context.Context, _ extkit.Auth, in Key) error
-```
-
-<a id="go-clientget"></a>
-
-#### Client.Get
-
-```go
-func (c *Client) Get(ctx context.Context, _ extkit.Auth, in Key) (Entry, error)
-```
-
-<a id="go-clientlist"></a>
-
-#### Client.List
-
-```go
-func (c *Client) List(ctx context.Context, _ extkit.Auth, in ListInput) (Listing, error)
-```
-
-<a id="go-clientset"></a>
-
-#### Client.Set
-
-```go
-func (c *Client) Set(ctx context.Context, _ extkit.Auth, in SetInput) (Entry, error)
-```
 
 <a id="go-entry"></a>
 
@@ -17025,10 +16720,10 @@ func (c *Client) Set(ctx context.Context, _ extkit.Auth, in SetInput) (Entry, er
 
 ```go
 type Entry struct {
-	Name    string          `json:"name"`
-	Value   json.RawMessage `json:"value"`
-	Created time.Time       `json:"created"`
-	Updated time.Time       `json:"updated"`
+	Name    string    `json:"name"`
+	Value   string    `json:"value"`
+	Created time.Time `json:"created"`
+	Updated time.Time `json:"updated"`
 }
 ```
 
@@ -17056,105 +16751,27 @@ for _, e := range entries {
 }
 ```
 
-<a id="go-lookup"></a>
-
-#### Lookup
-
-```go
-func Lookup(app core.App, name string) (e Entry, found bool, err error)
-```
-
-Lookup returns name's stored value; found is false when it has none.
-
-<a id="go-setraw"></a>
-
-#### SetRaw
-
-```go
-func SetRaw(app core.App, name string, raw json.RawMessage) (Entry, error)
-```
-
-SetRaw stores raw JSON under name and returns the stored entry.
-
-<a id="go-key"></a>
-
-#### Key
-
-```go
-type Key struct {
-	Name string `json:"name"`
-}
-```
-
-Key names a value.
-
-<a id="go-listinput"></a>
-
-#### ListInput
-
-```go
-type ListInput struct {
-	Prefix string `json:"prefix,omitempty"`
-}
-```
-
-ListInput picks the values to list.
-
-<a id="go-listing"></a>
-
-#### Listing
-
-```go
-type Listing struct {
-	Entries []Entry `json:"entries"`
-}
-```
-
-Listing is the values [Store.List](#go-store) found.
-
-<a id="go-setinput"></a>
-
-#### SetInput
-
-```go
-type SetInput struct {
-	Name  string          `json:"name"`
-	Value json.RawMessage `json:"value"`
-}
-```
-
-SetInput is a value to store.
-
 <a id="go-store"></a>
 
 #### Store
 
 ```go
 type Store interface {
-	// List returns the values whose names start with prefix (all of them when it's empty), sorted by name. Private names
-	// (starting with _) are left out.
-	//
-	//op: GET /
-	List(ctx context.Context, a extkit.Auth, in ListInput) (Listing, error)
+	// Get returns name's value; found is false when it has none.
+	Get(ctx context.Context, name string) (value string, found bool, err error)
 
-	// Get returns one value. A name with no value is a not_found error; a private name is a private error.
-	//
-	//op: GET get
-	Get(ctx context.Context, a extkit.Auth, in Key) (Entry, error)
+	// Set stores value under name, replacing any value it had. Settings are usually JSON text.
+	Set(ctx context.Context, name, value string) error
 
-	// Set stores a JSON value under a name, replacing any value it had.
-	//
-	//op: POST set
-	Set(ctx context.Context, a extkit.Auth, in SetInput) (Entry, error)
+	// Delete removes name's value. Deleting a name with no value is not an error.
+	Delete(ctx context.Context, name string) error
 
-	// Delete removes a value. Deleting a name with no value is not an error.
-	//
-	//op: POST delete
-	Delete(ctx context.Context, a extkit.Auth, in Key) error
+	// List returns the values whose names start with prefix (all of them when it's empty), sorted by name.
+	List(ctx context.Context, prefix string) ([]Entry, error)
 }
 ```
 
-Store reads and changes the app's key-value store.
+Store keeps the app's named strings. Only code in the app calls it (no HTTP, MCP or CLI): it holds every extension's settings and keys.
 
 ## License
 
@@ -22713,7 +22330,7 @@ only browses the site has no other way to learn the app has an MCP server, a doc
 The contract owns the sections. Any extension or `pb_hooks` file adds one, whoever provides the contract; the
 provider builds the file from them and serves it when the app has no `llms.txt` of its own.
 
-A service ([llmstxt.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llmstxt/v1/llmstxt.go)).
+An internal contract ([llmstxt.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llmstxt/v1/llmstxt.go)).
 
 ## Use
 
@@ -22858,7 +22475,7 @@ Source: https://pocketone.dev/docs/contracts/mail.fallback/v1
 Where an app's mail goes when its SMTP is off. Providers form an ordered chain: each sends a message or passes it on;
 when all pass, PocketBase sends it its own way (`sendmail`). An app with SMTP on never reaches the chain.
 
-A service ([fallback.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/mail/fallback/v1/fallback.go)), many providers, open to `pb_hooks`.
+An internal contract ([fallback.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/mail/fallback/v1/fallback.go)), many providers, open to `pb_hooks`.
 
 ## Use
 
@@ -23866,7 +23483,7 @@ What every provider serves the same way, the contract owns:
 A provider brings the protocol, sign-in and any tools of its own ([MCP](https://pocketone.dev/docs/extensions/mcp) adds built-in tools,
 named `pb_…`, over the REST API). Replace it and the contract tools stay.
 
-A service ([mcp.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/mcp/v1/mcp.go)).
+An internal contract ([mcp.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/mcp/v1/mcp.go)).
 
 ## Use
 
@@ -24074,7 +23691,7 @@ An OAuth 2.1 authorization server for the app: authorization code with PKCE, dev
 client registration (dynamic, or by a client metadata document). The CLI's browser login and MCP clients sign in
 through it, and get API tokens ([api-tokens/v1](https://pocketone.dev/docs/contracts/api-tokens/v1)).
 
-A routed contract ([oauth.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/oauth/v1/oauth.go)): the OAuth specs fix its API's shape, so its provider serves it as it is.
+A wire contract, routed ([oauth.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/oauth/v1/oauth.go)): the OAuth specs fix its API's shape, so its provider serves it as it is.
 
 ## Use
 
@@ -24188,7 +23805,7 @@ sells which SKU (a key in billing's `_billing_skus`), in a collection of its own
 it knows no users.
 [billing/v1](https://pocketone.dev/docs/contracts/billing/v1) keeps the state and is what apps build against.
 
-A service ([payments.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/payments/v1/payments.go)), keyed by processor name (`stripe`, `paddle`, `creem`). Every installed
+An internal contract ([payments.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/payments/v1/payments.go)), keyed by processor name (`stripe`, `paddle`, `creem`). Every installed
 processor provides it, so items bought through one keep renewing while new checkouts go to another (billing's
 settings pick which).
 
@@ -25325,7 +24942,7 @@ three things every crawler-facing extension needs, whoever provides the file:
 
 Anyone can read robots.txt. It keeps polite crawlers out; it protects nothing.
 
-A service ([robotstxt.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/robotstxt/v1/robotstxt.go)).
+An internal contract ([robotstxt.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/robotstxt/v1/robotstxt.go)).
 
 ## Use
 
@@ -25557,7 +25174,7 @@ What runs a multisite host's instances: [pocker](https://pocketone.dev/docs/exte
 it can't serve (by PocketBase version, for example) is refused. Having a `multisite` section makes the binary a host;
 its runtime is this contract's provider.
 
-A host-scope service contract, one provider ([runtime.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/runtime/v1/runtime.go)).
+A host-scope internal contract, one provider ([runtime.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/runtime/v1/runtime.go)).
 
 ## Use
 
@@ -26370,7 +25987,7 @@ contract owns the sources. Any extension or `pb_hooks` file adds one, whoever pr
 builds the file from them, leaves out private paths ([robotstxt/v1](https://pocketone.dev/docs/contracts/robotstxt/v1)) and serves it when
 the app has no `sitemap.xml` of its own.
 
-A service ([sitemapxml.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/sitemapxml/v1/sitemapxml.go)).
+An internal contract ([sitemapxml.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/sitemapxml/v1/sitemapxml.go)).
 
 ## Use
 
@@ -26527,7 +26144,7 @@ so the built-in pages and the ejected ones are the same files.
 A set is every `*.tpl` file in an `fs.FS`, at any depth. Each file is one template named by its path without `.tpl`
 (`signin`, `parts/head`), so pages include shared pieces with `{{template "parts/head" .}}`.
 
-An app service contract, one provider ([templates.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/templates/v1/templates.go)).
+An internal contract on the app, one provider ([templates.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/templates/v1/templates.go)).
 
 ## Use
 
@@ -26700,7 +26317,7 @@ The TLS of a multisite host's main listener. Its provider hands the host a `tls.
 for hostnames an instance serves) and, for HTTP challenges, a wrapper for the plain-HTTP listener. With no provider
 the host uses the certificate files in its `server` section, or plain HTTP.
 
-A host-scope service contract, one provider ([tls.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/tls/v1/tls.go)).
+A host-scope internal contract, one provider ([tls.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/tls/v1/tls.go)).
 
 ## Use
 
@@ -27482,6 +27099,8 @@ standard: bulkmail off: needs mail.fallback/v1, which nothing provides
 - **Defaults, conflicts, choices.** A default steps aside for any other provider. Two other providers of a contract that
   allows one fail the start until `pocketone.yaml` picks one (`providers: { mail.fallback/v1: mailrelay }`).
 - **Wrappers** decorate whatever provides a contract (`Contract.Wrap`), in registration order.
+- **Internal or wire:** only code in the app calls an internal contract (`kv/v1`); clients can call a wire contract too
+  ([the two kinds](https://pocketone.dev/docs/contracts#internal-and-wire-contracts)). Its operations make it one.
 - **Operations:** a contract method marked `//op:` has an HTTP API at `/api/_c/<id>/<op>`, action hooks in Go
   (`deployv1.OnUpload`) and JS (`onDeployUpload`), an MCP tool and a client method; unmarked methods stay in Go.
   Every caller passes the same scope check and hooks. On a contract with many providers, an operation answers one
@@ -27556,8 +27175,8 @@ import (
 // Name is the extension's name.
 const Name = "signup-alert"
 
-// settingsName is where the settings live in the app's key-value store. The leading _ keeps them private to Go.
-const settingsName = "_signup-alert/settings"
+// settingsName is where the settings live in the app's key-value store.
+const settingsName = "signup-alert/settings"
 
 // Settings are what the app's superusers change, or what pocketone.yaml or a multisite host sets for them.
 type Settings struct {
@@ -27583,7 +27202,7 @@ func (*Extension) Name() string { return Name }
 
 // Contracts implements extkit.Declarer.
 func (*Extension) Contracts() extkit.Contracts {
-	return extkit.Contracts{WorksWith: extkit.IDs("settings/v1", "kv/v1")}
+	return extkit.Contracts{Requires: extkit.IDs("kv/v1"), WorksWith: extkit.IDs("settings/v1")}
 }
 
 // Register implements extkit.Extension.
@@ -27646,7 +27265,7 @@ func (s section) load() (Settings, error) {
 		return s.fixed, nil
 	}
 	cur := s.fixed // the defaults, until someone saves
-	_, err := kvv1.Get(s.app, settingsName, &cur)
+	_, err := kvv1.GetObject(s.app, settingsName, &cur)
 	return cur, err
 }
 
@@ -27675,7 +27294,7 @@ func (s editable) Save(_ context.Context, values json.RawMessage) (json.RawMessa
 	if err != nil {
 		return nil, &extkit.Error{Code: "bad_request", Message: err.Error(), Status: http.StatusBadRequest}
 	}
-	if err := kvv1.Set(s.app, settingsName, next); err != nil {
+	if err := kvv1.SetObject(s.app, settingsName, next); err != nil {
 		return nil, err
 	}
 	return view(next)
@@ -27762,8 +27381,10 @@ What each part does:
   switch in `ShowIf` (Litestream's S3 fields do). `Info` is called when you register, before the database is
   open, and again each time the settings are listed, so fields may depend on the app's data once
   `app.IsBootstrapped()`.
-- **Storage** is yours. Use the [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) helpers, which need no collection or
-  migration. Start the name with `_` when the settings hold a secret: the key-value API and `$kv` can't read those.
+- **Storage** is yours. The app's key-value store ([kv/v1](https://pocketone.dev/docs/contracts/kv/v1)) needs no collection or
+  migration: declare it in `Requires`, and read and write with `kvv1.GetObject` and `kvv1.SetObject`. Start the name
+  with your extension's. Only code in the app reaches the store, but all of it does, so page code can read your
+  secrets.
 - **Secrets** never leave the server. `Get` returns the field empty with `<key>Set: true` beside it, and an empty value
   in `Save` or `Test` means the saved one, and `null` (the form's **Remove**) means none: `settingsv1.Secret` works out
   which. A field's `OnRemove` tells the admin what stops working without it. Keep the saved secret only while the address it's sent to is the same, as
@@ -28306,7 +27927,7 @@ It's built into `pocketone` and on in every app: a member of the [standard set](
 made with `standard.New()` has it too. On its own:
 
 ```go
-extkit.Setup(app, []extkit.Extension{access.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), access.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/access`. Without it (or with `access: {enabled: false}`), only superusers hold
@@ -28340,7 +27961,7 @@ access:
 | `description` | Shown in Settings. |
 
 In Settings, a row is a line: `who [where filter] => grant, grant`, such as
-`users where role = 'support' => kv:read`. A row whose collection isn't an auth collection, whose filter doesn't run
+`users where role = 'support' => billing:read`. A row whose collection isn't an auth collection, whose filter doesn't run
 or whose grants aren't scopes is refused when saved, and a bad `pocketone.yaml` row stops the app at start.
 
 ### pocketone.yaml reference
@@ -28401,11 +28022,12 @@ import (
 	"pocketone.dev/ext/access"
 	accessv1 "pocketone.dev/ext/contracts/access/v1"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 )
 
 func main() {
 	app := pocketbase.New()
-	if _, err := extkit.Setup(app, []extkit.Extension{access.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), access.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	accessv1.AddDefault(app, "example", accessv1.Default{
@@ -28446,7 +28068,7 @@ them (Bulk Mail's suppression list, a CRM, your own hooks) never needs to know t
 ## Install
 
 ```go
-extkit.Setup(app, []extkit.Extension{settings.New(), bulkmail.New(bulkmail.Config{}), ses.New(ses.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), bulkmail.New(bulkmail.Config{}), ses.New(ses.Config{})}, nil, nil)
 ```
 
 A standard extension: every PocketOne app has it, and it stays idle until the app's mail goes through SES.
@@ -28516,7 +28138,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 |---|---|
 | [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Turns permanent bounces and complaints into suppressions, credited to the campaign that sent the message, and sends campaigns only once SES's reporting is verified. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | The settings are a page of their own, Settings → Extensions → Amazon SES. |
-| [KV](https://pocketone.dev/docs/extensions/kv) | The settings are stored in the key-value store. |
+| [KV](https://pocketone.dev/docs/extensions/kv) | Required: the settings are stored there. |
 
 ## Example
 
@@ -28540,6 +28162,7 @@ import (
 	feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/ses"
 	"pocketone.dev/ext/settings"
 )
@@ -28547,7 +28170,7 @@ import (
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), ses.New(ses.Config{})}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), ses.New(ses.Config{})}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	feedbackv1.OnEvent(app).BindFunc(func(e *feedbackv1.Event) error {
@@ -29019,7 +28642,7 @@ It provides the [api-url/v1](https://pocketone.dev/docs/contracts/api-url/v1) co
 API URL is built into `pocketone` and **on by default**. In your own Go build:
 
 ```go
-extkit.Setup(app, []extkit.Extension{settings.New(), apiurl.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), apiurl.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/api-url`.
@@ -29080,13 +28703,14 @@ import (
 	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/settings"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), apiurl.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), apiurl.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
@@ -29107,8 +28731,8 @@ func main() {
 
 ## How it works
 
-The setting is stored in the app's [key-value store](https://pocketone.dev/docs/extensions/kv) under the private name `_api-url/settings`, so it
-goes along with backups.
+The setting is stored in the app's [key-value store](https://pocketone.dev/docs/extensions/kv) as `_api-url/settings`, so it goes along with
+backups.
 
 ## License
 
@@ -29314,7 +28938,7 @@ In your own Go build, register the extension before the app starts. Bind it into
 mail := bulkmail.New(bulkmail.Config{Rate: 5, Daily: 5000})
 
 app := pocketbase.New()
-extkit.MustRegister(app, mail)
+extkit.MustRegister(app, kv.New(), mail) // kv keeps its settings
 jsvm.MustRegister(app, jsvm.Config{OnInit: func(rt js.Runtime) { extkit.BindJS(app, rt, mail) }})
 app.Start()
 ```
@@ -29390,9 +29014,8 @@ frontend, say), set **Settings → Extensions → API URL** to the address that 
 and this app at `https://api.example.com`, set it to `https://api.example.com`; otherwise unsubscribe links open
 the frontend, which has no such page, and one-click unsubscribe fails.
 
-The settings are stored in the app's [key-value store](https://pocketone.dev/docs/extensions/kv) under the private name `_bulkmail/settings`
-(only Go code reaches it), so they go along with its backups. Secrets are
-never shown again after saving.
+The settings are stored in the app's [key-value store](https://pocketone.dev/docs/extensions/kv) as `_bulkmail/settings`, so they go along with its
+backups. The screen never shows secrets again after saving; the app's own code can read them in the store.
 
 ### pocketone.yaml reference
 
@@ -29741,6 +29364,7 @@ import (
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
 	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/kv"
 )
 
 func main() {
@@ -29754,7 +29378,7 @@ func main() {
 		Rate:  5,    // messages per second
 		Daily: 5000, // messages per day; bulkmail.NoBulkMail forbids sending
 	})
-	extkit.MustRegister(app, mail)
+	extkit.MustRegister(app, kv.New(), mail) // kv keeps its settings
 
 	jsvm.MustRegister(app, jsvm.Config{
 		OnInit: func(rt js.Runtime) { extkit.BindJS(app, rt, mail) }, // $bulkmail in JS hooks
@@ -30737,6 +30361,7 @@ import (
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/kv"
 	oauthserver "pocketone.dev/ext/oauth-server"
 	"pocketone.dev/ext/remotes"
 )
@@ -30746,7 +30371,7 @@ func main() {
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
 	// registered through their contracts (the standard set does this for you); deploys land next to pb_data
-	exts := []extkit.Extension{apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{}), remotes.New(remotes.Config{}),
+	exts := []extkit.Extension{kv.New(), apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{}), remotes.New(remotes.Config{}),
 		deploy.NewExtension(deploy.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
@@ -31781,10 +31406,9 @@ Source: https://pocketone.dev/docs/extensions/kv
 
 Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
 
-A place for an app's settings and small pieces of state: a name and a JSON value, kept without a collection or a
-migration. Values live in PocketBase's own `_params` table, so they ride along in backups. Page code reads and writes
-them with `$kv`, Go code with the [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) helpers, and superusers through the API, the
-CLI or an agent.
+A place for an app's settings and small pieces of state: a name and a value, kept without a collection or a migration.
+Values live in PocketBase's own `_params` table, so they ride along in backups. Page code reads and writes them with
+`$kv`, and Go code through [kv/v1](https://pocketone.dev/docs/contracts/kv/v1).
 
 [Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
 
@@ -31800,12 +31424,8 @@ The module is `pocketone.dev/ext/kv`.
 
 ## Configure
 
-There's nothing to configure. To turn it off on a single app (`$kv` and the API go away; the helpers keep working):
-
-```yaml
-kv:
-  enabled: false
-```
+There's nothing to configure. It can be turned off (`kv: {enabled: false}` in `pocketone.yaml`), and so is every
+extension that keeps its settings here unless another extension provides kv/v1; the startup log names them.
 
 ## Use
 
@@ -31819,35 +31439,24 @@ $kv.delete("storytime/settings")                             // no error when th
 $kv.list("storytime/")                                       // [{ name, value, created, updated }], sorted by name
 ```
 
-Names are 1 to 128 characters: letters, digits and `_ - . : /`, starting with a letter or digit. Start yours with a
-prefix of your own (`storytime/`) so they stay apart from other code's. Names starting with `_` are private to the
-app's Go code: extensions keep their secrets there (`_llm/settings`, `_bulkmail/settings`), and neither `$kv` nor the
-API below reaches them.
+A name is any text. Start yours with a prefix of your own
+(`storytime/`) so they stay apart from other code's. Extensions' settings and keys are here too (`_llm/settings`,
+`_bulkmail/settings`), and `$kv` reads and changes them like any other value. PocketBase's own settings aren't: use
+`$app.settings()`.
 
-Superusers (or an API token with the `kv` / `kv:read` scope) reach the same values over HTTP:
+Only code in the app reaches the store: it has no API, MCP tools or CLI commands. To let people read or change a value,
+write a route that decides who may:
 
-```bash
-curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/kv/v1?prefix=storytime/"             # list
-curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/kv/v1/get?name=storytime/settings"   # one value
-curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings","value":{"minutes":15}}' \
-  https://app.example.com/api/_c/kv/v1/set
-curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings"}' https://app.example.com/api/_c/kv/v1/delete
+```js
+routerAdd("POST", "/api/storytime/minutes", (e) => {
+  $kv.set("storytime/settings", { minutes: Number(e.requestInfo().body.minutes) })
+  return e.noContent(204)
+}, $apis.requireSuperuserAuth())
 ```
-
-The same operations are `pocketone remote kv ...` commands and MCP tools (`kv_list`, `kv_get`, `kv_set`, `kv_delete`).
 
 ## Commands and APIs
 
 Generated from the `pocketone` binary and the contracts this extension provides.
-
-### [kv/v1](https://pocketone.dev/docs/contracts/kv/v1)
-
-| Operation | CLI | REST | MCP |
-|---|---|---|---|
-| [list](https://pocketone.dev/docs/contracts/kv/v1#list) | `pocketone remote kv list --prefix <value>` | `GET /api/_c/kv/v1` | `kv_list` |
-| [get](https://pocketone.dev/docs/contracts/kv/v1#get) | `pocketone remote kv get --name <value>` | `GET /api/_c/kv/v1/get` | `kv_get` |
-| [set](https://pocketone.dev/docs/contracts/kv/v1#set) | `pocketone remote kv set --name <value> --value <json>` | `POST /api/_c/kv/v1/set` | `kv_set` |
-| [delete](https://pocketone.dev/docs/contracts/kv/v1#delete) | `pocketone remote kv delete --name <value>` | `POST /api/_c/kv/v1/delete` | `kv_delete` |
 
 ### JavaScript API
 
@@ -31857,11 +31466,9 @@ What it adds to `pb_hooks` and page code: [Key-Value Store JavaScript API](https
 
 | Extension | How they fit |
 |---|---|
-| [LLM](https://pocketone.dev/docs/extensions/llm), [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail), [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Keep their settings and keys here, under private names. |
-| [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | kv/v1 is the contract. Other extensions keep their own values with its Go helpers (`kvv1.Get(app, name, &v)`, `kvv1.Set`, `kvv1.Delete`, `kvv1.List`), which need no provider, and declare `WorksWith: kv/v1`. |
+| [Access](https://pocketone.dev/docs/extensions/access), [API URL](https://pocketone.dev/docs/extensions/api-url), [Billing](https://pocketone.dev/docs/extensions/billing), [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail), [Creem](https://pocketone.dev/docs/extensions/creem), [LLM](https://pocketone.dev/docs/extensions/llm), [LLM Search](https://pocketone.dev/docs/extensions/llm-search), [llms.txt](https://pocketone.dev/docs/extensions/llms-txt), [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server), [Paddle](https://pocketone.dev/docs/extensions/paddle), [robots.txt](https://pocketone.dev/docs/extensions/robots-txt), [Amazon SES](https://pocketone.dev/docs/extensions/ses), [sitemap.xml](https://pocketone.dev/docs/extensions/sitemap-xml), [Stripe](https://pocketone.dev/docs/extensions/stripe) | Keep their settings and keys here, and need a provider of kv/v1. |
+| [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | kv/v1 is the contract. Other extensions keep their own values through it (`kvv1.GetObject(app, name, &v)`, `kvv1.SetObject`, ...) and declare `Requires: kv/v1`. Another extension can provide it in place of this one. |
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Page code gets `$kv`. |
-| [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Tokens with the `kv:read` or `kv` scope reach the API. |
-| [MCP](https://pocketone.dev/docs/extensions/mcp) | Agents get the operations as tools. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance that runs PocketOne has its own store, in its own `_params`. |
 
 ## Example
@@ -31869,9 +31476,8 @@ What it adds to `pb_hooks` and page code: [Key-Value Store JavaScript API](https
 The example serves a PocketBase app with the store, and keeps a greeting in it from Go:
 
 ```go
-// Command example is a PocketBase app with the key-value store (kv/v1): page code and pb_hooks get $kv, and
-// superusers read and change values at /api/_c/kv/v1, e.g.
-// `curl -H "Authorization: <superuser token>" "http://127.0.0.1:8090/api/_c/kv/v1/get?name=example/greeting"`.
+// Command example is a PocketBase app with the key-value store (kv/v1): page code and pb_hooks get $kv, Go
+// code the kvv1 functions.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password.
 package main
@@ -31895,11 +31501,10 @@ func main() {
 	}
 	// a value from Go, kept until someone changes it
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
-		var greeting string
-		if found, err := kvv1.Get(e.App, "example/greeting", &greeting); err != nil {
+		if _, found, err := kvv1.GetString(e.App, "example/greeting"); err != nil {
 			return err
 		} else if !found {
-			if err := kvv1.Set(e.App, "example/greeting", "Hello from the key-value store"); err != nil {
+			if err := kvv1.SetString(e.App, "example/greeting", "Hello from the key-value store"); err != nil {
 				return err
 			}
 		}
@@ -32222,7 +31827,7 @@ LLM is built into `pocketone` and on in every app and every instance of a host (
 until you add a provider. In your own Go build:
 
 ```go
-extkit.Setup(app, []extkit.Extension{llm.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), llm.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/llm`.
@@ -32235,10 +31840,9 @@ before the slash in a model) and enter its key: an endpoint for `openai` provide
 Cloudflare and OpenRouter providers can't be saved without a key; an `openai` one can (a local Ollama has none). **Test**,
 in the dialog or on a provider's row, checks its key without spending anything. Saving applies at once.
 
-Keys stay on the server: the screen never shows a saved key again, and a key is never sent to an endpoint other than the
+The screen never shows a saved key again, and a key is never sent to an endpoint other than the
 one it was entered for (change a provider's endpoint and you enter its key again). The settings are in the app's
-[key-value store](https://pocketone.dev/docs/extensions/kv), under the private name `_llm/settings` (only Go code reaches it; the kv/v1 API
-and `$kv` don't).
+[key-value store](https://pocketone.dev/docs/extensions/kv) as `_llm/settings`, where the app's own code can read them, keys included.
 
 The **Limits** tab has the limits on what the app spends: the whole app, each signed-in user, each guest or all guests
 together, at most so many US dollars, output tokens, input tokens or calls a UTC day or month, optionally for one kind
@@ -32461,6 +32065,7 @@ import (
 	textv1 "pocketone.dev/ext/contracts/llm/text/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/llm"
 	"pocketone.dev/ext/settings"
 )
@@ -32468,7 +32073,7 @@ import (
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app)
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), llm.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), llm.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
@@ -32531,7 +32136,7 @@ LLM Chat is built into `pocketone` and on by default, in every app and every ins
 In your own Go build, next to LLM:
 
 ```go
-extkit.Setup(app, []extkit.Extension{llm.New(), llmchat.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), llm.New(), llmchat.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/llm-chat`. Its two collections come from its own migration, `0001_chats` in
@@ -32633,6 +32238,7 @@ import (
 
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/llm"
 	llmchat "pocketone.dev/ext/llm-chat"
 	"pocketone.dev/ext/settings"
@@ -32641,7 +32247,7 @@ import (
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app)
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), llm.New(), llmchat.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), llm.New(), llmchat.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	if err := app.Start(); err != nil {
@@ -32703,7 +32309,7 @@ LLM Search is built into `pocketone` and on by default, in every app and every i
 your own Go build, next to LLM:
 
 ```go
-extkit.Setup(app, []extkit.Extension{llm.New(), llmsearch.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), llm.New(), llmsearch.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/llm-search`; page code reaches it as `$llm.search`, bound by the LLM extension. Its collections (`_llm_search_buckets`, `_llm_search_documents`, `_llm_search_chunks`)
@@ -32874,6 +32480,7 @@ import (
 
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/llm"
 	llmsearch "pocketone.dev/ext/llm-search"
 	"pocketone.dev/ext/settings"
@@ -32882,7 +32489,7 @@ import (
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app)
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), llm.New(), llmsearch.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), llm.New(), llmsearch.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	if err := app.Start(); err != nil {
@@ -32928,7 +32535,7 @@ It's built into `pocketone` and on in every app: a member of the [standard set](
 made with `standard.New()` has it too. On its own:
 
 ```go
-extkit.Setup(app, []extkit.Extension{llmstxt.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), llmstxt.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/llms-txt`.
@@ -33017,7 +32624,7 @@ What it adds to `pb_hooks` and page code: [llms.txt JavaScript API](https://pock
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Adds `## Pages`: every page with its title, private paths and pages with `llms: false` left out (`llmsTxt: false` in `+config` drops it). A `pb_pages/llms.txt` (or a route there) answers instead of the generated file: this extension's middleware runs just inside Pages' and only fills a 404. A Pages `+404` page never replaces the generated file. |
 | [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | Private paths (robotstxt/v1) are left out of Pages' section. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Shows the preamble form (settings/v1). |
-| [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Keeps the preamble (kv/v1, the private name `_llms-txt/settings`). |
+| [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Required: keeps the preamble (kv/v1, `_llms-txt/settings`). |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance answers its own `/llms.txt` with its own name, preamble, sections and URLs, and its own `pb_public` or `pb_pages` file wins. `extensions.llms-txt.enabled: false` turns it off for an instance. |
 
 ### Add a section from Go
@@ -33056,12 +32663,13 @@ import (
 
 	llmstxtv1 "pocketone.dev/ext/contracts/llmstxt/v1"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	llmstxt "pocketone.dev/ext/llms-txt"
 )
 
 func main() {
 	app := pocketbase.New()
-	if _, err := extkit.Setup(app, []extkit.Extension{llmstxt.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), llmstxt.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	llmstxtv1.Add(app, llmstxtv1.Section{Heading: "Docs", Content: "- [API](https://pocketbase.io/docs/api-records/): the records API", Source: "example"})
@@ -33453,6 +33061,8 @@ package main
 import (
 	"log"
 	"net/http"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
@@ -33471,6 +33081,7 @@ func main() {
 
 	// OAuth sign-in: API tokens + the authorization server. ext/mcp picks it up on serve and turns on dynamic client
 	// registration.
+	extkit.MustRegister(app, kv.New())
 	apitokens.MustRegister(app, apitokens.Config{})
 	oauthserver.MustRegister(app, oauthserver.Config{})
 
@@ -33572,9 +33183,10 @@ set.OAuthServer = oauthserver.New(oauthserver.Config{
 })
 ```
 
-Without the standard set, register it after API tokens:
+Without the standard set, register it after API tokens, with the [Key-Value Store](https://pocketone.dev/docs/extensions/kv), which keeps its key:
 
 ```go
+extkit.MustRegister(app, kv.New())
 apitokens.MustRegister(app, apitokens.Config{})
 oauthserver.MustRegister(app, oauthserver.Config{})
 ```
@@ -33780,6 +33392,8 @@ package main
 
 import (
 	"log"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"pocketone.dev/ext/api-tokens"
@@ -33792,6 +33406,7 @@ func main() {
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
 	// the access tokens the server issues are API tokens: register API tokens first
+	extkit.MustRegister(app, kv.New())
 	apitokens.MustRegister(app, apitokens.Config{})
 	oauthserver.MustRegister(app, oauthserver.Config{
 		Branding: oauthserver.Branding{Accent: "#4f46e5", Footer: "Example OAuth server"},
@@ -35066,6 +34681,7 @@ import (
 	"pocketone.dev/ext/api-tokens"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	oauthserver "pocketone.dev/ext/oauth-server"
 	"pocketone.dev/ext/remotes"
 )
@@ -35077,7 +34693,7 @@ func main() {
 	// registered through their contracts (the standard set does this for you): remotes provides remote/v1 (whoami at
 	// /api/_c/remote/v1, status, restart, logs) and the remote/login/logout/link commands; api-tokens adds API tokens
 	// and oauth-server the OAuth server login signs in through
-	exts := []extkit.Extension{apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{}), remotes.New(remotes.Config{})}
+	exts := []extkit.Extension{kv.New(), apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{}), remotes.New(remotes.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
@@ -35147,7 +34763,7 @@ It's built into `pocketone` and on in every app: a member of the [standard set](
 made with `standard.New()` has it too. On its own:
 
 ```go
-extkit.Setup(app, []extkit.Extension{robotstxt.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), robotstxt.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/robots-txt`.
@@ -35266,7 +34882,7 @@ What it adds to `pb_hooks` and page code: [robots.txt JavaScript API](https://po
 | [Pages](https://pocketone.dev/docs/extensions/pages) | `+config.js` `private: ["/account"]` makes those prefixes private. A `pb_pages/robots.txt` answers instead of the generated file: this extension's middleware runs just inside Pages' and only fills a 404. |
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | Adds `Disallow: /mcp`. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Shows the form (settings/v1). |
-| [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Keeps the settings (kv/v1, the private name `_robots-txt/settings`). |
+| [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Required: keeps the settings (kv/v1, `_robots-txt/settings`). |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance answers its own `/robots.txt` with its own rules and URLs. |
 
 ### Add a rule from Go
@@ -35300,12 +34916,13 @@ import (
 
 	robotstxtv1 "pocketone.dev/ext/contracts/robotstxt/v1"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	robotstxt "pocketone.dev/ext/robots-txt"
 )
 
 func main() {
 	app := pocketbase.New()
-	if _, err := extkit.Setup(app, []extkit.Extension{robotstxt.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), robotstxt.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	robotstxtv1.Add(app, robotstxtv1.Rule{Disallow: "/search", Source: "example"})
@@ -35760,6 +35377,7 @@ import (
 	"pocketone.dev/ext/config"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/settings"
 	"pocketone.dev/ext/settings/example/signupalert"
 )
@@ -35770,7 +35388,7 @@ func main() {
 	}
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), signupalert.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), signupalert.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	if err := app.Start(); err != nil {
@@ -35822,7 +35440,7 @@ It's built into `pocketone` and on in every app: a member of the [standard set](
 made with `standard.New()` has it too. On its own:
 
 ```go
-extkit.Setup(app, []extkit.Extension{sitemapxml.New(sitemapxml.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), sitemapxml.New(sitemapxml.Config{})}, nil, nil)
 ```
 
 `Config.PublicDir` is the static files folder it lists (default: `pb_public` next to `pb_data`). The module is
@@ -35899,7 +35517,7 @@ What it adds to `pb_hooks` and page code: [sitemap.xml JavaScript API](https://p
 | [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | Private paths are left out; the sitemap is empty when the app isn't indexable; robots.txt points at the sitemap when there's one to read. |
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Lists every page; `sitemap: false` (front matter or a `.ts` export) leaves one out; a `[param]` route's `sitemap` function lists its URLs. A `pb_pages/sitemap.xml` answers instead of the generated file. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Shows the form (settings/v1). |
-| [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Keeps the settings (kv/v1, the private name `_sitemap-xml/settings`). |
+| [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Required: keeps the settings (kv/v1, `_sitemap-xml/settings`). |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance answers its own `/sitemap.xml` with its own pages and URLs. |
 
 ### Add URLs from Go
@@ -35934,12 +35552,13 @@ import (
 
 	sitemapxmlv1 "pocketone.dev/ext/contracts/sitemapxml/v1"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	sitemapxml "pocketone.dev/ext/sitemap-xml"
 )
 
 func main() {
 	app := pocketbase.New()
-	if _, err := extkit.Setup(app, []extkit.Extension{sitemapxml.New(sitemapxml.Config{})}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), sitemapxml.New(sitemapxml.Config{})}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	sitemapxmlv1.Add(app, sitemapxmlv1.Source{Name: "example", Entries: func(*core.RequestEvent) ([]sitemapxmlv1.Entry, error) {
@@ -39441,7 +39060,7 @@ bought through them.
 ## Install
 
 ```go
-extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/billing`. It adds four collections: `_billing_skus`, `_billing_items` (one per
@@ -39511,7 +39130,7 @@ and items, with actions (cancel, resume, change quantity, sync, refund) and manu
 | Extension | How they fit |
 |---|---|
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Billing's settings, on Billing → Settings, and a line with the webhook URL on each processor's page. |
-| [KV](https://pocketone.dev/docs/extensions/kv) | The settings are stored in the key-value store. |
+| [KV](https://pocketone.dev/docs/extensions/kv) | Required: the settings are stored there. |
 | [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | billing/v1 is what apps call; payments/v1 is what processors provide. |
 
 ## Example
@@ -39535,13 +39154,14 @@ import (
 	"pocketone.dev/ext/billing"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/settings"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), demoProcessor{}}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), demoProcessor{}}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	seedSKUs(app)
@@ -39574,7 +39194,7 @@ Creem is always the merchant of record: it collects and files sales tax and VAT 
 ## Install
 
 ```go
-extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/creem`. It talks to Creem's API over plain HTTP, with no Creem SDK.
@@ -39637,7 +39257,7 @@ links to single objects in its dashboard, so Billing shows none.
 |---|---|
 | [Billing](https://pocketone.dev/docs/extensions/billing) | Creem provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Creem's settings page, Settings → Extensions → Creem. |
-| [KV](https://pocketone.dev/docs/extensions/kv) | The keys are stored privately in the key-value store, never readable over its API. |
+| [KV](https://pocketone.dev/docs/extensions/kv) | Required: the keys are stored there as `_creem/settings`. |
 
 ## Example
 
@@ -39665,13 +39285,14 @@ import (
 	"pocketone.dev/ext/creem"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/settings"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	exts := []extkit.Extension{settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}
+	exts := []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
@@ -39845,7 +39466,7 @@ keep Billing's items current, and owners manage cards and invoices in Paddle's c
 ## Install
 
 ```go
-extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/paddle`. It talks to Paddle Billing's API over plain HTTP, with no Paddle SDK.
@@ -39902,7 +39523,7 @@ so reading one makes a second call for the customer.
 |---|---|
 | [Billing](https://pocketone.dev/docs/extensions/billing) | Paddle provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Paddle's settings page, Settings → Extensions → Paddle. |
-| [KV](https://pocketone.dev/docs/extensions/kv) | The keys are stored privately in the key-value store, never readable over its API. |
+| [KV](https://pocketone.dev/docs/extensions/kv) | Required: the keys are stored there as `_paddle/settings`. |
 
 ## Example
 
@@ -39929,6 +39550,7 @@ import (
 	"pocketone.dev/ext/billing"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/paddle"
 	"pocketone.dev/ext/settings"
 )
@@ -39936,7 +39558,7 @@ import (
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	exts := []extkit.Extension{settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}
+	exts := []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
@@ -39970,7 +39592,7 @@ VAT, handles disputes, and buyers see "Sold through Link" on their receipts. Tur
 ## Install
 
 ```go
-extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/stripe`. It talks to Stripe's API over plain HTTP, with no Stripe SDK, and pins
@@ -40033,7 +39655,7 @@ in Stripe's `incomplete` or `unpaid` state grants nothing until it's paid.
 |---|---|
 | [Billing](https://pocketone.dev/docs/extensions/billing) | Stripe provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Stripe's settings page, Settings → Extensions → Stripe. |
-| [KV](https://pocketone.dev/docs/extensions/kv) | The keys are stored privately in the key-value store, never readable over its API. |
+| [KV](https://pocketone.dev/docs/extensions/kv) | Required: the keys are stored there as `_stripe/settings`. |
 
 ## Example
 
@@ -40059,6 +39681,7 @@ import (
 	"pocketone.dev/ext/billing"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/settings"
 	"pocketone.dev/ext/stripe"
 )
@@ -40066,7 +39689,7 @@ import (
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	exts := []extkit.Extension{settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}
+	exts := []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
@@ -41799,10 +41422,10 @@ Everything the [Key-Value Store](https://pocketone.dev/docs/extensions/kv) exten
 ## $kv
 
 The app's key-value store (ext/kv, the kv/v1 contract): named JSON values kept without a collection or a migration,
-in PocketBase's _params, so they ride along in backups. Names are 1 to 128 characters: letters, digits and
-_ - . : / , starting with a letter or digit; start yours with a prefix of your own ("myapp/settings"). Values are any
-JSON up to 1 MiB. Every call is local and sync. Inside a transaction (a $app.runInTransaction callback, a hook that
-runs in one) a call is part of it: it reads what the transaction wrote, and a rollback undoes it.
+in PocketBase's _params, so they ride along in backups. The store is shared with the app's extensions:
+start your names with a prefix of your own ("myapp/settings"). Values are any JSON up to
+1 MiB. Every call is local and sync. Inside a transaction (a $app.runInTransaction callback, a hook that runs in one) a
+call is part of it: it reads what the transaction wrote, and a rollback undoes it.
 
 ### $kv.get()
 
@@ -41822,7 +41445,7 @@ Returns `any`: the value, or null when the name has none.
 const settings = $kv.get("myapp/settings") ?? { theme: "light" }
 ```
 
-Go: [`kvv1.Get`](https://pocketone.dev/docs/contracts/kv/v1#go-get).
+Go: [`kvv1.GetObject`](https://pocketone.dev/docs/contracts/kv/v1#go-getobject).
 
 ### $kv.set()
 
@@ -41848,7 +41471,7 @@ $app.runInTransaction((txApp) => {
 })
 ```
 
-Go: [`kvv1.Set`](https://pocketone.dev/docs/contracts/kv/v1#go-set).
+Go: [`kvv1.SetObject`](https://pocketone.dev/docs/contracts/kv/v1#go-setobject).
 
 ### $kv.delete()
 
@@ -46228,7 +45851,7 @@ A visitor who isn't signed in is a guest. Guests are told apart by a cookie, `po
 `$llm.for()` call (in Go, `llm.SubjectOf`) for a visitor sets on the response:
 
 - It holds a random id and a signature, so a visitor can't pick someone else's id. The signing key is made the first
-  time it's needed and kept in the app's [key-value store](https://pocketone.dev/docs/kv) at the private name `_llm/guest-key`.
+  time it's needed and kept in the app's [key-value store](https://pocketone.dev/docs/kv) as `_llm/guest-key`.
   Deleting it gives every guest a new id.
 - It lasts a year, is `HttpOnly` (page JavaScript can't read it), `SameSite=Lax`, and `Secure` when the app is served
   over HTTPS.
@@ -54440,17 +54063,6 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | `GET /api/_c/instance.watch/v1/stream` | Opens this edge's stream: a hello first, then answers and changes for the hostnames it watches, the edges list when it changes, and its standing set when that changes. (stream) | `instance_watch` | `edge` (string) |
 | `POST /api/_c/instance.watch/v1/watch` | Registers a hostname on a stream and sends its answer there (or, with no live stream, in the reply). | `instance_watch` | `conn` (string), `edge` (string), `host` (string) |
 | `POST /api/_c/instance.watch/v1/unwatch` | Stops changes for a hostname on a stream. | `instance_watch` | `conn` (string), `host` (string), `watch` (int) |
-
-## kv/v1
-
-[Contract page](https://pocketone.dev/docs/contracts/kv/v1). Answered by [Key-Value Store](https://pocketone.dev/docs/extensions/kv) in the standard set.
-
-| Endpoint | What it does | Token scope | Input |
-|---|---|---|---|
-| `GET /api/_c/kv/v1` | Returns the values whose names start with prefix (all of them when it's empty), sorted by name. | `kv` | `prefix` (string) |
-| `GET /api/_c/kv/v1/get` | Returns one value. | `kv` | `name` (string) |
-| `POST /api/_c/kv/v1/set` | Stores a JSON value under a name, replacing any value it had. | `kv` | `name` (string), `value` (json) |
-| `POST /api/_c/kv/v1/delete` | Removes a value. | `kv` | `name` (string) |
 
 ## litestream/v1
 

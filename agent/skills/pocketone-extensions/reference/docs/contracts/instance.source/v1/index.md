@@ -5,7 +5,7 @@ The record of one instance on a multisite host: its id, hostnames, PocketBase ve
 superusers, per-extension settings, whether it's blocked or runs elsewhere. Every host contract reads the same record:
 runtimes run it, gates admit requests for it. A source supplies the records and streams changes.
 
-A host-scope service contract ([instance.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/source/v1/instance.go), [limits.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/source/v1/limits.go)).
+A host-scope internal contract ([instance.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/source/v1/instance.go), [limits.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/source/v1/limits.go)).
 
 ## Use
 

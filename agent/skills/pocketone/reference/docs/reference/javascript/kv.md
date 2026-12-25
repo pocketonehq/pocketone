@@ -6,10 +6,10 @@ Everything the [Key-Value Store](https://pocketone.dev/docs/extensions/kv) exten
 ## $kv
 
 The app's key-value store (ext/kv, the kv/v1 contract): named JSON values kept without a collection or a migration,
-in PocketBase's _params, so they ride along in backups. Names are 1 to 128 characters: letters, digits and
-_ - . : / , starting with a letter or digit; start yours with a prefix of your own ("myapp/settings"). Values are any
-JSON up to 1 MiB. Every call is local and sync. Inside a transaction (a $app.runInTransaction callback, a hook that
-runs in one) a call is part of it: it reads what the transaction wrote, and a rollback undoes it.
+in PocketBase's _params, so they ride along in backups. The store is shared with the app's extensions:
+start your names with a prefix of your own ("myapp/settings"). Values are any JSON up to
+1 MiB. Every call is local and sync. Inside a transaction (a $app.runInTransaction callback, a hook that runs in one) a
+call is part of it: it reads what the transaction wrote, and a rollback undoes it.
 
 ### $kv.get()
 
@@ -29,7 +29,7 @@ Returns `any`: the value, or null when the name has none.
 const settings = $kv.get("myapp/settings") ?? { theme: "light" }
 ```
 
-Go: [`kvv1.Get`](https://pocketone.dev/docs/contracts/kv/v1#go-get).
+Go: [`kvv1.GetObject`](https://pocketone.dev/docs/contracts/kv/v1#go-getobject).
 
 ### $kv.set()
 
@@ -55,7 +55,7 @@ $app.runInTransaction((txApp) => {
 })
 ```
 
-Go: [`kvv1.Set`](https://pocketone.dev/docs/contracts/kv/v1#go-set).
+Go: [`kvv1.SetObject`](https://pocketone.dev/docs/contracts/kv/v1#go-setobject).
 
 ### $kv.delete()
 

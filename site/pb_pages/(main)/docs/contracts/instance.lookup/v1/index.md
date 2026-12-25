@@ -10,7 +10,7 @@ source: "ext/contracts/instance/lookup/v1/README.md"
 A companion to [instance.source/v1](/docs/contracts/instance.source/v1) for sources that don't hold every instance: the host
 asks on every request it can't route, and the provider answers from its cache or fetches.
 
-A host-scope service contract ([lookup.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/lookup/v1/lookup.go)).
+A host-scope internal contract ([lookup.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/lookup/v1/lookup.go)).
 
 ## Use
 

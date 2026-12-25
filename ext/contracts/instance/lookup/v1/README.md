@@ -8,7 +8,7 @@ summary: "A multisite host asks what a hostname it doesn't know serves."
 A companion to [instance.source/v1](../../source/v1/README.md) for sources that don't hold every instance: the host
 asks on every request it can't route, and the provider answers from its cache or fetches.
 
-A host-scope service contract ([lookup.go](lookup.go)).
+A host-scope internal contract ([lookup.go](lookup.go)).
 
 ## Use
 

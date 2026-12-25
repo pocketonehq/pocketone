@@ -31,7 +31,8 @@ that provides it. Ids are unique across PocketOne. Contracts are reviewed like P
 
 A contract is a folder `ext/contracts/<id path>/vN/` (`mail.fallback/v1` → `mail/fallback/v1/`) with:
 
-- the Go package: the interface, its `//contract:` directives and the generated `zz_contract.go`;
+- the Go package: the interface, and for a wire contract its `//contract:` directives and the generated
+  `zz_contract.go` (an internal one can declare itself: `var Contract = extkit.NewContract[Store]("kv/v1", extkit.One)`);
 - a `README.md`, its page on pocketone.dev, with front matter and four sections in this order:
 
   ```markdown
@@ -42,7 +43,7 @@ A contract is a folder `ext/contracts/<id path>/vN/` (`mail.fallback/v1` → `ma
 
   # mail.fallback/v1
 
-  ## Use        how to call it: HTTP, Go, pb_hooks, MCP, CLI
+  ## Use        how to call it: Go and pb_hooks, and for a wire contract HTTP, MCP and CLI
   ## Provide    how to implement it
   ## Extensions (generated: who provides, requires and works with it)
   ## License    MIT
@@ -57,6 +58,17 @@ The catalogue table and each README's Extensions section are generated from the 
 `Contracts()`: run `go run ./.github/extensions contracts` (CI fails when they're stale, or when an extension names a
 contract that doesn't exist).
 
+## Internal or wire
+
+A contract is **internal** (only code in the app calls it) until one of its methods is an operation, which makes it a
+**wire contract** ([the two kinds](https://pocketone.dev/docs/contracts#internal-and-wire-contracts)). There's nothing to declare:
+the catalogue reads it from the code. Say which it is in the README's introduction.
+
+Make it internal when it's something features are built on, not a feature a person or an agent would use: storage
+(`kv/v1`, `cache/v1`), a chain, middleware. Whoever can call an operation can do all it does, so an operation on
+storage that everyone shares hands out every extension's data. A person's part of an internal contract is
+usually a small wire contract beside it, as `cache.clear/v1` is beside `cache/v1`.
+
 ## Operations
 
 Every contract is a Go interface, looked up in the same process (`fallbackv1.Contract.Of(app)`). A method with an
@@ -70,13 +82,12 @@ Every caller (HTTP, MCP, Go) passes the same scope check and hooks. Methods with
 that can't cross the wire (middleware, `*tls.Config`, readers), or plumbing no client should reach.
 
 Mark a method as an operation when a client, an agent or the dashboard would want to call it. One contract can mix
-both: mail.feedback/v1's `Status` is an operation, its `Name` and its events are Go only. A contract without
-operations is called a service contract; one with them, a wire contract.
+both: mail.feedback/v1's `Status` is an operation, its `Name` and its events are Go only.
 
 - **Many providers:** an operation on a contract with many providers asks each one and answers one entry per provider,
   `{"providers": [{"provider": "ses", "result": {...}}, {"provider": "x", "error": "..."}]}` (`extkit.Fanout`). Such
   operations take JSON and return a value. Keyed contracts can't have operations yet.
-- **Routed:** a contract whose provider is an `http.Handler` serving everything under `/api/_c/<id>/` as it is, for an
+- **Routed:** a wire contract whose provider is an `http.Handler` serving everything under `/api/_c/<id>/` as it is, for an
   API a protocol shapes (OAuth) or an existing API moved under a contract (deploy/v1). It has no generated code.
 
 A multisite host can provide a contract with operations (one provider) or a routed one for its instances, so it works

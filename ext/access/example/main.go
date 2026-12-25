@@ -10,11 +10,12 @@ import (
 	"pocketone.dev/ext/access"
 	accessv1 "pocketone.dev/ext/contracts/access/v1"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 )
 
 func main() {
 	app := pocketbase.New()
-	if _, err := extkit.Setup(app, []extkit.Extension{access.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), access.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	accessv1.AddDefault(app, "example", accessv1.Default{

@@ -208,6 +208,7 @@ func typesCatalogue(ts []typesPkg, users map[string][]importer) string {
 var contractSections = []string{"Use", "Provide", "Extensions", "License"}
 
 type contract struct {
+	Wire    bool   // clients can call it (operations, or routed); otherwise it's internal: only code in the app does
 	ID      string // mail.fallback/v1
 	Dir     string // ext/contracts/mail/fallback/v1
 	Owners  []string
@@ -253,11 +254,29 @@ func findContracts() ([]contract, error) {
 		if src, err := os.ReadFile(p + "/README.md"); err == nil {
 			c.Owners, c.Summary = frontMatter(string(src))
 		}
+		c.Wire = isWire(p)
 		out = append(out, c)
 		return filepath.SkipDir // a version's subpackages (remote/v1/remoteclient) aren't contracts
 	})
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out, err
+}
+
+// wireRe is what makes a contract a wire contract: an operation, or an API its provider writes by hand.
+var wireRe = regexp.MustCompile(`(?m)^\s*//op: |extkit\.Routed\(`)
+
+// isWire says whether clients can call the contract whose package is in dir.
+func isWire(dir string) bool {
+	files, _ := filepath.Glob(dir + "/*.go")
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		if src, err := os.ReadFile(f); err == nil && wireRe.Match(src) {
+			return true
+		}
+	}
+	return false
 }
 
 var frontRe = regexp.MustCompile(`(?s)\A---\n(.*?)\n---\n`)
@@ -452,7 +471,7 @@ func contractIndex(c contract, decls map[string]map[string][]relation) string {
 // catalogue is the generated table in ext/contracts/README.md.
 func catalogue(cs []contract, decls map[string]map[string][]relation) string {
 	var b strings.Builder
-	b.WriteString(catalogueStart + "\n\n| Contract | What it promises | Provided by | Required by | Works with | Owners |\n|---|---|---|---|---|---|\n")
+	b.WriteString(catalogueStart + "\n\n| Contract | Kind | What it promises | Provided by | Required by | Works with | Owners |\n|---|---|---|---|---|---|---|\n")
 	list := func(xs []string) string {
 		if len(xs) == 0 {
 			return ""
@@ -461,7 +480,11 @@ func catalogue(cs []contract, decls map[string]map[string][]relation) string {
 	}
 	for _, c := range cs {
 		rel := strings.TrimPrefix(c.Dir, contractsRoot+"/")
-		fmt.Fprintf(&b, "| [`%s`](%s/README.md) | %s | %s | %s | %s | %s |\n", c.ID, rel, strings.ReplaceAll(c.Summary, "|", `\|`),
+		kind := "internal"
+		if c.Wire {
+			kind = "wire"
+		}
+		fmt.Fprintf(&b, "| [`%s`](%s/README.md) | %s | %s | %s | %s | %s | %s |\n", c.ID, rel, kind, strings.ReplaceAll(c.Summary, "|", `\|`),
 			list(extensionsOf(decls, c.ID, providesDefault, provides)), list(extensionsOf(decls, c.ID, requires)),
 			list(extensionsOf(decls, c.ID, worksWith)), strings.Join(c.Owners, ", "))
 	}

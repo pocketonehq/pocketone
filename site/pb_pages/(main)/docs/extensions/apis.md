@@ -62,17 +62,6 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 | `POST /api/_c/instance.watch/v1/watch` | Registers a hostname on a stream and sends its answer there (or, with no live stream, in the reply). | `instance_watch` | `conn` (string), `edge` (string), `host` (string) |
 | `POST /api/_c/instance.watch/v1/unwatch` | Stops changes for a hostname on a stream. | `instance_watch` | `conn` (string), `host` (string), `watch` (int) |
 
-## kv/v1
-
-[Contract page](/docs/contracts/kv/v1). Answered by [Key-Value Store](/docs/extensions/kv) in the standard set.
-
-| Endpoint | What it does | Token scope | Input |
-|---|---|---|---|
-| `GET /api/_c/kv/v1` | Returns the values whose names start with prefix (all of them when it's empty), sorted by name. | `kv` | `prefix` (string) |
-| `GET /api/_c/kv/v1/get` | Returns one value. | `kv` | `name` (string) |
-| `POST /api/_c/kv/v1/set` | Stores a JSON value under a name, replacing any value it had. | `kv` | `name` (string), `value` (json) |
-| `POST /api/_c/kv/v1/delete` | Removes a value. | `kv` | `name` (string) |
-
 ## litestream/v1
 
 [Contract page](/docs/contracts/litestream/v1). Answered by [Litestream](/docs/extensions/litestream) in the standard set.

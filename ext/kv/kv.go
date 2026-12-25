@@ -1,6 +1,6 @@
-// Package kv is a PocketOne extension: the app's key-value store. It provides kv/v1 (named JSON values in
-// PocketBase's _params, served to superusers at /api/_c/kv/v1) and gives page code $kv. Other extensions use the
-// contract's helpers (kvv1.Get, kvv1.Set, ...), never this package.
+// Package kv is a PocketOne extension: the app's key-value store. It provides kv/v1 (named strings in PocketBase's
+// _params) and gives page code $kv. Only code in the app reaches it. Other extensions read and write through the
+// contract (kvv1.GetObject, kvv1.SetObject, ...), never this package.
 package kv
 
 import (
@@ -9,6 +9,7 @@ import (
 	"fmt"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
@@ -23,6 +24,7 @@ type Extension struct{}
 var (
 	_ extkit.Extension = (*Extension)(nil)
 	_ extkit.JSBinder  = (*Extension)(nil)
+	_ extkit.Migrator  = (*Extension)(nil)
 	_ js.Typer         = (*Extension)(nil)
 )
 
@@ -38,104 +40,50 @@ func (*Extension) Contracts() extkit.Contracts {
 }
 
 // Register implements [extkit.Extension].
-func (*Extension) Register(app core.App, _ extkit.Config) error {
+func (x *Extension) Register(app core.App, _ extkit.Config) error {
 	kvv1.Contract.ProvideDefault(app, store{app})
-	return nil
-}
-
-// store is kv/v1 over the contract's helpers.
-type store struct{ app core.App }
-
-// public refuses a private name: only the app's Go code reaches those.
-func public(name string) error {
-	if kvv1.IsPrivate(name) {
-		return kvv1.ErrPrivate
-	}
-	return nil
-}
-
-// publicList is kvv1.List without the private names.
-func publicList(app core.App, prefix string) ([]kvv1.Entry, error) {
-	if err := public(prefix); err != nil {
-		return nil, err
-	}
-	entries, err := kvv1.List(app, prefix)
-	if err != nil {
-		return nil, err
-	}
-	out := entries[:0]
-	for _, e := range entries {
-		if !kvv1.IsPrivate(e.Name) {
-			out = append(out, e)
-		}
-	}
-	return out, nil
-}
-
-func (s store) List(ctx context.Context, _ extkit.Auth, in kvv1.ListInput) (kvv1.Listing, error) {
-	entries, err := publicList(extkit.AppFor(ctx, s.app), in.Prefix)
-	if err != nil {
-		return kvv1.Listing{}, err
-	}
-	return kvv1.Listing{Entries: entries}, nil
-}
-
-func (s store) Get(ctx context.Context, _ extkit.Auth, in kvv1.Key) (kvv1.Entry, error) {
-	if err := public(in.Name); err != nil {
-		return kvv1.Entry{}, err
-	}
-	e, found, err := kvv1.Lookup(extkit.AppFor(ctx, s.app), in.Name)
-	if err == nil && !found {
-		err = kvv1.ErrNotFound
-	}
-	return e, err
-}
-
-func (s store) Set(ctx context.Context, _ extkit.Auth, in kvv1.SetInput) (kvv1.Entry, error) {
-	if err := public(in.Name); err != nil {
-		return kvv1.Entry{}, err
-	}
-	return kvv1.SetRaw(extkit.AppFor(ctx, s.app), in.Name, in.Value)
-}
-
-func (s store) Delete(ctx context.Context, _ extkit.Auth, in kvv1.Key) error {
-	if err := public(in.Name); err != nil {
+	// extkit runs migrations only for a set (Setup), and after some of the app's own bootstrap hooks. Values must have
+	// their names before anything reads them, in every app, so the store migrates itself, before other hooks.
+	migrate := func(app core.App) error {
+		_, err := extkit.MigrateUp(app, Name, x.Migrations())
 		return err
 	}
-	return kvv1.Delete(extkit.AppFor(ctx, s.app), in.Name)
+	if app.IsBootstrapped() {
+		return migrate(app)
+	}
+	app.OnBootstrap().Bind(&hook.Handler[*core.BootstrapEvent]{
+		Id:       "__kvMigrations__",
+		Priority: 1000, // innermost: its part after Next runs first
+		Func: func(e *core.BootstrapEvent) error {
+			if err := e.Next(); err != nil {
+				return err
+			}
+			return migrate(e.App)
+		},
+	})
+	return nil
 }
 
-// BindJS implements [extkit.JSBinder]: $kv in the app's page code and pb_hooks. Every call is local and sync (one
-// SQLite read or write), so none needs an Async form. Like the wire API, it never reaches private names.
-// Inside a transaction, a call is part of it.
+// BindJS implements [extkit.JSBinder]: $kv in the app's page code and pb_hooks, over whatever provides kv/v1. Every
+// call is local and sync (one SQLite read or write), so none needs an Async form. Inside a transaction, a call is part of it.
 func (*Extension) BindJS(app core.App, rt js.Runtime) {
 	n := rt.NewObject()
-	// get(name): the value's JSON, or "" when there is none
-	_ = n.Set("get", js.Blocking{Funcs: func(ctx context.Context, name string) (string, error) {
-		if err := public(name); err != nil {
-			return "", jsErr("get", err)
-		}
-		e, found, err := kvv1.Lookup(extkit.AppFor(ctx, app), name)
+	// get(name): the value's text, or null when there is none
+	_ = n.Set("get", js.Blocking{Funcs: func(ctx context.Context, name string) (any, error) {
+		v, found, err := kvv1.GetString(extkit.AppFor(ctx, app), name)
 		if err != nil || !found {
-			return "", jsErr("get", err)
+			return nil, jsErr("get", err)
 		}
-		return string(e.Value), nil
+		return v, nil
 	}})
 	_ = n.Set("set", js.Blocking{Funcs: func(ctx context.Context, name, value string) error {
-		if err := public(name); err != nil {
-			return jsErr("set", err)
-		}
-		_, err := kvv1.SetRaw(extkit.AppFor(ctx, app), name, json.RawMessage(value))
-		return jsErr("set", err)
+		return jsErr("set", kvv1.SetString(extkit.AppFor(ctx, app), name, value))
 	}})
 	_ = n.Set("delete", js.Blocking{Funcs: func(ctx context.Context, name string) error {
-		if err := public(name); err != nil {
-			return jsErr("delete", err)
-		}
 		return jsErr("delete", kvv1.Delete(extkit.AppFor(ctx, app), name))
 	}})
 	_ = n.Set("list", js.Blocking{Funcs: func(ctx context.Context, prefix string) (string, error) {
-		entries, err := publicList(extkit.AppFor(ctx, app), prefix)
+		entries, err := kvv1.List(extkit.AppFor(ctx, app), prefix)
 		if err != nil {
 			return "", jsErr("list", err)
 		}
@@ -159,7 +107,8 @@ func jsErr(op string, err error) error {
 
 const nativeGlobal = "__pocketone_kv"
 
-// jsPrelude builds $kv over the Go functions, which it takes off the global scope: values cross as JSON text.
+// jsPrelude builds $kv over the Go functions, which it takes off the global scope. Values are stored as JSON text; text
+// that isn't JSON (another writer's plain string) reads as that string.
 const jsPrelude = `(() => {
   const n = globalThis.__pocketone_kv;
   delete globalThis.__pocketone_kv;
@@ -167,10 +116,13 @@ const jsPrelude = `(() => {
     if (typeof s !== "string") throw new TypeError("$kv." + op + ": the name must be a string");
     return s;
   };
+  const parse = (text) => {
+    try { return JSON.parse(text); } catch { return text; }
+  };
   globalThis.$kv = Object.freeze({
     get: (k) => {
-      const raw = n.get(name("get", k));
-      return raw === "" ? null : JSON.parse(raw);
+      const text = n.get(name("get", k));
+      return text == null ? null : parse(text);
     },
     set: (k, value) => {
       const raw = JSON.stringify(value);
@@ -178,7 +130,7 @@ const jsPrelude = `(() => {
       n.set(name("set", k), raw);
     },
     delete: (k) => { n.delete(name("delete", k)); },
-    list: (prefix) => JSON.parse(n.list(prefix ?? "")),
+    list: (prefix) => JSON.parse(n.list(prefix ?? "")).map((e) => ({ ...e, value: parse(e.value) })),
   });
 })()`
 
@@ -202,10 +154,10 @@ type KvEntry = {
 
 /**
  * The app's key-value store (ext/kv, the kv/v1 contract): named JSON values kept without a collection or a migration,
- * in PocketBase's _params, so they ride along in backups. Names are 1 to 128 characters: letters, digits and
- * _ - . : / , starting with a letter or digit; start yours with a prefix of your own ("myapp/settings"). Values are any
- * JSON up to 1 MiB. Every call is local and sync. Inside a transaction (a $app.runInTransaction callback, a hook that
- * runs in one) a call is part of it: it reads what the transaction wrote, and a rollback undoes it.
+ * in PocketBase's _params, so they ride along in backups. The store is shared with the app's extensions:
+ * start your names with a prefix of your own ("myapp/settings"). Values are any JSON up to
+ * 1 MiB. Every call is local and sync. Inside a transaction (a $app.runInTransaction callback, a hook that runs in one) a
+ * call is part of it: it reads what the transaction wrote, and a rollback undoes it.
  */
 declare var $kv: {
   /**
@@ -214,7 +166,7 @@ declare var $kv: {
    * @returns the value, or null when the name has none
    * @example
    * const settings = $kv.get("myapp/settings") ?? { theme: "light" }
-   * @go kvv1.Get
+   * @go kvv1.GetObject
    */
   get(name: string): any
   /**
@@ -228,7 +180,7 @@ declare var $kv: {
    *   txApp.save(record)
    *   $kv.set("myapp/last", record.id) // undone if the transaction fails
    * })
-   * @go kvv1.Set
+   * @go kvv1.SetObject
    */
   set(name: string, value: any): void
   /**

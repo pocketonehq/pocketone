@@ -17,14 +17,14 @@ const settings = $kv.get("storytime/settings") ?? { title: "Story Time", minutes
 
 ```go
 var settings Settings
-found, err := kvv1.Get(app, "storytime/settings", &settings)
+found, err := kvv1.GetObject(app, "storytime/settings", &settings)
 ```
 
 There's no collection to create and no migration to write. Values live in PocketBase's own `_params` table, beside its
 settings, so they ride along in every backup. It's built into `pocketone` and on by default.
 
 The examples show each thing in TypeScript, as [Pages](../../pages/docs/index.md) page code or `pb_hooks`, and in
-Go. The Go examples use the contract's helpers (`kvv1` is `pocketone.dev/ext/contracts/kv/v1`).
+Go. In Go, `kvv1` is `pocketone.dev/ext/contracts/kv/v1`; call it from hooks, routes and jobs.
 
 ## Read and write values
 
@@ -40,13 +40,15 @@ $kv.delete("storytime/settings") // no error when there was nothing to delete
 ```
 
 ```go
-err := kvv1.Set(app, "storytime/settings", Settings{Title: "Story Time", Minutes: 10})
+err := kvv1.SetObject(app, "storytime/settings", Settings{Title: "Story Time", Minutes: 10})
 
 var s Settings
-found, err := kvv1.Get(app, "storytime/settings", &s) // found is false, and s untouched, when there's no value
+found, err := kvv1.GetObject(app, "storytime/settings", &s) // found is false, and s untouched, when there's no value
 
 err = kvv1.Delete(app, "storytime/settings")
 ```
+
+Go code can also store plain strings and whole numbers: `kvv1.SetString` and `GetString`, `SetInt` and `GetInt`.
 
 Every call is quick and local (one read or write of your app's database), so `$kv` has no `Async` forms. `set`
 replaces the whole value: to change one field, read the value, change it and set it again.
@@ -78,57 +80,41 @@ $kv.list("storytime/")
 ```
 
 ```go
-entries, err := kvv1.List(app, "storytime/") // each has Name, Value (JSON), Created, Updated
+entries, err := kvv1.List(app, "storytime/") // each has Name, Value (a string), Created, Updated
 ```
 
 `$kv.list()` with no prefix returns every value in the store.
 
 ## Names
 
-A name is 1 to 128 characters: letters, digits and `_ - . : /`, starting with a letter or digit. Start yours with a
-prefix of your own, such as your app's or extension's name (`storytime/settings`), so they never meet another
-extension's. A name that breaks these rules throws (in Go, returns `kvv1.ErrInvalidName`).
-
-Names starting with `_` are private to Go code on the app. Extensions keep their secrets there (LLM's provider keys
-are `_llm/settings`): `$kv`, the API and agents can't read, change or list them.
+The store is one flat list, shared with your app's extensions. Start your names with a
+prefix of your own, such as your app's or extension's name (`storytime/settings`), so they never meet another's.
 
 A value is at most 1 MiB of JSON. For more than that, or for many similar things you want to filter, sort or let users
 own, use a collection.
 
 ## From outside the app
 
-Superusers can read and change values from the API, the `pocketone` command and agents, for example to fix a setting
-on a live app:
+Only your app's code reaches the store: it has no API, MCP tools or commands. To change a value on a live app, add a
+route to `pb_hooks` that decides who may:
 
-```bash
-curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/kv/v1?prefix=storytime/"           # list
-curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/kv/v1/get?name=storytime/settings" # one value
-curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings","value":{"minutes":15}}' \
-  https://app.example.com/api/_c/kv/v1/set
-curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings"}' https://app.example.com/api/_c/kv/v1/delete
+```js
+routerAdd("POST", "/api/storytime/minutes", (e) => {
+  const settings = $kv.get("storytime/settings") ?? {}
+  $kv.set("storytime/settings", { ...settings, minutes: Number(e.requestInfo().body.minutes) })
+  return e.noContent(204)
+}, $apis.requireSuperuserAuth())
 ```
 
-`$TOKEN` is a superuser's token, or an [API token](../../api-tokens/README.md) with the `kv:read` scope (list, get) or
-`kv` (all four). From your project folder, `pocketone remote kv` does the same on the project's remote:
-
-```bash
-pocketone remote kv list --prefix storytime/
-pocketone remote kv get --name storytime/settings
-pocketone remote kv set --name storytime/settings --value '{"minutes":15}'   # --value @settings.json reads a file
-pocketone remote kv delete --name storytime/settings
-```
-
-Agents get them as MCP tools (`kv_list`, `kv_get`, `kv_set`, `kv_delete`). Users and guests can't reach the store:
-your page code decides what, if anything, they see.
+An extension's settings are changed on its own page in the dashboard's Settings.
 
 ## Good to know
 
-- **Where values live:** the value named `storytime/settings` is the `_params` row with id `kv:storytime/settings`.
-  The `kv:` prefix keeps your names apart from PocketBase's own rows (its `settings`) and from rows other extensions
-  keep there. Read and write through `$kv` or the helpers, never the table.
-- **Transactions:** the Go helpers take any `core.App`, so inside `app.RunInTransaction` pass the transaction's app and
-  the write is part of it. In JavaScript, `$kv` is part of the transaction it's called in, a `$app.runInTransaction`
-  callback's or a hook's:
+- **Where values live:** the value named `storytime/settings` is the row `kv:storytime/settings` in `_params`. Extensions
+  keep their settings under names like `_llm/settings`, so `$kv.list()` returns those too. PocketBase's own settings
+  aren't in the store: read them with `$app.settings()`.
+- **Transactions:** in Go, inside `app.RunInTransaction` pass the transaction's app and the read or write is part of it.
+  In JavaScript, `$kv` is part of the transaction it's called in, a `$app.runInTransaction` callback's or a hook's:
 
   ```js
   $app.runInTransaction((txApp) => {
@@ -136,8 +122,8 @@ your page code decides what, if anything, they see.
     $kv.set("storytime/last", record.id) // undone if the transaction fails
   })
   ```
-- **Turning it off:** `kv: {enabled: false}` in `pocketone.yaml` removes `$kv` and the API. The Go helpers keep
-  working, since they need nothing but the database.
+- **Turning it off:** `kv: {enabled: false}` in `pocketone.yaml` removes `$kv` and turns off the extensions
+  that keep their settings here.
 
 ## Next
 

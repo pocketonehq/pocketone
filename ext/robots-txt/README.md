@@ -52,7 +52,7 @@ It's built into `pocketone` and on in every app: a member of the [standard set](
 made with `standard.New()` has it too. On its own:
 
 ```go
-extkit.Setup(app, []extkit.Extension{robotstxt.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), robotstxt.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/robots-txt`.
@@ -149,7 +149,7 @@ It's served as `text/plain` with a five-minute `Cache-Control`, for `GET` and `H
 | [Pages](../pages/README.md) | `+config.js` `private: ["/account"]` makes those prefixes private. A `pb_pages/robots.txt` answers instead of the generated file: this extension's middleware runs just inside Pages' and only fills a 404. |
 | [MCP](../mcp/README.md) | Adds `Disallow: /mcp`. |
 | [Settings](../settings/README.md) | Shows the form (settings/v1). |
-| [Key-Value Store](../kv/README.md) | Keeps the settings (kv/v1, the private name `_robots-txt/settings`). |
+| [Key-Value Store](../kv/README.md) | Required: keeps the settings (kv/v1, `_robots-txt/settings`). |
 | [Multisite](../multisite/README.md) | Every instance answers its own `/robots.txt` with its own rules and URLs. |
 
 ### Add a rule from Go
@@ -183,12 +183,13 @@ import (
 
 	robotstxtv1 "pocketone.dev/ext/contracts/robotstxt/v1"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	robotstxt "pocketone.dev/ext/robots-txt"
 )
 
 func main() {
 	app := pocketbase.New()
-	if _, err := extkit.Setup(app, []extkit.Extension{robotstxt.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), robotstxt.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	robotstxtv1.Add(app, robotstxtv1.Rule{Disallow: "/search", Source: "example"})

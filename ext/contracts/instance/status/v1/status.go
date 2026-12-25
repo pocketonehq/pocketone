@@ -2,7 +2,7 @@
 // (starting, running, idle, failed), as it changes. The host's supervisor decides it: an instance is running once its
 // health endpoint answers, and idle or failed when its runtime reports that it ended (runtime/v1's ExitNotifier).
 //
-// A host-scope service contract; ext/multisite provides it by default.
+// A host-scope internal contract; ext/multisite provides it by default.
 package statusv1
 
 import (

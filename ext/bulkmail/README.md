@@ -25,7 +25,7 @@ In your own Go build, register the extension before the app starts. Bind it into
 mail := bulkmail.New(bulkmail.Config{Rate: 5, Daily: 5000})
 
 app := pocketbase.New()
-extkit.MustRegister(app, mail)
+extkit.MustRegister(app, kv.New(), mail) // kv keeps its settings
 jsvm.MustRegister(app, jsvm.Config{OnInit: func(rt js.Runtime) { extkit.BindJS(app, rt, mail) }})
 app.Start()
 ```
@@ -101,9 +101,8 @@ frontend, say), set **Settings → Extensions → API URL** to the address that 
 and this app at `https://api.example.com`, set it to `https://api.example.com`; otherwise unsubscribe links open
 the frontend, which has no such page, and one-click unsubscribe fails.
 
-The settings are stored in the app's [key-value store](../kv/README.md) under the private name `_bulkmail/settings`
-(only Go code reaches it), so they go along with its backups. Secrets are
-never shown again after saving.
+The settings are stored in the app's [key-value store](../kv/README.md) as `_bulkmail/settings`, so they go along with its
+backups. The screen never shows secrets again after saving; the app's own code can read them in the store.
 
 ## Use
 
@@ -409,6 +408,7 @@ import (
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
 	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/kv"
 )
 
 func main() {
@@ -422,7 +422,7 @@ func main() {
 		Rate:  5,    // messages per second
 		Daily: 5000, // messages per day; bulkmail.NoBulkMail forbids sending
 	})
-	extkit.MustRegister(app, mail)
+	extkit.MustRegister(app, kv.New(), mail) // kv keeps its settings
 
 	jsvm.MustRegister(app, jsvm.Config{
 		OnInit: func(rt js.Runtime) { extkit.BindJS(app, rt, mail) }, // $bulkmail in JS hooks

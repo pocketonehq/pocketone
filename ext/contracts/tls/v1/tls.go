@@ -1,7 +1,7 @@
 // Package tlsv1 is the tls/v1 contract: the TLS of a multisite host's main listener (automatic certificates). With
 // no provider the host uses the certificate files in its `server` section, or plain HTTP.
 //
-// A host-scope service contract: providers register on the host's scope (ProvideIn), not on an app.
+// A host-scope internal contract: providers register on the host's scope (ProvideIn), not on an app.
 package tlsv1
 
 import (

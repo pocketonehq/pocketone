@@ -11,7 +11,7 @@ Another extension issues API tokens for an account and revokes them, in Go. The 
 ([oauth/v1](/docs/contracts/oauth/v1)) issues its access tokens this way: each one is an ordinary API token, bound to
 the client that asked for it and the resource it's for, and listed and revocable beside the account's other tokens.
 
-A service contract ([issue.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/api-tokens/issue/v1/issue.go)): Go only, no HTTP operations. Clients create their own tokens through
+An internal contract ([issue.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/api-tokens/issue/v1/issue.go)): Go only, no HTTP operations. Clients create their own tokens through
 [api-tokens/v1](/docs/contracts/api-tokens/v1)'s token API.
 
 ## Use

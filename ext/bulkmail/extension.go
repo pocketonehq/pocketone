@@ -10,7 +10,7 @@ import (
 // Extension is bulk mail as a PocketOne extension ([extkit.Extension]): the same value works on a standalone app and
 // on every instance a multisite host runs on PocketOne. It is a member of ext/standard's set.
 //
-//	extkit.MustRegister(app, bulkmail.New(bulkmail.Config{})) // one app
+//	extkit.MustRegister(app, kv.New(), bulkmail.New(bulkmail.Config{})) // one app
 //	set.BulkMail = bulkmail.New(bulkmail.Config{})            // the standard set: every app built from it
 //
 // On Pocker, an instance's `extensions.bulkmail` settings apply over the Config given to New: `rate`, `daily` (0 means this app may not send bulk mail; the screens say so) and
@@ -51,7 +51,8 @@ func (p *Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
 		Implements: extkit.IDs("bulkmail/v1", "mail.suppression/v1"),
 		Defaults:   extkit.IDs("mail.suppression/v1"),
-		WorksWith:  extkit.IDs("settings/v1", "kv/v1", "mail.feedback/v1", "api-url/v1"),
+		Requires:   extkit.IDs("kv/v1"), // its settings are there
+		WorksWith:  extkit.IDs("settings/v1", "mail.feedback/v1", "api-url/v1"),
 	}
 }
 

@@ -5,7 +5,7 @@ A multisite host checks an API token one of its instances issued. `pocketone log
 to the instance (its oauth/v1) and get the instance's own token. Where the host, not the instance, answers deploy/v1
 and remote/v1, the host checks that token with this contract, so signing in works the same way on every host.
 
-A service contract ([tokens.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/tokens/v1/tokens.go)), one provider, on the host's scope. It holds no auth of its own: the host
+An internal contract ([tokens.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/tokens/v1/tokens.go)), one provider, on the host's scope. It holds no auth of its own: the host
 decides what an instance token may do there (for example, only the instance's superusers may deploy).
 
 ## Use

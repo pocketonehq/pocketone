@@ -19,7 +19,7 @@ What every provider serves the same way, the contract owns:
 A provider brings the protocol, sign-in and any tools of its own ([MCP](../../../mcp/README.md) adds built-in tools,
 named `pb_…`, over the REST API). Replace it and the contract tools stay.
 
-A service ([mcp.go](mcp.go)).
+An internal contract ([mcp.go](mcp.go)).
 
 ## Use
 

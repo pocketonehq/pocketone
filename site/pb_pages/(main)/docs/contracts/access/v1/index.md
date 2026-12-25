@@ -14,7 +14,7 @@ and the grants it gives (`billing`, `billing:read@all`). A caller holds the unio
 Three layers: extension defaults ([`AddDefault`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/access/v1/access.go)), `pocketone.yaml`, and Settings. A superuser may switch
 off any default or yaml row. The superusers row ([`SuperuserRow`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/access/v1/access.go), `*@all`) is fixed.
 
-A Go-only service ([access.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/access/v1/access.go)), one provider per app: [Access](/docs/extensions/access).
+An internal contract ([access.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/access/v1/access.go)), one provider per app: [Access](/docs/extensions/access).
 
 ## Use
 

@@ -1,7 +1,7 @@
 // Package deployv1 is the deploy/v1 contract: a project's code files on an app (check, upload, commit, list, read,
 // write, delete, tree). Restart and logs are remote/v1's, which it requires.
 //
-// A routed contract: its provider is an http.Handler serving the file API under /api/_c/deploy/v1/ (ext/deploy on a
+// A wire contract, routed: its provider is an http.Handler serving the file API under /api/_c/deploy/v1/ (ext/deploy on a
 // standalone app; a multisite host provides it for its instances, because Docker runs stock PocketBase images with
 // nothing of ours inside). The API's operations:
 //

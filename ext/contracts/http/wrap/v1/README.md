@@ -8,7 +8,7 @@ summary: "Middleware around everything a multisite host serves, nested in order.
 Middleware around everything a multisite host serves: health, every instance, forwarded requests. Wrappers nest in
 provider order, the first outermost (a Server-Timing header first, so it measures everything inside it).
 
-A host-scope service contract, many providers in order ([wrap.go](wrap.go)).
+A host-scope internal contract, many providers in order ([wrap.go](wrap.go)).
 
 ## Use
 

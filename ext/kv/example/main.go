@@ -1,6 +1,5 @@
-// Command example is a PocketBase app with the key-value store (kv/v1): page code and pb_hooks get $kv, and
-// superusers read and change values at /api/_c/kv/v1, e.g.
-// `curl -H "Authorization: <superuser token>" "http://127.0.0.1:8090/api/_c/kv/v1/get?name=example/greeting"`.
+// Command example is a PocketBase app with the key-value store (kv/v1): page code and pb_hooks get $kv, Go
+// code the kvv1 functions.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password.
 package main
@@ -24,11 +23,10 @@ func main() {
 	}
 	// a value from Go, kept until someone changes it
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
-		var greeting string
-		if found, err := kvv1.Get(e.App, "example/greeting", &greeting); err != nil {
+		if _, found, err := kvv1.GetString(e.App, "example/greeting"); err != nil {
 			return err
 		} else if !found {
-			if err := kvv1.Set(e.App, "example/greeting", "Hello from the key-value store"); err != nil {
+			if err := kvv1.SetString(e.App, "example/greeting", "Hello from the key-value store"); err != nil {
 				return err
 			}
 		}

@@ -13,7 +13,7 @@ Creem is always the merchant of record: it collects and files sales tax and VAT 
 ## Install
 
 ```go
-extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/creem`. It talks to Creem's API over plain HTTP, with no Creem SDK.
@@ -76,7 +76,7 @@ links to single objects in its dashboard, so Billing shows none.
 |---|---|
 | [Billing](https://pocketone.dev/docs/extensions/billing) | Creem provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Creem's settings page, Settings → Extensions → Creem. |
-| [KV](https://pocketone.dev/docs/extensions/kv) | The keys are stored privately in the key-value store, never readable over its API. |
+| [KV](https://pocketone.dev/docs/extensions/kv) | Required: the keys are stored there as `_creem/settings`. |
 
 ## Example
 
@@ -104,13 +104,14 @@ import (
 	"pocketone.dev/ext/creem"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/settings"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	exts := []extkit.Extension{settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}
+	exts := []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}

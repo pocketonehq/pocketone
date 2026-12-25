@@ -13,7 +13,7 @@ The code is the `pb_*` folders except `pb_data` and `pb_cache`, `package.json` a
 `patches/`, and the production `node_modules` tree at the top. **`pb_data` and `pb_cache` are never reachable through
 this contract.**
 
-A service contract ([fs.go](fs.go)), one provider. It holds no request lookup and no auth: callers say which instance
+An internal contract ([fs.go](fs.go)), one provider. It holds no request lookup and no auth: callers say which instance
 by id, and decide for themselves who may call them.
 
 ## Use

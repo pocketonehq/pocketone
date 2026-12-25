@@ -16,8 +16,8 @@ A contract is a promise with a name and a version. `remote/v1` promises one thin
 afar*. It says what you can ask and what you get back. It says nothing about how.
 
 An extension that keeps the promise **provides** the contract. Everything else talks to the contract, never to the
-extension behind it: the dashboard, the `pocketone` command, an AI agent over MCP, your `pb_hooks`, and other
-extensions.
+extension behind it: other extensions, your `pb_hooks` and, for a [wire contract](#internal-and-wire-contracts), the
+dashboard, the `pocketone` command and an AI agent over MCP.
 
 That's the whole rule: **every API an extension offers is a contract.** Extensions never import each other. The one
 exception is an extension's own dashboard screens, which may call its unpublished routes under
@@ -48,6 +48,32 @@ Some contracts have one provider and will likely keep it. [litestream/v1](/docs/
 what Litestream does, so it has Litestream's name. It's a contract for the other reasons below: one surface, the same
 checks on every path, and hooks.
 
+## Internal and wire contracts
+
+Who can call a contract depends on which of two kinds it is:
+
+| | Who calls it | Examples |
+|---|---|---|
+| **Wire contract** | Clients, over HTTP, the `pocketone` command or MCP, and code in the app | `remote/v1`, `deploy/v1`, `billing/v1` |
+| **Internal contract** | Only code in the app: extensions, and your own JS where the contract or an extension offers it (`$kv`) | `kv/v1`, `cache/v1`, `payments/v1` |
+
+Both are Go interfaces with a name and a version, provided, required and replaced the same way. A wire contract also
+marks methods as **operations**, and each operation is an endpoint, a command, a tool and a hook. An internal contract
+has none, so there's no address for it under `/api/_c/` and no token scope to grant.
+
+- **Why one is internal:** it's what features are built on (`kv/v1` holds every extension's settings, keys included), or
+  it deals in things that can't be sent to a client, such as middleware (`http.wrap/v1`) or TLS settings (`tls/v1`).
+- **What people see of one** comes from the extension that provides or uses it. `robotstxt/v1` is internal, and its
+  provider serves `/robots.txt`; `mcp/v1` is internal, and its provider serves `/mcp`.
+- **A wire contract can keep methods to code.** `mail.feedback/v1`'s providers raise their reports as Go events, and its
+  `status` operation tells any client whether bounces come back.
+- **Many providers:** when several extensions provide a wire contract, an operation asks each one and answers with one
+  entry per provider.
+- **Routed:** a wire contract whose API its provider writes by hand, because a protocol fixes its shape (`oauth/v1`) or it
+  carries files (`deploy/v1`). It's served under `/api/_c/<id>/` too, and provided, chosen and listed like any other.
+
+The [catalogue](/docs/contracts#all-contracts) says which kind each contract is.
+
 ## Why it matters
 
 - **Swap anything.** Any extension that provides a contract can stand in for another. One line in `pocketone.yaml`
@@ -59,17 +85,17 @@ checks on every path, and hooks.
   `/api/_ext/<extension>/` routes); only paths a standard fixes stay at the root
   (`/.well-known/*`, `/mcp`, and the fallback `/llms.txt`, `/robots.txt` and `/sitemap.xml` (extensions llms-txt,
   robots-txt and sitemap-xml), which an app's own files replace).
-- **Written once, reachable everywhere.** A contract's interface is the source for everything around it. Each
+- **Written once, reachable everywhere.** A wire contract's interface is the source for everything around it. Each
   operation is at once an HTTP endpoint, a `pocketone remote` command, an MCP tool, a hook in Go and in `pb_hooks`,
   and a typed client call. Every one of those paths passes the same checks: superusers only unless the operation is
   public, the token's scopes, and the action hooks.
-- **Nothing hidden.** Each app prints who provides what when it starts; `pocketone remote whoami` lists the contracts
+- **Nothing hidden.** Each app prints who provides what when it starts; `pocketone remote whoami` lists the wire contracts
   an app offers; the [catalogue](/docs/contracts#all-contracts) lists every contract with the extensions that provide it, require it and
   work with it.
 
 ## What one interface gives you
 
-Write the interface, run `go generate`, and a contract like `remote/v1` gets all of this:
+Write the interface, mark its operations, run `go generate`, and a wire contract like `remote/v1` gets all of this:
 
 | Surface | `remote/v1` |
 |---|---|
@@ -109,19 +135,6 @@ standard: deploy/v1 ← deploy (default)
   it, so `pocketone remote logs` works there too. The host's own parts are contracts as well: what runs instances
   (`runtime/v1`, Pocker or Docker), what admits requests (`gate/v1`), its TLS (`tls/v1`).
 
-## Operations, and what stays in Go
-
-Every contract is a Go interface other extensions call in the same process. Each method the contract marks as an
-**operation** is also an HTTP endpoint, a command, an MCP tool and a hook, as above (`remote/v1`, `deploy/v1`).
-Methods that aren't operations stay in Go: middleware, TLS settings, the chain mail goes through when SMTP is off
-(`mail.fallback/v1`). One contract can have both: `mail.feedback/v1`'s providers raise their reports as Go events, and
-its `status` operation tells any client whether bounces come back.
-
-- **Many providers:** when several extensions provide a contract, an operation asks each one and answers with one
-  entry per provider.
-- **Routed:** an API that a protocol shapes (`oauth/v1`), served as it is under `/api/_c/<id>/`, but still provided,
-  chosen and listed like any other contract.
-
 ## Versions
 
 A contract's id carries its major version only: `remote/v1`. Within `v1` the promise doesn't change. Changing it
@@ -153,7 +166,10 @@ covers when and how.
 
 | Word | Meaning |
 |---|---|
-| **Contract** | A named, versioned promise: a Go interface plus the API, commands, tools and hooks generated from it. |
+| **Contract** | A named, versioned promise: a Go interface that extensions provide and call. |
+| **Wire contract** | A contract clients can call too: its operations are an API, commands, MCP tools and hooks (`remote/v1`). |
+| **Internal contract** | A contract only code in the app can call: no API, commands, tools or token scopes (`kv/v1`, `cache/v1`). |
+| **Operation** | A method of a wire contract that clients can call. |
 | **Types package** | Versioned data two or more contracts share, in `ext/contracts/types/<name>/vN/`. Never provided or required. |
 | **Provide** | An extension keeps the promise for an app. |
 | **Require** | An extension can't work without the contract; without a provider it's turned off, and the startup lines say why. |
@@ -168,57 +184,57 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 
 <!-- contracts:catalogue (generated by `go run ./.github/extensions contracts`; edit each contract's README front matter) -->
 
-| Contract | What it promises | Provided by | Required by | Works with | Owners |
-|---|---|---|---|---|---|
-| [`access/v1`](/docs/contracts/access/v1) | The app's policy: which auth collections, and which of their records, hold which contract scopes; the gate in extkit.Run asks it on every call. | access (default) |  |  | @benallfree |
-| [`api-tokens.issue/v1`](/docs/contracts/api-tokens.issue/v1) | Issue and revoke an app's API tokens on an account's behalf, in Go (an OAuth server's access tokens). | api-tokens | oauth-server |  | @benallfree |
-| [`api-tokens.verify/v1`](/docs/contracts/api-tokens.verify/v1) | Another server checks an app's API token: who it acts as and what it may do. | api-tokens |  |  | @benallfree |
-| [`api-tokens/v1`](/docs/contracts/api-tokens/v1) | An app's API tokens: check one, register scopes, read a request's token, limit in-process requests; the token API. | api-tokens | oauth-server | deploy, mcp, remotes | @benallfree |
-| [`api-url/v1`](/docs/contracts/api-url/v1) | The address this app's API is reached at, for links and webhook addresses, when the Application URL is a separate site. | api-url (default) |  | billing, bulkmail, ses | @benallfree |
-| [`billing/v1`](/docs/contracts/billing/v1) | Sell subscriptions and one-time purchases from an app: checkout, who bought what, entitlements and item events, whatever processor takes the money. | billing (default) |  |  | @benallfree |
-| [`bulkmail/v1`](/docs/contracts/bulkmail/v1) | Run bulk mail campaigns: count an audience; start, pause, resume, cancel, preview and test a campaign; send a mail template. | bulkmail |  |  | @benallfree |
-| [`cache.clear/v1`](/docs/contracts/cache.clear/v1) | Emptying an app's cache buckets, one or all, from the dashboard, the CLI or an agent. | cache (default) |  |  | @benallfree |
-| [`cache/v1`](/docs/contracts/cache/v1) | Named buckets of bytes an app keeps for a while, with limits and eviction; memory, disk or a shared cache behind it. | cache (default) | mothership | pages | @benallfree |
-| [`cli.commands/v1`](/docs/contracts/cli.commands/v1) | The pocketone command tree: every contract operation as a remote command by default; extensions replace or add commands. | desktop |  |  | @benallfree |
-| [`deploy/v1`](/docs/contracts/deploy/v1) | A project's code files on an app: check, upload, commit, list, read, write, delete, tree. | deploy (default) |  |  | @benallfree |
-| [`gate/v1`](/docs/contracts/gate/v1) | What admits requests on a multisite host: peer checks, client IPs and rate limits, in order. | firewall |  |  | @benallfree |
-| [`http.wrap/v1`](/docs/contracts/http.wrap/v1) | Middleware around everything a multisite host serves, nested in order. | servertiming |  |  | @benallfree |
-| [`instance.fs/v1`](/docs/contracts/instance.fs/v1) | An instance's code files on disk: its folder, a cache folder, one writers' lock and a restart around a change. | deploy (default), docker, pocker | deploy |  | @benallfree |
-| [`instance.lookup/v1`](/docs/contracts/instance.lookup/v1) | A multisite host asks what a hostname it doesn't know serves. | mothership |  |  | @benallfree |
-| [`instance.resolve/v1`](/docs/contracts/instance.resolve/v1) | On a control plane: what a hostname serves for an edge, and the records the answer was built from. | mothership (default) | mothership |  | @benallfree |
-| [`instance.source/v1`](/docs/contracts/instance.source/v1) | The instance record a multisite host serves, and where the records come from. | mothership | pocker |  | @benallfree |
-| [`instance.status/v1`](/docs/contracts/instance.status/v1) | A multisite host reports each instance's state (starting, running, idle, failed) as it changes. |  |  |  | @benallfree |
-| [`instance.tokens/v1`](/docs/contracts/instance.tokens/v1) | A multisite host checks an API token one of its instances issued, to accept it on the routes it answers. | pocker |  |  | @benallfree |
-| [`instance.watch/v1`](/docs/contracts/instance.watch/v1) | An edge follows a control plane lazily: one stream, hostnames watched as requests name them. | mothership |  |  | @benallfree |
-| [`kv/v1`](/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | access, api-url, billing, bulkmail, creem, llm, llm-search, llms-txt, oauth-server, paddle, robots-txt, ses, sitemap-xml, stripe | @benallfree |
-| [`litestream/v1`](/docs/contracts/litestream/v1) | The recorded history of an app's database: how far back it goes, and restoring the database to a moment in it. | litestream |  |  | @benallfree |
-| [`llm.align/v1`](/docs/contracts/llm.align/v1) | Forced alignment: audio and the exact words spoken in it in, the time of every line and word out. | llm |  |  | @benallfree |
-| [`llm.chat/v1`](/docs/contracts/llm.chat/v1) | Stored conversations with a language model: start a chat, send to it, read its history, find and forget chats by the app's own meta. | llm-chat |  |  | @benallfree |
-| [`llm.embed/v1`](/docs/contracts/llm.embed/v1) | Turn texts into vectors for search by meaning: texts in, one vector each out. | llm |  | llm-search | @benallfree |
-| [`llm.image/v1`](/docs/contracts/llm.image/v1) | Make pictures from a prompt, and from reference pictures you give it; they come back as files. | llm |  |  | @benallfree |
-| [`llm.ledger/v1`](/docs/contracts/llm.ledger/v1) | What an app's model calls used and cost, from the ledger every llm.* call leaves, and how much of each limit is left. | llm |  |  | @benallfree |
-| [`llm.music/v1`](/docs/contracts/llm.music/v1) | Make music from a prompt and lyrics, as a job: start it, follow it, fetch its files (or wait for them). | llm |  |  | @benallfree |
-| [`llm.search/v1`](/docs/contracts/llm.search/v1) | RAG knowledge bases (buckets) with hybrid search: sources (files, folders, zips, pages, Git repositories, collections) kept current, one embedding model per app. | llm-search |  | llm-chat | @benallfree |
-| [`llm.speech/v1`](/docs/contracts/llm.speech/v1) | Read text aloud: text in, an audio file out, in a voice the model offers or one cloned from a clip. | llm |  |  | @benallfree |
-| [`llm.text/v1`](/docs/contracts/llm.text/v1) | Ask a language model: a prompt or a conversation in, text (or JSON matching a schema) out, whole or streamed. | llm | llm-chat |  | @benallfree |
-| [`llm.transcribe/v1`](/docs/contracts/llm.transcribe/v1) | Write down what's said in audio: an audio file in, text out. | llm |  |  | @benallfree |
-| [`llm.video/v1`](/docs/contracts/llm.video/v1) | Make video from a prompt (and a first frame), as a job: start it, follow it, fetch its files (or wait for them). | llm |  |  | @benallfree |
-| [`llmstxt/v1`](/docs/contracts/llmstxt/v1) | The app's /llms.txt for agents browsing the site, built from sections any extension or pb_hooks file adds. | llms-txt (default) |  | mcp, pages | @benallfree |
-| [`mail.fallback/v1`](/docs/contracts/mail.fallback/v1) | Where an app's mail goes when SMTP is off: a chain of providers that send it or pass it on. | mailrelay, mailtrap |  |  | @benallfree |
-| [`mail.feedback.ses/v1`](/docs/contracts/mail.feedback.ses/v1) | Where Amazon SNS delivers SES bounce and complaint notifications; raised as mail.feedback/v1 events. | ses |  |  | @benallfree |
-| [`mail.feedback/v1`](/docs/contracts/mail.feedback/v1) | Mail providers' reports (bounces, complaints, unsubscribes) raised as events any extension can act on, whichever provider sent them. | ses |  | bulkmail | @benallfree |
-| [`mail.suppression/v1`](/docs/contracts/mail.suppression/v1) | Addresses an app must not send bulk mail to, the topics each unsubscribed from, and the unsubscribe and preferences links in every bulk message. | bulkmail (default) |  |  | @benallfree |
-| [`mcp/v1`](/docs/contracts/mcp/v1) | The app's MCP endpoint at /mcp, with every provided contract's operations as tools. | mcp (default) |  | wasm | @benallfree |
-| [`oauth/v1`](/docs/contracts/oauth/v1) | The app's OAuth 2.1 authorization server, so the CLI and MCP clients can sign in. | oauth-server |  | mcp | @benallfree |
-| [`payments/v1`](/docs/contracts/payments/v1) | What a payment processor does for an app (checkout, portal, subscriptions, refunds, webhooks), one interface for Stripe, Paddle, Creem and the rest. | creem, paddle, stripe |  | billing | @benallfree |
-| [`remote/v1`](/docs/contracts/remote/v1) | Remote control of an app: whoami, status, restart, logs. The base every client starts from. | docker, remotes (default) | deploy |  | @benallfree |
-| [`robotstxt/v1`](/docs/contracts/robotstxt/v1) | The app's /robots.txt, built from rules any extension or pb_hooks file adds, plus the app's private paths and whether it may be indexed at all. | robots-txt (default) |  | mcp, pages, sitemap-xml | @benallfree |
-| [`runtime/v1`](/docs/contracts/runtime/v1) | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
-| [`settings/v1`](/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | access, api-tokens, api-url, billing, bulkmail, creem, litestream, llm, llm-search, llms-txt, mailrelay, paddle, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
-| [`sitemapxml/v1`](/docs/contracts/sitemapxml/v1) | The app's /sitemap.xml, built from URL sources any extension or pb_hooks file adds. | sitemap-xml (default) |  | pages | @benallfree |
-| [`templates/v1`](/docs/contracts/templates/v1) | An extension's own pages as Go templates a project can eject and edit. | templates |  | oauth-server | @benallfree |
-| [`tls/v1`](/docs/contracts/tls/v1) | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |
-| [`vacuum/v1`](/docs/contracts/vacuum/v1) | Compacting an app's databases so freed space goes back to the disk, and when it last happened. | vacuum |  |  | @benallfree |
+| Contract | Kind | What it promises | Provided by | Required by | Works with | Owners |
+|---|---|---|---|---|---|---|
+| [`access/v1`](/docs/contracts/access/v1) | internal | The app's policy: which auth collections, and which of their records, hold which contract scopes; the gate in extkit.Run asks it on every call. | access (default) |  |  | @benallfree |
+| [`api-tokens.issue/v1`](/docs/contracts/api-tokens.issue/v1) | internal | Issue and revoke an app's API tokens on an account's behalf, in Go (an OAuth server's access tokens). | api-tokens | oauth-server |  | @benallfree |
+| [`api-tokens.verify/v1`](/docs/contracts/api-tokens.verify/v1) | wire | Another server checks an app's API token: who it acts as and what it may do. | api-tokens |  |  | @benallfree |
+| [`api-tokens/v1`](/docs/contracts/api-tokens/v1) | wire | An app's API tokens: check one, register scopes, read a request's token, limit in-process requests; the token API. | api-tokens | oauth-server | deploy, mcp, remotes | @benallfree |
+| [`api-url/v1`](/docs/contracts/api-url/v1) | internal | The address this app's API is reached at, for links and webhook addresses, when the Application URL is a separate site. | api-url (default) |  | billing, bulkmail, ses | @benallfree |
+| [`billing/v1`](/docs/contracts/billing/v1) | wire | Sell subscriptions and one-time purchases from an app: checkout, who bought what, entitlements and item events, whatever processor takes the money. | billing (default) |  |  | @benallfree |
+| [`bulkmail/v1`](/docs/contracts/bulkmail/v1) | wire | Run bulk mail campaigns: count an audience; start, pause, resume, cancel, preview and test a campaign; send a mail template. | bulkmail |  |  | @benallfree |
+| [`cache.clear/v1`](/docs/contracts/cache.clear/v1) | wire | Emptying an app's cache buckets, one or all, from the dashboard, the CLI or an agent. | cache (default) |  |  | @benallfree |
+| [`cache/v1`](/docs/contracts/cache/v1) | internal | Named buckets of bytes an app keeps for a while, with limits and eviction; memory, disk or a shared cache behind it. | cache (default) | mothership | pages | @benallfree |
+| [`cli.commands/v1`](/docs/contracts/cli.commands/v1) | internal | The pocketone command tree: every contract operation as a remote command by default; extensions replace or add commands. | desktop |  |  | @benallfree |
+| [`deploy/v1`](/docs/contracts/deploy/v1) | wire | A project's code files on an app: check, upload, commit, list, read, write, delete, tree. | deploy (default) |  |  | @benallfree |
+| [`gate/v1`](/docs/contracts/gate/v1) | internal | What admits requests on a multisite host: peer checks, client IPs and rate limits, in order. | firewall |  |  | @benallfree |
+| [`http.wrap/v1`](/docs/contracts/http.wrap/v1) | internal | Middleware around everything a multisite host serves, nested in order. | servertiming |  |  | @benallfree |
+| [`instance.fs/v1`](/docs/contracts/instance.fs/v1) | internal | An instance's code files on disk: its folder, a cache folder, one writers' lock and a restart around a change. | deploy (default), docker, pocker | deploy |  | @benallfree |
+| [`instance.lookup/v1`](/docs/contracts/instance.lookup/v1) | internal | A multisite host asks what a hostname it doesn't know serves. | mothership |  |  | @benallfree |
+| [`instance.resolve/v1`](/docs/contracts/instance.resolve/v1) | internal | On a control plane: what a hostname serves for an edge, and the records the answer was built from. | mothership (default) | mothership |  | @benallfree |
+| [`instance.source/v1`](/docs/contracts/instance.source/v1) | internal | The instance record a multisite host serves, and where the records come from. | mothership | pocker |  | @benallfree |
+| [`instance.status/v1`](/docs/contracts/instance.status/v1) | internal | A multisite host reports each instance's state (starting, running, idle, failed) as it changes. |  |  |  | @benallfree |
+| [`instance.tokens/v1`](/docs/contracts/instance.tokens/v1) | internal | A multisite host checks an API token one of its instances issued, to accept it on the routes it answers. | pocker |  |  | @benallfree |
+| [`instance.watch/v1`](/docs/contracts/instance.watch/v1) | wire | An edge follows a control plane lazily: one stream, hostnames watched as requests name them. | mothership |  |  | @benallfree |
+| [`kv/v1`](/docs/contracts/kv/v1) | internal | An app's key-value store: named strings (settings, small state) with no collection or migration. | kv (default) | access, api-url, billing, bulkmail, creem, llm, llm-search, llms-txt, oauth-server, paddle, robots-txt, ses, sitemap-xml, stripe |  | @benallfree |
+| [`litestream/v1`](/docs/contracts/litestream/v1) | wire | The recorded history of an app's database: how far back it goes, and restoring the database to a moment in it. | litestream |  |  | @benallfree |
+| [`llm.align/v1`](/docs/contracts/llm.align/v1) | wire | Forced alignment: audio and the exact words spoken in it in, the time of every line and word out. | llm |  |  | @benallfree |
+| [`llm.chat/v1`](/docs/contracts/llm.chat/v1) | wire | Stored conversations with a language model: start a chat, send to it, read its history, find and forget chats by the app's own meta. | llm-chat |  |  | @benallfree |
+| [`llm.embed/v1`](/docs/contracts/llm.embed/v1) | wire | Turn texts into vectors for search by meaning: texts in, one vector each out. | llm |  | llm-search | @benallfree |
+| [`llm.image/v1`](/docs/contracts/llm.image/v1) | wire | Make pictures from a prompt, and from reference pictures you give it; they come back as files. | llm |  |  | @benallfree |
+| [`llm.ledger/v1`](/docs/contracts/llm.ledger/v1) | wire | What an app's model calls used and cost, from the ledger every llm.* call leaves, and how much of each limit is left. | llm |  |  | @benallfree |
+| [`llm.music/v1`](/docs/contracts/llm.music/v1) | wire | Make music from a prompt and lyrics, as a job: start it, follow it, fetch its files (or wait for them). | llm |  |  | @benallfree |
+| [`llm.search/v1`](/docs/contracts/llm.search/v1) | wire | RAG knowledge bases (buckets) with hybrid search: sources (files, folders, zips, pages, Git repositories, collections) kept current, one embedding model per app. | llm-search |  | llm-chat | @benallfree |
+| [`llm.speech/v1`](/docs/contracts/llm.speech/v1) | wire | Read text aloud: text in, an audio file out, in a voice the model offers or one cloned from a clip. | llm |  |  | @benallfree |
+| [`llm.text/v1`](/docs/contracts/llm.text/v1) | wire | Ask a language model: a prompt or a conversation in, text (or JSON matching a schema) out, whole or streamed. | llm | llm-chat |  | @benallfree |
+| [`llm.transcribe/v1`](/docs/contracts/llm.transcribe/v1) | wire | Write down what's said in audio: an audio file in, text out. | llm |  |  | @benallfree |
+| [`llm.video/v1`](/docs/contracts/llm.video/v1) | wire | Make video from a prompt (and a first frame), as a job: start it, follow it, fetch its files (or wait for them). | llm |  |  | @benallfree |
+| [`llmstxt/v1`](/docs/contracts/llmstxt/v1) | internal | The app's /llms.txt for agents browsing the site, built from sections any extension or pb_hooks file adds. | llms-txt (default) |  | mcp, pages | @benallfree |
+| [`mail.fallback/v1`](/docs/contracts/mail.fallback/v1) | internal | Where an app's mail goes when SMTP is off: a chain of providers that send it or pass it on. | mailrelay, mailtrap |  |  | @benallfree |
+| [`mail.feedback.ses/v1`](/docs/contracts/mail.feedback.ses/v1) | wire | Where Amazon SNS delivers SES bounce and complaint notifications; raised as mail.feedback/v1 events. | ses |  |  | @benallfree |
+| [`mail.feedback/v1`](/docs/contracts/mail.feedback/v1) | wire | Mail providers' reports (bounces, complaints, unsubscribes) raised as events any extension can act on, whichever provider sent them. | ses |  | bulkmail | @benallfree |
+| [`mail.suppression/v1`](/docs/contracts/mail.suppression/v1) | wire | Addresses an app must not send bulk mail to, the topics each unsubscribed from, and the unsubscribe and preferences links in every bulk message. | bulkmail (default) |  |  | @benallfree |
+| [`mcp/v1`](/docs/contracts/mcp/v1) | internal | The app's MCP endpoint at /mcp, with every provided contract's operations as tools. | mcp (default) |  | wasm | @benallfree |
+| [`oauth/v1`](/docs/contracts/oauth/v1) | wire | The app's OAuth 2.1 authorization server, so the CLI and MCP clients can sign in. | oauth-server |  | mcp | @benallfree |
+| [`payments/v1`](/docs/contracts/payments/v1) | internal | What a payment processor does for an app (checkout, portal, subscriptions, refunds, webhooks), one interface for Stripe, Paddle, Creem and the rest. | creem, paddle, stripe |  | billing | @benallfree |
+| [`remote/v1`](/docs/contracts/remote/v1) | wire | Remote control of an app: whoami, status, restart, logs. The base every client starts from. | docker, remotes (default) | deploy |  | @benallfree |
+| [`robotstxt/v1`](/docs/contracts/robotstxt/v1) | internal | The app's /robots.txt, built from rules any extension or pb_hooks file adds, plus the app's private paths and whether it may be indexed at all. | robots-txt (default) |  | mcp, pages, sitemap-xml | @benallfree |
+| [`runtime/v1`](/docs/contracts/runtime/v1) | internal | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
+| [`settings/v1`](/docs/contracts/settings/v1) | wire | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | access, api-tokens, api-url, billing, bulkmail, creem, litestream, llm, llm-search, llms-txt, mailrelay, paddle, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
+| [`sitemapxml/v1`](/docs/contracts/sitemapxml/v1) | internal | The app's /sitemap.xml, built from URL sources any extension or pb_hooks file adds. | sitemap-xml (default) |  | pages | @benallfree |
+| [`templates/v1`](/docs/contracts/templates/v1) | internal | An extension's own pages as Go templates a project can eject and edit. | templates |  | oauth-server | @benallfree |
+| [`tls/v1`](/docs/contracts/tls/v1) | internal | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |
+| [`vacuum/v1`](/docs/contracts/vacuum/v1) | wire | Compacting an app's databases so freed space goes back to the disk, and when it last happened. | vacuum |  |  | @benallfree |
 
 <!-- /contracts:catalogue -->
 

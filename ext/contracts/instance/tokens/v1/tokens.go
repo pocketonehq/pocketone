@@ -3,7 +3,7 @@
 // remote/v1). `pocketone login` and `clone` sign in to the instance (its oauth/v1), so this is how a host lets them
 // in the same way on every host.
 //
-// A service contract a runtime provides on the host scope (ProvideIn), for the instances it runs: Pocker checks the
+// An internal contract a runtime provides on the host scope (ProvideIn), for the instances it runs: Pocker checks the
 // token with the instance's own api-tokens/v1. A runtime whose instances it can't reach inside (Docker's stock images)
 // doesn't provide it, and the host accepts only its own credentials there.
 package tokensv1

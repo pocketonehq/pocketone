@@ -5,7 +5,7 @@ What a multisite host knows about the instances it runs, as it changes. The host
 the instance through its runtime, asks the instance's health endpoint until it answers, and listens for the
 runtime's exit signal ([runtime/v1](https://pocketone.dev/docs/contracts/runtime/v1)'s `ExitNotifier`).
 
-A host-scope service contract ([status.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/status/v1/status.go)).
+A host-scope internal contract ([status.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/status/v1/status.go)).
 
 ## Use
 

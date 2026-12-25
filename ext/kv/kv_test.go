@@ -4,15 +4,19 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/conformance"
@@ -43,108 +47,183 @@ type settings struct {
 	Minutes int    `json:"minutes"`
 }
 
-// The helpers: a value round-trips, a missing name is not found, names stay apart from PocketBase's own params.
-func TestHelpers(t *testing.T) {
+// The typed functions, through the contract: values round-trip and a missing name is not found.
+func TestValues(t *testing.T) {
+	app := newApp(t)
+	var s settings
+	if found, err := kvv1.GetObject(app, "storytime/settings", &s); err != nil || found {
+		t.Fatalf("missing: found=%v err=%v", found, err)
+	}
+	if err := kvv1.SetObject(app, "storytime/settings", settings{"Story Time", 10}); err != nil {
+		t.Fatal(err)
+	}
+	if found, err := kvv1.GetObject(app, "storytime/settings", &s); err != nil || !found || s != (settings{"Story Time", 10}) {
+		t.Fatalf("round trip: %+v found=%v err=%v", s, found, err)
+	}
+	if v, _, _ := kvv1.GetString(app, "storytime/settings"); v != `{"title":"Story Time","minutes":10}` {
+		t.Fatalf("stored text: %s", v)
+	}
+	if err := kvv1.SetInt(app, "storytime/count", 42); err != nil {
+		t.Fatal(err)
+	}
+	if n, found, err := kvv1.GetInt(app, "storytime/count"); err != nil || !found || n != 42 {
+		t.Fatalf("int: %d %v %v", n, found, err)
+	}
+	if _, _, err := kvv1.GetInt(app, "storytime/settings"); err == nil {
+		t.Fatal("an object read as a number")
+	}
+	l, err := kvv1.List(app, "storytime/")
+	if err != nil || len(l) != 2 || l[0].Name != "storytime/count" || l[1].Name != "storytime/settings" {
+		t.Fatalf("list: %+v %v", l, err)
+	}
+	for range 2 { // deleting twice is fine
+		if err := kvv1.Delete(app, "storytime/count"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, found, err := kvv1.GetInt(app, "storytime/count"); err != nil || found {
+		t.Fatalf("deleted value still there: %v", err)
+	}
+	if err := kvv1.SetString(app, "", "x"); !errors.Is(err, kvv1.ErrInvalidName) {
+		t.Errorf("no name: %v", err)
+	}
+	if err := kvv1.SetString(app, "big", strings.Repeat("x", 1<<20+1)); !errors.Is(err, kvv1.ErrTooLarge) {
+		t.Errorf("too large: %v", err)
+	}
+}
+
+// Any string comes back as it was: SQLite's JSON column would turn "007" into 7.
+func TestStringsAsTheyAre(t *testing.T) {
+	app := newApp(t)
+	for _, v := range []string{"", " ", "hello", "42", "-1", "007", "+1", "1.0", "1.50", "1e3", " 5 ", ".5", "9223372036854775808",
+		"1e999", "0x10", "null", "true", `"quoted"`, `{"a": 1}`, "ünïcode", "Infinity", "0\x001"} {
+		for range 2 { // new, then replaced
+			if err := kvv1.SetString(app, "v", v); err != nil {
+				t.Fatalf("%q: %v", v, err)
+			}
+			if got, found, err := kvv1.GetString(app, "v"); err != nil || !found || got != v {
+				t.Errorf("%q came back as %q (found %v, %v)", v, got, found, err)
+			}
+		}
+	}
+}
+
+// A name is any text, and the store has only its own values: PocketBase's settings, in the same table, are out of reach.
+func TestNames(t *testing.T) {
+	app := newApp(t)
+	names := []string{"100%_", "_ext/secret", "has space", "kv:x", "plain", "settings"} // sorted
+	for _, name := range names {
+		if err := kvv1.SetString(app, name, "v "+name); err != nil {
+			t.Fatalf("%q: %v", name, err)
+		}
+		if err := app.ModelQuery(&core.Param{}).Model("kv:"+name, &core.Param{}); err != nil {
+			t.Errorf("no _params row for %q: %v", name, err) // earlier releases read the same rows
+		}
+	}
+	all, err := kvv1.List(app, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, e := range all {
+		got = append(got, e.Name)
+		if e.Value != "v "+e.Name {
+			t.Errorf("%q is %q", e.Name, e.Value)
+		}
+	}
+	if !slices.Equal(got, names) {
+		t.Errorf("listed %q, want %q", got, names)
+	}
+	if l, err := kvv1.List(app, "100%"); err != nil || len(l) != 1 {
+		t.Errorf("list 100%%: %+v %v", l, err)
+	}
+	if err := kvv1.Delete(app, "settings"); err != nil {
+		t.Error(err)
+	}
+	if err := app.ReloadSettings(); err != nil || app.Settings().Meta.AppName == "" {
+		t.Errorf("PocketBase's settings changed: %v", err)
+	}
+}
+
+// memory is another kv/v1 provider.
+type memory struct{ m map[string]string }
+
+func (memory) Name() string { return "memory" }
+func (memory) Contracts() extkit.Contracts {
+	return extkit.Contracts{Implements: extkit.IDs("kv/v1")}
+}
+func (p memory) Register(app core.App, _ extkit.Config) error {
+	kvv1.Contract.Provide(app, p)
+	return nil
+}
+func (p memory) Get(_ context.Context, name string) (string, bool, error) {
+	v, ok := p.m[name]
+	return v, ok, nil
+}
+func (p memory) Set(_ context.Context, name, value string) error {
+	p.m[name] = value
+	return nil
+}
+func (p memory) Delete(_ context.Context, name string) error {
+	delete(p.m, name)
+	return nil
+}
+func (memory) List(context.Context, string) ([]kvv1.Entry, error) { return nil, nil }
+
+// With another provider, every read and write goes to it and none to _params; with none, they fail.
+func TestAnotherProvider(t *testing.T) {
 	app, err := tests.NewTestApp()
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer app.Cleanup()
-
-	var s settings
-	if found, err := kvv1.Get(app, "storytime/settings", &s); err != nil || found {
-		t.Fatalf("missing: found=%v err=%v", found, err)
-	}
-	if err := kvv1.Set(app, "storytime/settings", settings{"Story Time", 10}); err != nil {
+	other := memory{map[string]string{}}
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), other}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
-	if found, err := kvv1.Get(app, "storytime/settings", &s); err != nil || !found || s != (settings{"Story Time", 10}) {
-		t.Fatalf("round trip: %+v found=%v err=%v", s, found, err)
-	}
-	first, _, _ := kvv1.Lookup(app, "storytime/settings")
-	if err := kvv1.Set(app, "storytime/settings", settings{"Bedtime", 5}); err != nil {
+	if err := kvv1.SetInt(app, "x", 1); err != nil {
 		t.Fatal(err)
 	}
-	e, found, err := kvv1.Lookup(app, "storytime/settings")
-	if err != nil || !found || string(e.Value) != `{"title":"Bedtime","minutes":5}` || !e.Created.Equal(first.Created) || e.Updated.Before(first.Updated) {
-		t.Fatalf("replace: %+v %v %v (first %+v)", e, found, err, first)
+	if n, found, err := kvv1.GetInt(app, "x"); err != nil || !found || n != 1 || other.m["x"] != "1" {
+		t.Fatalf("other provider: %d %v %v %v", n, found, err, other.m)
+	}
+	if err := app.ModelQuery(&core.Param{}).Model("kv:x", &core.Param{}); err == nil {
+		t.Fatal("written to _params too")
 	}
 
-	// stored as _params row kv:<name>; PocketBase's own "settings" row is untouched and unreachable
-	p := &core.Param{}
-	if err := app.ModelQuery(p).Model("kv:storytime/settings", p); err != nil {
-		t.Fatalf("the _params row: %v", err)
-	}
-	if err := kvv1.Set(app, "settings", map[string]any{"x": 1}); err != nil {
+	none, err := tests.NewTestApp()
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := app.ReloadSettings(); err != nil {
-		t.Fatalf("PocketBase's settings after kv set \"settings\": %v", err)
-	}
-	if app.Settings().Meta.AppName == "" {
-		t.Fatal("PocketBase's settings were overwritten")
-	}
-
-	_ = kvv1.Set(app, "storytime/voice", "alloy")
-	_ = kvv1.Set(app, "other", 1)
-	l, err := kvv1.List(app, "storytime/")
-	if err != nil || len(l) != 2 || l[0].Name != "storytime/settings" || l[1].Name != "storytime/voice" {
-		t.Fatalf("list storytime/: %+v %v", l, err)
-	}
-	if all, _ := kvv1.List(app, ""); len(all) != 4 {
-		t.Fatalf("list all: %+v", all)
-	}
-
-	if err := kvv1.Delete(app, "storytime/voice"); err != nil {
+	defer none.Cleanup()
+	if _, err := extkit.Setup(none, nil, nil, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := kvv1.Delete(app, "storytime/voice"); err != nil {
-		t.Fatalf("deleting twice: %v", err)
-	}
-	if _, found, _ := kvv1.Lookup(app, "storytime/voice"); found {
-		t.Fatal("deleted value still there")
-	}
-
-	for _, bad := range []string{"", "/lead", "has space", "a%b", "ünïcode", strings.Repeat("a", 129)} {
-		if err := kvv1.Set(app, bad, 1); !errors.Is(err, kvv1.ErrInvalidName) {
-			t.Errorf("name %q: %v", bad, err)
-		}
-	}
-	if _, err := kvv1.SetRaw(app, "x", json.RawMessage(`{nope`)); !errors.Is(err, kvv1.ErrInvalidValue) {
-		t.Errorf("bad JSON: %v", err)
-	}
-	if _, err := kvv1.List(app, "a%"); !errors.Is(err, kvv1.ErrInvalidName) {
-		t.Errorf("bad prefix: %v", err)
+	if _, _, err := kvv1.GetString(none, "x"); !errors.Is(err, kvv1.ErrNoProvider) {
+		t.Fatalf("no provider: %v", err)
 	}
 }
 
-// Through the contract: superusers only, a missing name is not_found.
-func TestContract(t *testing.T) {
+// The store has a value's dates, and refuses an empty name.
+func TestStore(t *testing.T) {
 	app := newApp(t)
-	s := kvv1.Contract.Must(app)
-	ctx, su := context.Background(), extkit.Auth{Kind: "superuser"}
-	if _, err := s.Set(ctx, su, kvv1.SetInput{Name: "a/b", Value: json.RawMessage(`[1, 2]`)}); err != nil {
+	s, ctx := kvv1.Contract.Must(app), context.Background()
+	if err := s.Set(ctx, "a/b", `[1, 2]`); err != nil {
 		t.Fatal(err)
 	}
-	if e, err := s.Get(ctx, su, kvv1.Key{Name: "a/b"}); err != nil || string(e.Value) != `[1,2]` {
-		t.Fatalf("get: %s %v", e.Value, err)
-	}
-	if l, err := s.List(ctx, su, kvv1.ListInput{Prefix: "a/"}); err != nil || len(l.Entries) != 1 {
+	if l, err := s.List(ctx, "a/"); err != nil || len(l) != 1 || l[0].Value != `[1, 2]` || l[0].Created.IsZero() || l[0].Updated.IsZero() {
 		t.Fatalf("list: %+v %v", l, err)
 	}
-	if err := s.Delete(ctx, su, kvv1.Key{Name: "a/b"}); err != nil {
-		t.Fatal(err)
+	if err := s.Set(ctx, "", "x"); !errors.Is(err, kvv1.ErrInvalidName) {
+		t.Fatalf("no name: %v", err)
 	}
-	if _, err := s.Get(ctx, su, kvv1.Key{Name: "a/b"}); !errors.Is(err, kvv1.ErrNotFound) {
-		t.Fatalf("missing: %v", err)
-	}
-	if _, err := s.Get(ctx, extkit.Auth{Kind: "record", Collection: "users"}, kvv1.Key{Name: "a/b"}); !errors.Is(err, extkit.ErrNotSuperuser) {
-		t.Fatalf("a user: %v", err)
+	if err := s.Set(ctx, "big", strings.Repeat("x", 1<<20+1)); !errors.Is(err, kvv1.ErrTooLarge) {
+		t.Fatalf("too large: %v", err)
 	}
 }
 
-// Over HTTP at /api/_c/kv/v1: a superuser sets, gets and lists; a guest is refused.
-func TestHTTP(t *testing.T) {
+// Only code in the app reaches the store: a superuser has no route to it, and there's no scope, tool or command for it.
+func TestNotServed(t *testing.T) {
 	factory := func(t testing.TB) *tests.TestApp {
 		app, err := tests.NewTestApp()
 		if err != nil {
@@ -153,32 +232,26 @@ func TestHTTP(t *testing.T) {
 		if _, err := extkit.Setup(app, []extkit.Extension{kv.New()}, nil, nil); err != nil {
 			t.Fatal(err)
 		}
-		_ = kvv1.Set(app, "seed/one", map[string]int{"n": 1})
+		_ = kvv1.SetInt(app, "seed", 1)
 		return app
 	}
-	token := func(t testing.TB) string {
-		app, _ := tests.NewTestApp()
-		defer app.Cleanup()
-		su, err := app.FindAuthRecordByEmail(core.CollectionNameSuperusers, "test@example.com")
-		if err != nil {
-			t.Fatal(err)
+	app := newApp(t)
+	su, err := app.FindAuthRecordByEmail(core.CollectionNameSuperusers, "test@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tok, err := su.NewAuthToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, url := range []string{"/api/_c/kv/v1", "/api/_c/kv/v1/get?name=seed"} {
+		(&tests.ApiScenario{Name: url, Method: http.MethodGet, URL: url, Headers: map[string]string{"Authorization": tok},
+			ExpectedStatus: 404, ExpectedContent: []string{`"status":404`}, TestAppFactory: factory}).Test(t)
+	}
+	for _, w := range extkit.Wires() {
+		if w.ID == "kv/v1" {
+			t.Error("kv/v1 has operations")
 		}
-		tok, err := su.NewAuthToken()
-		if err != nil {
-			t.Fatal(err)
-		}
-		return tok
-	}(t)
-	auth := map[string]string{"Authorization": token}
-	for _, sc := range []tests.ApiScenario{
-		{Name: "get", Method: http.MethodGet, URL: "/api/_c/kv/v1/get?name=seed/one", Headers: auth, ExpectedStatus: 200, ExpectedContent: []string{`"name":"seed/one"`, `"value":{"n":1}`}, TestAppFactory: factory},
-		{Name: "get missing", Method: http.MethodGet, URL: "/api/_c/kv/v1/get?name=seed/none", Headers: auth, ExpectedStatus: 404, ExpectedContent: []string{"not_found"}, TestAppFactory: factory},
-		{Name: "set", Method: http.MethodPost, URL: "/api/_c/kv/v1/set", Body: strings.NewReader(`{"name":"seed/two","value":"hi"}`), Headers: auth, ExpectedStatus: 200, ExpectedContent: []string{`"value":"hi"`}, TestAppFactory: factory},
-		{Name: "list", Method: http.MethodGet, URL: "/api/_c/kv/v1?prefix=seed/", Headers: auth, ExpectedStatus: 200, ExpectedContent: []string{`"entries":[{"name":"seed/one"`}, TestAppFactory: factory},
-		{Name: "bad name", Method: http.MethodPost, URL: "/api/_c/kv/v1/set", Body: strings.NewReader(`{"name":"no spaces","value":1}`), Headers: auth, ExpectedStatus: 400, ExpectedContent: []string{"invalid_name"}, TestAppFactory: factory},
-		{Name: "guest", Method: http.MethodGet, URL: "/api/_c/kv/v1/get?name=seed/one", ExpectedStatus: 401, ExpectedContent: []string{"unauthorized"}, TestAppFactory: factory},
-	} {
-		sc.Test(t)
 	}
 }
 
@@ -190,12 +263,10 @@ const hooks = `onRecordCreate((e) => {
   $kv.set("js/n", 42)
   const names = $kv.list("js/").map((x) => x.name)
   $kv.delete("js/n")
-  let badName = ""
-  try { $kv.set("bad name", 1) } catch (err) { badName = String(err) }
-  let privateErr = ""
-  try { $kv.get("_go/secret") } catch (err) { privateErr = String(err) }
-  e.record.set("result", JSON.stringify({ missing, back, fromGo, names, after: $kv.get("js/n"), badName, privateErr,
-    listed: $kv.list().map((x) => x.name) }))
+  let noName = ""
+  try { $kv.set("", 1) } catch (err) { noName = String(err) }
+  e.record.set("result", JSON.stringify({ missing, back, fromGo, names, after: $kv.get("js/n"), noName,
+    empty: $kv.get("go/empty"), text: $kv.get("go/text"), listed: $kv.list("go/") }))
   e.next()
 }, "probes")
 `
@@ -208,10 +279,11 @@ func TestJS(t *testing.T) {
 	if err := app.Save(c); err != nil {
 		t.Fatal(err)
 	}
-	if err := kvv1.Set(app, "go/value", map[string]bool{"ok": true}); err != nil {
+	if err := kvv1.SetObject(app, "go/value", map[string]bool{"ok": true}); err != nil {
 		t.Fatal(err)
 	}
-	_ = kvv1.Set(app, "_go/secret", "s")
+	_ = kvv1.SetString(app, "go/empty", "")
+	_ = kvv1.SetString(app, "go/text", "not JSON")
 	dir := filepath.Join(t.TempDir(), "pb_hooks")
 	_ = os.MkdirAll(dir, 0o755)
 	if err := os.WriteFile(filepath.Join(dir, "main.pb.js"), []byte(hooks), 0o644); err != nil {
@@ -228,111 +300,166 @@ func TestJS(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out struct {
-		Missing    any
-		Back       settings
-		FromGo     map[string]bool
-		Names      []string
-		After      any
-		BadName    string
-		PrivateErr string
-		Listed     []string
+		Missing any
+		Back    settings
+		FromGo  map[string]bool
+		Names   []string
+		After   any
+		NoName  string
+		Empty   any
+		Text    any
+		Listed  []struct {
+			Name  string
+			Value any
+		}
 	}
 	if err := json.Unmarshal([]byte(r.GetString("result")), &out); err != nil {
 		t.Fatalf("result %q: %v", r.GetString("result"), err)
 	}
 	if out.Missing != nil || out.Back != (settings{"Story Time", 10}) || !out.FromGo["ok"] ||
-		strings.Join(out.Names, ",") != "js/n,js/settings" || out.After != nil || !strings.Contains(out.BadName, "invalid_name") && !strings.Contains(out.BadName, "a name is") {
+		strings.Join(out.Names, ",") != "js/n,js/settings" || out.After != nil || !strings.Contains(out.NoName, "needs a name") {
 		t.Fatalf("from JS: %+v", out)
 	}
-	if !strings.Contains(out.PrivateErr, "private") || strings.Contains(strings.Join(out.Listed, ","), "_go") {
-		t.Fatalf("private names from JS: %+v", out)
+	if out.Empty != "" || out.Text != "not JSON" || len(out.Listed) != 3 || out.Listed[1].Value != "not JSON" {
+		t.Fatalf("Go's strings from JS: %+v", out)
 	}
 	var s struct {
 		Voices []string `json:"voices"`
 	}
-	if found, err := kvv1.Get(app, "js/settings", &s); err != nil || !found || len(s.Voices) != 1 {
+	if found, err := kvv1.GetObject(app, "js/settings", &s); err != nil || !found || len(s.Voices) != 1 {
 		t.Fatalf("JS's value from Go: %+v %v %v", s, found, err)
 	}
 }
 
-// Private names (starting with _): the helpers reach them; the wire API and $kv don't, and List leaves them out.
-func TestPrivateNames(t *testing.T) {
-	app := newApp(t)
-	if err := kvv1.Set(app, "_ext/secret", map[string]string{"key": "k"}); err != nil {
-		t.Fatal(err)
-	}
-	_ = kvv1.Set(app, "ext/open", 1)
-	var v map[string]string
-	if found, err := kvv1.Get(app, "_ext/secret", &v); err != nil || !found || v["key"] != "k" {
-		t.Fatalf("helpers: %v %v %v", v, found, err)
-	}
-	for _, bad := range []string{"_", "__x", "_/x"} {
-		if err := kvv1.ValidName(bad); !errors.Is(err, kvv1.ErrInvalidName) {
-			t.Errorf("name %q: %v", bad, err)
-		}
-	}
-	s := kvv1.Contract.Must(app)
-	ctx, su := context.Background(), extkit.Auth{Kind: "superuser"}
-	if _, err := s.Get(ctx, su, kvv1.Key{Name: "_ext/secret"}); !errors.Is(err, kvv1.ErrPrivate) {
-		t.Errorf("get: %v", err)
-	}
-	if _, err := s.Set(ctx, su, kvv1.SetInput{Name: "_ext/secret", Value: json.RawMessage(`1`)}); !errors.Is(err, kvv1.ErrPrivate) {
-		t.Errorf("set: %v", err)
-	}
-	if err := s.Delete(ctx, su, kvv1.Key{Name: "_ext/secret"}); !errors.Is(err, kvv1.ErrPrivate) {
-		t.Errorf("delete: %v", err)
-	}
-	if l, err := s.List(ctx, su, kvv1.ListInput{}); err != nil || len(l.Entries) != 1 || l.Entries[0].Name != "ext/open" {
-		t.Errorf("list: %+v %v", l, err)
-	}
-	if _, err := s.List(ctx, su, kvv1.ListInput{Prefix: "_"}); !errors.Is(err, kvv1.ErrPrivate) {
-		t.Errorf("list _: %v", err)
-	}
-}
-
-// MoveParam moves an extension's own pre-kv _params row once, keeping its value and times.
-func TestMoveParam(t *testing.T) {
+// An upgrade leaves the store's rows alone, and moves in the rows three extensions kept before there was a store.
+func TestOlderRows(t *testing.T) {
 	app, err := tests.NewTestApp()
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer app.Cleanup()
-	old := &core.Param{Value: []byte(`{"secret":"s"}`)}
-	old.Id = "myext"
-	old.MarkAsNew()
-	if err := app.Save(old); err != nil {
+	created := "2026-11-22 10:00:00.000Z"
+	for id, v := range map[string]string{
+		"kv:storytime/settings": `{"n":1}`, "kv:_billing/settings": `{"n":2}`, "kv:settings": `{"mine":true}`,
+		"other": `"not the store's"`,
+		"llm":   `{"n":3}`, "kv:llm": `"a user's own"`, // never moved
+		"bulkmail": `{"stale":true}`, "kv:_bulkmail/settings": `{"n":4}`, // moved, with a leftover
+	} {
+		if _, err := app.DB().NewQuery("INSERT INTO _params (id, value, created, updated) VALUES ({:id}, {:v}, {:c}, {:c})").
+			Bind(dbx.Params{"id": id, "v": v, "c": created}).Execute(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New()}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
-	if moved, err := kvv1.MoveParam(app, "myext", "_myext/settings"); err != nil || !moved {
-		t.Fatalf("move: %v %v", moved, err)
-	}
-	var v struct{ Secret string }
-	if found, _ := kvv1.Get(app, "_myext/settings", &v); !found || v.Secret != "s" {
-		t.Fatalf("moved value: %+v", v)
-	}
-	if err := app.ModelQuery(&core.Param{}).Model("myext", &core.Param{}); err == nil {
-		t.Fatal("the old row is still there")
-	}
-	if moved, err := kvv1.MoveParam(app, "myext", "_myext/settings"); err != nil || moved {
-		t.Fatalf("second move: %v %v", moved, err)
-	}
-	if err := kvv1.MoveParamOnce(app, "myext", "_myext/settings"); err != nil {
+	all, err := kvv1.List(app, "")
+	if err != nil {
 		t.Fatal(err)
 	}
-	// a leftover row never overwrites the moved value
-	again := &core.Param{Value: []byte(`{"secret":"stale"}`)}
-	again.Id = "myext"
-	again.MarkAsNew()
-	_ = app.Save(again)
-	if _, err := kvv1.MoveParam(app, "myext", "_myext/settings"); err != nil {
+	got := map[string]string{}
+	for _, e := range all {
+		got[e.Name] = e.Value
+		if want, _ := types.ParseDateTime(created); !e.Created.Equal(want.Time()) || !e.Updated.Equal(want.Time()) {
+			t.Errorf("%s: times changed: %v %v", e.Name, e.Created, e.Updated)
+		}
+	}
+	want := map[string]string{
+		"storytime/settings": `{"n":1}`, "_billing/settings": `{"n":2}`, "settings": `{"mine":true}`,
+		"_llm/settings": `{"n":3}`, "llm": `"a user's own"`, "_bulkmail/settings": `{"n":4}`,
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("after upgrading:\n got %v\nwant %v", got, want)
+	}
+	for id, there := range map[string]bool{"other": true, "settings": true, "llm": false, "bulkmail": false} {
+		if err := app.ModelQuery(&core.Param{}).Model(id, &core.Param{}); (err == nil) != there {
+			t.Errorf("row %q: %v", id, err)
+		}
+	}
+}
+
+// That also happens in an app that registers extensions one by one, and before the app's own bootstrap hooks,
+// whenever they were bound.
+func TestOlderRowsFirst(t *testing.T) {
+	seed := func(t *testing.T) string {
+		app, err := tests.NewTestApp()
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(app.Cleanup)
+		if _, err := app.DB().NewQuery(`INSERT INTO _params (id, value) VALUES ('llm', '"kept"')`).Execute(); err != nil {
+			t.Fatal(err)
+		}
+		return app.DataDir()
+	}
+	for name, register := range map[string]func(core.App) error{
+		"Setup": func(app core.App) error {
+			_, err := extkit.Setup(app, []extkit.Extension{kv.New()}, nil, nil)
+			return err
+		},
+		"MustRegister": func(app core.App) error { extkit.MustRegister(app, kv.New()); return nil },
+	} {
+		t.Run(name, func(t *testing.T) {
+			app := core.NewBaseApp(core.BaseAppConfig{DataDir: seed(t)})
+			if err := register(app); err != nil {
+				t.Fatal(err)
+			}
+			var got string
+			app.OnBootstrap().BindFunc(func(e *core.BootstrapEvent) error {
+				if err := e.Next(); err != nil {
+					return err
+				}
+				_, err := kvv1.GetObject(e.App, "_llm/settings", &got)
+				return err
+			})
+			if err := app.Bootstrap(); err != nil {
+				t.Fatal(err)
+			}
+			defer app.ResetBootstrapState()
+			if got != "kept" {
+				t.Fatalf("read %q in a bootstrap hook", got)
+			}
+		})
+	}
+}
+
+// Given a transaction's app, reads and writes are part of the transaction.
+func TestTransaction(t *testing.T) {
+	app := newApp(t)
+	if err := kvv1.SetInt(app, "gone", 1); err != nil {
 		t.Fatal(err)
 	}
-	if _, _ = kvv1.Get(app, "_myext/settings", &v); v.Secret != "s" {
-		t.Fatalf("a leftover row replaced the value: %+v", v)
-	}
-	for _, from := range []string{"settings", "kv:x", ""} {
-		if _, err := kvv1.MoveParam(app, from, "x"); err == nil {
-			t.Errorf("moved %q", from)
+	for _, fail := range []error{errors.New("undo"), nil} {
+		done := make(chan error, 1)
+		go func() {
+			done <- app.RunInTransaction(func(tx core.App) error {
+				if err := kvv1.SetInt(tx, "n", 1); err != nil {
+					return err
+				}
+				if n, found, err := kvv1.GetInt(tx, "n"); err != nil || !found || n != 1 {
+					t.Errorf("read inside: %d %v %v", n, found, err)
+				}
+				if l, err := kvv1.List(tx, "n"); err != nil || len(l) != 1 {
+					t.Errorf("list inside: %+v %v", l, err)
+				}
+				if err := kvv1.Delete(tx, "gone"); err != nil {
+					return err
+				}
+				return fail
+			})
+		}()
+		select {
+		case err := <-done:
+			if !errors.Is(err, fail) {
+				t.Fatal(err)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("hung")
+		}
+		_, n, _ := kvv1.GetInt(app, "n")
+		_, gone, _ := kvv1.GetInt(app, "gone")
+		if committed := fail == nil; n != committed || gone == committed {
+			t.Fatalf("after (error %v): n stored %v, gone still there %v", fail, n, gone)
 		}
 	}
 }
@@ -443,7 +570,7 @@ func TestJSTransaction(t *testing.T) {
 		kv.New().BindJS(app, rt)
 		_ = rt.Set("callMe", js.Blocking{Funcs: func(f func() error) error { return f() }})
 		_ = rt.Set("withCtx", js.Blocking{Funcs: func(ctx context.Context, name string) error {
-			return kvv1.Set(extkit.AppFor(ctx, app), name, 1)
+			return kvv1.SetString(extkit.AppFor(ctx, app), name, "1")
 		}})
 	}}); err != nil {
 		t.Fatal(err)
@@ -479,5 +606,29 @@ func TestJSTransaction(t *testing.T) {
 		"hook/after,hook/auxkept,hook/auxundone,hook/kept,hook/x,inner/kept,later,outer/kept,overlap,sync/kept,timer/kept"
 	if got := strings.Join(names, ","); got != want {
 		t.Fatalf("stored\n%s, want\n%s", got, want)
+	}
+}
+
+// A call lasts no longer than its app's context allows, even a write that waits for its own caller's transaction.
+func TestTimeLimit(t *testing.T) {
+	app := newApp(t)
+	done := make(chan error, 1)
+	go func() {
+		done <- app.RunInTransaction(func(core.App) error {
+			ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+			defer cancel()
+			return kvv1.SetInt(app.WithContext(ctx), "n", 1) // the outer app: it can't finish
+		})
+	}()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("got %v, want the deadline", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("hung")
+	}
+	if err := kvv1.SetInt(app, "n", 2); err != nil {
+		t.Fatal(err)
 	}
 }

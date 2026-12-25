@@ -1,5 +1,5 @@
 // Package apitokensv1 is the api-tokens/v1 contract: an app's API tokens. ext/api-tokens provides it. In Go, [Issuer] checks a
-// token; over HTTP, its API at /api/_c/api-tokens/v1 lists, creates and revokes them (a routed contract):
+// token; over HTTP, its API at /api/_c/api-tokens/v1 lists, creates and revokes them (a wire contract, routed):
 //
 //	GET    /api/_c/api-tokens/v1/scopes      the scopes a token may hold, and who may own tokens
 //	GET    /api/_c/api-tokens/v1             your tokens (superusers: ?owner=, ?ownerCollection=)

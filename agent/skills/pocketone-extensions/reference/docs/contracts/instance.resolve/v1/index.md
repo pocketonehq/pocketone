@@ -5,7 +5,7 @@ How a control plane (a mothership) decides what a hostname serves for a given ed
 server ([instance.watch/v1](https://pocketone.dev/docs/contracts/instance.watch/v1)) asks it on every watch and asks again after every write to a
 record an answer depends on, so a resolver only has to be right; it never tracks changes.
 
-A service contract on the mothership app ([resolve.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/resolve/v1/resolve.go)).
+An internal contract on the mothership app ([resolve.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/resolve/v1/resolve.go)).
 
 ## Use
 

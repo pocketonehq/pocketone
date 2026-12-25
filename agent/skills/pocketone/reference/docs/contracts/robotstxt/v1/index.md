@@ -12,7 +12,7 @@ three things every crawler-facing extension needs, whoever provides the file:
 
 Anyone can read robots.txt. It keeps polite crawlers out; it protects nothing.
 
-A service ([robotstxt.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/robotstxt/v1/robotstxt.go)).
+An internal contract ([robotstxt.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/robotstxt/v1/robotstxt.go)).
 
 ## Use
 

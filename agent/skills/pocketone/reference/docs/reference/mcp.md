@@ -44,17 +44,6 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | `instance_watch` | Registers a hostname on a stream and sends its answer there (or, with no live stream, in the reply). |  | `instance_watch` | `conn` (string), `edge` (string), `host` (string) |
 | `instance_watch_unwatch` | Stops changes for a hostname on a stream. |  | `instance_watch` | `conn` (string), `host` (string), `watch` (int) |
 
-## kv/v1
-
-[Contract page](https://pocketone.dev/docs/contracts/kv/v1). Answered by [Key-Value Store](https://pocketone.dev/docs/extensions/kv) in the standard set.
-
-| Tool | What it does | Reads only | Token scope | Arguments |
-|---|---|---|---|---|
-| `kv_list` | Returns the values whose names start with prefix (all of them when it's empty), sorted by name. | yes | `kv` | `prefix` (string) |
-| `kv_get` | Returns one value. | yes | `kv` | `name` (string) |
-| `kv_set` | Stores a JSON value under a name, replacing any value it had. |  | `kv` | `name` (string), `value` (json) |
-| `kv_delete` | Removes a value. |  | `kv` | `name` (string) |
-
 ## litestream/v1
 
 [Contract page](https://pocketone.dev/docs/contracts/litestream/v1). Answered by [Litestream](https://pocketone.dev/docs/extensions/litestream) in the standard set.

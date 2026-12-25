@@ -22,7 +22,7 @@ bought through them.
 ## Install
 
 ```go
-extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/billing`. It adds four collections: `_billing_skus`, `_billing_items` (one per
@@ -92,7 +92,7 @@ and items, with actions (cancel, resume, change quantity, sync, refund) and manu
 | Extension | How they fit |
 |---|---|
 | [Settings](/docs/extensions/settings) | Billing's settings, on Billing → Settings, and a line with the webhook URL on each processor's page. |
-| [KV](/docs/extensions/kv) | The settings are stored in the key-value store. |
+| [KV](/docs/extensions/kv) | Required: the settings are stored there. |
 | [Contracts](/docs/contracts#all-contracts) | billing/v1 is what apps call; payments/v1 is what processors provide. |
 
 ## Example
@@ -116,13 +116,14 @@ import (
 	"pocketone.dev/ext/billing"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/settings"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), demoProcessor{}}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), demoProcessor{}}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	seedSKUs(app)

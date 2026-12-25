@@ -6,7 +6,7 @@ What runs a multisite host's instances: [pocker](https://pocketone.dev/docs/exte
 it can't serve (by PocketBase version, for example) is refused. Having a `multisite` section makes the binary a host;
 its runtime is this contract's provider.
 
-A host-scope service contract, one provider ([runtime.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/runtime/v1/runtime.go)).
+A host-scope internal contract, one provider ([runtime.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/runtime/v1/runtime.go)).
 
 ## Use
 

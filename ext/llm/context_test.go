@@ -15,6 +15,7 @@ import (
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
 	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/llm"
 )
 
@@ -71,7 +72,7 @@ func TestJSContext(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer app.Cleanup()
-	if _, err := extkit.Setup(app, []extkit.Extension{llm.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), llm.New()}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := llm.SaveSettings(app, llm.Settings{Providers: []llm.Provider{{Name: "stall", Type: llm.TypeOpenAI,

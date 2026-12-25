@@ -19,6 +19,7 @@ import (
 	"pocketone.dev/ext/api-tokens"
 	remoteclient "pocketone.dev/ext/contracts/remote/v1/remoteclient"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	oauthserver "pocketone.dev/ext/oauth-server"
 )
 
@@ -72,6 +73,7 @@ func newP1RemoteWith(t *testing.T, adjust func(*Config)) *p1Remote {
 	}
 	// registered and sealed the way every app is (the standard set), so remote/v1 (restart, logs) mounts
 	exts := []extkit.Extension{
+		kv.New(),
 		apitokens.New(apitokens.Config{Collections: []string{"_superusers", "users"}}),
 		oauthserver.New(oauthserver.Config{}),
 		remotes.New(remotes.Config{Restart: count}),
