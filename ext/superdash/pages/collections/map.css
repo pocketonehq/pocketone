@@ -1,0 +1,14 @@
+/* The map of a geoPoint field (map.js), on top of Leaflet's own styles. */
+.map-panel .bar{margin:12px 0 8px}
+.map-panel input{flex:1 1 200px;width:auto;padding:6px 12px}
+.places{list-style:none;margin:8px 0;padding:0}
+.places li{margin:4px 0}
+.places button{width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.map.leaflet-container{height:300px;margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font:inherit;isolation:isolate}
+.map .leaflet-bar a,.map .leaflet-control-attribution{background:var(--card);color:var(--fg)}
+.map .leaflet-bar a{border-color:var(--line)}
+.map .leaflet-bar a:hover{background:var(--bg)}
+.map .leaflet-bar a.leaflet-disabled{color:var(--muted);opacity:.6}
+.map .leaflet-control-attribution{font-size:11px}
+.map .leaflet-control-attribution a{color:inherit;text-decoration:underline}
+@media (prefers-color-scheme:dark){.map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}}

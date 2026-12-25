@@ -69,7 +69,13 @@ for (const f of fields) {
 <label>Longitude <input type="number" step="any" min="-180" max="180" name="<%= name %>.lon" value="<%= v.lon %>"></label>
 <label>Latitude <input type="number" step="any" min="-90" max="90" name="<%= name %>.lat" value="<%= v.lat %>"></label>
 </div>
-<p class="help"><a data-map href="<%= R.mapHref(v) %>" target="_blank" rel="noopener noreferrer">Show it on OpenStreetMap</a></p>
+<p class="help"><button type="button" data-pin-map aria-expanded="false" hidden>Show the map</button> <a data-map href="<%= R.mapHref(v) %>" target="_blank" rel="noopener noreferrer">Show it on OpenStreetMap</a></p>
+<% if (f === fields.find((x) => x.type === 'geoPoint')) { // once for all of them
+  ctx.req.event.get('superdash').allowMap()
+  const leaflet = (file) => asset('/collections/leaflet-1.9.4/' + file) -%>
+<link rel="stylesheet" href="<%= asset('/collections/map.css') %>">
+<script src="<%= asset('/collections/map.js') %>" defer data-js="<%= leaflet('leaflet.js') %>" data-css="<%= leaflet('leaflet.css') %>" data-icon="<%= leaflet('images/marker-icon.png') %>" data-icon2x="<%= leaflet('images/marker-icon-2x.png') %>" data-shadow="<%= leaflet('images/marker-shadow.png') %>"></script>
+<% } -%>
 <% } else if (f.type === 'text' && f.name === 'id') { -%>
 <input <%- attrs %> value="<%= v %>" placeholder="Made for you" autocomplete="off">
 <% } else { const code = f.type === 'json' || f.type === 'editor' -%>

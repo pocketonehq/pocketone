@@ -157,7 +157,7 @@ func (d *dash) serve(e *core.RequestEvent) error {
 		e.Request.Body = http.MaxBytesReader(e.Response, e.Request.Body, apis.DefaultMaxBodySize)
 	}
 	if !d.site.Static(path) {
-		page := map[string]any{"nonce": pageHeaders(e), "plugins": d.plugins(), "classic": classicPath()}
+		page := map[string]any{"nonce": pageHeaders(e), "plugins": d.plugins(), "classic": classicPath(), "allowMap": func() { allowMap(e) }}
 		e.Set("superdash", page) // for pages/_private/superdash.ts
 	}
 	return d.site.Serve(e)
@@ -262,6 +262,16 @@ func pageHeaders(e *core.RequestEvent) (nonce string) {
 	h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'self' 'nonce-"+nonce+"'; script-src 'self'; "+
 		"connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 	return nonce
+}
+
+// allowMap lets this one page load OpenStreetMap's map pictures and search its addresses (pages/collections/map.js). The
+// pages of a record's form call it when the form has a geoPoint field.
+func allowMap(e *core.RequestEvent) {
+	h := e.Response.Header()
+	h.Set("Content-Security-Policy", strings.NewReplacer(
+		"img-src 'self'", "img-src 'self' https://tile.openstreetmap.org",
+		"connect-src 'self'", "connect-src 'self' https://nominatim.openstreetmap.org/search",
+	).Replace(h.Get("Content-Security-Policy")))
 }
 
 // classicPath is where PocketBase's own dashboard is, "" when the build has none.
