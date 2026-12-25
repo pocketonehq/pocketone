@@ -361,6 +361,8 @@ package main
 import (
 	"log"
 	"net/http"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
@@ -379,6 +381,7 @@ func main() {
 
 	// OAuth sign-in: API tokens + the authorization server. ext/mcp picks it up on serve and turns on dynamic client
 	// registration.
+	extkit.MustRegister(app, kv.New())
 	apitokens.MustRegister(app, apitokens.Config{})
 	oauthserver.MustRegister(app, oauthserver.Config{})
 

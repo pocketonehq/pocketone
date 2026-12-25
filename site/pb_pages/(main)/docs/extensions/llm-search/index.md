@@ -49,7 +49,7 @@ LLM Search is built into `pocketone` and on by default, in every app and every i
 your own Go build, next to LLM:
 
 ```go
-extkit.Setup(app, []extkit.Extension{llm.New(), llmsearch.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), llm.New(), llmsearch.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/llm-search`; page code reaches it as `$llm.search`, bound by the LLM extension. Its collections (`_llm_search_buckets`, `_llm_search_documents`, `_llm_search_chunks`)
@@ -220,6 +220,7 @@ import (
 
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/llm"
 	llmsearch "pocketone.dev/ext/llm-search"
 	"pocketone.dev/ext/settings"
@@ -228,7 +229,7 @@ import (
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app)
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), llm.New(), llmsearch.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), llm.New(), llmsearch.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	if err := app.Start(); err != nil {

@@ -41,7 +41,7 @@ It's built into `pocketone` and on in every app: a member of the [standard set](
 made with `standard.New()` has it too. On its own:
 
 ```go
-extkit.Setup(app, []extkit.Extension{access.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), access.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/access`. Without it (or with `access: {enabled: false}`), only superusers hold
@@ -136,11 +136,12 @@ import (
 	"pocketone.dev/ext/access"
 	accessv1 "pocketone.dev/ext/contracts/access/v1"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 )
 
 func main() {
 	app := pocketbase.New()
-	if _, err := extkit.Setup(app, []extkit.Extension{access.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), access.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	accessv1.AddDefault(app, "example", accessv1.Default{

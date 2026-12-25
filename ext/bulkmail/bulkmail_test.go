@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/textproto"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -16,10 +17,12 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/mailer"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
+	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
 	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/kv"
 )
 
 const superuserToken = "eyJhbGciOiJIUzI1NiJ9.eyJpZCI6InN5d2JoZWNuaDQ2cmhtMCIsInR5cGUiOiJhdXRoIiwiY29sbGVjdGlvbklkIjoicGJjXzMxNDI2MzU4MjMiLCJleHAiOjI1MjQ2MDQ0NjEsInJlZnJlc2hhYmxlIjp0cnVlfQ.UXgO3j-0BumcugrFjbd7j0M4MQvbrLggLlcu_YNGjoY"
@@ -36,6 +39,7 @@ func newApp(t *testing.T, cfg Config, before ...func(*tests.TestApp)) (*tests.Te
 	for _, f := range before {
 		f(app)
 	}
+	extkit.MustRegister(app, kv.New())
 	bm, err := Register(app, cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -810,7 +814,7 @@ func TestExtension(t *testing.T) {
 	// a single app with no settings keeps the defaults given to New
 	plain, _ := tests.NewTestApp()
 	defer plain.Cleanup()
-	extkit.MustRegister(plain, p)
+	extkit.MustRegister(plain, kv.New(), p)
 	if rate, daily, _, _ := For(plain).Limits(); rate != 3 || daily != 0 && daily != 5000 {
 		t.Fatalf("defaults: rate %v daily %d", rate, daily)
 	}
@@ -1108,4 +1112,38 @@ func TestTestSendDefaultsToCaller(t *testing.T) {
 		t.Fatal(err)
 	}
 	lastTo("qa@app.test")(t, app, nil)
+}
+
+// Settings live only in the key-value store: a change made there by other code counts at once, and the signing secret
+// is made once however many ask first.
+func TestSettingsComeFromTheStore(t *testing.T) {
+	app, bm := newApp(t, Config{})
+	s, err := bm.Settings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.PostalAddress = "2 Side St"
+	if err := kvv1.SetObject(app, settingsName, s); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := bm.Settings(); err != nil || got.PostalAddress != "2 Side St" {
+		t.Fatalf("after a change in the store: %+v %v", got, err)
+	}
+	if err := kvv1.Delete(app, settingsName); err != nil {
+		t.Fatal(err)
+	}
+	secrets := make([]string, 8)
+	var wg sync.WaitGroup
+	for i := range secrets {
+		wg.Go(func() {
+			s, _ := bm.Settings()
+			secrets[i] = s.Secret
+		})
+	}
+	wg.Wait()
+	for _, x := range secrets {
+		if x == "" || x != secrets[0] {
+			t.Fatalf("different secrets: %q", secrets)
+		}
+	}
 }

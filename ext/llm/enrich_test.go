@@ -12,6 +12,7 @@ import (
 	searchv1 "pocketone.dev/ext/contracts/llm/search/v1"
 	textv1 "pocketone.dev/ext/contracts/llm/text/v1"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/llm"
 )
 
@@ -47,7 +48,7 @@ func TestEnrich(t *testing.T) {
 	}
 	t.Cleanup(app.Cleanup)
 	fs := &fakeSearch{}
-	if _, err := extkit.Setup(app, []extkit.Extension{llm.New(), fakeSearchExt{fs}}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), llm.New(), fakeSearchExt{fs}}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	fc := withFakeCloud(t, app)

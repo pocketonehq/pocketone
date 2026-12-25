@@ -1,7 +1,7 @@
 // Package stripe is payments/v1 for Stripe: billing (ext/billing) sells through Stripe Checkout, with Stripe Managed
 // Payments (Stripe as merchant of record) on by default. Plain net/http, no Stripe SDK.
 //
-//	extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}, nil, nil)
+//	extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}, nil, nil)
 //
 // Its settings (secret key, webhook signing secret, Managed Payments) are on Settings → Extensions → Stripe.
 package stripe
@@ -63,7 +63,8 @@ func (*Extension) Name() string { return Name }
 func (*Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
 		Implements: extkit.IDs("payments/v1"),
-		WorksWith:  extkit.IDs("settings/v1", "kv/v1"),
+		Requires:   extkit.IDs("kv/v1"), // its settings are there
+		WorksWith:  extkit.IDs("settings/v1"),
 	}
 }
 
@@ -86,7 +87,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	return nil
 }
 
-// settingsName is where the settings live in the app's key-value store (private: it holds the keys).
+// settingsName is where the settings live in the app's key-value store.
 const settingsName = "_stripe/settings"
 
 // Settings are Stripe's settings, edited on Settings → Extensions → Stripe.
@@ -106,7 +107,7 @@ func (s Settings) sandbox() bool {
 
 func load(app core.App) (Settings, error) {
 	s := Settings{ManagedPayments: true}
-	if _, err := kvv1.Get(app, settingsName, &s); err != nil {
+	if _, err := kvv1.GetObject(app, settingsName, &s); err != nil {
 		return Settings{}, err
 	}
 	return s, nil
@@ -181,7 +182,7 @@ func (x section) Save(_ context.Context, values json.RawMessage) (json.RawMessag
 	if err != nil {
 		return nil, err
 	}
-	if err := kvv1.Set(x.app, settingsName, next); err != nil {
+	if err := kvv1.SetObject(x.app, settingsName, next); err != nil {
 		return nil, err
 	}
 	return view(next)

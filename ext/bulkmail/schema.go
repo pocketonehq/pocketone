@@ -25,12 +25,12 @@ const (
 	TemplatesCollection     = "_bulkmail_templates"
 	TemplateSendsCollection = "_bulkmail_template_sends"
 
-	CampaignsId    = "pbc_bulkmail_campaigns"
-	RunsId         = "pbc_bulkmail_runs"
-	SendsId        = "pbc_bulkmail_sends"
-	SuppressionsId = "pbc_bulkmail_suppressions"
-	TopicsId       = "pbc_bulkmail_topics"
-	UnsubscribesId = "pbc_bulkmail_unsubscribes"
+	CampaignsId     = "pbc_bulkmail_campaigns"
+	RunsId          = "pbc_bulkmail_runs"
+	SendsId         = "pbc_bulkmail_sends"
+	SuppressionsId  = "pbc_bulkmail_suppressions"
+	TopicsId        = "pbc_bulkmail_topics"
+	UnsubscribesId  = "pbc_bulkmail_unsubscribes"
 	TemplatesId     = "pbc_bulkmail_templates"
 	TemplateSendsId = "pbc_bulkmail_template_sends"
 )
@@ -102,7 +102,7 @@ func campaignsCollection() *core.Collection {
 			Help: `{"name":"value"} or {"name":{"sql":"SELECT ... AS value"}}`},
 		&core.SelectField{Id: "bmc_status", Name: "status", MaxSelect: 1,
 			Values: []string{StatusDraft, StatusScheduled, StatusSending, StatusPaused, StatusDone, StatusCanceled},
-			Help: "Its current run's status (draft before the first run). Set by bulk mail."},
+			Help:   "Its current run's status (draft before the first run). Set by bulk mail."},
 		&core.TextField{Id: "bmc_status_reason", Name: "status_reason", Max: 1000},
 		&core.DateField{Id: "bmc_scheduled_at", Name: "scheduled_at",
 			Help: "When the first run sends (empty: when started). While a run waits for its time, that time."},

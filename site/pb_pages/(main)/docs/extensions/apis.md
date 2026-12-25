@@ -70,7 +70,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 |---|---|---|---|
 | `GET /api/_c/kv/v1` | Returns the values whose names start with prefix (all of them when it's empty), sorted by name. | `kv` | `prefix` (string) |
 | `GET /api/_c/kv/v1/get` | Returns one value. | `kv` | `name` (string) |
-| `POST /api/_c/kv/v1/set` | Stores a JSON value under a name, replacing any value it had. | `kv` | `name` (string), `value` (json) |
+| `POST /api/_c/kv/v1/set` | Stores a string under a name, replacing any value it had. | `kv` | `name` (string), `value` (string) |
 | `POST /api/_c/kv/v1/delete` | Removes a value. | `kv` | `name` (string) |
 
 ## litestream/v1

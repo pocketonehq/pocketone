@@ -1341,14 +1341,14 @@ const settings = $kv.get("storytime/settings") ?? { title: "Story Time", minutes
 
 ```go
 var settings Settings
-found, err := kvv1.Get(app, "storytime/settings", &settings)
+found, err := kvv1.GetObject(app, "storytime/settings", &settings)
 ```
 
 There's no collection to create and no migration to write. Values live in PocketBase's own `_params` table, beside its
 settings, so they ride along in every backup. It's built into `pocketone` and on by default.
 
 The examples show each thing in TypeScript, as [Pages](https://pocketone.dev/docs/pages) page code or `pb_hooks`, and in
-Go. The Go examples use the contract's helpers (`kvv1` is `pocketone.dev/ext/contracts/kv/v1`).
+Go. In Go, `kvv1` is `pocketone.dev/ext/contracts/kv/v1`; call it from hooks, routes and jobs.
 
 ## Read and write values
 
@@ -1364,13 +1364,15 @@ $kv.delete("storytime/settings") // no error when there was nothing to delete
 ```
 
 ```go
-err := kvv1.Set(app, "storytime/settings", Settings{Title: "Story Time", Minutes: 10})
+err := kvv1.SetObject(app, "storytime/settings", Settings{Title: "Story Time", Minutes: 10})
 
 var s Settings
-found, err := kvv1.Get(app, "storytime/settings", &s) // found is false, and s untouched, when there's no value
+found, err := kvv1.GetObject(app, "storytime/settings", &s) // found is false, and s untouched, when there's no value
 
 err = kvv1.Delete(app, "storytime/settings")
 ```
+
+Go code can also store plain strings and whole numbers: `kvv1.SetString` and `GetString`, `SetInt` and `GetInt`.
 
 Every call is quick and local (one read or write of your app's database), so `$kv` has no `Async` forms. `set`
 replaces the whole value: to change one field, read the value, change it and set it again.
@@ -1402,19 +1404,15 @@ $kv.list("storytime/")
 ```
 
 ```go
-entries, err := kvv1.List(app, "storytime/") // each has Name, Value (JSON), Created, Updated
+entries, err := kvv1.List(app, "storytime/") // each has Name, Value (a string), Created, Updated
 ```
 
 `$kv.list()` with no prefix returns every value in the store.
 
 ## Names
 
-A name is 1 to 128 characters: letters, digits and `_ - . : /`, starting with a letter or digit. Start yours with a
-prefix of your own, such as your app's or extension's name (`storytime/settings`), so they never meet another
-extension's. A name that breaks these rules throws (in Go, returns `kvv1.ErrInvalidName`).
-
-Names starting with `_` are private to Go code on the app. Extensions keep their secrets there (LLM's provider keys
-are `_llm/settings`): `$kv`, the API and agents can't read, change or list them.
+The store is one flat list, shared with your app's extensions and with PocketBase's own settings. Start your names with a
+prefix of your own, such as your app's or extension's name (`storytime/settings`), so they never meet another's.
 
 A value is at most 1 MiB of JSON. For more than that, or for many similar things you want to filter, sort or let users
 own, use a collection.
@@ -1427,18 +1425,21 @@ on a live app:
 ```bash
 curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/kv/v1?prefix=storytime/"           # list
 curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/kv/v1/get?name=storytime/settings" # one value
-curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings","value":{"minutes":15}}' \
+curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings","value":"{\"minutes\":15}"}' \
   https://app.example.com/api/_c/kv/v1/set
 curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings"}' https://app.example.com/api/_c/kv/v1/delete
 ```
 
 `$TOKEN` is a superuser's token, or an [API token](https://pocketone.dev/docs/extensions/api-tokens) with the `kv:read` scope (list, get) or
-`kv` (all four). From your project folder, `pocketone remote kv` does the same on the project's remote:
+`kv` (all four). Either reaches every value in the store, extensions' API keys included. A value is a string over HTTP: the JSON text of what `$kv.set` stored.
+
+From your project folder, `pocketone remote kv` does the same on the project's remote:
 
 ```bash
 pocketone remote kv list --prefix storytime/
 pocketone remote kv get --name storytime/settings
-pocketone remote kv set --name storytime/settings --value '{"minutes":15}'   # --value @settings.json reads a file
+pocketone remote kv set --name storytime/settings --value '{"minutes":15}'
+pocketone remote kv set --name storytime/settings --value "$(cat settings.json)"
 pocketone remote kv delete --name storytime/settings
 ```
 
@@ -1447,13 +1448,12 @@ your page code decides what, if anything, they see.
 
 ## Good to know
 
-- **Where values live:** the value named `storytime/settings` is the `_params` row with id `kv:storytime/settings`.
-  The `kv:` prefix keeps your names apart from PocketBase's own rows (its `settings`) and from rows other extensions
-  keep there. Read and write through `$kv` or the helpers, never the table.
-- **Transactions:** the Go helpers take any `core.App`, so inside `app.RunInTransaction` pass the transaction's app and
-  the write is part of it. `$kv`, like `$app`, writes through the main app.
-- **Turning it off:** `kv: {enabled: false}` in `pocketone.yaml` removes `$kv` and the API. The Go helpers keep
-  working, since they need nothing but the database.
+- **Where values live:** the value named `storytime/settings` is the `_params` row with that id. PocketBase's own settings
+  are the row `settings`, and extensions keep theirs under names like `_llm/settings`, so `$kv.list()` returns those too.
+- **Transactions:** in Go, inside `app.RunInTransaction` pass the transaction's app and the read or write is part of it.
+  `$kv` can't join one: inside `$app.runInTransaction`, call `$kv.set` and `$kv.delete` after it ends.
+- **Turning it off:** `kv: {enabled: false}` in `pocketone.yaml` removes `$kv` and the API, and turns off the extensions
+  that keep their settings here.
 
 ## Next
 
@@ -6963,7 +6963,7 @@ Returns one value (kv/v1)
 pocketone remote kv get
 ```
 
-Returns one value. A name with no value is a not\_found error; a private name is a private error.
+Returns one value. A name with no value is a not\_found error.
 
 Calls GET /api/\_c/kv/v1/get on the remote (token scope: kv or kv:read).
 
@@ -6983,7 +6983,7 @@ Returns the values whose names start with prefix (all of them when it's empty), 
 pocketone remote kv list
 ```
 
-Returns the values whose names start with prefix (all of them when it's empty), sorted by name. Private names (starting with \_) are left out.
+Returns the values whose names start with prefix (all of them when it's empty), sorted by name.
 
 Calls GET /api/\_c/kv/v1/ on the remote (token scope: kv or kv:read).
 
@@ -6997,13 +6997,13 @@ From [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) (generated).
 
 ### pocketone remote kv set
 
-Stores a JSON value under a name, replacing any value it had (kv/v1)
+Stores a string under a name, replacing any value it had (kv/v1)
 
 ```
 pocketone remote kv set
 ```
 
-Stores a JSON value under a name, replacing any value it had.
+Stores a string under a name, replacing any value it had. Settings are usually JSON text.
 
 Calls POST /api/\_c/kv/v1/set on the remote (token scope: kv).
 
@@ -7012,7 +7012,7 @@ Calls POST /api/\_c/kv/v1/set on the remote (token scope: kv).
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `--name` | string | – |  |
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--value` | string | – | a JSON value (@file reads a file) |
+| `--value` | string | – |  |
 
 From [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) (generated).
 
@@ -8983,7 +8983,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 |---|---|---|---|---|
 | `kv_list` | Returns the values whose names start with prefix (all of them when it's empty), sorted by name. | yes | `kv` | `prefix` (string) |
 | `kv_get` | Returns one value. | yes | `kv` | `name` (string) |
-| `kv_set` | Stores a JSON value under a name, replacing any value it had. |  | `kv` | `name` (string), `value` (json) |
+| `kv_set` | Stores a string under a name, replacing any value it had. |  | `kv` | `name` (string), `value` (string) |
 | `kv_delete` | Removes a value. |  | `kv` | `name` (string) |
 
 ## litestream/v1
@@ -10201,7 +10201,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`instance.status/v1`](https://pocketone.dev/docs/contracts/instance.status/v1) | A multisite host reports each instance's state (starting, running, idle, failed) as it changes. |  |  |  | @benallfree |
 | [`instance.tokens/v1`](https://pocketone.dev/docs/contracts/instance.tokens/v1) | A multisite host checks an API token one of its instances issued, to accept it on the routes it answers. | pocker |  |  | @benallfree |
 | [`instance.watch/v1`](https://pocketone.dev/docs/contracts/instance.watch/v1) | An edge follows a control plane lazily: one stream, hostnames watched as requests name them. | mothership |  |  | @benallfree |
-| [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | access, api-url, billing, bulkmail, creem, llm, llm-search, llms-txt, oauth-server, paddle, robots-txt, ses, sitemap-xml, stripe | @benallfree |
+| [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | An app's key-value store: named strings (settings, small state) with no collection or migration. | kv (default) | access, api-url, billing, bulkmail, creem, llm, llm-search, llms-txt, oauth-server, paddle, robots-txt, ses, sitemap-xml, stripe |  | @benallfree |
 | [`litestream/v1`](https://pocketone.dev/docs/contracts/litestream/v1) | The recorded history of an app's database: how far back it goes, and restoring the database to a moment in it. | litestream |  |  | @benallfree |
 | [`llm.align/v1`](https://pocketone.dev/docs/contracts/llm.align/v1) | Forced alignment: audio and the exact words spoken in it in, the time of every line and word out. | llm |  |  | @benallfree |
 | [`llm.chat/v1`](https://pocketone.dev/docs/contracts/llm.chat/v1) | Stored conversations with a language model: start a chat, send to it, read its history, find and forget chats by the app's own meta. | llm-chat |  |  | @benallfree |
@@ -16537,29 +16537,41 @@ Source: https://pocketone.dev/docs/contracts/kv/v1
 
 # kv/v1
 
-An app's key-value store: a name and a JSON value, kept without a collection or a migration. Use it for an app's
-settings, a feature's state, anything that is one blob rather than many records. Each value is a row in PocketBase's
-own `_params` table, so it rides along in backups.
+An app's key-value store: a name and a string, kept without a collection or a migration. Use it for an app's settings,
+a feature's state, anything that is one blob rather than many records. Most values are JSON text.
 
-A wire contract ([kv.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/kv/v1/kv.go)) plus Go helpers ([helpers.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/kv/v1/helpers.go)).
+The contract is [kv.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/kv/v1/kv.go). [values.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/kv/v1/values.go) has typed functions over it: each calls whatever provides kv/v1 on
+the app and converts the string.
 
 ## Use
 
-**From Go** (an extension, a hook), call the helpers. They need no provider and work inside a transaction when given
-one:
+**From Go** (an extension, a hook), declare `Requires: extkit.IDs("kv/v1")` and call:
 
 ```go
 var s Settings
-found, err := kvv1.Get(app, "storytime/settings", &s) // found is false and s untouched when there's no value
-err = kvv1.Set(app, "storytime/settings", s)          // any value json.Marshal takes
-err = kvv1.Delete(app, "storytime/settings")          // no error when there was no value
-entries, err := kvv1.List(app, "storytime/")          // by name prefix, sorted by name; "" lists all (private too)
-e, found, err := kvv1.Lookup(app, "storytime/settings") // the raw entry, with created and updated
+found, err := kvv1.GetObject(app, "storytime/settings", &s) // JSON; found is false and s untouched when there's no value
+err = kvv1.SetObject(app, "storytime/settings", s)          // any value json.Marshal takes
+n, found, err := kvv1.GetInt(app, "storytime/count")        // and SetInt
+v, found, err := kvv1.GetString(app, "storytime/note")      // the string as it is; and SetString
+err = kvv1.Delete(app, "storytime/settings")                // no error when there was no value
+entries, err := kvv1.List(app, "storytime/")                // by name prefix, sorted by name; "" lists all
 ```
 
-Declare `WorksWith: extkit.IDs("kv/v1")` when you do.
+`kvv1.Contract.Must(app)` is the store itself, whose `Get` also returns when a value was created and updated.
 
-**From page code and pb_hooks**, the provider gives `$kv` (sync, local):
+Call these from hooks, routes and jobs, not from an extension's `Register`, where contracts can't be looked up yet.
+
+Inside a transaction, pass its app, as with any PocketBase call, and the read or write is part of it:
+
+```go
+err := app.RunInTransaction(func(tx core.App) error {
+	return kvv1.SetObject(tx, "storytime/settings", s) // undone if the transaction fails
+})
+```
+
+With the outer `app` there, a write waits for the transaction, which waits for the write.
+
+**From page code and pb_hooks**, ext/kv gives `$kv` (sync, local):
 
 ```js
 const settings = $kv.get("storytime/settings") ?? defaults // the parsed value, or null
@@ -16574,33 +16586,29 @@ $kv.list("storytime/") // [{ name, value, created, updated }]
 |---|---|---|
 | List | `GET /api/_c/kv/v1?prefix=storytime/` | `kv:read` |
 | Get | `GET /api/_c/kv/v1/get?name=storytime/settings` | `kv:read` |
-| Set | `POST /api/_c/kv/v1/set` with `{"name": "storytime/settings", "value": {...}}` | `kv` |
+| Set | `POST /api/_c/kv/v1/set` with `{"name": "storytime/settings", "value": "{\"minutes\":15}"}` | `kv` |
 | Delete | `POST /api/_c/kv/v1/delete` with `{"name": "storytime/settings"}` | `kv` |
 
-Get answers `404 not_found` for a name with no value. The same operations are `pocketone remote kv ...` commands and
-MCP tools (`kv_list`, `kv_get`, `kv_set`, `kv_delete`).
+`value` is a string, here and in the answers. Get answers `404 not_found` for a name with no value. The same operations
+are `pocketone remote kv ...` commands and MCP tools (`kv_list`, `kv_get`, `kv_set`, `kv_delete`).
 
-**Names** are 1 to 128 characters: letters, digits and `_ - . : /`, starting with a letter or digit. Start yours with a
-prefix of your own (`storytime/`, `myext:`) so they stay apart from other apps' and extensions'. A value is any JSON up
-to 1 MiB.
+**Names:** the store is flat, and no part of a name means anything to it. Start yours with a prefix of your own
+(`storytime/`) so they stay apart from other code's.
 
-**Private names** start with `_` (`_myext/settings`): the Go helpers read and write them, but the wire API (HTTP, the
-CLI, MCP) and `$kv` refuse them (`403 private`) and leave them out of lists. Keep secrets there, such as API keys and
-signing keys, which a `kv:read` token must never see.
-
-**Moving an extension's own row:** an extension that kept a `_params` row of its own before kv/v1 moves it once with
-`kvv1.MoveParamOnce(app, "oldrow", "_myext/settings")` before reading (`MoveParam` for a one-off): the value and its
-times move to the name and the old row goes away.
-
-**Storage:** name `storytime/settings` is the `_params` row with id `kv:storytime/settings`, its value the row's
-`value`. The `kv:` prefix keeps every name apart from PocketBase's own params (`settings`) and from rows extensions
-keep there themselves. Write through the helpers, never the table, so the rules above hold.
+**Who can read it:** a superuser or a token with the `kv:read` scope reads every value, extensions' API keys and signing
+keys included, and `kv` changes them. Give those scopes only to something you'd trust with a superuser's rights.
 
 ## Provide
 
-**The wire API and `$kv`:** ext/kv provides `kvv1.Store` by default, over the helpers. Another provider implements
-`kvv1.Store` and provides it in `Register` (`kvv1.Contract.Provide(app, s)`); it must keep the storage above, since the
-helpers read and write it directly.
+Implement `kvv1.Store` and provide it in `Register` (`kvv1.Contract.Provide(app, s)`). ext/kv provides it by default,
+over PocketBase's `_params` table, and steps aside for yours. Every reader and writer then uses yours; values already in
+the old store aren't copied.
+
+- Return a value exactly as it was set, `ErrNotFound` for a name with none, `ErrInvalidName` for an empty name and
+  `ErrTooLarge` for a value bigger than you keep.
+- Use the caller's transaction when there is one (`tx, ok := kvv1.TxFrom(ctx)`) if you keep values in the app's
+  database. A store outside it can't take part: its writes stay when the transaction fails.
+- Be quick: extensions read their settings here as they need them, some on every request.
 
 ## Commands and APIs
 
@@ -16608,7 +16616,7 @@ Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all g
 
 ### list
 
-Returns the values whose names start with prefix (all of them when it's empty), sorted by name. Private names (starting with \_) are left out.
+Returns the values whose names start with prefix (all of them when it's empty), sorted by name.
 
 | | |
 |---|---|
@@ -16623,7 +16631,7 @@ Returns the values whose names start with prefix (all of them when it's empty), 
 
 ### get
 
-Returns one value. A name with no value is a not\_found error; a private name is a private error.
+Returns one value. A name with no value is a not\_found error.
 
 | | |
 |---|---|
@@ -16638,19 +16646,19 @@ Returns one value. A name with no value is a not\_found error; a private name is
 
 ### set
 
-Stores a JSON value under a name, replacing any value it had.
+Stores a string under a name, replacing any value it had. Settings are usually JSON text.
 
 | | |
 |---|---|
 | REST | `POST /api/_c/kv/v1/set` |
-| CLI | `pocketone remote kv set --name <value> --value <json>` |
+| CLI | `pocketone remote kv set --name <value> --value <value>` |
 | MCP | `kv_set` |
 | Token scope | `kv` |
 
 | Input field | Flag | Type |
 |---|---|---|
 | `name` | `--name` | string |
-| `value` | `--value` | json |
+| `value` | `--value` | string |
 
 ### delete
 
@@ -16674,20 +16682,20 @@ Removes a value. Deleting a name with no value is not an error.
 | Extension | |
 |---|---|
 | [kv](https://pocketone.dev/docs/extensions/kv) | provides (default) |
-| [access](https://pocketone.dev/docs/extensions/access) | works with |
-| [api-url](https://pocketone.dev/docs/extensions/api-url) | works with |
-| [billing](https://pocketone.dev/docs/extensions/billing) | works with |
-| [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
-| [creem](https://pocketone.dev/docs/extensions/creem) | works with |
-| [llm](https://pocketone.dev/docs/extensions/llm) | works with |
-| [llm-search](https://pocketone.dev/docs/extensions/llm-search) | works with |
-| [llms-txt](https://pocketone.dev/docs/extensions/llms-txt) | works with |
-| [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | works with |
-| [paddle](https://pocketone.dev/docs/extensions/paddle) | works with |
-| [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | works with |
-| [ses](https://pocketone.dev/docs/extensions/ses) | works with |
-| [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | works with |
-| [stripe](https://pocketone.dev/docs/extensions/stripe) | works with |
+| [access](https://pocketone.dev/docs/extensions/access) | requires |
+| [api-url](https://pocketone.dev/docs/extensions/api-url) | requires |
+| [billing](https://pocketone.dev/docs/extensions/billing) | requires |
+| [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | requires |
+| [creem](https://pocketone.dev/docs/extensions/creem) | requires |
+| [llm](https://pocketone.dev/docs/extensions/llm) | requires |
+| [llm-search](https://pocketone.dev/docs/extensions/llm-search) | requires |
+| [llms-txt](https://pocketone.dev/docs/extensions/llms-txt) | requires |
+| [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | requires |
+| [paddle](https://pocketone.dev/docs/extensions/paddle) | requires |
+| [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | requires |
+| [ses](https://pocketone.dev/docs/extensions/ses) | requires |
+| [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | requires |
+| [stripe](https://pocketone.dev/docs/extensions/stripe) | requires |
 
 <!-- /contracts:index -->
 
@@ -16698,40 +16706,6 @@ import kvv1 "pocketone.dev/ext/contracts/kv/v1"
 ```
 
 Every exported name in [`ext/contracts/kv/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/kv/v1), with its doc comment.
-
-### Constants
-
-<a id="go-maxnamelength"></a>
-
-```go
-const MaxNameLength = 128
-```
-
-MaxNameLength is the longest name.
-
-<a id="go-maxvaluebytes"></a>
-
-```go
-const MaxValueBytes = 1 << 20
-```
-
-MaxValueBytes is the largest value, as JSON.
-
-<a id="go-prefix"></a>
-
-```go
-const Prefix = "kv:"
-```
-
-Prefix starts the \_params id of every value in the store: name "storytime/settings" is row "kv:storytime/settings".
-
-<a id="go-privateprefix"></a>
-
-```go
-const PrivatePrefix = "_"
-```
-
-PrivatePrefix starts a private name ("\_llm/settings"): Go code reads and writes it through these helpers, but the wire API (HTTP, the CLI, MCP) and page code's $kv never reach or list it. Keep secrets (API keys, signing keys) there.
 
 ### Variables
 
@@ -16746,18 +16720,18 @@ Contract is kv/v1.
 <a id="go-errinvalidname"></a>
 
 ```go
-var ErrInvalidName = &extkit.Error{Code: "invalid_name", Message: "a name is 1 to 128 characters: letters, digits and _ - . : /, starting with a letter or digit (_ first makes it private)", Status: 400}
+var ErrInvalidName = &extkit.Error{Code: "invalid_name", Message: "a value needs a name", Status: 400}
 ```
 
-ErrInvalidName: the name is empty, too long or has a character names can't have.
+ErrInvalidName: the name is empty.
 
-<a id="go-errinvalidvalue"></a>
+<a id="go-errnoprovider"></a>
 
 ```go
-var ErrInvalidValue = &extkit.Error{Code: "invalid_value", Message: "the value must be JSON of at most 1 MiB", Status: 400}
+var ErrNoProvider = &extkit.Error{Code: "not_configured", Message: "nothing provides the key-value store (kv/v1) on this app", Status: 503}
 ```
 
-ErrInvalidValue: the value isn't JSON, or is bigger than [MaxValueBytes](#go-maxvaluebytes).
+ErrNoProvider: nothing provides kv/v1 on this app. An extension that declares it in Requires never sees this.
 
 <a id="go-errnotfound"></a>
 
@@ -16767,13 +16741,13 @@ var ErrNotFound = &extkit.Error{Code: "not_found", Message: "no value under that
 
 ErrNotFound: no value under that name.
 
-<a id="go-errprivate"></a>
+<a id="go-errtoolarge"></a>
 
 ```go
-var ErrPrivate = &extkit.Error{Code: "private", Message: "names starting with _ are private to the app's Go code", Status: 403}
+var ErrTooLarge = &extkit.Error{Code: "too_large", Message: "the value is too large for the key-value store", Status: 400}
 ```
 
-ErrPrivate: the name is private (starts with \_), so only Go code on the app reaches it.
+ErrTooLarge: the value is bigger than the provider keeps (ext/kv: 1 MiB).
 
 <a id="go-w"></a>
 
@@ -16801,24 +16775,34 @@ Example:
 _ = kvv1.Delete(app, "myapp/settings")
 ```
 
-<a id="go-get"></a>
+<a id="go-getint"></a>
 
-#### Get
+#### GetInt
 
 ```go
-func Get(app core.App, name string, dst any) (found bool, err error)
+func GetInt(app core.App, name string) (value int, found bool, err error)
 ```
 
-Get decodes name's value into dst (as json.Unmarshal). found is false, and dst untouched, when it has none.
+GetInt returns name's value as a whole number; a value that isn't one is an error.
+
+<a id="go-getobject"></a>
+
+#### GetObject
+
+```go
+func GetObject(app core.App, name string, dst any) (found bool, err error)
+```
+
+GetObject decodes name's value, JSON text, into dst (as json.Unmarshal). found is false, and dst untouched, when it has none.
 
 	var s Settings
-	if _, err := kvv1.Get(app, "storytime/settings", &s); err != nil { ... }
+	if _, err := kvv1.GetObject(app, "storytime/settings", &s); err != nil { ... }
 
 Example:
 
 ```go
 var settings struct{ Theme string }
-found, err := kvv1.Get(app, "myapp/settings", &settings)
+found, err := kvv1.GetObject(app, "myapp/settings", &settings)
 if err != nil {
 	return
 }
@@ -16828,35 +16812,15 @@ if !found {
 fmt.Println(settings.Theme)
 ```
 
-<a id="go-isprivate"></a>
+<a id="go-getstring"></a>
 
-#### IsPrivate
-
-```go
-func IsPrivate(name string) bool
-```
-
-IsPrivate says whether name is private (starts with [PrivatePrefix](#go-privateprefix)).
-
-<a id="go-moveparam"></a>
-
-#### MoveParam
+#### GetString
 
 ```go
-func MoveParam(app core.App, fromID, name string) (moved bool, err error)
+func GetString(app core.App, name string) (value string, found bool, err error)
 ```
 
-MoveParam moves the \_params row fromID (an extension's own row from before kv/v1) to name, once: when name has no value yet, it gets the row's value and times, and the row is deleted. When name already has one, a leftover row is just deleted. moved says whether a value was moved. PocketBase's own rows and the store's rows can't be moved.
-
-<a id="go-moveparamonce"></a>
-
-#### MoveParamOnce
-
-```go
-func MoveParamOnce(app core.App, fromID, name string) error
-```
-
-MoveParamOnce is [MoveParam](#go-moveparam) at most once per app and row, for a load path that runs often: after the first call that succeeds, later ones return at once.
+GetString returns name's value; found is false when it has none.
 
 <a id="go-ondelete"></a>
 
@@ -16898,44 +16862,64 @@ func OnSet(owner any, fn func(e *extkit.CallEvent, in *SetInput) error)
 
 OnSet binds fn to set calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
 
-<a id="go-paramid"></a>
+<a id="go-setint"></a>
 
-#### ParamID
-
-```go
-func ParamID(name string) string
-```
-
-ParamID is the \_params id that holds name's value.
-
-<a id="go-set"></a>
-
-#### Set
+#### SetInt
 
 ```go
-func Set(app core.App, name string, v any) error
+func SetInt(app core.App, name string, value int) error
 ```
 
-Set stores v (as json.Marshal) under name, replacing any value it had.
+SetInt stores a whole number under name, replacing any value it had.
+
+<a id="go-setobject"></a>
+
+#### SetObject
+
+```go
+func SetObject(app core.App, name string, v any) error
+```
+
+SetObject stores v as JSON text (as json.Marshal) under name, replacing any value it had.
 
 Example:
 
 ```go
-err := kvv1.Set(app, "myapp/settings", map[string]any{"theme": "dark"})
+err := kvv1.SetObject(app, "myapp/settings", map[string]any{"theme": "dark"})
 if err != nil {
 	return
 }
 ```
 
-<a id="go-validname"></a>
+<a id="go-setstring"></a>
 
-#### ValidName
+#### SetString
 
 ```go
-func ValidName(name string) error
+func SetString(app core.App, name, value string) error
 ```
 
-ValidName returns [ErrInvalidName](#go-errinvalidname) unless name can name a value: after an optional [PrivatePrefix](#go-privateprefix), a letter or digit, then letters, digits and \_ - . : / , at most [MaxNameLength](#go-maxnamelength) in all.
+SetString stores value under name, replacing any value it had.
+
+<a id="go-txfrom"></a>
+
+#### TxFrom
+
+```go
+func TxFrom(ctx context.Context) (tx core.App, ok bool)
+```
+
+TxFrom is the transaction a call is part of, for providers: ok is false when there's none. A provider that keeps its values in the app's database reads and writes through it.
+
+<a id="go-withtx"></a>
+
+#### WithTx
+
+```go
+func WithTx(ctx context.Context, tx core.App) context.Context
+```
+
+WithTx returns ctx for a call to the [Store](#go-store) that's part of tx, the app a transaction was given (app.RunInTransaction). The functions here do it themselves: pass them the transaction's app.
 
 ### Types
 
@@ -16999,10 +16983,10 @@ func (c *Client) Set(ctx context.Context, _ extkit.Auth, in SetInput) (Entry, er
 
 ```go
 type Entry struct {
-	Name    string          `json:"name"`
-	Value   json.RawMessage `json:"value"`
-	Created time.Time       `json:"created"`
-	Updated time.Time       `json:"updated"`
+	Name    string    `json:"name"`
+	Value   string    `json:"value"`
+	Created time.Time `json:"created"`
+	Updated time.Time `json:"updated"`
 }
 ```
 
@@ -17029,26 +17013,6 @@ for _, e := range entries {
 	fmt.Println(e.Name, e.Updated)
 }
 ```
-
-<a id="go-lookup"></a>
-
-#### Lookup
-
-```go
-func Lookup(app core.App, name string) (e Entry, found bool, err error)
-```
-
-Lookup returns name's stored value; found is false when it has none.
-
-<a id="go-setraw"></a>
-
-#### SetRaw
-
-```go
-func SetRaw(app core.App, name string, raw json.RawMessage) (Entry, error)
-```
-
-SetRaw stores raw JSON under name and returns the stored entry.
 
 <a id="go-key"></a>
 
@@ -17092,8 +17056,8 @@ Listing is the values [Store.List](#go-store) found.
 
 ```go
 type SetInput struct {
-	Name  string          `json:"name"`
-	Value json.RawMessage `json:"value"`
+	Name  string `json:"name"`
+	Value string `json:"value"`
 }
 ```
 
@@ -17105,18 +17069,17 @@ SetInput is a value to store.
 
 ```go
 type Store interface {
-	// List returns the values whose names start with prefix (all of them when it's empty), sorted by name. Private names
-	// (starting with _) are left out.
+	// List returns the values whose names start with prefix (all of them when it's empty), sorted by name.
 	//
 	//op: GET /
 	List(ctx context.Context, a extkit.Auth, in ListInput) (Listing, error)
 
-	// Get returns one value. A name with no value is a not_found error; a private name is a private error.
+	// Get returns one value. A name with no value is a not_found error.
 	//
 	//op: GET get
 	Get(ctx context.Context, a extkit.Auth, in Key) (Entry, error)
 
-	// Set stores a JSON value under a name, replacing any value it had.
+	// Set stores a string under a name, replacing any value it had. Settings are usually JSON text.
 	//
 	//op: POST set
 	Set(ctx context.Context, a extkit.Auth, in SetInput) (Entry, error)
@@ -27528,8 +27491,8 @@ import (
 // Name is the extension's name.
 const Name = "signup-alert"
 
-// settingsName is where the settings live in the app's key-value store. The leading _ keeps them private to Go.
-const settingsName = "_signup-alert/settings"
+// settingsName is where the settings live in the app's key-value store.
+const settingsName = "signup-alert/settings"
 
 // Settings are what the app's superusers change, or what pocketone.yaml or a multisite host sets for them.
 type Settings struct {
@@ -27555,7 +27518,7 @@ func (*Extension) Name() string { return Name }
 
 // Contracts implements extkit.Declarer.
 func (*Extension) Contracts() extkit.Contracts {
-	return extkit.Contracts{WorksWith: extkit.IDs("settings/v1", "kv/v1")}
+	return extkit.Contracts{Requires: extkit.IDs("kv/v1"), WorksWith: extkit.IDs("settings/v1")}
 }
 
 // Register implements extkit.Extension.
@@ -27618,7 +27581,7 @@ func (s section) load() (Settings, error) {
 		return s.fixed, nil
 	}
 	cur := s.fixed // the defaults, until someone saves
-	_, err := kvv1.Get(s.app, settingsName, &cur)
+	_, err := kvv1.GetObject(s.app, settingsName, &cur)
 	return cur, err
 }
 
@@ -27647,7 +27610,7 @@ func (s editable) Save(_ context.Context, values json.RawMessage) (json.RawMessa
 	if err != nil {
 		return nil, &extkit.Error{Code: "bad_request", Message: err.Error(), Status: http.StatusBadRequest}
 	}
-	if err := kvv1.Set(s.app, settingsName, next); err != nil {
+	if err := kvv1.SetObject(s.app, settingsName, next); err != nil {
 		return nil, err
 	}
 	return view(next)
@@ -27734,8 +27697,10 @@ What each part does:
   switch in `ShowIf` (Litestream's S3 fields do). `Info` is called when you register, before the database is
   open, and again each time the settings are listed, so fields may depend on the app's data once
   `app.IsBootstrapped()`.
-- **Storage** is yours. Use the [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) helpers, which need no collection or
-  migration. Start the name with `_` when the settings hold a secret: the key-value API and `$kv` can't read those.
+- **Storage** is yours. The app's key-value store ([kv/v1](https://pocketone.dev/docs/contracts/kv/v1)) needs no collection or
+  migration: declare it in `Requires`, and read and write with `kvv1.GetObject` and `kvv1.SetObject`. Start the name
+  with your extension's. Superusers and API tokens with the `kv` or `kv:read` scope can read everything in the store,
+  secrets included.
 - **Secrets** never leave the server. `Get` returns the field empty with `<key>Set: true` beside it, and an empty value
   in `Save` or `Test` means the saved one, and `null` (the form's **Remove**) means none: `settingsv1.Secret` works out
   which. A field's `OnRemove` tells the admin what stops working without it. Keep the saved secret only while the address it's sent to is the same, as
@@ -28278,7 +28243,7 @@ It's built into `pocketone` and on in every app: a member of the [standard set](
 made with `standard.New()` has it too. On its own:
 
 ```go
-extkit.Setup(app, []extkit.Extension{access.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), access.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/access`. Without it (or with `access: {enabled: false}`), only superusers hold
@@ -28373,11 +28338,12 @@ import (
 	"pocketone.dev/ext/access"
 	accessv1 "pocketone.dev/ext/contracts/access/v1"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 )
 
 func main() {
 	app := pocketbase.New()
-	if _, err := extkit.Setup(app, []extkit.Extension{access.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), access.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	accessv1.AddDefault(app, "example", accessv1.Default{
@@ -28418,7 +28384,7 @@ them (Bulk Mail's suppression list, a CRM, your own hooks) never needs to know t
 ## Install
 
 ```go
-extkit.Setup(app, []extkit.Extension{settings.New(), bulkmail.New(bulkmail.Config{}), ses.New(ses.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), bulkmail.New(bulkmail.Config{}), ses.New(ses.Config{})}, nil, nil)
 ```
 
 A standard extension: every PocketOne app has it, and it stays idle until the app's mail goes through SES.
@@ -28488,7 +28454,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 |---|---|
 | [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Turns permanent bounces and complaints into suppressions, credited to the campaign that sent the message, and sends campaigns only once SES's reporting is verified. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | The settings are a page of their own, Settings → Extensions → Amazon SES. |
-| [KV](https://pocketone.dev/docs/extensions/kv) | The settings are stored in the key-value store. |
+| [KV](https://pocketone.dev/docs/extensions/kv) | Required: the settings are stored there. |
 
 ## Example
 
@@ -28512,6 +28478,7 @@ import (
 	feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/ses"
 	"pocketone.dev/ext/settings"
 )
@@ -28519,7 +28486,7 @@ import (
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), ses.New(ses.Config{})}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), ses.New(ses.Config{})}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	feedbackv1.OnEvent(app).BindFunc(func(e *feedbackv1.Event) error {
@@ -28991,7 +28958,7 @@ It provides the [api-url/v1](https://pocketone.dev/docs/contracts/api-url/v1) co
 API URL is built into `pocketone` and **on by default**. In your own Go build:
 
 ```go
-extkit.Setup(app, []extkit.Extension{settings.New(), apiurl.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), apiurl.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/api-url`.
@@ -29052,13 +29019,14 @@ import (
 	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/settings"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), apiurl.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), apiurl.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
@@ -29079,8 +29047,8 @@ func main() {
 
 ## How it works
 
-The setting is stored in the app's [key-value store](https://pocketone.dev/docs/extensions/kv) under the private name `_api-url/settings`, so it
-goes along with backups.
+The setting is stored in the app's [key-value store](https://pocketone.dev/docs/extensions/kv) as `_api-url/settings`, so it goes along with
+backups.
 
 ## License
 
@@ -29286,7 +29254,7 @@ In your own Go build, register the extension before the app starts. Bind it into
 mail := bulkmail.New(bulkmail.Config{Rate: 5, Daily: 5000})
 
 app := pocketbase.New()
-extkit.MustRegister(app, mail)
+extkit.MustRegister(app, kv.New(), mail) // kv keeps its settings
 jsvm.MustRegister(app, jsvm.Config{OnInit: func(rt js.Runtime) { extkit.BindJS(app, rt, mail) }})
 app.Start()
 ```
@@ -29362,9 +29330,9 @@ frontend, say), set **Settings → Extensions → API URL** to the address that 
 and this app at `https://api.example.com`, set it to `https://api.example.com`; otherwise unsubscribe links open
 the frontend, which has no such page, and one-click unsubscribe fails.
 
-The settings are stored in the app's [key-value store](https://pocketone.dev/docs/extensions/kv) under the private name `_bulkmail/settings`
-(only Go code reaches it), so they go along with its backups. Secrets are
-never shown again after saving.
+The settings are stored in the app's [key-value store](https://pocketone.dev/docs/extensions/kv) as `_bulkmail/settings`, so they go along with its
+backups. The screen never shows secrets again after saving; superusers and API tokens with the `kv` or `kv:read` scope
+can read them in the store.
 
 ### pocketone.yaml reference
 
@@ -29712,6 +29680,7 @@ import (
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
 	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/kv"
 )
 
 func main() {
@@ -29725,7 +29694,7 @@ func main() {
 		Rate:  5,    // messages per second
 		Daily: 5000, // messages per day; bulkmail.NoBulkMail forbids sending
 	})
-	extkit.MustRegister(app, mail)
+	extkit.MustRegister(app, kv.New(), mail) // kv keeps its settings
 
 	jsvm.MustRegister(app, jsvm.Config{
 		OnInit: func(rt js.Runtime) { extkit.BindJS(app, rt, mail) }, // $bulkmail in JS hooks
@@ -30708,6 +30677,7 @@ import (
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/kv"
 	oauthserver "pocketone.dev/ext/oauth-server"
 	"pocketone.dev/ext/remotes"
 )
@@ -30717,7 +30687,7 @@ func main() {
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
 	// registered through their contracts (the standard set does this for you); deploys land next to pb_data
-	exts := []extkit.Extension{apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{}), remotes.New(remotes.Config{}),
+	exts := []extkit.Extension{kv.New(), apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{}), remotes.New(remotes.Config{}),
 		deploy.NewExtension(deploy.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
@@ -31735,10 +31705,9 @@ Source: https://pocketone.dev/docs/extensions/kv
 
 Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
 
-A place for an app's settings and small pieces of state: a name and a JSON value, kept without a collection or a
-migration. Values live in PocketBase's own `_params` table, so they ride along in backups. Page code reads and writes
-them with `$kv`, Go code with the [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) helpers, and superusers through the API, the
-CLI or an agent.
+A place for an app's settings and small pieces of state: a name and a value, kept without a collection or a migration.
+Values live in PocketBase's own `_params` table, so they ride along in backups. Page code reads and writes them with
+`$kv`, Go code through [kv/v1](https://pocketone.dev/docs/contracts/kv/v1), and superusers through the API, the CLI or an agent.
 
 [Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
 
@@ -31754,12 +31723,8 @@ The module is `pocketone.dev/ext/kv`.
 
 ## Configure
 
-There's nothing to configure. To turn it off on a single app (`$kv` and the API go away; the helpers keep working):
-
-```yaml
-kv:
-  enabled: false
-```
+There's nothing to configure. It can be turned off (`kv: {enabled: false}` in `pocketone.yaml`), and so is every
+extension that keeps its settings here unless another extension provides kv/v1; the startup log names them.
 
 ## Use
 
@@ -31773,22 +31738,22 @@ $kv.delete("storytime/settings")                             // no error when th
 $kv.list("storytime/")                                       // [{ name, value, created, updated }], sorted by name
 ```
 
-Names are 1 to 128 characters: letters, digits and `_ - . : /`, starting with a letter or digit. Start yours with a
-prefix of your own (`storytime/`) so they stay apart from other code's. Names starting with `_` are private to the
-app's Go code: extensions keep their secrets there (`_llm/settings`, `_bulkmail/settings`), and neither `$kv` nor the
-API below reaches them.
+The store is flat: a name is the id of the value's row in `_params`, as it is. Start yours with a prefix of your own
+(`storytime/`) so they stay apart from other code's. Extensions' settings and keys are here too (`_llm/settings`,
+`_bulkmail/settings`), and so is PocketBase's own `settings`: `$kv` and the API below read and change them like any
+other value.
 
 Superusers (or an API token with the `kv` / `kv:read` scope) reach the same values over HTTP:
 
 ```bash
 curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/kv/v1?prefix=storytime/"             # list
 curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/kv/v1/get?name=storytime/settings"   # one value
-curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings","value":{"minutes":15}}' \
+curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings","value":"{\"minutes\":15}"}' \
   https://app.example.com/api/_c/kv/v1/set
 curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings"}' https://app.example.com/api/_c/kv/v1/delete
 ```
 
-The same operations are `pocketone remote kv ...` commands and MCP tools (`kv_list`, `kv_get`, `kv_set`, `kv_delete`).
+Over HTTP a value is a string: the JSON text `$kv` stored. The same operations are `pocketone remote kv ...` commands and MCP tools (`kv_list`, `kv_get`, `kv_set`, `kv_delete`).
 
 ## Commands and APIs
 
@@ -31800,7 +31765,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 |---|---|---|---|
 | [list](https://pocketone.dev/docs/contracts/kv/v1#list) | `pocketone remote kv list --prefix <value>` | `GET /api/_c/kv/v1` | `kv_list` |
 | [get](https://pocketone.dev/docs/contracts/kv/v1#get) | `pocketone remote kv get --name <value>` | `GET /api/_c/kv/v1/get` | `kv_get` |
-| [set](https://pocketone.dev/docs/contracts/kv/v1#set) | `pocketone remote kv set --name <value> --value <json>` | `POST /api/_c/kv/v1/set` | `kv_set` |
+| [set](https://pocketone.dev/docs/contracts/kv/v1#set) | `pocketone remote kv set --name <value> --value <value>` | `POST /api/_c/kv/v1/set` | `kv_set` |
 | [delete](https://pocketone.dev/docs/contracts/kv/v1#delete) | `pocketone remote kv delete --name <value>` | `POST /api/_c/kv/v1/delete` | `kv_delete` |
 
 ### JavaScript API
@@ -31811,10 +31776,10 @@ What it adds to `pb_hooks` and page code: [Key-Value Store JavaScript API](https
 
 | Extension | How they fit |
 |---|---|
-| [LLM](https://pocketone.dev/docs/extensions/llm), [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail), [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Keep their settings and keys here, under private names. |
-| [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | kv/v1 is the contract. Other extensions keep their own values with its Go helpers (`kvv1.Get(app, name, &v)`, `kvv1.Set`, `kvv1.Delete`, `kvv1.List`), which need no provider, and declare `WorksWith: kv/v1`. |
+| [Access](https://pocketone.dev/docs/extensions/access), [API URL](https://pocketone.dev/docs/extensions/api-url), [Billing](https://pocketone.dev/docs/extensions/billing), [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail), [Creem](https://pocketone.dev/docs/extensions/creem), [LLM](https://pocketone.dev/docs/extensions/llm), [LLM Search](https://pocketone.dev/docs/extensions/llm-search), [llms.txt](https://pocketone.dev/docs/extensions/llms-txt), [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server), [Paddle](https://pocketone.dev/docs/extensions/paddle), [robots.txt](https://pocketone.dev/docs/extensions/robots-txt), [Amazon SES](https://pocketone.dev/docs/extensions/ses), [sitemap.xml](https://pocketone.dev/docs/extensions/sitemap-xml), [Stripe](https://pocketone.dev/docs/extensions/stripe) | Keep their settings and keys here, and need a provider of kv/v1. |
+| [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | kv/v1 is the contract. Other extensions keep their own values through it (`kvv1.GetObject(app, name, &v)`, `kvv1.SetObject`, ...) and declare `Requires: kv/v1`. Another extension can provide it in place of this one. |
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Page code gets `$kv`. |
-| [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Tokens with the `kv:read` or `kv` scope reach the API. |
+| [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Tokens with the `kv:read` or `kv` scope reach the API, and with it every value in the store. |
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | Agents get the operations as tools. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance that runs PocketOne has its own store, in its own `_params`. |
 
@@ -31849,11 +31814,10 @@ func main() {
 	}
 	// a value from Go, kept until someone changes it
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
-		var greeting string
-		if found, err := kvv1.Get(e.App, "example/greeting", &greeting); err != nil {
+		if _, found, err := kvv1.GetString(e.App, "example/greeting"); err != nil {
 			return err
 		} else if !found {
-			if err := kvv1.Set(e.App, "example/greeting", "Hello from the key-value store"); err != nil {
+			if err := kvv1.SetString(e.App, "example/greeting", "Hello from the key-value store"); err != nil {
 				return err
 			}
 		}
@@ -32176,7 +32140,7 @@ LLM is built into `pocketone` and on in every app and every instance of a host (
 until you add a provider. In your own Go build:
 
 ```go
-extkit.Setup(app, []extkit.Extension{llm.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), llm.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/llm`.
@@ -32189,10 +32153,10 @@ before the slash in a model) and enter its key: an endpoint for `openai` provide
 Cloudflare and OpenRouter providers can't be saved without a key; an `openai` one can (a local Ollama has none). **Test**,
 in the dialog or on a provider's row, checks its key without spending anything. Saving applies at once.
 
-Keys stay on the server: the screen never shows a saved key again, and a key is never sent to an endpoint other than the
+The screen never shows a saved key again, and a key is never sent to an endpoint other than the
 one it was entered for (change a provider's endpoint and you enter its key again). The settings are in the app's
-[key-value store](https://pocketone.dev/docs/extensions/kv), under the private name `_llm/settings` (only Go code reaches it; the kv/v1 API
-and `$kv` don't).
+[key-value store](https://pocketone.dev/docs/extensions/kv) as `_llm/settings`, where superusers and API tokens with the `kv` or `kv:read` scope
+can read them, keys included.
 
 The **Limits** tab has the limits on what the app spends: the whole app, each signed-in user, each guest or all guests
 together, at most so many US dollars, output tokens, input tokens or calls a UTC day or month, optionally for one kind
@@ -32415,6 +32379,7 @@ import (
 	textv1 "pocketone.dev/ext/contracts/llm/text/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/llm"
 	"pocketone.dev/ext/settings"
 )
@@ -32422,7 +32387,7 @@ import (
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app)
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), llm.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), llm.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
@@ -32485,7 +32450,7 @@ LLM Chat is built into `pocketone` and on by default, in every app and every ins
 In your own Go build, next to LLM:
 
 ```go
-extkit.Setup(app, []extkit.Extension{llm.New(), llmchat.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), llm.New(), llmchat.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/llm-chat`. Its two collections come from its own migration, `0001_chats` in
@@ -32587,6 +32552,7 @@ import (
 
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/llm"
 	llmchat "pocketone.dev/ext/llm-chat"
 	"pocketone.dev/ext/settings"
@@ -32595,7 +32561,7 @@ import (
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app)
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), llm.New(), llmchat.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), llm.New(), llmchat.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	if err := app.Start(); err != nil {
@@ -32657,7 +32623,7 @@ LLM Search is built into `pocketone` and on by default, in every app and every i
 your own Go build, next to LLM:
 
 ```go
-extkit.Setup(app, []extkit.Extension{llm.New(), llmsearch.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), llm.New(), llmsearch.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/llm-search`; page code reaches it as `$llm.search`, bound by the LLM extension. Its collections (`_llm_search_buckets`, `_llm_search_documents`, `_llm_search_chunks`)
@@ -32828,6 +32794,7 @@ import (
 
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/llm"
 	llmsearch "pocketone.dev/ext/llm-search"
 	"pocketone.dev/ext/settings"
@@ -32836,7 +32803,7 @@ import (
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app)
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), llm.New(), llmsearch.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), llm.New(), llmsearch.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	if err := app.Start(); err != nil {
@@ -32882,7 +32849,7 @@ It's built into `pocketone` and on in every app: a member of the [standard set](
 made with `standard.New()` has it too. On its own:
 
 ```go
-extkit.Setup(app, []extkit.Extension{llmstxt.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), llmstxt.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/llms-txt`.
@@ -32971,7 +32938,7 @@ What it adds to `pb_hooks` and page code: [llms.txt JavaScript API](https://pock
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Adds `## Pages`: every page with its title, private paths and pages with `llms: false` left out (`llmsTxt: false` in `+config` drops it). A `pb_pages/llms.txt` (or a route there) answers instead of the generated file: this extension's middleware runs just inside Pages' and only fills a 404. A Pages `+404` page never replaces the generated file. |
 | [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | Private paths (robotstxt/v1) are left out of Pages' section. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Shows the preamble form (settings/v1). |
-| [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Keeps the preamble (kv/v1, the private name `_llms-txt/settings`). |
+| [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Required: keeps the preamble (kv/v1, `_llms-txt/settings`). |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance answers its own `/llms.txt` with its own name, preamble, sections and URLs, and its own `pb_public` or `pb_pages` file wins. `extensions.llms-txt.enabled: false` turns it off for an instance. |
 
 ### Add a section from Go
@@ -33010,12 +32977,13 @@ import (
 
 	llmstxtv1 "pocketone.dev/ext/contracts/llmstxt/v1"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	llmstxt "pocketone.dev/ext/llms-txt"
 )
 
 func main() {
 	app := pocketbase.New()
-	if _, err := extkit.Setup(app, []extkit.Extension{llmstxt.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), llmstxt.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	llmstxtv1.Add(app, llmstxtv1.Section{Heading: "Docs", Content: "- [API](https://pocketbase.io/docs/api-records/): the records API", Source: "example"})
@@ -33407,6 +33375,8 @@ package main
 import (
 	"log"
 	"net/http"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
@@ -33425,6 +33395,7 @@ func main() {
 
 	// OAuth sign-in: API tokens + the authorization server. ext/mcp picks it up on serve and turns on dynamic client
 	// registration.
+	extkit.MustRegister(app, kv.New())
 	apitokens.MustRegister(app, apitokens.Config{})
 	oauthserver.MustRegister(app, oauthserver.Config{})
 
@@ -33526,9 +33497,10 @@ set.OAuthServer = oauthserver.New(oauthserver.Config{
 })
 ```
 
-Without the standard set, register it after API tokens:
+Without the standard set, register it after API tokens, with the [Key-Value Store](https://pocketone.dev/docs/extensions/kv), which keeps its key:
 
 ```go
+extkit.MustRegister(app, kv.New())
 apitokens.MustRegister(app, apitokens.Config{})
 oauthserver.MustRegister(app, oauthserver.Config{})
 ```
@@ -33734,6 +33706,8 @@ package main
 
 import (
 	"log"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"pocketone.dev/ext/api-tokens"
@@ -33746,6 +33720,7 @@ func main() {
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
 	// the access tokens the server issues are API tokens: register API tokens first
+	extkit.MustRegister(app, kv.New())
 	apitokens.MustRegister(app, apitokens.Config{})
 	oauthserver.MustRegister(app, oauthserver.Config{
 		Branding: oauthserver.Branding{Accent: "#4f46e5", Footer: "Example OAuth server"},
@@ -35020,6 +34995,7 @@ import (
 	"pocketone.dev/ext/api-tokens"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	oauthserver "pocketone.dev/ext/oauth-server"
 	"pocketone.dev/ext/remotes"
 )
@@ -35031,7 +35007,7 @@ func main() {
 	// registered through their contracts (the standard set does this for you): remotes provides remote/v1 (whoami at
 	// /api/_c/remote/v1, status, restart, logs) and the remote/login/logout/link commands; api-tokens adds API tokens
 	// and oauth-server the OAuth server login signs in through
-	exts := []extkit.Extension{apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{}), remotes.New(remotes.Config{})}
+	exts := []extkit.Extension{kv.New(), apitokens.New(apitokens.Config{}), oauthserver.New(oauthserver.Config{}), remotes.New(remotes.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
@@ -35101,7 +35077,7 @@ It's built into `pocketone` and on in every app: a member of the [standard set](
 made with `standard.New()` has it too. On its own:
 
 ```go
-extkit.Setup(app, []extkit.Extension{robotstxt.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), robotstxt.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/robots-txt`.
@@ -35220,7 +35196,7 @@ What it adds to `pb_hooks` and page code: [robots.txt JavaScript API](https://po
 | [Pages](https://pocketone.dev/docs/extensions/pages) | `+config.js` `private: ["/account"]` makes those prefixes private. A `pb_pages/robots.txt` answers instead of the generated file: this extension's middleware runs just inside Pages' and only fills a 404. |
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | Adds `Disallow: /mcp`. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Shows the form (settings/v1). |
-| [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Keeps the settings (kv/v1, the private name `_robots-txt/settings`). |
+| [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Required: keeps the settings (kv/v1, `_robots-txt/settings`). |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance answers its own `/robots.txt` with its own rules and URLs. |
 
 ### Add a rule from Go
@@ -35254,12 +35230,13 @@ import (
 
 	robotstxtv1 "pocketone.dev/ext/contracts/robotstxt/v1"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	robotstxt "pocketone.dev/ext/robots-txt"
 )
 
 func main() {
 	app := pocketbase.New()
-	if _, err := extkit.Setup(app, []extkit.Extension{robotstxt.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), robotstxt.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	robotstxtv1.Add(app, robotstxtv1.Rule{Disallow: "/search", Source: "example"})
@@ -35714,6 +35691,7 @@ import (
 	"pocketone.dev/ext/config"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/settings"
 	"pocketone.dev/ext/settings/example/signupalert"
 )
@@ -35724,7 +35702,7 @@ func main() {
 	}
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), signupalert.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), signupalert.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	if err := app.Start(); err != nil {
@@ -35776,7 +35754,7 @@ It's built into `pocketone` and on in every app: a member of the [standard set](
 made with `standard.New()` has it too. On its own:
 
 ```go
-extkit.Setup(app, []extkit.Extension{sitemapxml.New(sitemapxml.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), sitemapxml.New(sitemapxml.Config{})}, nil, nil)
 ```
 
 `Config.PublicDir` is the static files folder it lists (default: `pb_public` next to `pb_data`). The module is
@@ -35853,7 +35831,7 @@ What it adds to `pb_hooks` and page code: [sitemap.xml JavaScript API](https://p
 | [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | Private paths are left out; the sitemap is empty when the app isn't indexable; robots.txt points at the sitemap when there's one to read. |
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Lists every page; `sitemap: false` (front matter or a `.ts` export) leaves one out; a `[param]` route's `sitemap` function lists its URLs. A `pb_pages/sitemap.xml` answers instead of the generated file. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Shows the form (settings/v1). |
-| [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Keeps the settings (kv/v1, the private name `_sitemap-xml/settings`). |
+| [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Required: keeps the settings (kv/v1, `_sitemap-xml/settings`). |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance answers its own `/sitemap.xml` with its own pages and URLs. |
 
 ### Add URLs from Go
@@ -35888,12 +35866,13 @@ import (
 
 	sitemapxmlv1 "pocketone.dev/ext/contracts/sitemapxml/v1"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	sitemapxml "pocketone.dev/ext/sitemap-xml"
 )
 
 func main() {
 	app := pocketbase.New()
-	if _, err := extkit.Setup(app, []extkit.Extension{sitemapxml.New(sitemapxml.Config{})}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), sitemapxml.New(sitemapxml.Config{})}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	sitemapxmlv1.Add(app, sitemapxmlv1.Source{Name: "example", Entries: func(*core.RequestEvent) ([]sitemapxmlv1.Entry, error) {
@@ -39393,7 +39372,7 @@ bought through them.
 ## Install
 
 ```go
-extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/billing`. It adds four collections: `_billing_skus`, `_billing_items` (one per
@@ -39463,7 +39442,7 @@ and items, with actions (cancel, resume, change quantity, sync, refund) and manu
 | Extension | How they fit |
 |---|---|
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Billing's settings, on Billing → Settings, and a line with the webhook URL on each processor's page. |
-| [KV](https://pocketone.dev/docs/extensions/kv) | The settings are stored in the key-value store. |
+| [KV](https://pocketone.dev/docs/extensions/kv) | Required: the settings are stored there. |
 | [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | billing/v1 is what apps call; payments/v1 is what processors provide. |
 
 ## Example
@@ -39487,13 +39466,14 @@ import (
 	"pocketone.dev/ext/billing"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/settings"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), demoProcessor{}}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), demoProcessor{}}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	seedSKUs(app)
@@ -39526,7 +39506,7 @@ Creem is always the merchant of record: it collects and files sales tax and VAT 
 ## Install
 
 ```go
-extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/creem`. It talks to Creem's API over plain HTTP, with no Creem SDK.
@@ -39589,7 +39569,7 @@ links to single objects in its dashboard, so Billing shows none.
 |---|---|
 | [Billing](https://pocketone.dev/docs/extensions/billing) | Creem provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Creem's settings page, Settings → Extensions → Creem. |
-| [KV](https://pocketone.dev/docs/extensions/kv) | The keys are stored privately in the key-value store, never readable over its API. |
+| [KV](https://pocketone.dev/docs/extensions/kv) | Required: the keys are stored there as `_creem/settings`. Superusers and API tokens with the `kv` or `kv:read` scope can read them. |
 
 ## Example
 
@@ -39617,13 +39597,14 @@ import (
 	"pocketone.dev/ext/creem"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/settings"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	exts := []extkit.Extension{settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}
+	exts := []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
@@ -39797,7 +39778,7 @@ keep Billing's items current, and owners manage cards and invoices in Paddle's c
 ## Install
 
 ```go
-extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/paddle`. It talks to Paddle Billing's API over plain HTTP, with no Paddle SDK.
@@ -39854,7 +39835,7 @@ so reading one makes a second call for the customer.
 |---|---|
 | [Billing](https://pocketone.dev/docs/extensions/billing) | Paddle provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Paddle's settings page, Settings → Extensions → Paddle. |
-| [KV](https://pocketone.dev/docs/extensions/kv) | The keys are stored privately in the key-value store, never readable over its API. |
+| [KV](https://pocketone.dev/docs/extensions/kv) | Required: the keys are stored there as `_paddle/settings`. Superusers and API tokens with the `kv` or `kv:read` scope can read them. |
 
 ## Example
 
@@ -39881,6 +39862,7 @@ import (
 	"pocketone.dev/ext/billing"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/paddle"
 	"pocketone.dev/ext/settings"
 )
@@ -39888,7 +39870,7 @@ import (
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	exts := []extkit.Extension{settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}
+	exts := []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
@@ -39922,7 +39904,7 @@ VAT, handles disputes, and buyers see "Sold through Link" on their receipts. Tur
 ## Install
 
 ```go
-extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/stripe`. It talks to Stripe's API over plain HTTP, with no Stripe SDK, and pins
@@ -39985,7 +39967,7 @@ in Stripe's `incomplete` or `unpaid` state grants nothing until it's paid.
 |---|---|
 | [Billing](https://pocketone.dev/docs/extensions/billing) | Stripe provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Stripe's settings page, Settings → Extensions → Stripe. |
-| [KV](https://pocketone.dev/docs/extensions/kv) | The keys are stored privately in the key-value store, never readable over its API. |
+| [KV](https://pocketone.dev/docs/extensions/kv) | Required: the keys are stored there as `_stripe/settings`. Superusers and API tokens with the `kv` or `kv:read` scope can read them. |
 
 ## Example
 
@@ -40011,6 +39993,7 @@ import (
 	"pocketone.dev/ext/billing"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/settings"
 	"pocketone.dev/ext/stripe"
 )
@@ -40018,7 +40001,7 @@ import (
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	exts := []extkit.Extension{settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}
+	exts := []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
@@ -41752,9 +41735,9 @@ Everything the [Key-Value Store](https://pocketone.dev/docs/extensions/kv) exten
 ## $kv
 
 The app's key-value store (ext/kv, the kv/v1 contract): named JSON values kept without a collection or a migration,
-in PocketBase's _params, so they ride along in backups. Names are 1 to 128 characters: letters, digits and
-_ - . : / , starting with a letter or digit; start yours with a prefix of your own ("myapp/settings"). Values are any
-JSON up to 1 MiB. Every call is local and sync.
+in PocketBase's _params, so they ride along in backups. The store is shared with the app's extensions and with
+PocketBase's own settings: start your names with a prefix of your own ("myapp/settings"). Values are any JSON up to
+1 MiB. Every call is local and sync.
 
 ### $kv.get()
 
@@ -41774,7 +41757,7 @@ Returns `any`: the value, or null when the name has none.
 const settings = $kv.get("myapp/settings") ?? { theme: "light" }
 ```
 
-Go: [`kvv1.Get`](https://pocketone.dev/docs/contracts/kv/v1#go-get).
+Go: [`kvv1.GetObject`](https://pocketone.dev/docs/contracts/kv/v1#go-getobject).
 
 ### $kv.set()
 
@@ -41793,7 +41776,7 @@ Stores a value under a name, replacing any value it had.
 $kv.set("myapp/settings", { theme: "dark", lastRun: new Date().toISOString() })
 ```
 
-Go: [`kvv1.Set`](https://pocketone.dev/docs/contracts/kv/v1#go-set).
+Go: [`kvv1.SetObject`](https://pocketone.dev/docs/contracts/kv/v1#go-setobject).
 
 ### $kv.delete()
 
@@ -46173,7 +46156,7 @@ A visitor who isn't signed in is a guest. Guests are told apart by a cookie, `po
 `$llm.for()` call (in Go, `llm.SubjectOf`) for a visitor sets on the response:
 
 - It holds a random id and a signature, so a visitor can't pick someone else's id. The signing key is made the first
-  time it's needed and kept in the app's [key-value store](https://pocketone.dev/docs/kv) at the private name `_llm/guest-key`.
+  time it's needed and kept in the app's [key-value store](https://pocketone.dev/docs/kv) as `_llm/guest-key`.
   Deleting it gives every guest a new id.
 - It lasts a year, is `HttpOnly` (page JavaScript can't read it), `SameSite=Lax`, and `Secure` when the app is served
   over HTTPS.
@@ -54394,7 +54377,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 |---|---|---|---|
 | `GET /api/_c/kv/v1` | Returns the values whose names start with prefix (all of them when it's empty), sorted by name. | `kv` | `prefix` (string) |
 | `GET /api/_c/kv/v1/get` | Returns one value. | `kv` | `name` (string) |
-| `POST /api/_c/kv/v1/set` | Stores a JSON value under a name, replacing any value it had. | `kv` | `name` (string), `value` (json) |
+| `POST /api/_c/kv/v1/set` | Stores a string under a name, replacing any value it had. | `kv` | `name` (string), `value` (string) |
 | `POST /api/_c/kv/v1/delete` | Removes a value. | `kv` | `name` (string) |
 
 ## litestream/v1

@@ -9,6 +9,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 )
 
 func newApp(t *testing.T, on ...extkit.Extension) core.App {
@@ -19,7 +20,7 @@ func newApp(t *testing.T, on ...extkit.Extension) core.App {
 	}
 	t.Cleanup(app.Cleanup)
 	app.Settings().Meta.AppURL = "https://site.test/"
-	if _, err := extkit.Setup(app, on, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, append(on, kv.New()), nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	return app

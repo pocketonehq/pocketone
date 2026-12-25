@@ -871,7 +871,7 @@ Returns one value (kv/v1)
 pocketone remote kv get
 ```
 
-Returns one value. A name with no value is a not\_found error; a private name is a private error.
+Returns one value. A name with no value is a not\_found error.
 
 Calls GET /api/\_c/kv/v1/get on the remote (token scope: kv or kv:read).
 
@@ -891,7 +891,7 @@ Returns the values whose names start with prefix (all of them when it's empty), 
 pocketone remote kv list
 ```
 
-Returns the values whose names start with prefix (all of them when it's empty), sorted by name. Private names (starting with \_) are left out.
+Returns the values whose names start with prefix (all of them when it's empty), sorted by name.
 
 Calls GET /api/\_c/kv/v1/ on the remote (token scope: kv or kv:read).
 
@@ -905,13 +905,13 @@ From [kv/v1](/docs/contracts/kv/v1) (generated).
 
 ### pocketone remote kv set
 
-Stores a JSON value under a name, replacing any value it had (kv/v1)
+Stores a string under a name, replacing any value it had (kv/v1)
 
 ```
 pocketone remote kv set
 ```
 
-Stores a JSON value under a name, replacing any value it had.
+Stores a string under a name, replacing any value it had. Settings are usually JSON text.
 
 Calls POST /api/\_c/kv/v1/set on the remote (token scope: kv).
 
@@ -920,7 +920,7 @@ Calls POST /api/\_c/kv/v1/set on the remote (token scope: kv).
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `--name` | string | – |  |
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--value` | string | – | a JSON value (@file reads a file) |
+| `--value` | string | – |  |
 
 From [kv/v1](/docs/contracts/kv/v1) (generated).
 

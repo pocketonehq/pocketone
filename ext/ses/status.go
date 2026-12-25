@@ -54,7 +54,7 @@ type state struct {
 
 func (s *SES) loadState() (state, error) {
 	var st state
-	_, err := kvv1.Get(s.app, stateName, &st)
+	_, err := kvv1.GetObject(s.app, stateName, &st)
 	return st, err
 }
 
@@ -67,7 +67,7 @@ func (s *SES) updateState(change func(*state)) error {
 		return err
 	}
 	change(&st)
-	return kvv1.Set(s.app, stateName, st)
+	return kvv1.SetObject(s.app, stateName, st)
 }
 
 // smtpHost is the app's SMTP host when SMTP is on, else "".

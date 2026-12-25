@@ -20,6 +20,7 @@ import (
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
 	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/kv"
 )
 
 // newApp registers the extension, runs setup (more routes, sections) and returns the app and its router.
@@ -30,7 +31,7 @@ func newApp(t *testing.T, setup func(app core.App), more ...extkit.Extension) (*
 		t.Fatal(err)
 	}
 	t.Cleanup(app.Cleanup)
-	if _, err := extkit.Setup(app, append([]extkit.Extension{New()}, more...), nil, nil); err != nil {
+	if _, err := extkit.Setup(app, append([]extkit.Extension{kv.New(), New()}, more...), nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if setup != nil {
@@ -112,7 +113,7 @@ func TestPreamble(t *testing.T) {
 
 	save("> Notes for teams.\n")
 	var stored Settings
-	if found, err := kvv1.Get(app, "_llms-txt/settings", &stored); err != nil || !found || stored.Preamble != "> Notes for teams.\n" {
+	if found, err := kvv1.GetObject(app, "_llms-txt/settings", &stored); err != nil || !found || stored.Preamble != "> Notes for teams.\n" {
 		t.Errorf("kv/v1 _llms-txt/settings: %v %v %+v", found, err, stored)
 	}
 	if _, body, _ := fetch(t, h, http.MethodGet); body != "# Acme\n\n> Notes for teams.\n\n## MCP\n\nx\n" {

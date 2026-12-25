@@ -3,10 +3,9 @@
 
 Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
 
-A place for an app's settings and small pieces of state: a name and a JSON value, kept without a collection or a
-migration. Values live in PocketBase's own `_params` table, so they ride along in backups. Page code reads and writes
-them with `$kv`, Go code with the [kv/v1](https://pocketone.dev/docs/contracts/kv/v1) helpers, and superusers through the API, the
-CLI or an agent.
+A place for an app's settings and small pieces of state: a name and a value, kept without a collection or a migration.
+Values live in PocketBase's own `_params` table, so they ride along in backups. Page code reads and writes them with
+`$kv`, Go code through [kv/v1](https://pocketone.dev/docs/contracts/kv/v1), and superusers through the API, the CLI or an agent.
 
 [Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
 
@@ -22,12 +21,8 @@ The module is `pocketone.dev/ext/kv`.
 
 ## Configure
 
-There's nothing to configure. To turn it off on a single app (`$kv` and the API go away; the helpers keep working):
-
-```yaml
-kv:
-  enabled: false
-```
+There's nothing to configure. It can be turned off (`kv: {enabled: false}` in `pocketone.yaml`), and so is every
+extension that keeps its settings here unless another extension provides kv/v1; the startup log names them.
 
 ## Use
 
@@ -41,22 +36,22 @@ $kv.delete("storytime/settings")                             // no error when th
 $kv.list("storytime/")                                       // [{ name, value, created, updated }], sorted by name
 ```
 
-Names are 1 to 128 characters: letters, digits and `_ - . : /`, starting with a letter or digit. Start yours with a
-prefix of your own (`storytime/`) so they stay apart from other code's. Names starting with `_` are private to the
-app's Go code: extensions keep their secrets there (`_llm/settings`, `_bulkmail/settings`), and neither `$kv` nor the
-API below reaches them.
+The store is flat: a name is the id of the value's row in `_params`, as it is. Start yours with a prefix of your own
+(`storytime/`) so they stay apart from other code's. Extensions' settings and keys are here too (`_llm/settings`,
+`_bulkmail/settings`), and so is PocketBase's own `settings`: `$kv` and the API below read and change them like any
+other value.
 
 Superusers (or an API token with the `kv` / `kv:read` scope) reach the same values over HTTP:
 
 ```bash
 curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/kv/v1?prefix=storytime/"             # list
 curl -H "Authorization: $TOKEN" "https://app.example.com/api/_c/kv/v1/get?name=storytime/settings"   # one value
-curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings","value":{"minutes":15}}' \
+curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings","value":"{\"minutes\":15}"}' \
   https://app.example.com/api/_c/kv/v1/set
 curl -H "Authorization: $TOKEN" -d '{"name":"storytime/settings"}' https://app.example.com/api/_c/kv/v1/delete
 ```
 
-The same operations are `pocketone remote kv ...` commands and MCP tools (`kv_list`, `kv_get`, `kv_set`, `kv_delete`).
+Over HTTP a value is a string: the JSON text `$kv` stored. The same operations are `pocketone remote kv ...` commands and MCP tools (`kv_list`, `kv_get`, `kv_set`, `kv_delete`).
 
 ## Commands and APIs
 
@@ -68,7 +63,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 |---|---|---|---|
 | [list](https://pocketone.dev/docs/contracts/kv/v1#list) | `pocketone remote kv list --prefix <value>` | `GET /api/_c/kv/v1` | `kv_list` |
 | [get](https://pocketone.dev/docs/contracts/kv/v1#get) | `pocketone remote kv get --name <value>` | `GET /api/_c/kv/v1/get` | `kv_get` |
-| [set](https://pocketone.dev/docs/contracts/kv/v1#set) | `pocketone remote kv set --name <value> --value <json>` | `POST /api/_c/kv/v1/set` | `kv_set` |
+| [set](https://pocketone.dev/docs/contracts/kv/v1#set) | `pocketone remote kv set --name <value> --value <value>` | `POST /api/_c/kv/v1/set` | `kv_set` |
 | [delete](https://pocketone.dev/docs/contracts/kv/v1#delete) | `pocketone remote kv delete --name <value>` | `POST /api/_c/kv/v1/delete` | `kv_delete` |
 
 ### JavaScript API
@@ -79,10 +74,10 @@ What it adds to `pb_hooks` and page code: [Key-Value Store JavaScript API](https
 
 | Extension | How they fit |
 |---|---|
-| [LLM](https://pocketone.dev/docs/extensions/llm), [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail), [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Keep their settings and keys here, under private names. |
-| [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | kv/v1 is the contract. Other extensions keep their own values with its Go helpers (`kvv1.Get(app, name, &v)`, `kvv1.Set`, `kvv1.Delete`, `kvv1.List`), which need no provider, and declare `WorksWith: kv/v1`. |
+| [Access](https://pocketone.dev/docs/extensions/access), [API URL](https://pocketone.dev/docs/extensions/api-url), [Billing](https://pocketone.dev/docs/extensions/billing), [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail), [Creem](https://pocketone.dev/docs/extensions/creem), [LLM](https://pocketone.dev/docs/extensions/llm), [LLM Search](https://pocketone.dev/docs/extensions/llm-search), [llms.txt](https://pocketone.dev/docs/extensions/llms-txt), [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server), [Paddle](https://pocketone.dev/docs/extensions/paddle), [robots.txt](https://pocketone.dev/docs/extensions/robots-txt), [Amazon SES](https://pocketone.dev/docs/extensions/ses), [sitemap.xml](https://pocketone.dev/docs/extensions/sitemap-xml), [Stripe](https://pocketone.dev/docs/extensions/stripe) | Keep their settings and keys here, and need a provider of kv/v1. |
+| [Contracts](https://pocketone.dev/docs/contracts#all-contracts) | kv/v1 is the contract. Other extensions keep their own values through it (`kvv1.GetObject(app, name, &v)`, `kvv1.SetObject`, ...) and declare `Requires: kv/v1`. Another extension can provide it in place of this one. |
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Page code gets `$kv`. |
-| [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Tokens with the `kv:read` or `kv` scope reach the API. |
+| [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Tokens with the `kv:read` or `kv` scope reach the API, and with it every value in the store. |
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | Agents get the operations as tools. |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance that runs PocketOne has its own store, in its own `_params`. |
 
@@ -117,11 +112,10 @@ func main() {
 	}
 	// a value from Go, kept until someone changes it
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
-		var greeting string
-		if found, err := kvv1.Get(e.App, "example/greeting", &greeting); err != nil {
+		if _, found, err := kvv1.GetString(e.App, "example/greeting"); err != nil {
 			return err
 		} else if !found {
-			if err := kvv1.Set(e.App, "example/greeting", "Hello from the key-value store"); err != nil {
+			if err := kvv1.SetString(e.App, "example/greeting", "Hello from the key-value store"); err != nil {
 				return err
 			}
 		}

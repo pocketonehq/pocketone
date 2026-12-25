@@ -1,7 +1,7 @@
 // Package creem is payments/v1 for Creem: billing (ext/billing) sells through Creem's hosted checkout, with Creem as
 // merchant of record. Plain net/http, no Creem SDK.
 //
-//	extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}, nil, nil)
+//	extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}, nil, nil)
 //
 // Its settings (API key, webhook secret) are on Settings → Extensions → Creem.
 package creem
@@ -61,7 +61,8 @@ func (*Extension) Name() string { return Name }
 func (*Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
 		Implements: extkit.IDs("payments/v1"),
-		WorksWith:  extkit.IDs("settings/v1", "kv/v1"),
+		Requires:   extkit.IDs("kv/v1"), // its settings are there
+		WorksWith:  extkit.IDs("settings/v1"),
 	}
 }
 
@@ -78,7 +79,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	return nil
 }
 
-// settingsName is where the settings live in the app's key-value store (private: it holds the keys).
+// settingsName is where the settings live in the app's key-value store.
 const settingsName = "_creem/settings"
 
 // Settings are Creem's settings, edited on Settings → Extensions → Creem.
@@ -94,7 +95,7 @@ func testKey(key string) bool { return strings.HasPrefix(key, "creem_test_") }
 
 func load(app core.App) (Settings, error) {
 	var s Settings
-	if _, err := kvv1.Get(app, settingsName, &s); err != nil {
+	if _, err := kvv1.GetObject(app, settingsName, &s); err != nil {
 		return Settings{}, err
 	}
 	return s, nil
@@ -164,7 +165,7 @@ func (x section) Save(_ context.Context, values json.RawMessage) (json.RawMessag
 	if err != nil {
 		return nil, err
 	}
-	if err := kvv1.Set(x.app, settingsName, next); err != nil {
+	if err := kvv1.SetObject(x.app, settingsName, next); err != nil {
 		return nil, err
 	}
 	return view(next)

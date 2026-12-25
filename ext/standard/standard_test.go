@@ -110,6 +110,35 @@ func TestStartupLines(t *testing.T) {
 	}
 }
 
+// Without a provider of kv/v1, the extensions that keep their settings there are off, and the startup lines say why.
+func TestKVOffTurnsItsUsersOff(t *testing.T) {
+	set := standard.New()
+	app := pocketbase.NewWithConfig(pocketbase.Config{DefaultDataDir: t.TempDir(), HideStartBanner: true})
+	plan, err := set.Prepare(app, func(name string) extkit.Config {
+		if name == "kv" {
+			return extkit.Config{{"enabled": false}}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, err := set.Finish(app, plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := strings.Join(lines, "\n")
+	t.Log(all)
+	for _, name := range []string{"access", "api-url", "llms-txt", "robots-txt", "sitemap-xml", "bulkmail", "ses", "llm", "llm-search", "oauth-server"} {
+		if strings.Contains(lines[0]+",", " "+name+",") {
+			t.Errorf("%s is on without kv/v1", name)
+		}
+	}
+	if !strings.Contains(all, "kv/v1") {
+		t.Error("no line says kv/v1 is missing")
+	}
+}
+
 func TestRemotesOffTurnsDeployOff(t *testing.T) {
 	set := standard.New()
 	app := pocketbase.NewWithConfig(pocketbase.Config{DefaultDataDir: t.TempDir(), HideStartBanner: true})
