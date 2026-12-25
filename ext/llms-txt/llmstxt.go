@@ -75,12 +75,13 @@ func (x *Extension) Register(app core.App, _ extkit.Config) error {
 		}}
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		file.Bind(se, MiddlewareID)
+		bindScreens(se)
 		return se.Next()
 	})
 	return nil
 }
 
-// Settings are what the app's admins set in Settings → Extensions → llms.txt.
+// Settings are what the app's admins set in Site → llms.txt.
 type Settings struct {
 	// Preamble is Markdown placed after the `# <app name>` heading, before the sections. Starting it with its own
 	// `# ` heading replaces the app name.
@@ -216,7 +217,7 @@ func BindJS(app core.App, rt js.Runtime) {
 	})
 }
 
-// settingsSection is the preamble form in Settings → Extensions.
+// settingsSection is the preamble form in Site → llms.txt.
 type settingsSection struct{ app core.App }
 
 func (s settingsSection) Info() settingsv1.Info {

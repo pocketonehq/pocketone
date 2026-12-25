@@ -96,12 +96,13 @@ func (x *Extension) Register(app core.App, _ extkit.Config) error {
 	settingsv1.Add(app, settingsSection{b})
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		b.file.Bind(se, MiddlewareID)
+		bindScreens(se)
 		return se.Next()
 	})
 	return nil
 }
 
-// Settings are what the app's admins set in Settings → Extensions → sitemap.xml.
+// Settings are what the app's admins set in Site → sitemap.xml.
 type Settings struct {
 	// SkipPublic leaves pb_public's HTML files out (they're in by default).
 	SkipPublic bool `json:"skipPublic"`
@@ -487,7 +488,7 @@ func toTime(v any) (time.Time, error) {
 	return time.Time{}, fmt.Errorf("lastmod must be a date or a string, got %T", v)
 }
 
-// settingsSection is the form in Settings → Extensions.
+// settingsSection is the form in Site → sitemap.xml.
 type settingsSection struct{ b *builder }
 
 func (s settingsSection) Info() settingsv1.Info {

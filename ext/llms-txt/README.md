@@ -37,9 +37,9 @@ The module is `pocketone.dev/ext/llms-txt`.
 
 ## Configure
 
-**Settings → Extensions → llms.txt** has one field, the **preamble**: Markdown placed after the `# <app name>`
+**Site → llms.txt** has one field, the **preamble**: Markdown placed after the `# <app name>`
 heading and before the sections. Start it with your own `# ` heading to replace the app name (the name comes from
-**Settings → Application → Application name**). It's kept in the [key-value store](../kv/README.md) as `_llms-txt/settings`, so it rides
+**Site → Application**). It's kept in the [key-value store](../kv/README.md) as `_llms-txt/settings`, so it rides
 along in backups. The usual shape is a one-line summary as a quote, then a paragraph:
 
 ```markdown
@@ -110,9 +110,10 @@ The file is served as `text/plain` with a five-minute `Cache-Control`, for `GET`
 | [MCP](../mcp/README.md) | Adds `## MCP`: the `/mcp` URL, how to sign in, the protected resource metadata and a docs link. Never the tool list, which depends on who signs in. |
 | [Pages](../pages/README.md) | Adds `## Pages`: every page with its title, private paths and pages with `llms: false` left out (`llmsTxt: false` in `+config` drops it). A `pb_pages/llms.txt` (or a route there) answers instead of the generated file: this extension's middleware runs just inside Pages' and only fills a 404. A Pages `+404` page never replaces the generated file. |
 | [robots.txt](../robots-txt/README.md) | Private paths (robotstxt/v1) are left out of Pages' section. |
-| [Settings](../settings/README.md) | Shows the preamble form (settings/v1). |
+| [Settings](../settings/README.md) | Reads and saves the preamble (settings/v1). |
 | [Key-Value Store](../kv/README.md) | Required: keeps the preamble (kv/v1, `_llms-txt/settings`). |
 | [Multisite](../multisite/README.md) | Every instance answers its own `/llms.txt` with its own name, preamble, sections and URLs, and its own `pb_public` or `pb_pages` file wins. `extensions.llms-txt.enabled: false` turns it off for an instance. |
+| [Superdash](../superdash/README.md) | Site → llms.txt has the preamble, and shows the file as it's served. |
 
 ### Add a section from Go
 
@@ -133,7 +134,6 @@ links, if your section needs one and has no URL setting of its own.
 
 Another extension can provide `llmstxt/v1` and serve the file its own way from `llmstxtv1.Sections(app)`. This one
 then steps aside: it serves nothing.
-| [Superdash](../superdash/README.md) | Its tabs: Site → llms.txt. The pages only say what they will hold so far. |
 
 ## Example
 
