@@ -1,0 +1,50 @@
+// What Bulk Mail's pages add in the browser. They work without it: reload for fresh progress.
+
+// data-live: parts of a page that change while mail goes out. One of them says how often to read them again, in seconds,
+// for as long as it should. What's typed elsewhere on the page stays.
+const every = () => Math.max(...[...document.querySelectorAll('[data-live]')].map((el) => Number(el.dataset.live)), 0)
+const locked = (page) => !!page.querySelector('fieldset:disabled')
+async function refresh() {
+  if (!document.hidden) {
+    try {
+      const res = await fetch(location.href)
+      if (res.ok && !res.redirected) {
+        const page = new DOMParser().parseFromString(await res.text(), 'text/html')
+        if (locked(document) && !locked(page)) return location.reload() // it can be changed again
+        for (const el of document.querySelectorAll('[data-live]')) {
+          const now = page.getElementById(el.id)
+          if (now && now.outerHTML !== el.outerHTML && !el.contains(document.activeElement)) el.replaceWith(now)
+        }
+      }
+    } catch {} // the app is restarting, say: the next read tells
+  }
+  later()
+}
+const later = () => every() && setTimeout(refresh, every() * 1000)
+later()
+
+// A form sent to a new tab leaves this page as it was, unsaved.
+document.addEventListener('submit', (e) => {
+  if (e.submitter?.formTarget === '_blank') setTimeout(() => e.target.dispatchEvent(new Event('input', { bubbles: true })))
+})
+
+// The audience form: another collection has its own address fields, and the old one's filter doesn't fit it.
+const audience = document.querySelector('[data-addresses]')
+audience?.elements.collection.addEventListener('change', () => {
+  const { collection, email_field, filter } = audience.elements
+  const names = JSON.parse(audience.dataset.addresses)[collection.value] ?? []
+  email_field.replaceChildren(...names.map((name) => new Option(name)))
+  filter.value = ''
+})
+
+// <button data-more=".group">: another empty one after the last
+for (const button of document.querySelectorAll('[data-more]')) {
+  button.hidden = false
+  button.addEventListener('click', () => {
+    const last = [...document.querySelectorAll(button.dataset.more)].at(-1), more = last.cloneNode(true)
+    for (const input of more.querySelectorAll('input,textarea')) input.value = ''
+    more.setAttribute('aria-label', 'New variable')
+    last.after(more)
+    more.querySelector('input').focus()
+  })
+}

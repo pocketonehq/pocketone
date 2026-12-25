@@ -416,7 +416,19 @@ type settingsResponse struct {
 
 func (s settingsSection) Info() settingsv1.Info {
 	return settingsv1.Info{Extension: Name, Title: "Bulk mail",
-		Description: "Sender, pace and unsubscribe links."}
+		Description: "The campaign footer, and what a bounce or complaint does.",
+		Fields: []settingsv1.Field{
+			{Key: "postalAddress", Label: "Postal address", Type: settingsv1.FieldTextarea,
+				Help: "Shown in every campaign footer. Anti-spam laws require one, so campaigns that aren't transactional wait for it."},
+			{Key: "footer", Label: "Footer", Type: settingsv1.FieldTextarea,
+				Help: "Ends every campaign that isn't transactional. HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Empty it and save to go back to the default, which comes from pocketone.yaml (bulkmail.footer) or is built in."},
+			{Key: "sendWithoutReporting", Label: "Send without bounce reporting", Type: settingsv1.FieldBool,
+				Help: "Campaigns wait until bounces and spam complaints are known to reach this app. Tick this to send anyway, for a mail server that doesn't report them: addresses that bounce or complain keep getting mail, which can get your mail blocked."},
+			{Key: "unverifyOnBounce", Label: "Unverify accounts on a bounce", Type: settingsv1.FieldBool,
+				Help: "The address no longer works, so its accounts are marked unverified: mail that checks verified stops until the owner confirms an address again."},
+			{Key: "complaintUnsubscribesAll", Label: "Unsubscribe from everything on a spam complaint", Type: settingsv1.FieldBool,
+				Help: "Off: a complaint unsubscribes the address only from the topic of the campaign they complained about (from everything when that isn't known, or the campaign was transactional)."},
+		}}
 }
 
 func (s settingsSection) Get(context.Context) (json.RawMessage, error) {
@@ -450,7 +462,9 @@ func (s settingsSection) Save(ctx context.Context, values json.RawMessage) (json
 	if err := json.Unmarshal(values, &cur); err != nil {
 		return nil, &extkit.Error{Code: "bad_request", Message: "invalid settings", Status: 400}
 	}
-	if strings.TrimSpace(cur.Footer) == "" {
+	cur.Footer = strings.ReplaceAll(cur.Footer, "\r\n", "\n")
+	// the default is saved as none, so it follows pocketone.yaml
+	if f := strings.TrimSpace(cur.Footer); f == "" || f == strings.TrimSpace(s.bm.defaultFooter()) {
 		cur.Footer = ""
 	} else if err := validateFooter(cur.Footer); err != nil {
 		return nil, &extkit.Error{Code: "bad_request", Message: err.Error(), Status: 400}

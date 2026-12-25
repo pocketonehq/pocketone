@@ -1,6 +1,8 @@
 package bulkmail
 
 import (
+	"time"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"pocketone.dev/ext/extkit"
 )
@@ -32,12 +34,12 @@ type templateInput struct {
 
 func (bm *BulkMail) bindScreens(se *core.ServeEvent) {
 	g := extkit.ExtRoutes(se, Name)
-	// Mail → Settings' status line: whether bounces and complaints reach the app (campaigns wait for it). It's status,
+	// Mail → Bulk mail settings' status line: whether bounces and complaints reach the app (campaigns wait for it). It's status,
 	// not a setting, so it isn't in the settings/v1 section.
 	g.GET("/reporting", extkit.ExtJSON(func(e *core.RequestEvent) (any, error) {
 		return bm.Reporting(e.Request.Context()), nil
 	}))
-	// Mail → Settings' live footer preview, before the footer is saved. An empty footer renders the default.
+	// Mail → Bulk mail settings' footer preview, before the footer is saved. An empty footer renders the default.
 	g.POST("/preview-footer", extkit.ExtJSON(func(e *core.RequestEvent) (any, error) {
 		var in footerInput
 		if err := e.BindBody(&in); err != nil {
@@ -49,6 +51,14 @@ func (bm *BulkMail) bindScreens(se *core.ServeEvent) {
 			out.Error = err.Error()
 		}
 		return out, nil
+	}))
+	// the page that asks before a campaign starts or is canceled: how many people it's about
+	g.GET("/reach", extkit.ExtJSON(func(e *core.RequestEvent) (any, error) {
+		r, err := bm.reach(e.Request.URL.Query().Get("campaign"))
+		if err != nil {
+			return nil, bad(err)
+		}
+		return r, nil
 	}))
 	// the mail template page: Preview, Send test, and Cancel on a held or queued send
 	g.POST("/templates/preview", extkit.ExtJSON(func(e *core.RequestEvent) (any, error) {
@@ -90,4 +100,72 @@ func (bm *BulkMail) bindScreens(se *core.ServeEvent) {
 		}
 		return row, nil
 	}))
+}
+
+// reach is what starting a campaign now would do.
+type reach struct {
+	Count      int       `json:"count"`       // addresses it would mail
+	Suppressed int       `json:"suppressed"`  // matching addresses it would leave out
+	Mailed     int       `json:"mailed"`      // matching addresses already in the run it would carry on with
+	At         time.Time `json:"at,omitzero"` // when it would go out; left out: now
+	Problem    string    `json:"problem"`     // why it can't start
+}
+
+func (bm *BulkMail) reach(id string) (reach, error) {
+	var r reach
+	c, err := bm.campaign(id)
+	if err != nil {
+		return r, err
+	}
+	if err := bm.validateCampaign(c); err != nil {
+		r.Problem = err.Error()
+	}
+	if bm.cfg.Daily == NoBulkMail {
+		r.Problem = errNotAllowed.Error()
+	}
+	runs, err := bm.runsOf(c.Id)
+	if err != nil {
+		return r, err
+	}
+	run := activeRun(runs)
+	if run == nil && len(runs) > 0 {
+		run = runs[len(runs)-1] // Start sends a finished campaign's last run to new matches
+	}
+	seen := map[string]bool{}
+	if run != nil {
+		if seen, err = bm.ledger(run); err != nil {
+			return r, err
+		}
+	}
+	if at := c.GetDateTime("scheduled_at").Time(); at.After(bm.cfg.Now()) && (run == nil || run.GetDateTime("started_at").IsZero()) {
+		r.At = at
+	}
+	skip, err := bm.skipCheck(c.GetBool("transactional"), campaignTopic(c))
+	if err != nil {
+		return r, err
+	}
+	a, err := ParseAudience(c.Get("audience"))
+	if err == nil {
+		counted := map[string]bool{}
+		err = bm.EachRecipient(a, func(m Recipient) error {
+			e := NormalizeEmail(m.Email)
+			if e == "" || counted[e] {
+				return nil
+			}
+			counted[e] = true
+			switch {
+			case seen[e]:
+				r.Mailed++
+			case skip(e) != "":
+				r.Suppressed++
+			default:
+				r.Count++
+			}
+			return nil
+		})
+	}
+	if err != nil && r.Problem == "" { // an audience that can't be read
+		r.Problem = err.Error()
+	}
+	return r, nil
 }

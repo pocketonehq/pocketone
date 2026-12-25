@@ -203,7 +203,7 @@ func ConvertLegacyTemplate(src string) string {
 }
 
 // DefaultFooter is the footer every campaign message that isn't transactional ends with (CAN-SPAM and the Gmail/Yahoo
-// bulk sender rules), unless pocketone.yaml (bulkmail.footer) or Mail → Settings sets another.
+// bulk sender rules), unless pocketone.yaml (bulkmail.footer) or Mail → Bulk mail settings sets another.
 // It's HTML in the campaign template syntax: {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}},
 // {{topic}}, {{email}} and the app's {{app_name}}. The text version of a message gets the same footer with each link
 // written as "label: url". Its look is in the template (small and grey; links need their own color, since mail

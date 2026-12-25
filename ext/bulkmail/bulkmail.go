@@ -44,7 +44,7 @@ type Config struct {
 	Daily int
 
 	// Footer replaces [DefaultFooter] for this app (pocketone.yaml: bulkmail.footer). The Footer setting
-	// (Mail → Settings) overrides it.
+	// (Mail → Bulk mail settings) overrides it.
 	Footer string
 
 	// Mailer, when set, supplies the mail client instead of app.NewMailClient(), for example a platform relay.

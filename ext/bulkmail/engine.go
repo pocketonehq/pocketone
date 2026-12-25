@@ -234,6 +234,9 @@ func (bm *BulkMail) Preview(id string, email string) (*mailer.Message, error) {
 	if err != nil {
 		return nil, err
 	}
+	if c.GetString("status") != StatusSending { // a run keeps the vars it started with
+		bm.forgetVars(c.Id)
+	}
 	r, err := bm.pickRecipient(c, email)
 	if err != nil {
 		return nil, err
@@ -334,14 +337,14 @@ func (bm *BulkMail) validateCampaign(c *core.Record) error {
 		}
 	}
 	if from, _ := bm.from(c); from.Address == "" {
-		return errors.New("set a sender address (campaign, Bulk mail settings or Mail settings)")
+		return errors.New("set a sender address in Mail → Sender and server")
 	}
 	return bm.checkSend(c)
 }
 
 // errNoPostal: bulk mail that isn't transactional must show a postal address (CAN-SPAM and the Gmail/Yahoo bulk
 // sender rules), so nothing sends without one.
-var errNoPostal = errors.New("set a postal address in Mail → Settings first: every campaign that isn't transactional shows it")
+var errNoPostal = errors.New("set a postal address in Mail → Bulk mail settings first: every campaign that isn't transactional shows it")
 
 // errNoTopic: an unsubscribe link removes the reader from its campaign's topic only. Without a topic it would have
 // to remove them from everything, so nothing that isn't transactional sends without one.
@@ -387,6 +390,20 @@ func (bm *BulkMail) marketingGate() error {
 	return bm.reportingGate()
 }
 
+// ledger is every address in run's ledger, whatever became of it.
+func (bm *BulkMail) ledger(run *core.Record) (map[string]bool, error) {
+	var emails []string
+	if err := bm.app.DB().Select("email").From(SendsCollection).
+		Where(dbx.HashExp{"run": run.Id}).Column(&emails); err != nil {
+		return nil, err
+	}
+	seen := make(map[string]bool, len(emails))
+	for _, e := range emails {
+		seen[e] = true
+	}
+	return seen, nil
+}
+
 // queue resolves the audience into run's ledger rows. Existing rows (any status) are left alone.
 func (bm *BulkMail) queue(c, run *core.Record, limit int) error {
 	a, err := ParseAudience(c.Get("audience"))
@@ -397,14 +414,9 @@ func (bm *BulkMail) queue(c, run *core.Record, limit int) error {
 	if err != nil {
 		return err
 	}
-	var existing []string
-	if err := bm.app.DB().Select("email").From(SendsCollection).
-		Where(dbx.HashExp{"run": run.Id}).Column(&existing); err != nil {
+	seen, err := bm.ledger(run)
+	if err != nil {
 		return err
-	}
-	seen := make(map[string]bool, len(existing))
-	for _, e := range existing {
-		seen[e] = true
 	}
 
 	sends, err := bm.app.FindCollectionByNameOrId(SendsId)

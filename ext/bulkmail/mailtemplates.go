@@ -62,7 +62,7 @@ type SendResult struct {
 }
 
 // Send queues a mail template (by name or id) for the recipients in.To and returns how many it queued and
-// skipped. A template that isn't transactional can't send without the postal address (Mail → Settings).
+// skipped. A template that isn't transactional can't send without the postal address (Mail → Bulk mail settings).
 func (bm *BulkMail) Send(template string, in SendInput) (SendResult, error) {
 	var res SendResult
 	if bm.cfg.Daily == NoBulkMail {
@@ -182,7 +182,7 @@ func (bm *BulkMail) validateTemplate(t *core.Record) error {
 		return err
 	}
 	if bm.templateFrom().Address == "" {
-		return errors.New("set a sender address in Settings → Mail settings")
+		return errors.New("set a sender address in Mail → Sender and server")
 	}
 	return bm.checkMarketing(t)
 }
@@ -338,7 +338,7 @@ func templateVars(t *core.Record, extra map[string]any) (map[string]any, error) 
 	return vars, nil
 }
 
-// templateFrom is the sender of mail templates: the app's (Settings → Mail settings).
+// templateFrom is the sender of mail templates: the app's (Mail → Sender and server).
 func (bm *BulkMail) templateFrom() mail.Address {
 	return mail.Address{Name: bm.app.Settings().Meta.SenderName, Address: bm.app.Settings().Meta.SenderAddress}
 }

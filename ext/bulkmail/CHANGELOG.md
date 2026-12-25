@@ -12,7 +12,11 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- Mail → Campaigns, Templates, Topics, Suppressions, Bulk mail settings in [Superdash](../superdash/README.md). This replaces what the extension showed in PocketBase's dashboard, which is gone. The new pages only say what they will hold so far.
+- Mail → Campaigns, Templates, Topics, Suppressions and Bulk mail settings in [Superdash](../superdash/README.md). They replace what the extension showed in PocketBase's dashboard, which is gone.
+- **A page asks before a campaign starts or is canceled**, with how many people it reaches or who won't get it.
+- **Duplicate** makes a new draft of a campaign. Until now a canceled campaign could only be written again.
+- **Search for a whole address on Suppressions** to see what it gets.
+- **Bulk Mail's section in [settings/v1](../contracts/settings/v1/README.md) describes its fields**, so any settings page can show them as a form.
 
 ### Changed
 
@@ -20,6 +24,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Fixed
 
+- A preview or test of a campaign uses its variables as they are now. For a while after an edit it could show an SQL variable's old value.
 - Saving Bulk Mail's settings while a transaction called `$bulkmail.send` could leave both waiting forever.
 
 ## 0.2.0 (2026-12-24)

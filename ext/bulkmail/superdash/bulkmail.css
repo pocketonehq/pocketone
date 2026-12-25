@@ -1,0 +1,6 @@
+.badge{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:0 9px;font-size:13px}
+.badge.sending,.badge.active,.badge.sent{border-color:var(--accent)}
+.badge.failed{color:var(--err);border-color:currentColor}
+progress{width:100%;max-width:640px;accent-color:var(--accent)}
+.audience:has([name=by] [value=sql]:checked) .for-filter,.audience:has([name=by] [value=filter]:checked) .for-sql,
+.schedule:has([name=repeat_days] [value="0"]:checked) .for-repeat{display:none}
