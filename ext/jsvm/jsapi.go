@@ -95,37 +95,37 @@ func (vm *VM) jsFromAny(v any) (JSValue, error) {
 type jsValue struct {
 	vm *VM
 	v  JSValue
+	id uint64 // in vm.held
 }
 
 // value takes ownership of v.
 func (vm *VM) value(v JSValue) js.Value {
-	jv := &jsValue{vm: vm, v: v}
-	runtime.SetFinalizer(jv, func(jv *jsValue) {
-		vm.post(func() {
-			if vm.a != nil {
-				vm.free_(jv.v)
-			}
-		})
-	})
+	vm.heldID++
+	id := vm.heldID
+	vm.held[id] = v
+	jv := &jsValue{vm: vm, v: v, id: id}
+	runtime.SetFinalizer(jv, func(*jsValue) { vm.post(func() { vm.drop(id) }) })
 	return jv
+}
+
+// drop frees a value Go held, unless it's freed already (on the loop).
+func (vm *VM) drop(id uint64) {
+	if v, ok := vm.held[id]; ok && vm.a != nil {
+		delete(vm.held, id)
+		vm.free_(v)
+	}
 }
 
 // Release frees the value now (js.Release) rather than when Go collects v; v reads as undefined after.
 func (v *jsValue) Release() {
 	runtime.SetFinalizer(v, nil)
-	vm, val := v.vm, v.v
+	vm, id := v.vm, v.id
 	v.v = C.avm_undefined()
 	if vm.onLoop() {
-		if vm.a != nil {
-			vm.free_(val)
-		}
+		vm.drop(id)
 		return
 	}
-	vm.post(func() {
-		if vm.a != nil {
-			vm.free_(val)
-		}
-	})
+	vm.post(func() { vm.drop(id) })
 }
 
 func (v *jsValue) Nullish() bool {

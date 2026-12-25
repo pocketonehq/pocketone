@@ -10,6 +10,7 @@ Sections named after a PocketOne release are from before extensions had versions
 ### Fixed
 
 - `jsvm.Register` stops the VM it started when a hook or migration file fails to load. Before, the VM stayed in memory.
+- Closing a VM frees it even when Go code still holds JS values from it. Before, all of its memory (about 0.4 MB) stayed allocated, most often after a hook file failed to load.
 
 ## 0.2.2 (2026-12-24)
 
