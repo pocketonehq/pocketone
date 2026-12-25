@@ -1,20 +1,20 @@
-<% const { badge, progress, schedule, topic } = require('./_private/bits'), { campaignHref } = require('./_private/mail'), { count, date } = require('api')
+<% const { about, badge, progress, schedule } = require('./_private/bits'), { campaignHref } = require('./_private/mail'), { count, date } = require('api'), ui = require('ui')
 const { rows, total, page, last } = data
+const add = (primary) => ui.form({ method: 'post' }, ui.button({ label: 'New campaign', icon: 'plus', primary }))
 -%>
-<link rel="stylesheet" href="<%= asset('/bulkmail/bulkmail.css') %>">
 <script src="<%= asset('/bulkmail/bulkmail.js') %>" defer></script>
+<% slot('actions', () => { %><%- add(true) %><% }) -%>
 <%- include('problem') %>
-<form method="post" class="bar"><span class="muted"><%= total ? count(total, 'campaign') : 'No campaigns yet' %></span> <button class="primary">New campaign</button></form>
 <div id="campaigns" data-live="<%= rows.some((c) => c.status === 'sending') ? 4 : '' %>">
-<% if (rows.length) { -%>
-<div class="scroll"><table>
-<thead><tr><th scope="col">Name</th><th scope="col">Topic</th><th scope="col">Status</th><th scope="col">Schedule</th><th scope="col">Runs</th><th scope="col">Sent so far</th><th scope="col">Updated</th><th scope="col"><span class="unseen">Delete</span></th></tr></thead>
-<tbody>
-<% for (const c of rows) { -%>
-<tr><th scope="row"><a href="<%= campaignHref(c.id) %>"><%= c.name %></a></th><td><%- topic(c) %></td><td><%- badge(c.status || 'draft') %></td><td><%- schedule(c) %></td><td><%= c.runs %></td><td><%- progress(c) %></td><td class="line"><%= date(c.updated) %></td>
-<td><% if (c.status !== 'sending') { %><a href="<%= campaignHref(c.id, 'delete') %>" aria-label="Delete <%= c.name %>">Delete</a><% } %></td></tr>
-<% } -%>
-</tbody></table></div>
-<% } -%>
+<% if (total) { %><p><small><%= count(total, 'campaign') %></small></p><% } -%>
+<%- ui.table({
+  columns: ['Name', 'Status', 'Schedule', { label: 'Runs', numeric: true }, 'Sent so far', { label: 'Updated', nowrap: true }, { label: 'Delete', end: true, unseen: true }],
+  rows: rows.map((c) => [
+    [ui.link(c.name, campaignHref(c.id)), ui.html('<br>'), ui.muted(about(c))], badge(c.status || 'draft'), schedule(c), c.runs, progress(c), date(c.updated),
+    c.status === 'sending' ? '' : ui.button({ icon: 'trash-2', small: true, href: campaignHref(c.id, 'delete'), title: 'Delete ' + c.name }),
+  ]),
+  empty: ui.empty({ title: 'No campaigns yet', icon: 'mail' }, add(false)),
+}) %>
 </div>
+<%- ui.icons('trash-2') %>
 <%- include('pager', { page, last }) %>

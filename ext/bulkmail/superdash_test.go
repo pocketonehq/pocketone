@@ -61,7 +61,7 @@ func (s *mailSite) post(path string, pairs ...string) *http.Response {
 func (s *mailSite) edit(path string, pairs ...string) *http.Response {
 	s.T.Helper()
 	page := s.Body(s.Do("GET", path, nil, s.admin))
-	at := strings.Index(page, `<form method="post" class="settings`)
+	at := strings.Index(page, `<form method="post" data-unsaved`)
 	if at < 0 {
 		s.T.Fatalf("%s: no form in\n%s", path, page)
 	}
@@ -140,7 +140,7 @@ func TestDashboardCampaign(t *testing.T) {
 	// variables
 	s.Refused(s.post(at+"/variables", "was", "x", "name", "a", "type", "text", "value", "b"), "Someone else changed this")
 	page = s.Body(s.Do("GET", at+"/variables", nil, s.admin))
-	was := superdashtest.ReadForm(t, page[strings.Index(page, `<form method="post" class="settings`):]).Values.Get("was")
+	was := superdashtest.ReadForm(t, page[strings.Index(page, `<form method="post" data-unsaved`):]).Values.Get("was")
 	s.Refused(s.post(at+"/variables", "was", was, "name", "n", "type", "number", "value", "ten", "name", "record", "type", "text", "value", "x"), "needs a number")
 	s.Saved(s.post(at+"/variables", "was", was, "name", "promo", "type", "text", "value", "10%", "name", "people", "type", "sql", "value", "SELECT 3 AS value", "name", "", "type", "text", "value", ""))
 	if got := s.Record(bulkmail.CampaignsCollection, id).GetString("vars"); !strings.Contains(got, `"promo":"10%"`) || !strings.Contains(got, `{"sql":"SELECT 3 AS value"}`) {
@@ -179,7 +179,7 @@ func TestDashboardCampaign(t *testing.T) {
 	}
 	s.Refused(s.edit(at+"/schedule", "scheduled_at", ""), "That would send it now.")
 	s.Saved(s.post(at, "action", "pause"))
-	s.Page(at, s.admin, 200, []string{at + "/send\">Resume"}, nil)
+	s.Page(at, s.admin, 200, []string{`href="` + at + `/send">`, "Resume</a>"}, nil)
 	s.Page(at+"/cancel", s.admin, 200, []string{fmt.Sprintf("It reaches <strong>%d ", n), "planned for 2099-01-02 03:04 UTC"}, nil)
 	s.Saved(s.post(at + "/cancel"))
 	s.Page(at, s.admin, 200, []string{"Duplicate it to send it again", "<fieldset disabled>"}, []string{at + "/send"})
@@ -210,8 +210,8 @@ func TestDashboardSendsAndShowsProgress(t *testing.T) {
 	if got := s.App.TestMailer.TotalSend(); got != n {
 		t.Errorf("%d sent, want %d", got, n)
 	}
-	s.Page(at, s.admin, 200, []string{fmt.Sprintf("%d sent, 0 queued", n), "Send to new matches"}, []string{`data-live="4"`})
-	s.Page(at+"/send", s.admin, 200, []string{"<strong>0 people</strong>", "had it in the last run"}, []string{"<button class=\"primary\">Send"})
+	s.Page(at, s.admin, 200, []string{fmt.Sprintf("<span>Sent</span><strong>%d</strong>", n), "<span>Queued</span><strong>0</strong>", "Send to new matches"}, []string{`data-live="4"`})
+	s.Page(at+"/send", s.admin, 200, []string{"<strong>0 people</strong>", "had it in the last run"}, []string{`<button class="button primary">`, "Send to 0 people"})
 	run, err := s.App.FindFirstRecordByData(bulkmail.RunsCollection, "campaign", c.Id)
 	if err != nil {
 		t.Fatal(err)

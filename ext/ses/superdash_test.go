@@ -21,8 +21,8 @@ func TestSuperdash(t *testing.T) {
 	s.App.Settings().Meta.AppURL = "https://site.test"
 	super := s.SignedIn(devusers.SuperuserEmail)
 	s.Page(at, super, 200, []string{
-		`data-copy="https://site.test/api/_c/mail.feedback.ses/v1/sns">Copy</button>`, // the settings
-		`data-copy="https://site.test/api/_c/mail.feedback.ses/v1/sns">Copy the endpoint</button>`,
+		`title="Copy" type="button" data-copy="https://site.test/api/_c/mail.feedback.ses/v1/sns">`, // the settings
+		`<button class="button" type="button" data-copy="https://site.test/api/_c/mail.feedback.ses/v1/sns">`, "Copy the endpoint</button>",
 		"The SNS endpoint starts with https://site.test.", `<a href="/_/api-url/">API URL settings</a>`,
 		"Bulk mail waits until", "SMTP is off.", "Send test bounce", "To do"}, []string{"data-waiting", ">Done<"})
 	s.Page(at, s.SignedIn(devusers.UserEmail), 404, nil, []string{"SNS"})

@@ -1,10 +1,12 @@
 <%# The top of a mail template's tabs. %>
-<% const { t } = data, { badge } = require('./bits'), { templateHref } = require('./mail') -%>
+<% const { t } = data, { badge } = require('./bits'), { templateHref } = require('./mail'), ui = require('ui') -%>
 <link rel="stylesheet" href="<%= asset('/bulkmail/bulkmail.css') %>">
-<form method="post" class="bar" id="actions">
+<% slot('actions', () => { -%>
+<form method="post" id="actions">
 <%- badge(t.paused ? 'paused' : 'active') %>
-<button name="action" value="<%= t.paused ? 'unpause' : 'pause' %>"><%= t.paused ? 'Unpause' : 'Pause' %></button>
-<a class="button" href="<%= templateHref(t.id, 'delete') %>">Delete</a>
+<%- ui.button({ label: t.paused ? 'Unpause' : 'Pause', icon: t.paused ? 'play' : 'pause', name: 'action', value: t.paused ? 'unpause' : 'pause' }) %>
+<%- ui.button({ label: 'Delete', icon: 'trash-2', href: templateHref(t.id, 'delete') }) %>
 </form>
-<% if (t.paused) { %><p class="done">Sends queue and wait until you unpause it.<% if (t.paused_reason) { %> <%= t.paused_reason %><% } %></p><% } -%>
+<% }) -%>
+<% if (t.paused) { %><%- ui.notice('warn', 'Sends queue and wait until you unpause it.', t.paused_reason ? ' ' + t.paused_reason : '') %><% } -%>
 <%- include('problem') %>

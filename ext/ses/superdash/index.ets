@@ -1,37 +1,36 @@
 <%
-const { steps, endpoint, verified } = data
-const states = { done: 'Done', todo: 'To do', waiting: 'Waiting', failed: 'Failed' }
+const { steps, endpoint, verified } = data, ui = require('ui')
+const states = { done: ['Done', 'ok'], todo: ['To do'], waiting: ['Waiting', 'info'], failed: ['Failed', 'bad'] }
 -%>
 <%- include('settings') %>
 <section id="setup"<% if (steps.some((s) => s.state === 'waiting')) { %> data-waiting<% } %>>
 <h2>Bounce reporting</h2>
 <% if (verified) { -%>
-<p>Bounces and complaints reach this app. Verified <%= verified %> UTC.</p>
+<%- ui.notice('ok', `Bounces and complaints reach this app. Verified ${verified} UTC.`) %>
 <% } else { -%>
 <p>Bulk mail waits until a bounce has come back from SES. Work through these steps, then send a test bounce.</p>
 <% } -%>
-<% if (data.setupProblem) { %><div class="err" role="alert"><%= data.setupProblem %></div><% } -%>
+<% if (data.setupProblem) { %><%- ui.notice('bad', data.setupProblem) %><% } -%>
 <ol>
 <% for (const s of steps) { -%>
 <li>
-<p><strong><%= s.title %></strong>: <span<% if (s.state === 'failed') { %> class="wrong"<% } %>><%= states[s.state] %></span></p>
-<% for (const line of s.body) { %><p class="muted"><%= line %></p>
+<p><strong><%= s.title %></strong> <%- ui.badge(...states[s.state]) %></p>
+<% for (const line of s.body) { %><p><small><%= line %></small></p>
 <% } -%>
-<% if (s.id === 'subscribe') { %><p><button type="button" data-copy="<%= endpoint %>">Copy the endpoint</button></p><% } -%>
-<% if (s.detail) { %><p<% if (s.state === 'failed') { %> class="wrong"<% } %>><%= s.detail %></p><% } -%>
-<% if (s.manual || s.action) { -%>
-<form method="post" class="bar">
+<% if (s.detail) { %><% if (s.state === 'failed') { %><%- ui.notice('bad', s.detail) %><% } else { %><p><%= s.detail %></p><% } } -%>
+<% if (s.id === 'subscribe' || s.manual || s.action) { -%>
+<form method="post">
 <input type="hidden" name="step" value="<%= s.id %>">
-<% if (s.manual) { const done = s.state === 'done' -%>
-<input type="hidden" name="done" value="<%= !done %>">
-<button aria-label="<%= done ? 'Mark as not done' : 'Mark as done' %>: <%= s.title %>"><%= done ? 'Mark as not done' : 'Mark as done' %></button>
-<% } else { -%>
-<button><%= s.state === 'failed' || s.state === 'done' ? 'Send another test bounce' : s.action %></button>
-<% } -%>
+<% if (s.manual) { %><input type="hidden" name="done" value="<%= s.state !== 'done' %>"><% } -%>
+<%- ui.buttons(
+  s.id === 'subscribe' ? ui.button({ label: 'Copy the endpoint', icon: 'copy', type: 'button', 'data-copy': endpoint }) : '',
+  s.manual ? ui.button({ label: s.state === 'done' ? 'Mark as not done' : 'Mark as done', 'aria-label': `${s.state === 'done' ? 'Mark as not done' : 'Mark as done'}: ${s.title}` })
+    : s.action ? ui.button({ label: s.state === 'failed' || s.state === 'done' ? 'Send another test bounce' : s.action, icon: 'send' }) : '') %>
 </form>
 <% } -%>
 </li>
 <% } -%>
 </ol>
 </section>
+<%- ui.icons('copy', 'send') %>
 <script src="<%= asset('/ses/setup.js') %>" defer></script>

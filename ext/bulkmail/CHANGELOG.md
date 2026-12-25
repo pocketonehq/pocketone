@@ -13,6 +13,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 ### Added
 
 - Mail → Campaigns, Templates, Topics, Suppressions and Bulk mail settings in [Superdash](../superdash/README.md). They replace what the extension showed in PocketBase's dashboard, which is gone.
+- In Superdash, a campaign's page shows its status and its sent, queued, skipped and failed counts as numbers at the top, with its buttons beside its name. Duplicate and Delete are under **More**.
 - **A page asks before a campaign starts or is canceled**, with how many people it reaches or who won't get it.
 - **Duplicate** makes a new draft of a campaign. Until now a canceled campaign could only be written again.
 - **Search for a whole address on Suppressions** to see what it gets.

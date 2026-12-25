@@ -1,6 +1,8 @@
-.badge{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:0 9px;font-size:13px}
-.badge.sending,.badge.active,.badge.sent{border-color:var(--accent)}
-.badge.failed{color:var(--err);border-color:currentColor}
-progress{width:100%;max-width:640px;accent-color:var(--accent)}
+/* A campaign's or a run's progress, as wide as the numbers above it. */
+#status progress{display:block;width:100%;max-width:640px;margin:0 0 16px}
+/* The audience and schedule forms show the inputs that go with what's chosen. */
 .audience:has([name=by] [value=sql]:checked) .for-filter,.audience:has([name=by] [value=filter]:checked) .for-sql,
 .schedule:has([name=repeat_days] [value="0"]:checked) .for-repeat{display:none}
+/* A variable's name and type, side by side. */
+.variable-head{display:flex;flex-wrap:wrap;gap:0 12px}
+.variable-head>*{flex:1 1 180px}
