@@ -71,7 +71,11 @@ func (r *request) outsideModuleDirs() []string {
 	if h := r.rt.Get("__hooks"); !h.Nullish() && h.String() != "" {
 		dirs = append(dirs, filepath.Join(h.String(), "node_modules"))
 	}
-	if abs, err := filepath.Abs(r.p.dir); err == nil {
+	pages := r.p
+	if pages.parent != nil {
+		pages = pages.parent
+	}
+	if abs, err := filepath.Abs(pages.dir); err == nil {
 		d := filepath.Join(filepath.Dir(abs), "node_modules")
 		if len(dirs) == 0 || dirs[0] != d {
 			dirs = append(dirs, d)

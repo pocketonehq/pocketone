@@ -13,7 +13,6 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
-	"os"
 	"path"
 	"path/filepath"
 	"strings"
@@ -119,7 +118,7 @@ type vmState struct {
 type request struct {
 	p      *Pages
 	e      *core.RequestEvent
-	root   *os.Root
+	root   *tree
 	route  *Route
 	params map[string]string
 	rt     js.Runtime
@@ -150,12 +149,12 @@ type request struct {
 }
 
 // render runs a page or API route in the app's JS VM.
-func (p *Pages) render(e *core.RequestEvent, root *os.Root, route *Route, params map[string]string) error {
+func (p *Pages) render(e *core.RequestEvent, root *tree, route *Route, params map[string]string) error {
 	return p.renderStatus(e, root, route, params, 0)
 }
 
 // renderStatus is render with a default response status (0 = 200), e.g. 404 for +404.ejs.
-func (p *Pages) renderStatus(e *core.RequestEvent, root *os.Root, route *Route, params map[string]string, status int) error {
+func (p *Pages) renderStatus(e *core.RequestEvent, root *tree, route *Route, params map[string]string, status int) error {
 	t := p.Table()
 	dev := p.dev()
 	if ct := pageContentType(route); ct != "" {
@@ -221,13 +220,21 @@ func pageContentType(route *Route) string {
 	return mime.TypeByExtension(ext)
 }
 
+// cacheName is the global a VM keeps its cache of this site in.
+func (p *Pages) cacheName() string {
+	if p.parent == nil {
+		return "__ppCache"
+	}
+	return "__ppCache:" + p.name
+}
+
 // vmCache returns the VM's cache object (the __ppCache global) and pages' state for the VM, making them on first use
 // and again after pb_pages changed. Modules are cached by their own content, but a module's exports hold what it
 // required when it loaded, so an edit to one file can leave stale values in every module that required it: any change
 // drops the whole cache (compiled code stays in the shared pages.compiled bucket).
 func (r *request) vmCache() (js.Object, *vmState, error) {
 	gen := r.p.gen.Load()
-	if o := r.rt.Get("__ppCache").Object(); o != nil {
+	if o := r.rt.Get(r.p.cacheName()).Object(); o != nil {
 		if st, ok := o.Get("go").Export().(*vmState); ok && st.gen == gen {
 			return o, st, nil
 		}
@@ -242,7 +249,7 @@ func (r *request) vmCache() (js.Object, *vmState, error) {
 	}
 	o := r.rt.NewObject()
 	st := &vmState{gen: gen, call: call.Func(), frontMatter: map[string]map[string]any{}}
-	if err := errors.Join(o.Set("driver", driver), o.Set("go", st), o.Set("loader", r.p.loader(r.rt)), r.rt.Set("__ppCache", o)); err != nil {
+	if err := errors.Join(o.Set("driver", driver), o.Set("go", st), o.Set("loader", r.p.loader(r.rt)), r.rt.Set(r.p.cacheName(), o)); err != nil {
 		return nil, nil, err
 	}
 	return o, st, nil
@@ -255,12 +262,12 @@ func (r *request) vmCache() (js.Object, *vmState, error) {
 func (p *Pages) loader(rt js.Runtime) js.Object {
 	o := rt.NewObject()
 	with := func(fn func(r *request) (any, error)) (any, error) {
-		root, err := os.OpenRoot(p.dir)
+		root, err := p.open()
 		if err != nil {
 			return nil, err
 		}
 		defer root.Close()
-		cache := rt.Get("__ppCache").Object()
+		cache := rt.Get(p.cacheName()).Object()
 		if cache == nil {
 			return nil, errors.New("ext/pages: module loader used before the page driver")
 		}
@@ -993,7 +1000,7 @@ func (r *request) rtObject(t *Table) js.Object {
 
 	set("log", func(level string, args []any) {
 		msg := strings.TrimSpace(fmt.Sprintln(args...))
-		l := r.p.app.Logger().With("extension", "pages", "file", r.route.File)
+		l := r.p.logger().With("file", r.route.File)
 		switch level {
 		case "debug":
 			if r.dev {

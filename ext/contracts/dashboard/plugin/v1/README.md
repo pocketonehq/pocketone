@@ -5,8 +5,8 @@ summary: "What an extension adds to the app's dashboard: items in the sidebar, t
 
 # dashboard.plugin/v1
 
-What an extension adds to the dashboard at `/_/`: an item in the sidebar, the tabs on its page, and the
-pages they lead to. Each page is an ordinary server-rendered page with its own address.
+What an extension adds to the dashboard at `/_/`: a folder of [Pages](../../../../pages/README.md) files. Its pages are
+under `/_/<name>/`, and its `+plugin.ts` gives them an item in the sidebar and tabs.
 
 An extension with something to show in the dashboard brings its own plugin, so its pages are there exactly when it is.
 
@@ -15,46 +15,40 @@ A Go-only service ([plugin.go](plugin.go)), many providers. The dashboard that s
 
 ## Use
 
-Nothing to call: the dashboard asks every plugin on each page it serves.
+Nothing to call: the dashboard joins every plugin's folder with its own files when the app starts.
 
 ## Provide
 
-Implement `pluginv1.Plugin` and provide it in `Register`:
+Put the pages in your extension's `superdash/` folder, embed it and provide it in `Register`:
 
 ```go
-type reports struct{}
+//go:embed all:superdash
+var superdashFiles embed.FS
 
-func (reports) Name() string { return "reports" } // its pages are under /_/reports/
-
-func (reports) Menu(e *core.RequestEvent) ([]pluginv1.Section, error) {
-	return []pluginv1.Section{{Heading: "Reports", Links: []pluginv1.Link{{Label: "This week", Path: "week"}}}}, nil
-}
-
-func (reports) Page(e *core.RequestEvent, path string) (*pluginv1.Page, error) {
-	if path != "week" {
-		return nil, nil // no such page
-	}
-	return &pluginv1.Page{Title: "This week", Body: "<p>All quiet.</p>"}, nil
-}
-
-pluginv1.Contract.Provide(app, reports{})
+pluginv1.Contract.Provide(app, pluginv1.Folder("reports", superdashFiles, "superdash")) // under /_/reports/
 ```
 
-- **Check who's asking in both methods.** `e.Auth` is the signed-in account, a superuser or one of the app's users.
-  Leaving a link out of the menu doesn't stop someone from typing its address, so `Page` returns `nil` for an account
-  that may not see the page.
-- **Share a sidebar item when one fits.** A section's `Heading` is the item, and its links are tabs on the item's page.
-  `pluginv1.HeadingMail`, `HeadingSystem` and the [others](headings.go) are always in the same order, and every plugin's
-  tabs for the same item are drawn together: Stripe is a tab of Billing. An item of your own goes last under
-  **Features**. A
-  section's `Order` places its tabs among the others.
-- **Name the pages above a page** in `Parents` when it's reached from another one, such as a list. Its heading then reads
-  "Collections > posts", and the sidebar and tabs still show where you are.
-- **Render the body with `html/template`,** which escapes the values in it. Headings, paragraphs, links and tables get
-  the dashboard's look; put a wide table in `<div class="scroll">`. Inline scripts and styles don't run.
+```ts
+// superdash/+plugin.ts
+export default {
+  menu: [{ heading: 'Reports', tabs: [{ label: 'This week', path: 'week' }] }],
+} satisfies superdash.Plugin
+```
 
-`pluginv1.Stub` is a plugin whose pages only say what they will hold, to give a feature its place in the sidebar before
-its screen is built.
+```html
+<!-- superdash/week.ets -->
+<p>All quiet.</p>
+```
+
+- **It's the folder an app would write** in `pb_pages/_superdash/reports/`:
+  [Add your own pages](../../../../superdash/README.md#add-your-own-pages) has `+plugin.ts`, who may open the pages and
+  what they look like. An app can replace any of your files there.
+- **Keep the work in Go.** A page calls your extension's contract operations with `ctx.pb().send(...)`, as the
+  signed-in account, or its JS API.
+- **A page for your settings** ([settings/v1](../../../settings/v1/README.md)) is two lines: `index.ts` is
+  `export default require('settings')('my-extension')`, and `index.ets` is `<%- include('settings') %>`. It can't show
+  secret fields yet.
+- **For a page that isn't built yet**, `<%- include('stub', { about: '...', has: ['...'] }) %>` says what it will hold.
 
 ## Extensions
 

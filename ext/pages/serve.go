@@ -3,7 +3,6 @@ package pages
 import (
 	"errors"
 	"net/http"
-	"os"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -32,7 +31,7 @@ func (p *Pages) serve(e *core.RequestEvent) error {
 		return e.Next()
 	}
 
-	root, err := os.OpenRoot(p.dir)
+	root, err := p.open()
 	if err != nil {
 		return e.Next()
 	}
@@ -48,6 +47,11 @@ func (p *Pages) serve(e *core.RequestEvent) error {
 		return err
 	}
 
+	return p.answer(e, root, route, params, fingerprinted)
+}
+
+// answer serves a matched route.
+func (p *Pages) answer(e *core.RequestEvent, root *tree, route *Route, params map[string]string, fingerprinted bool) error {
 	switch route.Kind {
 	case KindStatic:
 		if e.Request.Method != http.MethodGet && e.Request.Method != http.MethodHead {

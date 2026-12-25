@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -8,7 +9,6 @@ import (
 	"io/fs"
 	"mime"
 	"net/http"
-	"os"
 	"path"
 	"strings"
 	"sync"
@@ -34,7 +34,7 @@ func (c *hashCache) reset() {
 }
 
 // get returns the fingerprint of file (slash path relative to root), or "" if it can't be read.
-func (c *hashCache) get(root *os.Root, file string) string {
+func (c *hashCache) get(root *tree, file string) string {
 	st, err := root.Stat(file)
 	if err != nil || !st.Mode().IsRegular() {
 		return ""
@@ -68,14 +68,9 @@ func (c *hashCache) get(root *os.Root, file string) string {
 
 // treeStamp is a cheap fingerprint of a folder tree: every walked entry's path, size and modification time. It
 // changes whenever a file is added, removed, renamed or edited.
-func treeStamp(dir string) (string, error) {
-	root, err := os.OpenRoot(dir)
-	if err != nil {
-		return "", err
-	}
-	defer root.Close()
+func treeStamp(files *tree) (string, error) {
 	h := sha256.New()
-	err = fs.WalkDir(root.FS(), ".", func(p string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(files, ".", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
 		}
@@ -96,7 +91,7 @@ func treeStamp(dir string) (string, error) {
 }
 
 // serveStatic writes a static file from pb_pages.
-func (p *Pages) serveStatic(w http.ResponseWriter, r *http.Request, root *os.Root, route *Route, fingerprinted bool) error {
+func (p *Pages) serveStatic(w http.ResponseWriter, r *http.Request, root *tree, route *Route, fingerprinted bool) error {
 	f, err := root.Open(route.File)
 	if err != nil {
 		return err
@@ -117,7 +112,15 @@ func (p *Pages) serveStatic(w http.ResponseWriter, r *http.Request, root *os.Roo
 	if fingerprinted {
 		h.Set("Cache-Control", "public, max-age=31536000, immutable")
 	}
-	http.ServeContent(w, r, path.Base(route.File), st.ModTime(), f)
+	content, ok := f.(io.ReadSeeker) // files on disk and embedded ones are
+	if !ok {
+		b, err := io.ReadAll(f)
+		if err != nil {
+			return err
+		}
+		content = bytes.NewReader(b)
+	}
+	http.ServeContent(w, r, path.Base(route.File), st.ModTime(), content)
 	return nil
 }
 
@@ -137,7 +140,7 @@ func (p *Pages) Asset(from, ref string) string {
 	if route == nil || route.Kind != KindStatic {
 		return ref
 	}
-	root, err := os.OpenRoot(p.dir)
+	root, err := p.open()
 	if err != nil {
 		return ref
 	}
@@ -148,7 +151,7 @@ func (p *Pages) Asset(from, ref string) string {
 	}
 	clean := strings.TrimSuffix(target, "/")
 	i := strings.LastIndexByte(clean, '/')
-	return clean[:i+1] + fingerprint(clean[i+1:], hash)
+	return p.base + clean[:i+1] + fingerprint(clean[i+1:], hash)
 }
 
 // urlDirOf turns a physical folder (slash path relative to pb_pages, "." for the top) into its URL folder: groups

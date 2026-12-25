@@ -5,8 +5,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 
@@ -16,12 +18,16 @@ import (
 
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/pages"
 )
 
 type site struct {
 	t   *testing.T
 	app *tests.TestApp
 	h   http.Handler
+	// pages is the app's pb_pages.
+	pages string
 }
 
 // newSite serves an app the way apis.Serve does, PocketBase's own dashboard included, with the devusers accounts.
@@ -38,14 +44,17 @@ func newSite(t *testing.T, layers extkit.Config, more ...extkit.Extension) *site
 	}
 	setMFA(t, app, false) // the test app's users collection has it on
 	plan := func(string) extkit.Config { return layers }
-	if _, err := extkit.Setup(app, append([]extkit.Extension{New(Config{})}, more...), plan, nil); err != nil {
+	dir := t.TempDir()
+	jsvm.MustRegister(app, jsvm.Config{HooksDir: filepath.Join(dir, "pb_hooks"), MigrationsDir: filepath.Join(dir, "pb_migrations"), TypesDir: dir})
+	s := &site{t: t, app: app, pages: filepath.Join(dir, "pb_pages")}
+	exts := append([]extkit.Extension{New(Config{}), pages.New(pages.Config{Dir: s.pages, RescanInterval: time.Nanosecond})}, more...)
+	if _, err := extkit.Setup(app, exts, plan, nil); err != nil {
 		t.Fatal(err)
 	}
 	r, err := apis.NewRouter(app)
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &site{t: t, app: app}
 	err = app.OnServe().Trigger(&core.ServeEvent{App: app, Router: r}, func(e *core.ServeEvent) error {
 		// the wildcard PocketBase mounts its dashboard on, which Superdash's routes must live beside
 		e.Router.GET("/_/{path...}", func(e *core.RequestEvent) error { return e.String(http.StatusOK, "stock") })
@@ -299,5 +308,36 @@ func TestClassic(t *testing.T) {
 	stock := s.do("GET", "/_/extensions.js", nil, nil).Header.Get("Content-Security-Policy")
 	if got := res.Header.Get("Content-Security-Policy"); got != stock {
 		t.Errorf("classicCSP is out of date:\n got %s\nwant %s", got, stock)
+	}
+}
+
+// Without Pages there's nothing to serve the dashboard's pages, so PocketBase's stays.
+func TestWithoutPages(t *testing.T) {
+	t.Parallel()
+	app, err := tests.NewTestApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(app.Cleanup)
+	if _, err := extkit.Setup(app, []extkit.Extension{New(Config{})}, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	r, err := apis.NewRouter(app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &site{t: t, app: app}
+	err = app.OnServe().Trigger(&core.ServeEvent{App: app, Router: r}, func(e *core.ServeEvent) error {
+		e.Router.GET("/_/{path...}", func(e *core.RequestEvent) error { return e.String(http.StatusOK, "stock") })
+		s.h, err = e.Router.BuildMux()
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/_/", LoginPath} {
+		if got := body(t, s.do("GET", path, nil, nil)); got != "stock" {
+			t.Errorf("%s: %q", path, got)
+		}
 	}
 }

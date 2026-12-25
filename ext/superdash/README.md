@@ -9,7 +9,8 @@ summary: "A dashboard at /_/ that superusers and your app's own users sign in to
 # Superdash
 
 Superdash replaces the dashboard at `/_/` with one that superusers and your app's own users can both sign in to. This
-is an early version: it has the sign-in page and a home page, and plugins add the rest. PocketBase's dashboard, with
+is an early version: it has the sign-in page and a home page, and plugins, which are folders of Pages files, add the
+rest. PocketBase's dashboard, with
 collections, logs and settings, is at `/_classic/`.
 
 ## Install
@@ -17,8 +18,11 @@ collections, logs and settings, is at `/_classic/`.
 Superdash isn't in the `pocketone` binary. Add it to your own Go build:
 
 ```go
-extkit.Setup(app, []extkit.Extension{superdash.New(superdash.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{pages.New(pages.Config{}), superdash.New(superdash.Config{})}, nil, nil)
 ```
+
+It needs [Pages](../pages/README.md) and a JS engine ([jsvm](../jsvm/README.md)), which the standard extensions
+include. With Pages off, PocketBase's dashboard stays at `/_/`.
 
 The module is `pocketone.dev/ext/superdash`.
 
@@ -27,6 +31,7 @@ The module is `pocketone.dev/ext/superdash`.
 | Setting | Default | What it does |
 |---|---|---|
 | `collections` | every auth collection with password sign-in on | The auth collections whose accounts may sign in, in the order they're tried. Superusers always can. |
+| `app_pages` | `true` | Whether to use the app's own files in `pb_pages/_superdash/`. Turn it off to open the dashboard when one of them breaks it. |
 
 In `pocketone.yaml`:
 
@@ -54,9 +59,9 @@ the superusers, then each auth collection that may sign in, and uses the first a
 
 The sidebar has one item for each area of the app, and an area's pages are tabs. The items are in
 three groups: Data, Features and Settings. They all come from plugins. Superdash has its own for PocketBase's features
-([superdash/plugins](plugins)), and each extension brings one for its own features: an app with
-[Stripe](../stripe/README.md) has a Stripe tab in Billing, and an app without it doesn't. When the app starts, Superdash asks
-which plugins there are, so there's no list to keep and nothing to add to your build.
+([superdash/pages](pages)), and each extension brings one for its own features: an app with
+[Stripe](../stripe/README.md) has a Stripe tab in Billing, and an app without it doesn't. Superdash finds
+them by itself, so there's no list to keep.
 
 Superdash's own, for superusers only:
 
@@ -69,21 +74,61 @@ Superdash's own, for superusers only:
 | Access | Superusers |
 | System | Requests, Logs, Scheduled jobs, Backups, File storage |
 
-Only Collections works so far, and only for reading: records can't be searched, added or changed there yet. The other
-pages say what they will hold and link to the page in PocketBase's dashboard
+Only Collections works so far, and only for reading: records can't be searched, added or changed there yet. Of the
+extensions' pages, [robots.txt](../robots-txt/README.md) works. The others say what they will hold and link to the page in PocketBase's dashboard
 that does it for now.
 
 - A collection's table shows every field, hidden ones included, except passwords and token keys. Long values are cut at
   120 characters. A view shows its first 100 records, in the order of its query.
 
-To add pages from your own extension, see [dashboard.plugin/v1](../contracts/dashboard/plugin/v1/README.md). Each
-plugin decides what the signed-in account may see.
+### Add your own pages
+
+A plugin is a folder of [Pages](../pages/README.md) files. Put it in `pb_pages/_superdash/`, and its name is its
+address:
+
+```
+pb_pages/_superdash/orders/
+  +plugin.ts     its place in the sidebar, and who may open it
+  index.ets      /_/orders
+  refunds.ets    /_/orders/refunds
+  [id].ets       /_/orders/1003
+```
+
+```ts
+// +plugin.ts
+export default {
+  menu: [{ heading: 'Shop', tabs: [{ label: 'Orders' }, { label: 'Refunds', path: 'refunds' }] }],
+  allow: (ctx) => ctx.auth.collection().name === 'staff',
+} satisfies superdash.Plugin
+```
+
+```html
+<!-- index.ets -->
+<p>Orders for <%= ctx.auth.email() %> to pack.</p>
+```
+
+- **`allow` says who may open the plugin's pages** and see it in the sidebar. Without it, only superusers. The
+  plugin's static files, such as images, are for everyone signed in.
+- **`heading` is the sidebar item.** Plugins that name the same one share it: `Collections`, `Database`, `Mail`, `AI`,
+  `Site`, `Billing`, `Access` and `System` have a fixed place, and one of your own goes last under Features. `order`
+  places your tabs among the item's: lower first, 100 when you leave it out.
+- **The header, sidebar, heading and tabs are drawn around your page.** Headings, paragraphs, links, forms and tables
+  get the dashboard's look; put a wide table in `<div class="scroll">`. Load scripts and styles from files:
+  inline ones don't run.
+- **A page that isn't a tab** sets its own title with `meta('title', 'Order 1003')`, and names the pages above it in
+  `data.parents`, a list of `{ label, href }`.
+- **An extension's plugin is the same folder**, embedded in its Go module
+  ([dashboard.plugin/v1](../contracts/dashboard/plugin/v1/README.md)).
+
+All the folders work as one, and the app's files win. `pb_pages/_superdash/robots-txt/index.ets` replaces that page,
+and `pb_pages/_superdash/+layout.ets` replaces the layout around every page. The one file the app can't replace is the
+top `+middleware.ts`, which checks `allow`. The layout, middleware and `+config` of `pb_pages` itself don't apply here.
 
 ## Integrations
 
 | Extension | How they fit |
 |---|---|
-| [Templates](../templates/README.md) | The pages are the `superdash` template set: `template eject superdash` copies them to `pb_templates/superdash/` to edit. Without Templates the built-in pages are served. |
+| [Templates](../templates/README.md) | The sign-in page is the `superdash` template set: `template eject superdash` copies it to `pb_templates/superdash/` to edit. Without Templates the built-in one is served. |
 | [UI Cache](../uicache/README.md) | Superdash's pages are never cached. The files PocketBase's dashboard loads keep UI Cache's headers. |
 | Every extension with pages of its own | They're tabs when the app has the extension. |
 
@@ -104,13 +149,17 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/pages"
 	"pocketone.dev/ext/superdash"
 )
 
 func main() {
 	app := pocketbase.New()
-	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	if _, err := extkit.Setup(app, []extkit.Extension{superdash.New(superdash.Config{})}, nil, nil); err != nil {
+	devusers.Register(app)                // local testing: superuser admin@example.com and user user@example.com, password "password"
+	jsvm.MustRegister(app, jsvm.Config{}) // runs the pages' code
+	exts := []extkit.Extension{pages.New(pages.Config{}), superdash.New(superdash.Config{})}
+	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	if err := app.Start(); err != nil {
@@ -121,8 +170,9 @@ func main() {
 
 ## How it works
 
-PocketBase serves its dashboard from the wildcard route `/_/{path...}`. Superdash registers exact routes for `/_/`,
-`/_/login`, `/_/logout` and each plugin's folder, which take precedence, so no PocketBase code changes. The sign-in form calls
+PocketBase serves its dashboard from the wildcard route `/_/{path...}`. Superdash answers those requests in a
+middleware, before the route, so no PocketBase code changes. Its pages, the extensions' and the app's are one Pages
+site ([pages/v1](../contracts/pages/v1/README.md)). The sign-in form calls
 PocketBase's own `auth-with-password` endpoint in-process and keeps the token in an HttpOnly, SameSite=Lax cookie
 limited to `/_/`. The API ignores that cookie. Forms posted from another site are refused.
 

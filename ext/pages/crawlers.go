@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"html"
 	"net/url"
-	"os"
 	"regexp"
 	"sort"
 	"strings"
@@ -150,7 +149,7 @@ func (p *Pages) buildListing(ctx context.Context, t *Table, l *listing) {
 
 // pageSource is a page file's front matter (Markdown) and text, read for the listing.
 func (p *Pages) pageSource(file string) (map[string]any, string) {
-	root, err := os.OpenRoot(p.dir)
+	root, err := p.open()
 	if err != nil {
 		return nil, ""
 	}

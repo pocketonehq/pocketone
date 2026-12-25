@@ -1,18 +1,17 @@
 package paddle
 
 import (
+	"embed"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
 	pluginv1 "pocketone.dev/ext/contracts/dashboard/plugin/v1"
 )
 
-// provideSuperdash adds this extension's pages to Superdash. So far they only say what they will hold.
-func provideSuperdash(app core.App) {
-	pluginv1.Contract.Provide(app, pluginv1.Stub{Folder: "paddle", Pages: superdashPages})
-}
+//go:embed all:superdash
+var superdashFiles embed.FS
 
-var superdashPages = []pluginv1.StubPage{
-	{Heading: pluginv1.HeadingBilling, Order: 20, Label: "Paddle", Path: "",
-		About: "Take payments with Paddle.",
-		Has:   []string{"Keys and webhook", "Test the connection"}},
+// provideSuperdash adds this extension's pages, the Pages files in superdash/, to Superdash.
+func provideSuperdash(app core.App) {
+	pluginv1.Contract.Provide(app, pluginv1.Folder("paddle", superdashFiles, "superdash"))
 }

@@ -57,7 +57,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
   2. A program now runs on the app's JS thread, with the app's time and memory limits. Move one that takes long into a `Worker`.
   3. Remove a `wasm` section from `pocketone.yaml`; the app doesn't start with it.
   4. In Go, `set.WASM` is gone. The MCP tool `wasm_list_modules` is gone too.
-- Extensions no longer add pages to PocketBase's dashboard: **Settings → Extensions**, Mail and Billing are gone. Their pages move to [Superdash](ext/superdash/README.md), and aren't built yet. Until they are, change an extension's settings through the [settings API](ext/contracts/settings/v1/README.md) or the `settings_*` MCP tools.
+- Extensions no longer add pages to PocketBase's dashboard: **Settings → Extensions**, Mail and Billing are gone. Their pages move to [Superdash](ext/superdash/README.md), and most aren't built yet. Until one is, change an extension's settings through the [settings API](ext/contracts/settings/v1/README.md) or the `settings_*` MCP tools.
 - In Go, `Contract.UI`, `llm.UI`, `ses.UI`, `litestream.UI` and `vacuum.UI` are gone. An extension of your own brings its pages through [`dashboard.plugin/v1`](ext/contracts/dashboard/plugin/v1/README.md).
 - `setupUrl` in the models, payment processor and bounce reporting answers is now a path such as `/_/stripe/`, not `#/settings/extensions/stripe`.
 

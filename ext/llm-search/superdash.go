@@ -1,18 +1,17 @@
 package llmsearch
 
 import (
+	"embed"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
 	pluginv1 "pocketone.dev/ext/contracts/dashboard/plugin/v1"
 )
 
-// provideSuperdash adds this extension's pages to Superdash. So far they only say what they will hold.
-func provideSuperdash(app core.App) {
-	pluginv1.Contract.Provide(app, pluginv1.Stub{Folder: "llm-search", Pages: superdashPages})
-}
+//go:embed all:superdash
+var superdashFiles embed.FS
 
-var superdashPages = []pluginv1.StubPage{
-	{Heading: pluginv1.HeadingAI, Order: 20, Label: "Search", Path: "",
-		About: "Collections of documents the app can search by meaning.",
-		Has:   []string{"Buckets, and the sources that fill them", "Try a search, or a chat about the results", "The embedding model"}},
+// provideSuperdash adds this extension's pages, the Pages files in superdash/, to Superdash.
+func provideSuperdash(app core.App) {
+	pluginv1.Contract.Provide(app, pluginv1.Folder("llm-search", superdashFiles, "superdash"))
 }

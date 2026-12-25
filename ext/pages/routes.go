@@ -5,9 +5,9 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io/fs"
-	"os"
 	"path"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -67,6 +67,8 @@ type Table struct {
 	NotFoundRoute *Route
 
 	RootLayout string // pb_pages/+layout.* ("" if none)
+
+	extra map[string][]string // a site's own kinds of framework file (pagesv1.Options.Extra), by kind
 }
 
 var (
@@ -120,13 +122,18 @@ func isGroup(name string) bool {
 // Build walks dir and returns its route table and every problem found. Routes with problems are left out; the rest
 // of the table is still returned.
 func Build(dir string) (*Table, []error) {
-	root, err := os.OpenRoot(dir)
+	root, err := openDir(dir)
 	if err != nil {
 		return nil, []error{err}
 	}
 	defer root.Close()
+	return build(root, false, nil)
+}
 
-	t := &Table{}
+// build is [Build] for files that are already open. mounted says they're a site under an address of its own, where /api
+// and /_ mean nothing special; extra are its own kinds of framework file.
+func build(root *tree, mounted bool, extra []string) (*Table, []error) {
+	t := &Table{extra: map[string][]string{}}
 	var errs []error
 	addErr := func(file, format string, args ...any) {
 		errs = append(errs, fmt.Errorf("%s: %s", file, fmt.Sprintf(format, args...)))
@@ -147,7 +154,7 @@ func Build(dir string) (*Table, []error) {
 
 	var files []string // routable files (pages, statics), slash paths
 	var code []string  // route code (.ts), slash paths
-	walkErr := fs.WalkDir(root.FS(), ".", func(p string, d fs.DirEntry, err error) error {
+	walkErr := fs.WalkDir(root, ".", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			addErr(p, "%v", err)
 			if d != nil && d.IsDir() {
@@ -213,6 +220,8 @@ func Build(dir string) (*Table, []error) {
 				case "+middleware":
 					set(&f.middleware)
 				}
+			case codeExts[ext] && slices.Contains(extra, stem):
+				t.extra[stem] = append(t.extra[stem], p)
 			default:
 				addErr(p, "unknown framework file %s", name)
 			}
@@ -361,7 +370,7 @@ func Build(dir string) (*Table, []error) {
 	kept := routes[:0]
 	for _, r := range routes {
 		r.Pattern = patternOf(r.Segments)
-		if len(r.Segments) > 0 && r.Segments[0].Param == "" &&
+		if !mounted && len(r.Segments) > 0 && r.Segments[0].Param == "" &&
 			(r.Segments[0].Literal == "api" || r.Segments[0].Literal == "_") {
 			addErr(r.File, "/%s/ belongs to PocketBase; pages can't serve it", r.Segments[0].Literal)
 			continue

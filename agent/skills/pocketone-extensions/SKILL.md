@@ -117,7 +117,7 @@ ext/<name>/
   conformance_test.go  required
   modes_test.go        the feature on the real binary, in every mode it runs in
   example/main.go      required: the smallest program that shows it working
-  superdash.go         optional: its pages in the dashboard (dashboard.plugin/v1)
+  superdash.go         optional: provides superdash/, its pages in the dashboard (dashboard.plugin/v1)
   site/                optional: more docs pages, served under its pocketone.dev page
 ```
 
@@ -155,8 +155,8 @@ func (e *Extension) Register(app core.App, cfg extkit.Config) error {
 - **Per-instance keys** (bucket prefixes, rate-limit keys) from `extkit.AppID(app)`; never build paths from request
   input. One extension value serves many apps on a multisite host.
 - **A JS API** for `pb_hooks`: `BindJS(app, rt)` sets globals, and a `TypeScript()` method declares their types.
-- **Dashboard pages** are a plugin of Superdash: provide `dashboard.plugin/v1` in `Register`, from the extension's own
-  `superdash.go`. Never use `se.UIExtensions`, which adds to PocketBase's own dashboard. The guide's
+- **Dashboard pages** are a plugin of Superdash: a folder of Pages files, `superdash/`, with a `+plugin.ts`, embedded
+  and provided through `dashboard.plugin/v1` in `Register`, from the extension's own `superdash.go`. Never use `se.UIExtensions`, which adds to PocketBase's own dashboard. The guide's
   [Dashboard pages](reference/docs/writing-an-extension.md#dashboard-pages) has the details.
 - **MCP tools** are named `<name>_<verb>_<noun>` (`pb_` is reserved).
 - **Host extensions** (gates, TLS, middleware, runtimes, instance sources) are `multisite.Extension`s with `Name()`

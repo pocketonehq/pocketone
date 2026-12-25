@@ -1,16 +1,16 @@
 // Package superdash is a PocketOne extension: a dashboard at /_/ that superusers and the app's own users sign in to.
-// Its pages are ordinary server-rendered pages (one URL each), and the session is an HttpOnly cookie.
+// Its pages are Pages files (pages/v1), joined from its own, the extensions' and the app's. The session is an HttpOnly
+// cookie.
 //
-// PocketBase mounts its own dashboard as the wildcard /_/{path...}. Superdash registers the exact paths it serves
-// (/_/, /_/login, /_/logout), which win over the wildcard, so PocketBase's code is unchanged. Until Superdash has every
-// screen, PocketBase's dashboard stays reachable at /_classic/.
+// PocketBase mounts its own dashboard as the wildcard /_/{path...}. Superdash answers for those addresses in a
+// middleware, before the route, so PocketBase's code is unchanged. Until Superdash has every screen, PocketBase's
+// dashboard stays reachable at /_classic/.
 package superdash
 
 import (
 	"cmp"
 	"embed"
 	"fmt"
-	"html/template"
 	"io/fs"
 	"net/http"
 	"slices"
@@ -29,7 +29,7 @@ import (
 // Name is the extension's name.
 const Name = "superdash"
 
-// TemplateSet is the name of its pages' template set (templates/v1).
+// TemplateSet is the name of the sign-in page's template set (templates/v1).
 const TemplateSet = "superdash"
 
 // The paths it serves.
@@ -46,6 +46,12 @@ const sessionCookie = "pb_superdash"
 // classicCSP is the policy PocketBase sends with its own dashboard (apis.defaultCSP, which isn't exported).
 const classicCSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' http://127.0.0.1:* https://tile.openstreetmap.org data: blob:; connect-src 'self' http://127.0.0.1:* https://nominatim.openstreetmap.org; script-src 'self' http://127.0.0.1:*; frame-ancestors 'none'"
 
+//go:embed superdash.d.ts
+var jsTypes string
+
+// TypeScript implements the JS engine's Typer (extkit/js): the types of a plugin's +plugin.ts.
+func (*Extension) TypeScript() string { return jsTypes }
+
 //go:embed templates/superdash
 var templateFiles embed.FS
 
@@ -54,6 +60,10 @@ type Config struct {
 	// Collections are the auth collections whose accounts may sign in. Empty: every auth collection with password
 	// sign-in on. Superusers can always sign in. The password is tried in superusers first, then in this order.
 	Collections []string `json:"collections"`
+
+	// AppPages is whether the app's own files in pb_pages/_superdash are used. Default: true. Turn it off to open the
+	// dashboard when one of them breaks it.
+	AppPages *bool `json:"app_pages"`
 }
 
 // Extension is the dashboard.
@@ -69,8 +79,9 @@ func (*Extension) Name() string { return Name }
 
 // Contracts implements [extkit.Declarer].
 func (*Extension) Contracts() extkit.Contracts {
-	// its pages are a template set a project can eject, and plugins add the rest
-	return extkit.Contracts{WorksWith: extkit.IDs("templates/v1", "dashboard.plugin/v1")}
+	// without Pages, PocketBase's own dashboard stays at /_/; the sign-in page is a template
+	// set a project can eject
+	return extkit.Contracts{WorksWith: extkit.IDs("pages/v1", "dashboard.plugin/v1", "templates/v1")}
 }
 
 // Register implements [extkit.Extension].
@@ -92,13 +103,17 @@ func (x *Extension) Register(app core.App, layers extkit.Config) error {
 	d := &dash{app: app, cfg: cfg, builtin: builtin}
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		d.api.router = se.Router
-		if d.plugins, err = plugins(app); err != nil {
+		if d.site, err = d.newSite(); err != nil {
 			return err
 		}
-		for _, p := range d.plugins {
-			se.Router.GET(HomePath+p.Name()+"/{path...}", d.pluginPage(p)).Bind(loadSession())
+		if d.site == nil {
+			app.Logger().Warn("superdash: it needs the Pages extension, which is off; PocketBase's dashboard stays at " + HomePath)
+			return se.Next()
 		}
-		se.Router.GET(HomePath+"{$}", d.home).Bind(loadSession())
+		se.Router.Bind(loadSession())
+		se.Router.Bind(&hook.Handler[*core.RequestEvent]{
+			Id: "superdashPages", Priority: apis.DefaultBodyLimitMiddlewarePriority + 10, Func: d.serve, // where Pages serves the app's
+		})
 		se.Router.GET(LoginPath, func(e *core.RequestEvent) error { return e.Redirect(http.StatusSeeOther, HomePath) })
 		se.Router.POST(LoginPath, d.login).BindFunc(sameOrigin)
 		se.Router.POST(LogoutPath, d.logout).BindFunc(sameOrigin)
@@ -110,6 +125,42 @@ func (x *Extension) Register(app core.App, layers extkit.Config) error {
 	return nil
 }
 
+// ours reports whether urlPath is one of the dashboard's pages or files. The rest under /_/ are the sign-in and sign-out
+// forms, and the files of PocketBase's own dashboard.
+func ours(urlPath string) bool {
+	path, ok := strings.CutPrefix(urlPath, HomePath)
+	first, _, _ := strings.Cut(path, "/")
+	return ok && !slices.Contains(reserved, first)
+}
+
+// serve answers for the dashboard's pages, once it's known who is asking. The files at the top (the look of the sign-in
+// page) are for everyone, a plugin's for whoever is signed in, and its pages for the accounts it allows
+// (pages/+middleware.ts).
+func (d *dash) serve(e *core.RequestEvent) error {
+	path := e.Request.URL.Path
+	if !ours(path) {
+		return e.Next()
+	}
+	if d.site.Static(path) && !strings.Contains(strings.TrimPrefix(path, HomePath), "/") {
+		return d.site.Serve(e)
+	}
+	if !d.signedIn(e) {
+		status := http.StatusUnauthorized
+		if path == HomePath {
+			status = http.StatusOK
+		}
+		return d.signIn(e, status, "", "")
+	}
+	if err := http.NewCrossOriginProtection().Check(e.Request); err != nil {
+		return errCrossOrigin(e, err)
+	}
+	if !d.site.Static(path) {
+		page := map[string]any{"nonce": pageHeaders(e), "plugins": d.plugins(), "classic": classicPath()}
+		e.Set("superdash", page) // for pages/_private/superdash.ts
+	}
+	return d.site.Serve(e)
+}
+
 // loadSession signs the request in from the session cookie. It runs before PocketBase reads the Authorization header,
 // so PocketBase's own checks that follow (the superuser IP allowlist, rate limits per audience) see the account. The
 // API never reads this cookie, and these pages take nothing else: an API token in the Authorization header may be
@@ -119,6 +170,9 @@ func loadSession() *hook.Handler[*core.RequestEvent] {
 		Id:       "superdashSession",
 		Priority: apis.DefaultLoadAuthTokenMiddlewarePriority - 1,
 		Func: func(e *core.RequestEvent) error {
+			if !ours(e.Request.URL.Path) {
+				return e.Next()
+			}
 			e.Request.Header.Del("Authorization")
 			e.Auth = nil
 			if c, err := e.Request.Cookie(sessionCookie); err == nil && c.Value != "" {
@@ -134,9 +188,13 @@ func loadSession() *hook.Handler[*core.RequestEvent] {
 // sameOrigin refuses a form posted from another site.
 func sameOrigin(e *core.RequestEvent) error {
 	if err := http.NewCrossOriginProtection().Check(e.Request); err != nil {
-		return e.ForbiddenError("This form was sent from another site.", err)
+		return errCrossOrigin(e, err)
 	}
 	return e.Next()
+}
+
+func errCrossOrigin(e *core.RequestEvent, err error) error {
+	return e.ForbiddenError("This form was sent from another site.", err)
 }
 
 func setSession(e *core.RequestEvent, token string, maxAge int) {
@@ -170,68 +228,45 @@ func (d *dash) allows(c *core.Collection) bool {
 	return c.Name == core.CollectionNameSuperusers || len(d.cfg.Collections) == 0 || slices.Contains(d.cfg.Collections, c.Name)
 }
 
-// PageData is what every page gets.
+// PageData is what the sign-in page gets.
 type PageData struct {
-	AppName string
-	Accent  string // the dashboard's accent color (Settings), "" for the default
-	Nonce   string // for the page's inline script and style
-
-	// ClassicPath is PocketBase's own dashboard, "" when the build has none.
-	ClassicPath string
-
-	// The sign-in page.
+	AppName  string
+	Accent   string // the dashboard's accent color (Settings), "" for the default
+	Nonce    string // for the page's inline style
 	Identity string
 	Error    string
-
-	// The signed-in account.
-	Account     string // its email, else its username, else its id
-	AccountType string
-	Superuser   bool
-	Menu        []menuGroup
-
-	// A plugin's page. Error is set instead of Body when there's none to show.
-	Title string
-	Body  template.HTML
-	// Parents are the pages above this one.
-	Parents []menuLink
 }
 
-func (d *dash) render(e *core.RequestEvent, page string, status int, data PageData) error {
-	meta := d.app.Settings().Meta
-	data.AppName, data.Accent = meta.AppName, meta.AccentColor
-	data.Nonce = security.RandomString(24)
-	if ui.DistDirFS != nil {
-		data.ClassicPath = ClassicPath
-	}
+// pageHeaders are every page's: never cached, and limited to the dashboard's own files. The result is the nonce for the
+// inline style that sets the accent color.
+func pageHeaders(e *core.RequestEvent) (nonce string) {
+	nonce = security.RandomString(24)
 	h := e.Response.Header()
 	h.Set("Cache-Control", "no-store")
-	h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'nonce-"+data.Nonce+"'; script-src 'nonce-"+
-		data.Nonce+"'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
-	if t, ok := templatesv1.Contract.Of(d.app); ok {
-		return t.Render(e, TemplateSet, page, status, data)
+	h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'self' 'nonce-"+nonce+"'; script-src 'self'; "+
+		"connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+	return nonce
+}
+
+// classicPath is where PocketBase's own dashboard is, "" when the build has none.
+func classicPath() string {
+	if ui.DistDirFS == nil {
+		return ""
 	}
-	return templatesv1.Write(e, d.builtin, page, status, data)
+	return ClassicPath
 }
 
 func (d *dash) signedIn(e *core.RequestEvent) bool {
 	return e.Auth != nil && d.allows(e.Auth.Collection())
 }
 
-// page is what every page of a signed-in account gets. plugin and path say which page it is, for the menu.
-func (d *dash) page(e *core.RequestEvent, plugin, path string) PageData {
-	return PageData{Account: accountName(e.Auth), AccountType: e.Auth.Collection().Name, Superuser: e.Auth.IsSuperuser(),
-		Menu: d.menu(e, plugin, path)}
-}
-
-func (d *dash) home(e *core.RequestEvent) error {
-	if !d.signedIn(e) {
-		return d.signIn(e, http.StatusOK, "", "")
-	}
-	return d.render(e, "home", http.StatusOK, d.page(e, "", ""))
-}
-
 func (d *dash) signIn(e *core.RequestEvent, status int, identity, msg string) error {
-	return d.render(e, "signin", status, PageData{Identity: identity, Error: msg})
+	meta := d.app.Settings().Meta
+	data := PageData{AppName: meta.AppName, Accent: meta.AccentColor, Nonce: pageHeaders(e), Identity: identity, Error: msg}
+	if t, ok := templatesv1.Contract.Of(d.app); ok {
+		return t.Render(e, TemplateSet, "signin", status, data)
+	}
+	return templatesv1.Write(e, d.builtin, "signin", status, data)
 }
 
 // login finds the account by trying the password in each collection until one takes it, so nobody has to know which
@@ -284,13 +319,4 @@ func classicHeaders(e *core.RequestEvent) error {
 	e.Response.Header().Set("Cache-Control", cache)
 	e.Response.Header().Set("Content-Security-Policy", classicCSP)
 	return e.Next()
-}
-
-func accountName(rec *core.Record) string {
-	for _, f := range []string{core.FieldNameEmail, "username"} {
-		if v := rec.GetString(f); v != "" {
-			return v
-		}
-	}
-	return rec.Id
 }

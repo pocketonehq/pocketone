@@ -27,6 +27,9 @@ const sdkBaseURL = "http://pocketbase.internal"
 // apiHandler returns a handler built from the app's router (the same routes, middlewares and API rules the server
 // uses). It's built on first use, after every OnServe hook has registered its routes.
 func (p *Pages) apiHandler() (http.Handler, error) {
+	if p.parent != nil {
+		return p.parent.apiHandler()
+	}
 	p.muxOnce.Do(func() {
 		if p.router == nil {
 			p.muxErr = errors.New("ctx.pb(): the app isn't serving")

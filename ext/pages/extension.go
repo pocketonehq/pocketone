@@ -5,6 +5,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
+	pagesv1 "pocketone.dev/ext/contracts/pages/v1"
 	"pocketone.dev/ext/extkit"
 )
 
@@ -25,13 +26,18 @@ func (p *Extension) Name() string { return Name }
 
 // Register implements [extkit.Extension].
 func (p *Extension) Register(app core.App, _ extkit.Config) error {
-	_, err := Register(app, p.Config)
-	return err
+	pages, err := Register(app, p.Config)
+	if err != nil {
+		return err
+	}
+	pagesv1.Contract.Provide(app, pages)
+	return nil
 }
 
 // Contracts implements [extkit.Declarer].
 func (p *Extension) Contracts() extkit.Contracts {
-	return extkit.Contracts{WorksWith: extkit.IDs("cache/v1", "sitemapxml/v1", "llmstxt/v1", "robotstxt/v1")}
+	return extkit.Contracts{Implements: extkit.IDs("pages/v1"),
+		WorksWith: extkit.IDs("cache/v1", "sitemapxml/v1", "llmstxt/v1", "robotstxt/v1")}
 }
 
 //go:embed pages.d.ts

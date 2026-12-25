@@ -1,0 +1,98 @@
+// The sidebar and tabs, made of every plugin's +plugin.ts.
+
+type Tab = { label: string; href: string; current?: 'page' | 'true' }
+type Item = { label: string; tabs: Tab[]; current?: 'page' | 'true' }
+type Named = superdash.Plugin & { name: string }
+
+// The sidebar's sections, which aren't links, and the usual items in each.
+const sections = [
+  { label: 'Data', items: ['Collections', 'Database'] },
+  { label: 'Features', items: ['Mail', 'AI'] }, // and the items plugins name themselves
+  { label: 'Settings', items: ['Site', 'Billing', 'Access', 'System'] },
+]
+
+const isSuperuser = (ctx: pages.Context) => ctx.auth!.isSuperuser()
+
+/** The plugin in folder name. One without a +plugin.ts has no place in the sidebar, and is for superusers. */
+export function pluginAt(ctx: pages.Context, name: string): Named {
+  const file = [...ctx.req.event.get('superdash').plugins].find((f: string) => f.startsWith(name + '/'))
+  return { name, ...(file ? require('../' + file) : {}) }
+}
+
+/** Whether the signed-in account may use the plugin. */
+export function allowed(plugin: Named, ctx: pages.Context): boolean {
+  return plugin.allow ? plugin.allow(ctx) === true : isSuperuser(ctx)
+}
+
+/** The address of a plugin's page. */
+export function href(plugin: string, path = ''): string {
+  return ['/_', plugin, ...path.split('/').map(encodeURIComponent)].join('/')
+}
+
+function menu(ctx: pages.Context) {
+  const here = ctx.req.url.pathname.replace(/\/$/, '') // decoded
+  const found: Record<string, { order: number; tabs: Tab[] }[]> = {}
+  let current: Tab | undefined // the tab with the longest address this page is under
+  let longest = 0
+  let exact = false
+  for (const name of [...ctx.req.event.get('superdash').plugins].map((f: string) => f.split('/')[0])) {
+    let plugin: Named
+    try {
+      plugin = pluginAt(ctx, name)
+      if (!allowed(plugin, ctx)) continue
+    } catch (e) {
+      // a broken plugin is left out, so the rest of the dashboard works
+      ctx.log.error(`superdash: ${name}/+plugin.ts failed:`, String(e))
+      continue
+    }
+    for (const { heading, order = 100, tabs } of plugin.menu ?? []) {
+      const links = tabs.map(({ label, path }): Tab => {
+        const tab: Tab = { label, href: href(name, path) }
+        const at = path ? `/_/${name}/${path}` : `/_/${name}`
+        if ((here === at || here.startsWith(at + '/')) && at.length > longest) {
+          longest = at.length
+          current = tab
+          exact = here === at
+        }
+        return tab
+      })
+      ;(found[heading] ??= []).push({ order, tabs: links })
+    }
+  }
+  if (current) current.current = exact ? 'page' : 'true'
+
+  const item = (label: string): Item => {
+    const tabs = found[label].sort((a, b) => a.order - b.order).flatMap((p) => p.tabs)
+    const at = tabs.findIndex((t) => t.current)
+    return { label, tabs, current: at < 0 ? undefined : at === 0 ? tabs[0].current : 'true' }
+  }
+  const usual = sections.flatMap((s) => s.items)
+  const own = Object.keys(found).filter((h) => !usual.includes(h))
+  return sections
+    .map((s) => ({
+      label: s.label,
+      items: [...s.items, ...(s.label === 'Features' ? own : [])].filter((h) => found[h]?.length).map(item),
+    }))
+    .filter((s) => s.items.length)
+}
+
+/** What the layout draws: the app, the account, the sidebar, and where this page is in it. */
+export function dashboard(ctx: pages.Context) {
+  const { nonce, classic } = ctx.req.event.get('superdash')
+  const meta = ctx.app.settings().meta
+  const sidebar = menu(ctx)
+  const item = sidebar.flatMap((s) => s.items).find((i) => i.current)
+  const tab = item?.tabs.find((t) => t.current)
+  return {
+    nonce,
+    classic,
+    appName: meta.appName,
+    accent: meta.accentColor || '#1055c9',
+    account: ctx.auth!.getString('email') || ctx.auth!.getString('username') || ctx.auth!.id,
+    accountType: isSuperuser(ctx) ? 'superuser' : ctx.auth!.collection().name,
+    superuser: isSuperuser(ctx),
+    sidebar,
+    item,
+    tab,
+  }
+}

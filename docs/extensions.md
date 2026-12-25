@@ -235,7 +235,8 @@ extension's.
 
 Settings an app's superusers change go through the [settings/v1](../ext/contracts/settings/v1/README.md) contract. You
 register a section with its fields, and the HTTP API and MCP read, change and test it. You write no route.
-[Superdash](../ext/superdash/README.md) doesn't draw a form from the fields yet.
+[Superdash](../ext/superdash/README.md) draws the form from the fields, on a page you add with two short files
+([Dashboard pages](#dashboard-pages)).
 
 This is a whole extension with settings, `signupalert.go`. It posts to a webhook when someone signs up:
 
@@ -521,19 +522,25 @@ show these lines yet.
 
 ## Dashboard pages
 
-An extension's pages in the dashboard are a plugin of [Superdash](../ext/superdash/README.md): tabs of an item in the
-sidebar, and server-rendered pages under `/_/<name>/`. Your extension owns its plugin and provides it in `Register`, through
+An extension's pages in the dashboard are a plugin of [Superdash](../ext/superdash/README.md): a folder of
+[Pages](../ext/pages/README.md) files, `ext/<name>/superdash/`, served under `/_/<name>/`. Its `+plugin.ts` gives the
+pages an item in the sidebar and tabs. Embed the folder and provide it in `Register`, through
 [dashboard.plugin/v1](../ext/contracts/dashboard/plugin/v1/README.md):
 
 ```go
-pluginv1.Contract.Provide(app, reports{}) // Name, Menu and Page
+//go:embed all:superdash
+var superdashFiles embed.FS
+
+pluginv1.Contract.Provide(app, pluginv1.Folder("reports", superdashFiles, "superdash"))
 ```
 
-Superdash asks for the plugins when the app starts, so nothing else lists yours. Declare
-`Implements: extkit.IDs("dashboard.plugin/v1")`, and keep the plugin in its own file, `superdash.go`.
+Superdash finds the plugins when the app starts, so nothing else lists yours. Declare
+`Implements: extkit.IDs("dashboard.plugin/v1")`, and keep this in its own file, `superdash.go`.
 
-- **Make them tabs of an item that's already there** when one fits, such as `pluginv1.HeadingMail`.
-- **Say what's coming with a stub.** `pluginv1.Stub` holds a feature's tab until its page is built.
+- **Make them tabs of an item that's already there** when one fits, such as `heading: 'Mail'`.
+- **Keep the work in Go**, behind your contract's operations or JS API. The page calls those.
+- **Say what's coming with a stub:** `<%- include('stub', { about, has }) %>` holds a feature's tab until its page is
+  built.
 - **Don't add to PocketBase's own dashboard** (`se.UIExtensions`). Superdash replaces it, and
   `go run ./.github/extensions check` fails when a script in `ext/` adds to one of its screens.
 
@@ -645,7 +652,7 @@ ext/<name>/
   conformance_test.go  the shared extension test (below)
   modes_test.go     the feature on the real binary, in every mode it runs in (below)
   example/main.go   a minimal program that builds cleanly and shows the feature
-  superdash.go      optional: its pages in the dashboard (see Dashboard pages)
+  superdash.go      optional: provides superdash/, its pages in the dashboard (see Dashboard pages)
   docs/             optional: end-user docs (tutorials, guides), as pages (below)
   blog/             optional: posts for the pocketone.dev blog
 ```

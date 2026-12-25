@@ -49,7 +49,15 @@ type Config struct {
 type Pages struct {
 	app core.App
 	cfg Config
-	dir string
+	dir string // the pb_pages folder; a site's own folder in it
+	// open opens the files.
+	open func() (*tree, error)
+
+	// Another site's (site.go): its name, the address it's under, its own kinds of framework file, and the app's pages.
+	name   string
+	base   string
+	extra  []string
+	parent *Pages
 
 	mu        sync.Mutex
 	table     *Table
@@ -95,7 +103,7 @@ func Register(app core.App, cfg Config) (*Pages, error) {
 		cfg.RescanInterval = time.Second
 	}
 
-	p := &Pages{app: app, cfg: cfg, dir: abs}
+	p := &Pages{app: app, cfg: cfg, dir: abs, open: func() (*tree, error) { return openDir(abs) }}
 	app.Store().Set(storeKey, p)
 	p.registerCrawlers()
 
@@ -144,7 +152,13 @@ func (p *Pages) dev() bool {
 	return p.app.IsDev()
 }
 
-func (p *Pages) logger() *slog.Logger { return p.app.Logger().With("extension", "pages") }
+func (p *Pages) logger() *slog.Logger {
+	l := p.app.Logger().With("extension", "pages")
+	if p.parent != nil {
+		l = l.With("site", p.name)
+	}
+	return l
+}
 
 // refresh rebuilds the table when pb_pages changed. force skips the rate limit.
 func (p *Pages) refresh(force bool) {
@@ -161,7 +175,12 @@ func (p *Pages) refresh(force bool) {
 	}
 	p.lastCheck = time.Now()
 
-	stamp, err := treeStamp(p.dir)
+	var stamp string
+	files, err := p.open()
+	if err == nil {
+		defer files.Close()
+		stamp, err = treeStamp(files)
+	}
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			p.table, p.stamp, p.buildErrs, p.tableErrs = nil, "", nil, false
@@ -174,7 +193,7 @@ func (p *Pages) refresh(force bool) {
 		return
 	}
 
-	table, errs := Build(p.dir)
+	table, errs := build(files, p.parent != nil, p.extra)
 	if stamp != p.stamp {
 		p.gen.Add(1)
 	}
