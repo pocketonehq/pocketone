@@ -78,6 +78,9 @@ Superdash's own, for superusers only:
 | Access | Superusers |
 | System | Requests, Logs, Scheduled jobs, Backups, File storage |
 
+**Light, Dark and Auto** in the header choose the colors, for this browser. Auto follows the computer. Superusers have links
+to the docs and the versions the app runs at the bottom of every page.
+
 ### Records
 
 A collection opens as a table of its records, 100 to a page, newest first. A view keeps the order of its query. Click a
@@ -90,12 +93,15 @@ column's name to sort by it, and choose the columns under **Columns**.
   its checks and your `onRecordCreateRequest` and `onRecordUpdateRequest` hooks run. Rich text has an editor, with the
   app's own pictures, and keeps HTML it has no button for. Dates are in UTC. A duplicate leaves out the files. Changes you
   haven't saved are kept in the browser, without passwords or files.
+- **A place** (a geoPoint field) can be picked on a map: drag the pin, click the map, or search for an address. The map and
+  the address search come from OpenStreetMap, which is asked only once you open the map.
 - **Two people editing one record** keep each other's changes. If you both changed the same field, the second to save is
   asked first.
 - **Delete** one record from its page, or tick several in the table. It asks before deleting. Ticked records can
   also be downloaded as JSON.
 - **An account's page** also sends the verification and password reset emails, signs the account out everywhere, makes a
-  token to sign in as it, and lists the providers it signs in with.
+  token to sign in as it, and lists the providers it signs in with. It asks before sending an email or signing the account
+  out, and before you change `verified` by hand.
 - Every field is shown, hidden ones included, except passwords and token keys. The table cuts long values at 120
   characters.
 
@@ -105,8 +111,9 @@ A collection's Schema tab has its fields and indexes, or a view's query, and is 
 the collection. **New collection** is above the list of them all. Each change is saved through PocketBase's API, so your
 request hooks run and a migration is written when automigrate is on.
 
-- Renaming a field also changes it in the collection's own rules, indexes and sign-in options. It lists the rules and view
-  queries that still have the old name.
+- Renaming a field also changes it in the collection's own rules, indexes and sign-in options. Before a field or
+  collection is renamed, you see the rules and view queries that will still have the old name.
+- Deleting an index asks first.
 - Fields can be reordered and duplicated, and a view's query can be tried before it's saved.
 - Deleting a field deletes the indexes on it. PocketBase refuses while one of the collection's rules uses it.
 - Deleting a collection, or all its records, asks you to type its name.
@@ -116,7 +123,8 @@ request hooks run and a migration is written when automigrate is on.
 ### Rules
 
 Each [API rule](https://pocketone.dev/docs/api-rules) is one of three: superusers only, anyone, or a filter that has to be
-true. An empty filter isn't saved, since PocketBase takes one as anyone.
+true. An empty filter isn't saved, since PocketBase takes one as anyone. On https, saving shows each changed
+rule's old and new value first.
 
 ### Sign-in options
 
@@ -124,7 +132,8 @@ An auth collection's Sign-in tab has its password, OAuth2, one-time password and
 its emails and how long its tokens last.
 
 - Each OAuth2 provider has a page of its own. A saved client secret is never shown. Leave it empty to keep it. For Apple,
-  the page can make the secret from your key.
+  the page can make the secret from your key. Pointing an OIDC provider at another server asks first when accounts are
+  linked to it.
 - Each email can be sent to you as a test.
 - Ending every token of a kind asks first. For sign-in tokens, that signs everyone in the collection out.
 
@@ -155,8 +164,9 @@ its emails and how long its tokens last.
   goes on after you leave the page. Restoring asks you to type the backup's name, replaces all data and restarts the app.
 - **Scheduled jobs** lists every job with its schedule: yours, the extensions' and PocketBase's. Run now starts one outside
   its schedule.
-- **Logs** searches with words or a filter such as `data.status >= 400`, by level and time. Click a bar in the chart to see
-  only its time. Requests by superusers are left out until you include them. Download one entry or several as JSON. Log
+- **Logs** searches with words or a filter such as `data.status >= 400`, by level and time. Names are suggested as you type,
+  and recent searches are kept. Click a bar in the chart to see only its time, or drag across several. Earlier and Later
+  move to the time before and after. Requests by superusers are left out until you include them. Download one entry or several as JSON. Log
   settings says how long logs are kept, and can delete them all.
 
 ### Add your own pages
@@ -194,6 +204,10 @@ export default {
 - **The header, sidebar, heading and tabs are drawn around your page.** Headings, paragraphs, links, forms and tables
   get the dashboard's look; put a wide table in `<div class="scroll">`. Load scripts and styles from files:
   inline ones don't run.
+- **Code has colors** with `data-code="sql"` (or `filter`, `json`, `html`) on a `<textarea>` or `<pre>`, and
+  `<%- include('code') %>` after the page's scripts.
+- **Colors of your own** follow the header's Light, Dark and Auto when they're the dashboard's CSS variables, such as
+  `var(--card)`, or `light-dark()`.
 - **A page that isn't a tab** sets its own title with `meta('title', 'Order 1003')`, and names the pages above it in
   `data.parents`, a list of `{ label, href }`. Tabs of its own come from `data.tabs`, a list of `{ label, href, current }`.
 - **An extension's plugin is the same folder**, embedded in its Go module
@@ -254,7 +268,8 @@ PocketBase serves its dashboard from the wildcard route `/_/{path...}`. Superdas
 middleware, before the route, so no PocketBase code changes. Its pages, the extensions' and the app's are one Pages
 site ([pages/v1](../contracts/pages/v1/README.md)). The sign-in forms call
 PocketBase's own auth endpoints in-process and keep the token in an HttpOnly, SameSite=Lax cookie
-limited to `/_/`. The API ignores that cookie. A sign-in under way is in a second one, for up to an hour. Forms posted from another site are refused.
+limited to `/_/`. The API ignores that cookie. A sign-in under way is in a second one, for up to an hour.
+The choice of colors is in a cookie of its own. Forms posted from another site are refused.
 
 ## License
 

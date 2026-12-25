@@ -142,7 +142,7 @@
     const saved = () => { try { return JSON.parse(localStorage.getItem(key)) || [] } catch { return [] } }
     const without = (q) => saved().filter((x) => x !== q)
     const keep = (searches) => { localStorage.setItem(key, JSON.stringify(searches.slice(0, 15))); draw() }
-    function button(text, click) {
+    const button = (text, click) => {
       const b = document.createElement('button')
       b.type = 'button'
       b.textContent = text
