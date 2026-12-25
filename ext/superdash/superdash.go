@@ -112,7 +112,7 @@ func (x *Extension) Register(app core.App, layers extkit.Config) error {
 		}
 		se.Router.Bind(loadSession())
 		se.Router.Bind(&hook.Handler[*core.RequestEvent]{
-			Id: "superdashPages", Priority: apis.DefaultBodyLimitMiddlewarePriority + 10, Func: d.serve, // where Pages serves the app's
+			Id: "superdashPages", Priority: apis.DefaultBodyLimitMiddlewarePriority - 1, Func: d.serve, // it sets its own body limit
 		})
 		se.Router.GET(LoginPath, func(e *core.RequestEvent) error { return e.Redirect(http.StatusSeeOther, HomePath) })
 		se.Router.POST(LoginPath, d.login).BindFunc(sameOrigin)
@@ -153,6 +153,11 @@ func (d *dash) serve(e *core.RequestEvent) error {
 	}
 	if err := http.NewCrossOriginProtection().Check(e.Request); err != nil {
 		return errCrossOrigin(e, err)
+	}
+	// A superuser's upload can be as large as the collection's file fields allow, which PocketBase checks when the page
+	// passes it on.
+	if !e.Auth.IsSuperuser() {
+		e.Request.Body = http.MaxBytesReader(e.Response, e.Request.Body, apis.DefaultMaxBodySize)
 	}
 	if !d.site.Static(path) {
 		page := map[string]any{"nonce": pageHeaders(e), "plugins": d.plugins(), "classic": classicPath()}

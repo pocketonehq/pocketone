@@ -1,7 +1,10 @@
 package pages
 
 import (
+	"bytes"
+	"fmt"
 	"io/fs"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -188,5 +191,42 @@ func TestJoinedFS(t *testing.T) {
 	}
 	if _, err := j.Stat("p/x.ets"); err == nil {
 		t.Error("a replaced template is still there")
+	}
+}
+
+// ctx.pb() sends uploaded files on: one, several, and none.
+func TestPBUploads(t *testing.T) {
+	h, p := newServer(t, writeTree(t, map[string]string{"up.ts": `export const post = (ctx) => {
+		const rec = ctx.pb().collection('docs').create({ title: ctx.req.body().title, one: ctx.req.files('one'), 'many+': ctx.req.files('many') })
+		ctx.res.json({ title: rec.title, one: rec.one, many: rec.many.length })
+	}`}))
+	c := core.NewBaseCollection("docs")
+	c.CreateRule = new(string)
+	c.ViewRule = new(string)
+	c.Fields.Add(&core.TextField{Name: "title"}, &core.FileField{Name: "one", MaxSelect: 1}, &core.FileField{Name: "many", MaxSelect: 9})
+	if err := p.app.Save(c); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []int{0, 1, 3} {
+		var b bytes.Buffer
+		w := multipart.NewWriter(&b)
+		_ = w.WriteField("title", "007")
+		for i := range n {
+			for _, field := range []string{"one", "many"} {
+				if field == "one" && i > 0 {
+					continue
+				}
+				part, _ := w.CreateFormFile(field, "file.txt")
+				_, _ = part.Write([]byte("text"))
+			}
+		}
+		w.Close()
+		req := httptest.NewRequest("POST", "/up", &b)
+		req.Header.Set("Content-Type", w.FormDataContentType())
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if got := rec.Body.String(); !strings.Contains(got, fmt.Sprintf(`"many":%d`, n)) || strings.Contains(got, `"one":""`) != (n == 0) {
+			t.Errorf("%d files: %s", n, got)
+		}
 	}
 }

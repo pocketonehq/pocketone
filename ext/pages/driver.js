@@ -639,7 +639,24 @@
       var pb = new Client(rt.sdkBaseURL)
       if (token) pb.authStore.save(token, JSON.parse(rt.authRecordJSON()))
       pb.beforeSend = function (url, options) {
-        options.fetch = sdkFetch
+        // uploaded files (ctx.req.files) in the body go beside the JSON, as a multipart form
+        var body = options.body,
+          files = null
+        if (body && typeof body === 'object') {
+          for (var k in body) {
+            if (!rt.isFiles(body[k])) continue
+            if (!files) {
+              files = {}
+              options.body = body = Object.assign({}, body)
+            }
+            files[k] = body[k]
+            delete body[k]
+          }
+        }
+        options.fetch = function (opts) {
+          if (files) opts.files = files
+          return sdkFetch(opts)
+        }
         return { url: url, options: options }
       }
       pbClient = pb

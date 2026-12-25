@@ -6,10 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
 )
 
 // ctx.pb(): the bundled synchronous PocketBase JS SDK (see sdk/README.md), with a transport that hands each request
@@ -82,6 +86,14 @@ func (r *request) apiSend(opts map[string]any) (map[string]any, error) {
 		body = strings.NewReader(string(j))
 	}
 
+	files, _ := opts["files"].(map[string]any)
+	contentType := ""
+	if len(files) > 0 {
+		form, ct := multipartForm(body, files)
+		defer form.Close() // ends the writer when the app doesn't read the whole form
+		body, contentType = form, ct
+	}
+
 	h, err := r.p.apiHandler()
 	if err != nil {
 		return nil, err
@@ -102,6 +114,10 @@ func (r *request) apiSend(opts map[string]any) (map[string]any, error) {
 		}
 	}
 
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
+	}
+
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 
@@ -115,6 +131,69 @@ func (r *request) apiSend(opts map[string]any) (map[string]any, error) {
 		_ = json.Unmarshal([]byte(text), &parsed)
 	}
 	return map[string]any{"statusCode": rec.Code, "headers": headers, "raw": text, "json": parsed}, nil
+}
+
+// filesOf is v's uploaded files: what ctx.req.files returns, or one of them. Empty for anything else.
+func filesOf(v any) []*filesystem.File {
+	switch f := v.(type) {
+	case *filesystem.File:
+		return []*filesystem.File{f}
+	case []*filesystem.File:
+		return f
+	case []any:
+		var out []*filesystem.File
+		for _, x := range f {
+			one, ok := x.(*filesystem.File)
+			if !ok {
+				return nil
+			}
+			out = append(out, one)
+		}
+		return out
+	}
+	return nil
+}
+
+// multipartForm is a form with a JSON body's values and files, written as it's read so files aren't held in memory.
+func multipartForm(body io.Reader, files map[string]any) (*io.PipeReader, string) {
+	pr, pw := io.Pipe()
+	w := multipart.NewWriter(pw)
+	go func() { pw.CloseWithError(writeForm(w, body, files)) }()
+	return pr, w.FormDataContentType()
+}
+
+func writeForm(w *multipart.Writer, body io.Reader, files map[string]any) error {
+	if body != nil {
+		part, err := w.CreateFormField(router.JSONPayloadKey)
+		if err != nil {
+			return err
+		}
+		if _, err := io.Copy(part, body); err != nil {
+			return err
+		}
+	}
+	for name, v := range files {
+		for _, f := range filesOf(v) {
+			if err := writeFile(w, name, f); err != nil {
+				return err
+			}
+		}
+	}
+	return w.Close()
+}
+
+func writeFile(w *multipart.Writer, name string, f *filesystem.File) error {
+	src, err := f.Reader.Open()
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+	part, err := w.CreateFormFile(name, f.OriginalName)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(part, src)
+	return err
 }
 
 // authRecordJSON is the signed-in record as the SDK's auth store expects it.

@@ -1,0 +1,78 @@
+<%# The inputs of a record's form. c, fields, raw: the values, errors; for a saved record also rec and prints (form.ts). %>
+<%
+const R = require('./records')
+for (const f of fields) {
+  const v = raw[f.name]
+  const name = 'field.' + f.name
+  const error = errors[f.name]
+  const madeUp = !locals.rec && (f.name === 'id' || !!f.autogeneratePattern)
+  const required = f.required && !madeUp
+  const described = [f.help && name + '-help', error && name + '-error'].filter(Boolean).join(' ')
+  const attrs = `id="${name}" name="${name}"` + (described ? ` aria-describedby="${described}"` : '') + (error ? ' aria-invalid="true"' : '')
+  const must = required ? ' required' : ''
+  const group = ['relation', 'geoPoint', 'file'].includes(f.type) || (f.type === 'select' && R.many(f))
+  const title = f.name + (required ? ' *' : '') + (f.type === 'date' ? ' (UTC)' : '') + (f.hidden && f.type !== 'password' ? ' (hidden)' : '')
+-%>
+<% if (locals.rec) { %><input type="hidden" name="<%= name %>.print" value="<%= prints[f.name] %>"><% } -%>
+<% if (group) { %><fieldset class="group"<% if (described) { %> aria-describedby="<%= described %>"<% } %>><legend><%= title %></legend>
+<% } else if (f.type !== 'bool') { %><label for="<%= name %>"><%= title %></label>
+<% } -%>
+<% if (f.type === 'bool') { -%>
+<label class="check"><input type="checkbox" <%- attrs %><% if (v) { %> checked<% } %>> <%= title %></label>
+<% } else if (f.type === 'number') { -%>
+<input type="number" step="any" <%- attrs %> value="<%= v %>">
+<% } else if (f.type === 'email' || f.type === 'url') { -%>
+<input type="<%= f.type %>" <%- attrs + must %> value="<%= v %>" autocomplete="off">
+<% } else if (f.type === 'date') { -%>
+<input type="datetime-local" step="any" <%- attrs + must %> value="<%= v %>">
+<% } else if (f.type === 'password') { -%>
+<input type="password" <%- attrs + (locals.rec ? '' : must) %> autocomplete="new-password"<% if (locals.rec) { %> placeholder="Leave empty to keep the one it has"<% } %>>
+<% if (c.auth && f.name === 'password') { -%>
+<label for="passwordConfirm">password again</label>
+<input type="password" id="passwordConfirm" name="passwordConfirm" autocomplete="new-password">
+<% } -%>
+<% } else if (f.type === 'select' && !R.many(f)) { -%>
+<select <%- attrs + must %>><option value=""></option>
+<% for (const o of f.values) { %><option value="<%= o %>"<% if (v.includes(o)) { %> selected<% } %>><%= o %></option><% } %>
+</select>
+<% } else if (f.type === 'select') { -%>
+<% for (const o of [...v.filter((x) => f.values.includes(x)), ...f.values.filter((x) => !v.includes(x))]) { -%>
+<label class="check"><input type="checkbox" name="<%= name %>" value="<%= o %>"<% if (v.includes(o)) { %> checked<% } %>> <%= o %></label>
+<% } -%>
+<% } else if (f.type === 'relation') {
+  const to = R.collections(ctx).find((x) => x.id === f.collectionId)
+  const rows = v.length ? R.api(ctx, to).getFullList({ filter: v.map((id) => ctx.pb().filter('id={:id}', { id })).join('||') }) : []
+  rows.sort((a, b) => v.indexOf(a.id) - v.indexOf(b.id))
+  const type = R.many(f) ? 'checkbox' : 'radio'
+-%>
+<div class="options" data-chosen>
+<% if (type === 'radio') { %><label class="check"><input type="radio" name="<%= name %>" value=""<% if (!v.length) { %> checked<% } %>> None</label><% } -%>
+<%- include('options', { to, rows, name, type, chosen: v }) %>
+</div>
+<input type="search" data-pick="<%= R.href(to, 'pick') %>" data-name="<%= name %>" data-type="<%= type %>" placeholder="Search <%= to.name %>" aria-label="Search <%= to.name %> to choose from" autocomplete="off">
+<div class="options" data-found aria-live="polite"></div>
+<% } else if (f.type === 'file') {
+  const saved = locals.rec ? R.files(ctx, c, f, rec) : []
+-%>
+<% for (const file of saved) { -%>
+<input type="hidden" name="<%= name %>.shown" value="<%= file.name %>">
+<label class="check"><input type="checkbox" name="<%= name %>.keep" value="<%= file.name %>"<% if (v.keep.includes(file.name)) { %> checked<% } %>> <a class="file" href="<%= file.url %>" target="_blank" rel="noopener"><% if (file.thumb) { %><img src="<%= file.thumb %>" alt=""><% } %><%= file.name %></a></label>
+<% } -%>
+<% if (saved.length) { %><p class="muted help">Untick a file to remove it when you save.<% if (!R.many(f)) { %> A new one takes its place.<% } %></p><% } -%>
+<input type="file" <%- attrs %><% if (R.many(f)) { %> multiple<% } %><% if (f.mimeTypes?.length) { %> accept="<%= f.mimeTypes.join(',') %>"<% } %> aria-label="Add <%= f.name %>">
+<% } else if (f.type === 'geoPoint') { -%>
+<div class="pair">
+<label>Longitude <input type="number" step="any" min="-180" max="180" name="<%= name %>.lon" value="<%= v.lon %>"></label>
+<label>Latitude <input type="number" step="any" min="-90" max="90" name="<%= name %>.lat" value="<%= v.lat %>"></label>
+</div>
+<% } else if (f.type === 'text' && f.name === 'id') { -%>
+<input <%- attrs %> value="<%= v %>" placeholder="Made for you" autocomplete="off">
+<% } else { const code = f.type === 'json' || f.type === 'editor' -%>
+<textarea <%- attrs + must %> rows="<%= code ? 5 : 1 %>"<% if (code) { %> class="code" spellcheck="false"<% } %><% if (madeUp) { %> placeholder="Made for you when empty"<% } %>>
+<%= v %></textarea>
+<% if (f.type === 'editor') { %><p class="muted help">HTML</p><% } -%>
+<% } -%>
+<% if (f.help) { %><p class="muted help" id="<%= name %>-help"><%= f.help %></p><% } -%>
+<% if (error) { %><p class="wrong" id="<%= name %>-error"><%= error %></p><% } -%>
+<% if (group) { %></fieldset>
+<% } } -%>

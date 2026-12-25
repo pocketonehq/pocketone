@@ -432,7 +432,7 @@ Query values and cookies are strings unless you ask for JSON. Nothing is parsed 
 |---|---|
 | `ctx.auth` | The authenticated record, or `null`. Set by PocketBase's own auth (an `Authorization` header) or by the `auth` plugin's cookie. |
 | `ctx.app` | The app (`$app`): records, collections, settings. |
-| `ctx.pb()` | A PocketBase JS SDK client (the bundled synchronous build) acting as the signed-in user (`ctx.auth`), or as a guest. Its requests go to the app's own API in-process (no network), so collection API rules, `expand` and field visibility apply exactly as for a browser. API errors throw the SDK's `ClientResponseError` (`e.status`, `e.response`). Only `/api/` routes; file uploads through the SDK aren't supported (use `ctx.app`). |
+| `ctx.pb()` | A PocketBase JS SDK client (the bundled synchronous build) acting as the signed-in user (`ctx.auth`), or as a guest. Its requests go to the app's own API in-process (no network), so collection API rules, `expand` and field visibility apply exactly as for a browser. API errors throw the SDK's `ClientResponseError` (`e.status`, `e.response`). A value in the body can be an uploaded file or files (`ctx.req.files('photo')`). Only `/api/` routes. |
 | `ctx.env(name)` | Environment variable, `''` if unset (the app's environment; under the sandbox, the instance's). |
 | `ctx.log` | `debug`, `info`, `warn`, `error`: to the app's log. `debug` only shows in dev. |
 | `ctx.meta(key, value?)` | Per-request key/value store for page metadata (title, description). Set with two arguments, read with one. |

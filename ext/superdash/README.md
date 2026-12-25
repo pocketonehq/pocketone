@@ -67,19 +67,33 @@ Superdash's own, for superusers only:
 
 | Item | Tabs |
 |---|---|
-| Collections | No tabs: a list of every collection by name, with the system ones below yours. Each opens a table of its newest 100 records. |
+| Collections | No tabs: a list of every collection by name, with the system ones below yours. Each opens its [records](#records). |
 | Database | Fields and rules, Diagram, Export, Import, API preview, SQL console |
 | Mail | Sender and server |
 | Site | Application |
 | Access | Superusers |
 | System | Requests, Logs, Scheduled jobs, Backups, File storage |
 
-Only Collections works so far, and only for reading: records can't be searched, added or changed there yet. Of the
-extensions' pages, [robots.txt](../robots-txt/README.md) works. The others say what they will hold and link to the page in PocketBase's dashboard
-that does it for now.
+Of these, Collections works. Of the extensions' pages, [robots.txt](../robots-txt/README.md) works. The others say what
+they will hold and link to the page in PocketBase's dashboard that does it for now.
 
-- A collection's table shows every field, hidden ones included, except passwords and token keys. Long values are cut at
-  120 characters. A view shows its first 100 records, in the order of its query.
+### Records
+
+A collection opens as a table of its records, 100 to a page, newest first. A view keeps the order of its query. Click a
+column's name to sort by it.
+
+- **Search** finds plain words in any field that isn't hidden. A search with `=`, `~`, `<` or `>` in it is a
+  [filter](https://pocketone.dev/docs/api-rules), such as `price > 20 && category.name = 'Maps'`.
+- **Add, edit and duplicate** use a form with an input for every type of field. Saving goes through PocketBase's API, so
+  its checks and your `onRecordCreateRequest` and `onRecordUpdateRequest` hooks run. Rich text is edited as HTML, and
+  dates are in UTC. A duplicate leaves out the files.
+- **Two people editing one record** keep each other's changes. If you both changed the same field, the second to save is
+  asked first.
+- **Delete** one record from its page, or tick several in the table. It asks before deleting.
+- **An account's page** also sends the verification and password reset emails, signs the account out everywhere, makes a
+  token to sign in as it, and lists the providers it signs in with.
+- Every field is shown, hidden ones included, except passwords and token keys. The table cuts long values at 120
+  characters.
 
 ### Add your own pages
 
