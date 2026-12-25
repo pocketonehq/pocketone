@@ -12,7 +12,7 @@ The languages below weren't tried for these docs. What's said of each is what it
 | Language | Fits? | Notes |
 |---|---|---|
 | Swift | Yes | The Swift SDK for WASI (`swift build --swift-sdk wasm32-unknown-wasi`) builds WASI preview 1 programs. Foundation makes modules several MB, so it compiles for a long time and every run holds more memory. |
-| C# / .NET | Likely too big | .NET's WASI build carries its runtime: tens of MB, over the 16 MB an app with the default memory limit can compile. |
+| C# / .NET | Likely too big | .NET's WASI build carries its runtime: tens of MB, over the 16 MB an app on a multisite host can compile. |
 | Nim, Odin, D | Through C or LLVM | Each can target `wasm32-wasi`, through C (`zig cc`) or its own LLVM backend. |
 | Grain, MoonBit | Check the target | Both build WebAssembly; a module runs here only if their WASI output is preview 1 with no other imports. |
 | Kotlin/Wasm, Dart, Java (WasmGC) | No | They need WebAssembly GC. |

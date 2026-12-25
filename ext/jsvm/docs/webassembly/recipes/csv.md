@@ -85,6 +85,6 @@ cp target/wasm32-wasip1/release/csv.wasm pb_hooks/csv.pb.wasm
 
 ## Limits
 
-- The file, the module's copy of it and the rows that come back are all in your app's memory (64 MB by default), and the
+- The file, the module's copy of it and the rows that come back are all in your app's memory (64 MB on a multisite host), and the
   rows repeat the column names. Split a file of more than a few MB.
 - Spreadsheet formulas come through as their saved values, if the file has them; CSV has no types or formatting.

@@ -288,7 +288,7 @@ routerAdd("GET", "/sum/{name}", async (e) => {
   there.
 - The web file system keeps its files in `pb_data/opfs`, so they're in the app's backups. The app and its workers share
   it. As in browsers, `createSyncAccessHandle()` works only in a worker.
-- One `scrypt` call may use as much memory as the app's `MemoryLimit` (64 MB by default) and go through 1 GB in all
+- One `scrypt` call may use as much memory as the app's `MemoryLimit` and go through 1 GB in all
   (`N * r * p * 128`); above that it throws. An app's `pbkdf2`, `scrypt` and `hkdf` calls with a callback run one at a
   time. The `Sync` forms hold up its other requests, so use the callback forms in a sign-in route.
 - Each one loads when it's first used, so an app that uses none pays about 70 KB of memory and 1 ms at start. The

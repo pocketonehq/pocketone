@@ -217,5 +217,5 @@ It has AES (CBC, CTR, GCM, KW), ChaCha20-Poly1305, HMAC, RSA, ECDSA, ECDH, Ed255
 
 - RSA keys are 1024 to 4096 bits, with the usual exponent, 65537.
 - The curve secp256k1 and classic Diffie-Hellman aren't there.
-- One `scrypt` call may use as much memory as the app's limit (64 MiB by default) and go through 1 GB in all
+- One `scrypt` call may use as much memory as the app's [memory limit](index.md#6-memory-and-time-limits), if it has one, and go through 1 GB in all
   (`N * r * p * 128`); above that it throws. Calls with a callback run one at a time.

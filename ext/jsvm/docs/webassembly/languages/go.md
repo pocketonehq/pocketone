@@ -65,7 +65,7 @@ export async function post(ctx: any) {
 
 ## Size
 
-What you import sets the size. The summary (`encoding/json`, `strings`, `fmt`) is 4.3 MB; a module that imports `net/http` is about 11 MB. A module over a quarter of your app's memory limit (16 MB of the default 64) doesn't compile.
+What you import sets the size. The summary (`encoding/json`, `strings`, `fmt`) is 4.3 MB; a module that imports `net/http` is about 11 MB. On a multisite host, a module over a quarter of your app's memory limit (16 MB of 64) doesn't compile.
 
 ## What doesn't work
 

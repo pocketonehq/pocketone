@@ -167,6 +167,6 @@ Its files are in `pb_data/opfs`, so they're in the app's backups. The app and it
 
 ## Good to know
 
-- **Large files:** [stream them](streams.md), so they don't have to fit in the app's memory.
+- **Large files:** [stream them](streams.md), so they don't have to fit in memory.
 - **Not there:** watching files (`watch`) and changing their owner (`chown`).
 - **On a host that runs many apps,** `fs` reaches only your app's own folder.

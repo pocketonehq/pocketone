@@ -74,7 +74,11 @@ func (m *wasmMemory) Free() {}
 
 // wasmRoom reports whether n more bytes fit in the memory limit, after a collection if they don't at first.
 func (vm *VM) wasmRoom(n int64) bool {
-	if n <= 0 || vm.fits(n) {
+	if n <= 0 {
+		return true
+	}
+	vm.collectGo(n)
+	if vm.fits(n) {
 		return true
 	}
 	C.JS_RunGC(vm.a)

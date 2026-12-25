@@ -5,7 +5,7 @@ description: Work through large files and downloads piece by piece in PocketOne 
 
 # Streams and compression
 
-A stream handles data piece by piece, so a file larger than the app's memory limit can go through it. Node's `stream`
+A stream handles data piece by piece, so a large file never has to fit in memory. Node's `stream`
 module and the web's `ReadableStream` are both here. Use Node's for files and web streams for `fetch`; they connect.
 
 ## Download a large file

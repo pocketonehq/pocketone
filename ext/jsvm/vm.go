@@ -776,9 +776,13 @@ func (vm *VM) throw(err error) JSValue {
 		}
 	}
 	// A Go error stays reachable from JS as e.value, and comes back to Go unchanged if rethrown.
+	std, plain := err.(stdError)
+	if plain {
+		err = std.error
+	}
 	msg := err.Error()
 	ex := C.JS_NewError(vm.ctx)
-	if C.avm_tag(vm.errProto) == C.JS_TAG_OBJECT {
+	if !plain && C.avm_tag(vm.errProto) == C.JS_TAG_OBJECT {
 		C.avm_set_proto(vm.ctx, ex, vm.errProto)
 	}
 	ms := vm.str(msg)

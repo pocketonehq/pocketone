@@ -9,6 +9,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Upgrading
 
+- Hook files (`*.pb.js`, `*.pb.cjs`, `*.pb.cts`) run in strict mode. If one fails with `ReferenceError: 'name' is not defined`, declare that variable with `let` or `const`.
 - `require("events")` and `import "events"` now give Node's module, as in Node, also when an npm package of that name is
   installed. For the package, write `require("events/")`.
 - On Windows, `process.platform` is `win32`, as in Node; it was `windows`.
@@ -45,14 +46,7 @@ Sections named after a PocketOne release are from before extensions had versions
 - npm packages' `exports` paths (`some-package/sub`), with patterns and conditions, and their own `#name` imports.
 - `js.FileSystemer` in `ext/extkit/js`: an extension can provide the files Node's `fs` reaches.
 - Go functions that take `[]byte` accept an `ArrayBuffer`, typed array or `Buffer`.
-
-- Hook files (`*.pb.js`, `*.pb.cjs`, `*.pb.cts`) run in strict mode. If one fails with `ReferenceError: 'name' is not defined`, declare that variable with `let` or `const`.
-
-### Added
-
 - A Go function that takes a `context.Context` gets the transaction its caller runs in with it: `extkit.AppFor(ctx, app)` is the app to read and write with.
-- `require("util")`, `require("buffer")`, `require("process")` and `require("console")`, also as `node:...` and with `import`, as in PocketBase: `util` has `format`. A package of the same name in `node_modules` wins over the plain name.
-- `Buffer` has the methods PocketBase's has: `equals`, `write`, the `read...` and `write...` number methods, and ranges in `toString(encoding, start, end)`.
 - [QuickJS and goja](docs/goja.md): how the engines differ, for hook files written for PocketBase.
 - `jsvm.NoLimit` and `VMConfig.OrNoLimits()` turn limits off, for an app that is alone in its process.
 

@@ -5,8 +5,7 @@ description: Run work that computes for a long time on its own thread in PocketO
 
 # Workers
 
-Your app's JS runs one piece at a time. While a handler computes, every other request waits, and after 5 seconds the
-app's [time limit](index.md#6-memory-and-time-limits) stops it. A `Worker` runs a script on its own thread, beside the rest
+Your app's JS runs one piece at a time. While a handler computes, every other request waits. A `Worker` runs a script on its own thread, beside the rest
 of your app. It's the same `Worker` as in browsers:
 
 ```js
@@ -42,8 +41,9 @@ curl http://127.0.0.1:8090/primes
 # {"count":148933}
 ```
 
-That took 7.9 s, and other requests were answered in under a millisecond meanwhile. The same loop in the handler itself
-stops with an error after 5 s.
+That took 7.9 s, and other requests were answered in under a millisecond meanwhile. In the handler itself, the same loop
+would hold up all of them, and on a multisite host the [time limit](index.md#6-memory-and-time-limits) would stop it
+after 5 s.
 
 You don't need a worker for waiting. `await fetch(...)`, a database query or a `sleep` already lets other requests run.
 
@@ -137,13 +137,14 @@ self.onmessage = (e: MessageEvent<string>) => postMessage(run(e.data))
 
 - **It ends with the request or job that started it,** or when you call `terminate()`. One started at the top of a hook
   file runs until the app stops or its hooks reload.
-- **It may compute for as long as the app's await time,** 15 minutes by default.
+- **It may compute for as long as it needs,** or for the app's await time where there is one (15 minutes on a multisite
+  host).
 - **An error in the worker** arrives at `worker.onerror`. Without a handler it's logged.
 
 ## Limits
 
-There's no limit on how many you start, but they share the app's 64 MiB of memory with your hooks. Each takes about
-3 MB, and 13 ms to start and answer.
+There's no limit on how many you start. Each takes about 3 MB, and 13 ms to start and answer. Where your app has a
+[memory limit](index.md#6-memory-and-time-limits), such as the 64 MiB on a multisite host, its workers and hooks share it.
 
 The script is a file of your app: a `file:` URL, as `new URL("./lib/primes.mjs", import.meta.url)` gives, or a path from
 `pb_hooks`. It can be TypeScript. Scripts from `blob:` and `data:` URLs aren't supported.

@@ -72,8 +72,8 @@ meanwhile:
 
 ## Limits
 
-An app and its workers share one memory limit, 64 MiB by default, and what these APIs hold counts toward it. They can
-also have at most 256 WebSockets, 256 files and 512 `fetch` answers open at once. An answer is open until you've read its body to
-the end or cancelled it. [Memory and time limits](index.md#6-memory-and-time-limits) covers the rest.
+An app and its workers can have at most 256 WebSockets, 256 files and 512 `fetch` answers open at once. An answer is open until you've read its body to
+the end or cancelled it. What these APIs hold in memory counts toward the app's
+[memory limit](index.md#6-memory-and-time-limits), if it has one.
 
 [Node's modules](node-modules.md) lists every module, what's in it and what's missing.

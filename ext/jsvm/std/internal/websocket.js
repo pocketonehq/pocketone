@@ -83,7 +83,7 @@ class WebSocket extends EventTarget {
 		}
 		if (this.#state === 0) {
 			this.#state = 1
-			this.dispatchEvent(new Event("open"))
+			this.#deliver(new Event("open"))
 		}
 		for (;;) {
 			const m = await read.async(h)
@@ -93,9 +93,11 @@ class WebSocket extends EventTarget {
 			}
 			if (this.#state !== 1) continue
 			const b = toBuffer(m.data)
-			this.dispatchEvent(new MessageEvent("message", { data: m.text ? Buffer.from(b).toString() : this.#binary === "blob" ? new Blob([b]) : b, origin: new URL(this.#url).origin }))
+			this.#deliver(new MessageEvent("message", { data: m.text ? Buffer.from(b).toString() : this.#binary === "blob" ? new Blob([b]) : b, origin: new URL(this.#url).origin }))
 		}
 	}
+	// a job of its own: a listener stopped by the time limit takes its own event with it, not the loop that reads the next
+	#deliver(event) { queueMicrotask(() => this.dispatchEvent(event)) }
 	#over({ code, reason, clean }, error) {
 		this.#state = 3
 		if (error) this.dispatchEvent(new ErrorEvent("error", { error, message: error.message }))

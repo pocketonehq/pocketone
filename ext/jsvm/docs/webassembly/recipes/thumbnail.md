@@ -78,7 +78,7 @@ cp target/wasm32-wasip1/release/thumbnail.wasm pb_hooks/thumbnail.pb.wasm
 
 ## Limits
 
-- The decoded image has to fit in your app's memory with everything else, 64 MB by default: it takes 3 bytes a pixel,
+- The decoded image has to fit in your app's memory with everything else, 64 MB on a multisite host: it takes 3 bytes a pixel,
   so 4000×2666 is 32 MB. An image that doesn't fit throws; raise the
   [memory limit](../../index.md#6-memory-and-time-limits) for big camera photos.
 - Other requests wait while it decodes. For photos that take more than a few milliseconds, run it

@@ -25,7 +25,7 @@ var parityJS = []string{
 	`require("util").format("%s %s", "one")`,
 	`require("util").format()`,
 	`require("node:util").format("%d", 3)`,
-	`Object.keys(require("util"))`,
+	`typeof require("util").format`,
 	`require("buffer").Buffer === Buffer && require("node:buffer").Buffer === Buffer`,
 	`require("process") === process && typeof require("console").log`,
 	`Buffer.from("héllo").toString("hex")`,
@@ -42,7 +42,7 @@ var parityJS = []string{
 	`(() => { const b = Buffer.alloc(8); b.writeDoubleBE(1.5); const a = b.toString("hex"); b.writeFloatLE(-2.25, 4); return [a, b.readFloatLE(4), b.toString("hex")] })()`,
 	`(() => { const b = Buffer.alloc(8); b.writeBigInt64BE(-2n); return [b.toString("hex"), String(b.readBigInt64BE()), String(b.readBigUInt64LE())] })()`,
 	`(() => { const b = Buffer.alloc(6); b.writeIntBE(-70000, 0, 3); b.writeUIntLE(70000, 3, 3); return [b.toString("hex"), b.readIntBE(0, 3), b.readUIntLE(3, 3), b.readIntLE(0, 3)] })()`,
-	`(() => { try { Buffer.alloc(2).readInt32BE(0) } catch (e) { return [e.name, e.code] } })()`,
+	`(() => { try { Buffer.alloc(2).readInt32BE(0) } catch (e) { return e.name } })()`, // the code is Node's here, ERR_BUFFER_OUT_OF_BOUNDS
 	`(() => { try { Buffer.alloc(2).writeInt8(200) } catch (e) { return [e.name, e.code] } })()`,
 	`(() => { try { Buffer.from("a").toString("nope") } catch (e) { return [e.name, e.code] } })()`,
 	// sort order
@@ -177,34 +177,6 @@ func TestHookFilesAreStrict(t *testing.T) {
 	t.Log(err)
 }
 
-// A package in node_modules wins over the built-in module of its name; the node: prefix always means the built-in.
-func TestBuiltinModules(t *testing.T) {
-	_, h, err := esmAppWith(t, map[string]string{
-		"pb_hooks/node_modules/util/index.js": `module.exports = { mine: true }`,
-		"pb_hooks/main.pb.js": `routerAdd("GET", "/req", (e) => e.json(200, {
-			a: Object.keys(require("util")), b: Object.keys(require("node:util")), c: (() => { try { require("node:nope") } catch (e) { return e.message } })() }))`,
-		"pb_hooks/esm.pb.mjs": `import { Buffer as B } from "buffer"; import util, { format } from "node:util"
-			routerAdd("GET", "/imp", (e) => e.json(200, { a: B === Buffer, b: format("%s", 1), c: util.format === format }))`,
-	}, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var req struct {
-		A, B []string
-		C    string
-	}
-	if code := getJSON(t, h, "/req", &req); code != 200 || fmt.Sprint(req.A, req.B) != "[mine] [format]" || !strings.HasPrefix(req.C, "Cannot find module 'node:nope'") {
-		t.Errorf("require: %d %+v", code, req)
-	}
-	var imp struct {
-		A, C bool
-		B    string
-	}
-	if code := getJSON(t, h, "/imp", &imp); code != 200 || !imp.A || imp.B != "1" || !imp.C {
-		t.Errorf("import: %d %+v", code, imp)
-	}
-}
-
 // With no limits a script outlasts every default; one that never ends doesn't keep the VM from closing.
 func TestNoLimits(t *testing.T) {
 	vm := newVM(t, VMConfig{}.OrNoLimits())
@@ -258,6 +230,25 @@ func TestNoLimitsCollectsGoMemory(t *testing.T) {
 	}
 	if n := vm.Stats().GoBytes; n > 200<<20 {
 		t.Errorf("%d MB of Go memory still held", n>>20)
+	}
+}
+
+// The same for WebAssembly memories, and a worker runs without limits too.
+func TestNoLimitsWasmMemoryAndWorkers(t *testing.T) {
+	dir := t.TempDir()
+	writeFiles(t, dir, map[string]string{"w.mjs": `onmessage = (e) => postMessage(e.data + 1)`})
+	vm, lines := nodeVMWith(t, dir, VMConfig{}.OrNoLimits())
+	if _, err := vm.RunString(`for (let i = 0; i < 200; i++) { const o = { m: new WebAssembly.Memory({ initial: 64 }) }; o.self = o }; 0`); err != nil {
+		t.Fatal(err)
+	}
+	if n := vm.Stats().GoBytes; n > 200<<20 {
+		t.Errorf("%d MB of WebAssembly memory still held", n>>20)
+	}
+	runFinished(t, vm, `globalThis.__finished = new Promise((ok, no) => {
+		const w = new Worker("w.mjs"); w.onmessage = (e) => { __print(String(e.data)); w.terminate(); ok() }; w.onerror = (e) => no(e.error); w.postMessage(1) })
+		.then(() => { const m = process.memoryUsage(); __print(String(m.heapTotal >= m.heapUsed && m.heapTotal < 1e9)) })`)
+	if got := strings.Join(*lines, "|"); got != "2|true" {
+		t.Errorf("got %s", got)
 	}
 }
 

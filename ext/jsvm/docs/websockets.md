@@ -36,6 +36,9 @@ connect()
 routerAdd("GET", "/posts", (e) => e.json(200, { posts }))
 ```
 
+The open connection never times out. No JS runs while it waits, and each message is a task of its own, so a
+[time limit](index.md#6-memory-and-time-limits), if your app has one, counts only the handling of one message.
+
 Connections drop: servers restart and networks fail. `onclose` connects again, waiting longer each time it fails.
 
 To pass what arrives to your visitors, save it in a collection. Everyone subscribed to that collection gets it.

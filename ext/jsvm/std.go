@@ -182,6 +182,32 @@ func nodeArch() string {
 	return runtime.GOARCH
 }
 
+// stdError is an error of a built-in module's Go code: a plain Error in JS, as in Node, where other Go errors are GoErrors.
+type stdError struct{ error }
+
+func (e stdError) Unwrap() error { return e.error }
+
+// plainErrors is fn, a Go func, with the error it returns as a stdError.
+func plainErrors(fn any) any {
+	f := reflect.ValueOf(fn)
+	t := f.Type()
+	last := t.NumOut() - 1
+	if last < 0 || t.Out(last) != errorType {
+		return fn
+	}
+	return reflect.MakeFunc(t, func(in []reflect.Value) []reflect.Value {
+		call := f.Call
+		if t.IsVariadic() {
+			call = f.CallSlice
+		}
+		out := call(in)
+		if err, _ := out[last].Interface().(error); err != nil {
+			out[last] = reflect.ValueOf(new(error(stdError{err}))).Elem()
+		}
+		return out
+	}).Interface()
+}
+
 func (vm *VM) bindStd() error {
 	source := vm.nativeValue(func(c *call) (any, error) {
 		name := c.str(0)
@@ -195,16 +221,22 @@ func (vm *VM) bindStd() error {
 	native := vm.nativeValue(func(c *call) (any, error) {
 		name := c.str(0)
 		if f, ok := stdMakers[name]; ok {
-			return f(vm), nil
+			return plainErrors(f(vm)), nil
 		}
 		if fn, ok := stdFuncs[name]; ok {
-			return fn, nil
+			return plainErrors(fn), nil
 		}
 		fn, ok := stdNatives[name]
 		if !ok {
 			return nil, fmt.Errorf("no native %q", name)
 		}
-		return vm.nativeValue(fn, false), nil
+		return vm.nativeValue(func(c *call) (any, error) {
+			v, err := fn(c)
+			if err != nil {
+				err = stdError{err}
+			}
+			return v, err
+		}, false), nil
 	}, false)
 	builtin := vm.nativeValue(func(c *call) (any, error) {
 		if name, ok := builtinModule(c.str(0)); ok {
@@ -584,7 +616,11 @@ var stdNatives = map[string]nativeGo{
 	"cwd":        func(c *call) (any, error) { return c.vm.files().Getwd() },
 	"tmpdir":     func(c *call) (any, error) { return c.vm.files().TempDir(), nil },
 	"heap": func(c *call) (any, error) {
-		return c.vm.jsPlain([]any{C.avm_heap_size(c.vm.a), c.vm.cfg.MemoryLimit})
+		used, total := C.avm_heap_size(c.vm.a), c.vm.cfg.MemoryLimit
+		if total == unlimitedMemory {
+			total = used
+		}
+		return c.vm.jsPlain([]any{used, total})
 	},
 	"builtins": func(c *call) (any, error) {
 		var names []any

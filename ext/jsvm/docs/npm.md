@@ -69,7 +69,8 @@ A package that computes for long belongs in a [worker](workers.md), which can im
 
 ## Memory
 
-A package's code and data count toward the app's 64 MiB. Each one loads once per app, when a file first imports it.
+Each package loads once per app, when a file first imports it, and its code and data count toward the app's
+[memory limit](index.md#6-memory-and-time-limits) if it has one.
 `import()` loads one only when it's needed:
 
 ```ts

@@ -124,3 +124,32 @@ func TestWebSocketEndsWithItsCall(t *testing.T) {
 	vm.Close()
 	wait("the top level's", -1)
 }
+
+// A WebSocket stays open and keeps getting messages long past every time limit: each message is a task of its own.
+func TestWebSocketOutlastsTimeLimits(t *testing.T) {
+	url, _ := wsServer(t)
+	vm, lines := nodeVMWith(t, t.TempDir(), VMConfig{TaskBudget: 100 * time.Millisecond, TaskWall: 200 * time.Millisecond, AwaitLimit: 300 * time.Millisecond, WaitTimeout: 300 * time.Millisecond})
+	runFinished(t, vm, `let n = 0, closed = 0
+	const ws = new WebSocket("`+url+`")
+	ws.onopen = () => setInterval(() => ws.send("tick"), 50)
+	ws.onmessage = () => { n++; const end = Date.now() + 10; while (Date.now() < end) {} }
+	ws.onclose = () => closed++
+	globalThis.__finished = new Promise((r) => setTimeout(r, 2000)).then(() => __print([n > 20, closed].join()))`)
+	if got := strings.Join(*lines, "|"); got != "true,0" {
+		t.Errorf("got %s", got)
+	}
+}
+
+// A listener stopped by the time limit loses its message; the ones after it still arrive.
+func TestWebSocketAfterAStoppedListener(t *testing.T) {
+	url, _ := wsServer(t)
+	vm, lines := nodeVMWith(t, t.TempDir(), VMConfig{TaskBudget: 100 * time.Millisecond})
+	runFinished(t, vm, `let n = 0
+	const ws = new WebSocket("`+url+`")
+	ws.addEventListener("open", () => { setInterval(() => ws.send("tick"), 50); for (;;) {} })
+	ws.onmessage = () => { if (++n === 3) for (;;) {} }
+	globalThis.__finished = new Promise((r) => setTimeout(r, 1500)).then(() => __print([n > 5, ws.readyState].join()))`)
+	if got := strings.Join(*lines, "|"); got != "true,1" {
+		t.Errorf("got %s", got)
+	}
+}
