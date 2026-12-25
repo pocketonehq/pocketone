@@ -67,8 +67,8 @@ Superdash's own, for superusers only:
 
 | Item | Tabs |
 |---|---|
-| Collections | No tabs: a list of every collection by name, with the system ones below yours. Each opens its [records](#records). |
-| Database | Fields and rules, Diagram, Export, Import, API preview, SQL console |
+| Collections | No tabs: a list of every collection by name, with the system ones below yours. Each has the tabs [Data](#records), [Schema](#schema) and [Rules](#rules). |
+| Database | Diagram, Export, Import, API preview, SQL console |
 | Mail | Sender and server |
 | Site | Application |
 | Access | Superusers |
@@ -94,6 +94,23 @@ column's name to sort by it.
   token to sign in as it, and lists the providers it signs in with.
 - Every field is shown, hidden ones included, except passwords and token keys. The table cuts long values at 120
   characters.
+
+### Schema
+
+A collection's Schema tab has its fields and indexes, or a view's query, and is where you rename, duplicate or delete
+the collection. **New collection** is above the list of them all. Each change is saved through PocketBase's API, so your
+request hooks run and a migration is written when automigrate is on.
+
+- Renaming a field also changes it in the collection's own rules, indexes and sign-in options. It lists the rules and view
+  queries that still have the old name.
+- Deleting a field deletes the indexes on it. PocketBase refuses while one of the collection's rules uses it.
+- Deleting a collection, or all its records, asks you to type its name.
+- Sign-in options and email templates of auth collections are still in PocketBase's dashboard.
+
+### Rules
+
+Each [API rule](https://pocketone.dev/docs/api-rules) is one of three: superusers only, anyone, or a filter that has to be
+true. An empty filter isn't saved, since PocketBase takes one as anyone.
 
 ### Add your own pages
 
@@ -130,7 +147,7 @@ export default {
   get the dashboard's look; put a wide table in `<div class="scroll">`. Load scripts and styles from files:
   inline ones don't run.
 - **A page that isn't a tab** sets its own title with `meta('title', 'Order 1003')`, and names the pages above it in
-  `data.parents`, a list of `{ label, href }`.
+  `data.parents`, a list of `{ label, href }`. Tabs of its own come from `data.tabs`, a list of `{ label, href, current }`.
 - **An extension's plugin is the same folder**, embedded in its Go module
   ([dashboard.plugin/v1](../contracts/dashboard/plugin/v1/README.md)).
 

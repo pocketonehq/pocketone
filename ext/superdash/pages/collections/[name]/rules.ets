@@ -1,0 +1,31 @@
+<% const { c, coll, typed, errors } = data -%>
+<%- include('problem') %>
+<p class="muted">Superusers can always do everything. These rules are for everyone else, through the API.<% if (c.system || coll.system) { %> This is one of PocketBase's own collections, so its rules can't be changed.<% } %></p>
+<form method="post" class="settings" data-unsaved>
+<fieldset<% if (coll.system) { %> disabled<% } %>>
+<% for (const r of data.rules) { const t = typed[r.name], id = 'rule.' + r.name, error = errors[r.name] -%>
+<fieldset class="group rule"<% if (error) { %> aria-describedby="<%= id %>-error"<% } %>><legend><%= r.label %></legend>
+<input type="hidden" name="print.<%= r.name %>" value="<%= t.print %>">
+<p class="muted help"><%= r.help %></p>
+<div class="choices">
+<label class="check"><input type="radio" name="who.<%= r.name %>" value="superusers"<% if (t.who === 'superusers') { %> checked<% } %>> <%= r.nobody ?? 'Superusers only' %></label>
+<% if (r.anyone !== '') { %><label class="check"><input type="radio" name="who.<%= r.name %>" value="anyone"<% if (t.who === 'anyone') { %> checked<% } %>> <%= r.anyone ?? 'Anyone, signed in or not' %></label><% } %>
+<label class="check"><input type="radio" name="who.<%= r.name %>" value="some"<% if (t.who === 'some') { %> checked<% } %>> When this is true:</label>
+</div>
+<textarea id="<%= id %>" name="<%= id %>" class="code" rows="2" spellcheck="false" aria-label="<%= r.label %> rule"<% if (error) { %> aria-invalid="true"<% } %>>
+<%= t.rule %></textarea>
+<% if (error) { %><p class="wrong" id="<%= id %>-error"><%= error %></p><% } -%>
+</fieldset>
+<% } -%>
+<button class="primary">Save</button>
+</fieldset>
+</form>
+<details><summary>What a rule can use</summary>
+<p>A rule is a filter, such as <code>@request.auth.id != "" &amp;&amp; owner = @request.auth.id</code>.</p>
+<ul>
+<li>This collection's fields: <% c.fields.filter((f) => f.type !== 'password').forEach((f, i) => { %><%= i ? ', ' : '' %><code><%= f.name %></code><% }) %></li>
+<li>The signed-in account: <code>@request.auth.*</code></li>
+<li>What was sent: <code>@request.body.*</code>, <code>@request.query.*</code>, <code>@request.headers.*</code></li>
+<li>Any other collection: <code>@collection.NAME.*</code></li>
+</ul></details>
+<script src="<%= asset('/collections/records.js') %>"></script>

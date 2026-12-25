@@ -1,0 +1,47 @@
+// Adds or changes one field, keeping the others as they are now.
+import { blank, options, shown, typed, types } from './fieldtypes'
+import { collection, collections, crumbs, href } from './records'
+import { full, meanwhile, mentions, notView, others, print, refused, renaming } from './schema'
+
+export function load(ctx: pages.Context, id?: string) {
+  const c = notView(ctx, collection(ctx))
+  const coll = full(ctx, c)
+  const i = coll.fields.findIndex((f: any) => f.id === id)
+  const type = ctx.req.query('type') ?? ''
+  if (id ? i < 0 : !Object.hasOwn(types, type)) throw ctx.httpError(404)
+  const f = id ? coll.fields[i] : blank(type)
+  // a new one goes after the others, before the automatic dates at the end
+  const after = id ? coll.fields[i - 1] : coll.fields.findLast((f: any) => f.type !== 'autodate')
+  ctx.meta('title', id ? f.name : 'New field')
+  return { parents: crumbs([c.name, href(c)], ['Schema', href(c, 'schema')]), c, coll, f, name: f.name, options: options(f), was: print(f), after: after?.id ?? '', placed: after?.id ?? '',
+    raw: Object.fromEntries(options(f).map((o) => [o.name, shown(o, f)])), collections: collections(ctx), errors: {}, more: [], problem: '' }
+}
+
+export function post(ctx: pages.Context, id?: string) {
+  const { c, coll, f, was } = ctx.data
+  const body = ctx.req.body()
+  const { field, raw, errors } = typed(ctx, f)
+  const again = (e: any) => (ctx.res.status(400), { name: field.name, raw, was, after: body.after, placed: body.placed, errors, ...e })
+  if (Object.keys(errors).length) return again({ problem: "This wasn't saved. Check the options below." })
+  if (id && body.was !== was) return again({ problem: meanwhile })
+
+  const fields = coll.fields.filter((x: any) => x.id !== id)
+  let at = coll.fields.findIndex((x: any) => x.id === id)
+  if (!id || body.after !== body.placed) at = fields.findIndex((x: any) => x.id === body.after) + 1
+  fields.splice(at, 0, field)
+  const renamed = id && field.name !== f.name && /^\w+$/.test(field.name)
+  try {
+    ctx.pb().collections.update(c.id, { fields, ...(renamed ? renaming(coll, f.name, field.name) : {}) })
+  } catch (e) {
+    const { problem, errors: all } = refused(e)
+    const mine: any = {}, more: any = {}
+    for (const [path, message] of Object.entries(all)) {
+      const option = path.startsWith(`fields.${at}.`) ? path.split('.')[2] : ''
+      if (option in raw || option === 'name') mine[option] = message
+      else more[path] = message
+    }
+    return again({ problem, errors: mine, more: others({ ...coll, fields }, more) })
+  }
+  const left = renamed ? mentions(ctx, f.name) : []
+  return ctx.res.redirect(href(c, 'schema'), { status: 303, flash: (id ? 'Saved.' : `Added ${field.name}.`) + (left.length ? ` These still mention ${f.name}, so check them: ${left.join(', ')}.` : '') })
+}

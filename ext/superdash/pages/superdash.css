@@ -73,3 +73,14 @@ pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-r
 details{margin:20px 0}summary{cursor:pointer}
 .line{white-space:nowrap}
 .foot{position:sticky;bottom:0;background:var(--bg);padding:10px 0;margin:0}
+.group .group{background:var(--card)}
+.choices{display:flex;flex-wrap:wrap;gap:0 18px}
+.rule:not(:has([value=some]:checked)) textarea{display:none}
+.err ul{margin:6px 0 0;padding-left:20px}
+fieldset:disabled{opacity:.7}
+.bar h2{margin:0 auto 0 0}
+.bar form{display:flex;gap:8px}
+.bar select{width:auto;padding:6px 12px}
+.settings .bar{margin-top:20px}
+input:read-only:not([type]){opacity:.7}
+form:not(:has(.kind [value=view]:checked)) .for-view,form:has(.kind [value=view]:checked) .for-table{display:none}

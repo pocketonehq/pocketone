@@ -1,0 +1,103 @@
+// What the Schema and Rules pages share. A collection is changed through PocketBase's API, so its checks and the app's
+// request hooks run, and a migration is written when the app writes them.
+import { cut, href, type Collection } from './records'
+
+export const tabs = (c: { name: string }, current: string) =>
+  [['Data', href(c)], ['Schema', href(c, 'schema')], ['Rules', href(c, 'rules')]].map(([label, href]) => ({ label, href, current: label === current ? 'page' : undefined }))
+
+/** The collection with everything in it, as PocketBase's API has it. */
+export const full = (ctx: pages.Context, c: { id: string }): any => ctx.pb().collections.getOne(c.id)
+
+export const print = (v: any): string => $security.sha256(JSON.stringify(v)).slice(0, 16)
+export const meanwhile = 'Someone else changed this while you had it open. Save again to replace theirs with this.'
+
+export const rules: { name: string; label: string; help: string; auth?: true; anyone?: string; nobody?: string }[] = [
+  { name: 'listRule', label: 'List and search', help: 'Which records a list has. The others are left out.' },
+  { name: 'viewRule', label: 'View', help: 'Who can open one record.' },
+  { name: 'createRule', label: 'Create', help: 'Who can add a record. The fields have the values being added.' },
+  { name: 'updateRule', label: 'Update', help: 'Who can change a record. The fields have the values from before the change; @request.body has the new ones.' },
+  { name: 'deleteRule', label: 'Delete', help: 'Who can delete a record.' },
+  { name: 'authRule', label: 'Sign in', help: 'Which accounts can sign in, such as verified = true.', auth: true, anyone: 'Any account', nobody: 'Nobody' },
+  { name: 'manageRule', label: 'Manage', help: 'Who can change an account like a superuser, such as its email and password without the old one. It applies together with the Create and Update rules.', auth: true, anyone: '' },
+]
+export const rulesOf = (c: { type: string }) => rules.filter((r) => (c.type === 'view' ? ['listRule', 'viewRule'].includes(r.name) : !r.auth || c.type === 'auth'))
+
+/** What PocketBase said when it refused a change: errors by path, such as fields.3.name. */
+export function refused(e: any): { problem: string; errors: { [path: string]: string } } {
+  if (!(e.status >= 400 && e.status < 500)) throw e
+  const errors: { [path: string]: string } = {}
+  const walk = (v: any, path: string) => {
+    if (typeof v?.message === 'string' && typeof v.code === 'string') errors[path] = v.message
+    else if (v && typeof v === 'object') for (const k of Object.keys(v)) walk(v[k], path ? `${path}.${k}` : k)
+  }
+  walk(e.response?.data, '')
+  return { problem: e.response?.message || 'PocketBase refused this.', errors }
+}
+
+/** The errors no input of the page shows, as sentences. */
+export function others(coll: any, errors: { [path: string]: string }): string[] {
+  return Object.entries(errors).map(([path, message]) => {
+    const [top, at] = path.split('.')
+    const rule = rules.find((r) => r.name === top)
+    const about = rule ? `${rule.label} rule` : top === 'fields' && coll.fields[at] ? `Field ${coll.fields[at].name}` : top === 'indexes' && coll.indexes[at] ? `Index ${indexName(coll.indexes[at])}` : top
+    return `${about}: ${message}`
+  })
+}
+
+// Indexes are kept as SQL.
+export const indexName = (sql: string) => (/INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?(.+?)\s+ON\s/is.exec(sql)?.[1] ?? '').split('.').pop()!.replace(/[`"'[\]]/g, '')
+export const indexUnique = (sql: string) => /^\s*CREATE\s+UNIQUE\s/i.test(sql)
+/** What an index is on: its columns, and its WHERE. */
+export const indexOn = (sql: string) => cut((/\sON\s+[^(]+(\(.*)$/is.exec(sql)?.[1] ?? sql).replace(/\s+/g, ' ').replace(/`/g, ''))
+export const newIndex = (table: string, unique: boolean, columns: string[]) =>
+  `CREATE ${unique ? 'UNIQUE ' : ''}INDEX \`idx_${$security.randomString(10)}\` ON \`${table}\` (${columns.map((c) => `\`${c}\``).join(', ')})`
+
+/** The index with a column renamed: the same text when it doesn't use the column. */
+export function indexRenamed(sql: string, from: string, to: string): string {
+  const at = sql.indexOf('(')
+  return sql.slice(0, at) + sql.slice(at).replace(/'(?:''|[^'])*'|`[^`]+`|"[^"]+"|\[[^\]]+\]|\w+/g, (word) =>
+    word[0] !== "'" && word.replace(/[`"[\]]/g, '').toLowerCase() === from.toLowerCase() ? '`' + to + '`' : word)
+}
+
+/** A rule of collection name with one of its own fields renamed. */
+export function ruleRenamed(rule: string, name: string, from: string, to: string): string {
+  const own = new RegExp(`^(@request\\.body\\.|@collection\\.${name}(?::\\w+)?\\.)?${from}(?=[.:]|$)`)
+  const back = new RegExp(`\\b${name}_via_${from}\\b`, 'g')
+  return rule.replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\/\/.*|[@\w.:]+/g, (word) =>
+    /^['"/]/.test(word) ? word : word.replace(own, (_, before = '') => before + to).replace(back, `${name}_via_${to}`))
+}
+
+/** What else changes in the collection when a field is renamed. PocketBase refuses the rename without it. */
+export function renaming(coll: any, from: string, to: string): any {
+  const change: any = { indexes: coll.indexes.map((sql: string) => indexRenamed(sql, from, to)) }
+  for (const { name } of rulesOf(coll)) if (coll[name]) change[name] = ruleRenamed(coll[name], coll.name, from, to)
+  if (coll.type === 'auth') {
+    const swap = (n: string) => (n === from ? to : n)
+    change.passwordAuth = { ...coll.passwordAuth, identityFields: coll.passwordAuth.identityFields.map(swap) }
+    const mapped = Object.entries<string>(coll.oauth2.mappedFields)
+    if (mapped.some(([, v]) => v === from)) change.oauth2 = { mappedFields: Object.fromEntries(mapped.map(([k, v]) => [k, swap(v)])) }
+    if (coll.mfa.rule) change.mfa = { ...coll.mfa, rule: ruleRenamed(coll.mfa.rule, coll.name, from, to) }
+  }
+  return change
+}
+
+/** The views whose query has a word in it. */
+export const views = (ctx: pages.Context, word: string): string[] =>
+  ctx.pb().collections.getFullList().filter((c: any) => c.type === 'view' && new RegExp(`\\b${word}\\b`, 'i').test(c.viewQuery)).map((c: any) => c.name)
+
+/** The rules and view queries, in any collection, that have a word in them. */
+export function mentions(ctx: pages.Context, word: string): string[] {
+  const has = new RegExp(`\\b(\\w+_via_)?${word}\\b`)
+  const rules = ctx.pb().collections.getFullList().flatMap((c: any) => rulesOf(c).filter((r) => c[r.name] && has.test(c[r.name])).map((r) => `${c.name} (${r.label} rule)`))
+  return [...rules, ...views(ctx, word).map((name) => `${name} (query)`)]
+}
+
+/** How many records a collection has. */
+export const count = (ctx: pages.Context, c: { name: string }): number => ctx.pb().collection(c.name).getList(1, 1).totalItems
+export const records = (n: number) => (n === 1 ? '1 record' : `${String(n).replace(/\B(?=(\d{3})+$)/g, ',')} records`)
+
+/** A page about a collection that only exists for one that keeps its own records. */
+export const notView = (ctx: pages.Context, c: Collection) => {
+  if (c.view) throw ctx.httpError(404)
+  return c
+}

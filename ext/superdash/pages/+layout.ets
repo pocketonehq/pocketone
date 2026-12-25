@@ -44,6 +44,13 @@ const flash = ctx.flash()
 <% } else if (title) { -%>
 <h1><% crumbs() %></h1>
 <% } -%>
+<% if (data.tabs && !ctx.error) { -%>
+<nav class="tabs" aria-label="<%= title %>"><ul>
+<% for (const t of data.tabs) { -%>
+<li><a href="<%= t.href %>"<% if (t.current) { %> aria-current="page"<% } %>><%= t.label %></a></li>
+<% } -%>
+</ul></nav>
+<% } -%>
 <% if (flash) { %><p class="done" role="status"><%= flash %></p><% } -%>
 <%- slot() %>
 </main></div>
