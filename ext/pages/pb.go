@@ -121,6 +121,9 @@ func (r *request) apiSend(opts map[string]any) (map[string]any, error) {
 
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
+	if req.MultipartForm != nil { // the temporary files of a large upload, which only a real server removes by itself
+		_ = req.MultipartForm.RemoveAll()
+	}
 
 	headers := map[string]any{}
 	for k := range rec.Header() {
