@@ -111,21 +111,21 @@
     },
     {
       "file": "ext/llm/docs/guides/usage.webp",
-      "shows": "Settings → Extensions → LLM: the Usage tab over the last 30 days, with a bar for each day and totals by model",
+      "shows": "AI → Usage in Superdash over the last 30 days, with a bar for each day and totals by model",
       "pages": [
         "/docs/ai/guides/spend"
       ],
-      "feature": "dashboard: Settings → Extensions → LLM, usage (ext/llm ui)",
-      "retake": "dashboard /_/, Settings → Extensions → LLM, Usage tab, with a month of sample calls to three models in _llm_calls"
+      "feature": "dashboard: AI → Usage (ext/llm/superdash)",
+      "retake": "an app with ext/superdash, AI → Usage, with a month of sample calls to three models in _llm_calls (cost in millionths of a dollar), 1280x1080 at scale 2"
     },
     {
       "file": "ext/llm/docs/guides/limits-settings.webp",
-      "shows": "Settings → Extensions → LLM: the Limits tab, with four limits grouped by who they're for",
+      "shows": "AI → Limits in Superdash, with four limits grouped by who they're for",
       "pages": [
         "/docs/ai/guides/limits"
       ],
-      "feature": "dashboard: Settings → Extensions → LLM, limits (ext/llm ui)",
-      "retake": "dashboard /_/, Settings → Extensions → LLM, Limits tab, with four limits set"
+      "feature": "dashboard: AI → Limits (ext/llm/superdash)",
+      "retake": "an app with ext/superdash, AI → Limits, with four limits set, 1280x740 at scale 2"
     },
     {
       "file": "site/pb_pages/(main)/docs/screenshots/dashboard-superuser-login.webp",
@@ -241,8 +241,8 @@
       "pages": [
         "/"
       ],
-      "feature": "dashboard: Settings → Extensions → Litestream (ext/litestream)",
-      "retake": "a scratch app; delete some records and restore to just before; open Settings → Extensions → Litestream signed in as admin@example.com, light theme, 1080x630 at scale 2"
+      "feature": "dashboard: System → Point-in-time restore (ext/litestream/superdash)",
+      "retake": "a scratch app with ext/superdash; delete some records and restore to just before; open System → Point-in-time restore signed in as admin@example.com, light theme, 1080x630 at scale 2"
     }
   ]
 }
