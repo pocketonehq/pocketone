@@ -45,7 +45,8 @@ pluginv1.Contract.Provide(app, reports{})
   that may not see the page.
 - **Share a sidebar item when one fits.** A section's `Heading` is the item, and its links are tabs on the item's page.
   `pluginv1.HeadingMail`, `HeadingSystem` and the [others](headings.go) are always in the same order, and every plugin's
-  tabs for the same item are drawn together: Stripe is a tab of Billing. An item of your own comes after them. A
+  tabs for the same item are drawn together: Stripe is a tab of Billing. An item of your own goes last under
+  **Features**. A
   section's `Order` places its tabs among the others.
 - **Name the pages above a page** in `Parents` when it's reached from another one, such as a list. Its heading then reads
   "Collections > posts", and the sidebar and tabs still show where you are.

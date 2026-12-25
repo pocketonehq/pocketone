@@ -68,11 +68,11 @@ func TestPlugins(t *testing.T) {
 		status      int
 		has, hasNot []string
 	}{
-		{"/_/", user, 200, []string{`<a href="/_/notes/one">Notes &amp; such</a>`},
-			[]string{` aria-current="`, "nothing here", "&lt;One&gt;"}},
+		{"/_/", user, 200, []string{"<h2>Features</h2>", `<a href="/_/notes/one">Notes &amp; such</a>`},
+			[]string{` aria-current="`, "nothing here", "&lt;One&gt;", "<h2>Data</h2>", "<h2>Settings</h2>"}},
 		{"/_/notes/one", user, 200, []string{"<h1>Notes &amp; such</h1>", "<p>body for " + devusers.UserEmail + "</p>", `<a href="/_/notes/one" aria-current="page">Notes &amp; such</a>`,
 			`<a href="/_/notes/one" aria-current="page">&lt;One&gt;</a>`, `<a href="/_/notes/a%20b/two%3F">Two</a>`,
-			"<title>&lt;one&gt; - "}, []string{"<h2>"}},
+			"<title>&lt;one&gt; - "}, []string{"<h2>&lt;one&gt;"}},
 		{"/_/notes/one/deeper", user, 200, []string{`<a href="/_/notes/one" aria-current="true">&lt;One&gt;</a>`, "<h2>&lt;one/deeper&gt;</h2>"}, nil},
 		{"/_/notes/a%20b/two%3F", user, 200, []string{"<title>&lt;a b/two?&gt;", `<a href="/_/notes/one" aria-current="true">Notes`, `two%3F" aria-current="page"`}, nil},
 		{"/_/notes/", user, 200, []string{"<h1>&lt;&gt;</h1>"}, nil},
@@ -183,7 +183,8 @@ func TestHeadings(t *testing.T) {
 	s := newSite(t, nil, placed{"late", 30, []string{"Own", pluginv1.HeadingMail}}, placed{"early", 5, []string{pluginv1.HeadingMail, "Own"}})
 	super := s.signedIn(devusers.SuperuserEmail)
 	page := body(t, s.do("GET", "/_/late/Mail", nil, super))
-	inOrder(t, page, `/">Collections</a>`, ">Database</a>", ` aria-current="true">Mail</a>`, ">Site</a>", ">Access</a>", ">System</a>", ">Own</a>", "</nav>",
+	inOrder(t, page, "<h2>Data</h2>", `/">Collections</a>`, ">Database</a>", "<h2>Features</h2>", ` aria-current="true">Mail</a>`, ">Own</a>",
+		"<h2>Settings</h2>", ">Site</a>", ">Access</a>", ">System</a>", "</nav>",
 		"<h1>Mail</h1>", ">early in Mail</a>", ">Sender and server</a>", ` aria-current="page">late in Mail</a>`, "</nav>")
 	if strings.Contains(page, "in Own") || strings.Contains(page, "Billing") {
 		t.Error("shows another item's tabs, or Billing in an app without the extension")

@@ -6,8 +6,9 @@
 </header>
 <div class="shell">
 {{if .Menu}}<nav aria-label="Dashboard">
+{{range .Menu}}<h2>{{.Label}}</h2>
 <ul>
-{{range .Menu}}<li><a href="{{.Path}}"{{with .Current}} aria-current="{{.}}"{{end}}>{{.Label}}</a></li>
+{{range .Items}}<li><a href="{{.Path}}"{{with .Current}} aria-current="{{.}}"{{end}}>{{.Label}}</a></li>
 {{end}}</ul>
-</nav>{{end}}
+{{end}}</nav>{{end}}
 <main class="page">

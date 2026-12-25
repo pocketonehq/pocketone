@@ -52,7 +52,8 @@ the superusers, then each auth collection that may sign in, and uses the first a
 
 ### The sidebar and tabs
 
-The sidebar has one item for each area of the app, and an area's pages are tabs. They all come from plugins. Superdash has its own for PocketBase's features
+The sidebar has one item for each area of the app, and an area's pages are tabs. The items are in
+three groups: Data, Features and Settings. They all come from plugins. Superdash has its own for PocketBase's features
 ([superdash/plugins](plugins)), and each extension brings one for its own features: an app with
 [Stripe](../stripe/README.md) has a Stripe tab in Billing, and an app without it doesn't. When the app starts, Superdash asks
 which plugins there are, so there's no list to keep and nothing to add to your build.

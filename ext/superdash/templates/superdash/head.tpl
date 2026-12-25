@@ -30,6 +30,8 @@ header a{text-decoration:none}
 nav ul{list-style:none;margin:0;padding:0}
 nav a{text-decoration:none}
 .shell>nav{flex:0 0 200px;padding:20px 12px}
+.shell>nav h2{font-size:12px;font-weight:600;color:var(--muted);margin:0 0 4px;padding:0 12px}
+.shell>nav ul{margin-bottom:18px}
 .shell>nav a{display:block;padding:6px 12px;border-radius:8px;overflow-wrap:anywhere}
 .shell>nav a:hover{background:var(--card)}
 .shell>nav a[aria-current]{background:var(--card);box-shadow:inset 3px 0 var(--accent);font-weight:600}

@@ -71,6 +71,12 @@ func pluginPath(plugin, path string) string {
 	return HomePath + plugin + "/" + (&url.URL{Path: path}).EscapedPath()
 }
 
+// menuGroup is a part of the sidebar: items under a label that isn't a link.
+type menuGroup struct {
+	Label string
+	Items []menuItem
+}
+
 // menuItem is an item in the sidebar. It opens its first tab.
 type menuItem struct {
 	Label string
@@ -93,11 +99,14 @@ type placedTabs struct {
 	tabs  []menuLink
 }
 
-// menu is the sidebar: an item for each heading, with every plugin's tabs for it. The usual ones come first, in their
-// own order. A plugin that fails is left out, so the rest of the dashboard works.
-func (d *dash) menu(e *core.RequestEvent, plugin, path string) []menuItem {
+// menu is the sidebar: an item for each heading, with every plugin's tabs for it, in the groups of [pluginv1.Groups]. A
+// group with no items is left out. A plugin that fails is left out, so the rest of the dashboard works.
+func (d *dash) menu(e *core.RequestEvent, plugin, path string) []menuGroup {
 	byHeading := map[string][]placedTabs{}
-	headings := slices.Clone(pluginv1.Headings)
+	var usual, own []string
+	for _, g := range pluginv1.Groups {
+		usual = append(usual, g.Headings...)
+	}
 	here := -1 // the length of the current tab's path: the longest one this page is under
 	var current *menuLink
 	for _, p := range d.plugins {
@@ -107,8 +116,8 @@ func (d *dash) menu(e *core.RequestEvent, plugin, path string) []menuItem {
 			continue
 		}
 		for _, s := range sections {
-			if !slices.Contains(headings, s.Heading) {
-				headings = append(headings, s.Heading)
+			if !slices.Contains(usual, s.Heading) && !slices.Contains(own, s.Heading) {
+				own = append(own, s.Heading)
 			}
 			tabs := make([]menuLink, len(s.Links))
 			for i, l := range s.Links {
@@ -126,6 +135,21 @@ func (d *dash) menu(e *core.RequestEvent, plugin, path string) []menuItem {
 			current.Current = "page"
 		}
 	}
+	var out []menuGroup
+	for _, g := range pluginv1.Groups {
+		headings := g.Headings
+		if g.Label == pluginv1.GroupFeatures {
+			headings = slices.Concat(headings, own)
+		}
+		if items := menuItems(headings, byHeading); len(items) > 0 {
+			out = append(out, menuGroup{g.Label, items})
+		}
+	}
+	return out
+}
+
+// menuItems are the items for headings, without those that have no tabs.
+func menuItems(headings []string, byHeading map[string][]placedTabs) []menuItem {
 	var out []menuItem
 	for _, h := range headings {
 		slices.SortStableFunc(byHeading[h], func(a, b placedTabs) int { return a.order - b.order })
@@ -150,9 +174,11 @@ func (d *dash) menu(e *core.RequestEvent, plugin, path string) []menuItem {
 
 // Item is the sidebar item this page is under, when it has more than one tab; else nil, and the page has its own heading.
 func (p PageData) Item() *menuItem {
-	for i, m := range p.Menu {
-		if m.Current != "" && len(m.Tabs) > 1 {
-			return &p.Menu[i]
+	for _, g := range p.Menu {
+		for i, m := range g.Items {
+			if m.Current != "" && len(m.Tabs) > 1 {
+				return &g.Items[i]
+			}
 		}
 	}
 	return nil

@@ -30,7 +30,7 @@ type Plugin interface {
 }
 
 // Section is an item in the sidebar, which is also the heading of its pages. Its links are the tabs under that heading;
-// the item opens the first. Sections with the same heading, from any plugin, are one item; [Headings] says where the
+// the item opens the first. Sections with the same heading, from any plugin, are one item; [Groups] says where the
 // usual ones go.
 type Section struct {
 	Heading string

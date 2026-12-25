@@ -187,7 +187,7 @@ type PageData struct {
 	Account     string // its email, else its username, else its id
 	AccountType string
 	Superuser   bool
-	Menu        []menuItem
+	Menu        []menuGroup
 
 	// A plugin's page. Error is set instead of Body when there's none to show.
 	Title string
