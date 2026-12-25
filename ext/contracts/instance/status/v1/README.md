@@ -9,7 +9,7 @@ What a multisite host knows about the instances it runs, as it changes. The host
 the instance through its runtime, asks the instance's health endpoint until it answers, and listens for the
 runtime's exit signal ([runtime/v1](../../../runtime/v1/README.md)'s `ExitNotifier`).
 
-A host-scope service contract ([status.go](status.go)).
+A host-scope internal contract ([status.go](status.go)).
 
 ## Use
 

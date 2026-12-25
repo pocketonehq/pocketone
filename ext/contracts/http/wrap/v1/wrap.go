@@ -1,7 +1,7 @@
 // Package wrapv1 is the http.wrap/v1 contract: middleware around everything a multisite host serves (a
 // Server-Timing header, request logging). Wrappers nest in provider order: the first is the outermost.
 //
-// A host-scope service contract: providers register on the host's scope (ProvideIn), not on an app.
+// A host-scope internal contract: providers register on the host's scope (ProvideIn), not on an app.
 package wrapv1
 
 import (

@@ -2,7 +2,7 @@
 // companion to instance.source/v1 for sources that don't hold every instance (a lazy mirror of a control plane): the
 // host asks on every request it can't route, and the provider answers from its cache or fetches.
 //
-// A host-scope service contract; ext/mothership/client provides it beside instance.source/v1.
+// A host-scope internal contract; ext/mothership/client provides it beside instance.source/v1.
 package lookupv1
 
 //go:generate go run pocketone.dev/ext/contracts/cmd/contractgen

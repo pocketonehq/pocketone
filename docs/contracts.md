@@ -147,6 +147,7 @@ covers when and how.
 | Word | Meaning |
 |---|---|
 | **Contract** | A named, versioned promise: a Go interface plus the API, commands, tools and hooks generated from it. |
+| **Internal contract** | A contract only code in the app can call: no API, commands, tools or token scopes (`kv/v1`, `cache/v1`). |
 | **Types package** | Versioned data two or more contracts share, in `ext/contracts/types/<name>/vN/`. Never provided or required. |
 | **Provide** | An extension keeps the promise for an app. |
 | **Require** | An extension can't work without the contract; without a provider it's turned off, and the startup lines say why. |

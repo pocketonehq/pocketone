@@ -9,7 +9,7 @@ How a control plane (a mothership) decides what a hostname serves for a given ed
 server ([instance.watch/v1](../../watch/v1/README.md)) asks it on every watch and asks again after every write to a
 record an answer depends on, so a resolver only has to be right; it never tracks changes.
 
-A service contract on the mothership app ([resolve.go](resolve.go)).
+An internal contract on the mothership app ([resolve.go](resolve.go)).
 
 ## Use
 

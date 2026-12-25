@@ -10,7 +10,7 @@ What runs a multisite host's instances: [pocker](../../../pocker/README.md) as i
 it can't serve (by PocketBase version, for example) is refused. Having a `multisite` section makes the binary a host;
 its runtime is this contract's provider.
 
-A host-scope service contract, one provider ([runtime.go](runtime.go)).
+A host-scope internal contract, one provider ([runtime.go](runtime.go)).
 
 ## Use
 

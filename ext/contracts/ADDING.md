@@ -70,7 +70,8 @@ that can't cross the wire (middleware, `*tls.Config`, readers), or plumbing no c
 
 Mark a method as an operation when a client, an agent or the dashboard would want to call it. One contract can mix
 both: mail.feedback/v1's `Status` is an operation, its `Name` and its events are Go only. A contract without
-operations is called a service contract; one with them, a wire contract.
+operations is an **internal contract**: only code in the app calls it (`kv/v1`, `cache/v1`). One with them is a wire
+contract.
 
 - **Many providers:** an operation on a contract with many providers asks each one and answers one entry per provider,
   `{"providers": [{"provider": "ses", "result": {...}}, {"provider": "x", "error": "..."}]}` (`extkit.Fanout`). Such

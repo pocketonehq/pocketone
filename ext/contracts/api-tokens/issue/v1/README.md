@@ -9,7 +9,7 @@ Another extension issues API tokens for an account and revokes them, in Go. The 
 ([oauth/v1](../../../oauth/v1/README.md)) issues its access tokens this way: each one is an ordinary API token, bound to
 the client that asked for it and the resource it's for, and listed and revocable beside the account's other tokens.
 
-A service contract ([issue.go](issue.go)): Go only, no HTTP operations. Clients create their own tokens through
+An internal contract ([issue.go](issue.go)): Go only, no HTTP operations. Clients create their own tokens through
 [api-tokens/v1](../../v1/README.md)'s token API.
 
 ## Use

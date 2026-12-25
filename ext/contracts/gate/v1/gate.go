@@ -1,7 +1,7 @@
 // Package gatev1 is the gate/v1 contract: what admits requests on a multisite host, before an instance is served or
 // forwarded (a firewall: peer allow lists, client IPs, rate limits). Gates run in order, every one must admit.
 //
-// A host-scope service contract: providers register on the host's scope (ProvideIn), not on an app.
+// A host-scope internal contract: providers register on the host's scope (ProvideIn), not on an app.
 package gatev1
 
 import (

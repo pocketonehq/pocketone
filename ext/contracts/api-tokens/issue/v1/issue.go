@@ -3,7 +3,7 @@
 // ordinary API token, bound to the client that asked for it and the resource it's for, listed and revocable beside the
 // account's other tokens. Whatever provides api-tokens/v1 provides it too.
 //
-// A service contract: Go only, no operations. Clients create their own tokens through api-tokens/v1's token API.
+// An internal contract: Go only, no operations. Clients create their own tokens through api-tokens/v1's token API.
 package issuev1
 
 import (

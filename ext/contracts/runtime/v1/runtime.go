@@ -2,7 +2,7 @@
 // ext/docker in containers). A host runs exactly one: every instance runs on it. When more than one is registered,
 // `providers: { runtime/v1: docker }` picks.
 //
-// A host-scope service contract: providers register on the host's scope (ProvideIn), not on an app.
+// A host-scope internal contract: providers register on the host's scope (ProvideIn), not on an app.
 package runtimev1
 
 import (

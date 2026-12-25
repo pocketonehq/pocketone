@@ -49,7 +49,7 @@ $kv.list("storytime/") // [{ name, value, created, updated }]
 **Names:** the store is flat, and no part of a name means anything to it. Start yours with a prefix of your own
 (`storytime/`) so they stay apart from other code's.
 
-**Only code in the app reaches it.** It's a service contract: no HTTP API, MCP tools, CLI commands or token scopes,
+**Only code in the app reaches it.** It's an internal contract: no HTTP API, MCP tools, CLI commands or token scopes,
 because every value is in it, extensions' API keys and signing keys included. To let people change a value, give your
 extension [settings](../../settings/v1/README.md) or a route of its own, which decide who may.
 
