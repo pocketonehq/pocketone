@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -33,6 +34,37 @@ type runningApp struct {
 	app     *core.BaseApp
 	handler http.Handler
 	started time.Time
+	dbs     openDBs
+	sandbox *sandbox.Sandbox // nil until startApp makes it
+}
+
+// openDBs are the databases an app has opened. The app closes them itself when it stops; the list is for an app whose
+// start failed between opening one and the next, which PocketBase doesn't count as bootstrapped and leaves open.
+type openDBs struct {
+	mu  sync.Mutex
+	dbs []*dbx.DB
+}
+
+// connect is open, remembering what it opened.
+func (o *openDBs) connect(open core.DBConnectFunc) core.DBConnectFunc {
+	return func(path string) (*dbx.DB, error) {
+		db, err := open(path)
+		if err == nil {
+			o.mu.Lock()
+			o.dbs = append(o.dbs, db)
+			o.mu.Unlock()
+		}
+		return db, err
+	}
+}
+
+func (o *openDBs) close() {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	for _, db := range o.dbs {
+		_ = db.Close() // a no-op for one the app closed
+	}
+	o.dbs = nil
 }
 
 // appOptions are the process-wide settings applied to every app.
@@ -71,11 +103,20 @@ func instanceDir(opts appOptions, inst Instance) string {
 
 // startApp creates, bootstraps and migrates the instance's PocketBase app and builds its router, the same way
 // `pocketbase serve` does, but without opening a listener: Pocker's own server dispatches to the returned handler.
+// When it returns an error, everything it opened is closed: the next request starts the app again, so anything left
+// open would add up.
 func startApp(opts appOptions, inst Instance) (r *runningApp, err error) {
+	started := &runningApp{}
 	// PocketBase's JS plugin panics on a broken hooks file; one instance's bad code must be an error, not a crash
 	defer func() {
 		if p := recover(); p != nil {
-			r, err = nil, fmt.Errorf("%v", p)
+			err = fmt.Errorf("%v", p)
+		}
+		if err != nil {
+			r = nil
+			if started.app != nil {
+				stopApp(started)
+			}
 		}
 	}()
 
@@ -93,13 +134,14 @@ func startApp(opts appOptions, inst Instance) (r *runningApp, err error) {
 	dev := inst.Dev || opts.ForceDev
 
 	app := core.NewBaseApp(core.BaseAppConfig{
-		DBConnect:     sandbox.GuardedDBConnect(lim.MaxQueryDuration), // SQL stays inside this app's files
+		DBConnect:     started.dbs.connect(sandbox.GuardedDBConnect(lim.MaxQueryDuration)), // SQL stays inside this app's files
 		DataDir:       filepath.Join(dir, "pb_data"),
 		IsDev:         dev,
 		EncryptionEnv: encryptionEnv(inst),
 		AppMigrations: &core.MigrationsList{}, // this app's JS migrations only
 		OnLog:         appLogToInstanceLog(openInstanceLog(dir)),
 	})
+	started.app = app
 	// every message names its instance (the dev mail trap and relays show it); first, so later hooks see it
 	app.OnMailerSend().Bind(&hook.Handler[*core.MailerEvent]{
 		Id:       "__pockerInstanceHeader__",
@@ -144,6 +186,7 @@ func startApp(opts appOptions, inst Instance) (r *runningApp, err error) {
 		HTTPSendMaxBody:    int64(lim.HTTPSendMaxBody),
 		Console:            openInstanceLog(dir).Write,
 	}
+	started.sandbox = sb
 	extkit.SetAppID(app, inst.ID) // before anything registers: the standard set keeps per-instance state under it
 	if opts.Host != nil {
 		extkit.AttachHost(app, opts.Host, inst.ID)
@@ -225,7 +268,8 @@ func startApp(opts appOptions, inst Instance) (r *runningApp, err error) {
 		return nil, err
 	}
 	self.Store(handler)
-	return &runningApp{app: app, handler: handler, started: time.Now()}, nil
+	started.handler, started.started = handler, time.Now()
+	return started, nil
 }
 
 // buildHandler mirrors apis.Serve: router, CORS, dashboard, OnServe hooks (customer routes, pb_public) and the
@@ -305,11 +349,28 @@ func syncSuperusers(app core.App, users []Superuser) error {
 	return nil
 }
 
-// stopApp runs the app's terminate hooks and closes its databases.
+// stopApp runs the app's terminate hooks, closes its databases and releases the rest of what it holds. The app may have
+// started only in part (startApp).
 func stopApp(r *runningApp) {
+	defer r.release()
+	defer extkit.Recover(r.app, "pocker: stopApp")
 	_ = r.app.OnTerminate().Trigger(&core.TerminateEvent{App: r.app}, func(e *core.TerminateEvent) error {
 		return e.App.ResetBootstrapState()
 	})
+}
+
+// release closes what is still open once the app's terminate hooks have run. A hook of the app's own that fails or
+// doesn't call e.next() ends them early, before the databases close; the rest is what no hook closes.
+func (r *runningApp) release() {
+	func() {
+		defer extkit.Recover(r.app, "pocker: release")
+		_ = r.app.ResetBootstrapState() // a no-op when the hooks got that far
+	}()
+	r.app.Cron().Stop()
+	r.dbs.close()
+	if r.sandbox != nil {
+		_ = r.sandbox.Close()
+	}
 }
 
 // idleListener satisfies core.ServeEvent.Listener; Pocker never accepts on it.

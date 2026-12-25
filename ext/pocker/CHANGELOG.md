@@ -7,6 +7,11 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- An app that fails to start (a broken hook or migration, a database that won't open) releases everything the attempt opened: its JS engine, databases, crons, watchers and the handle on its folder. Before, each attempt left them open, and requests retry a broken app every time, so one broken app could use up the host's memory and open files.
+- Stopping or restarting an app closes the handle on its folder, and closes its databases even when one of the app's own `onTerminate` hooks throws or doesn't call `e.next()`.
+
 ## 0.1.6 (2026-12-24)
 
 ### Added

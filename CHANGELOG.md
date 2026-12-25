@@ -48,6 +48,10 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+### Fixed
+
+- An app that has stopped is freed from memory. Before, any contract call an app made kept it in memory until the process ended, so on a multisite host every stopped or restarted instance added to it.
+
 ## v0.0.1-alpha.17 (2026-12-24)
 
 ### Highlights

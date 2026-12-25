@@ -38517,6 +38517,8 @@ jsvm.MustRegister(app, jsvm.Config{
 })
 ```
 
+In a process that runs several apps, call `sb.Close()` once an app has stopped: it closes the handle on the app's folder.
+
 The module is `pocketone.dev/ext/sandbox`. The SQL guard and the outbound network rules are
 separate calls (see Integrations).
 
