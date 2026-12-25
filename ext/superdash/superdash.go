@@ -3,8 +3,8 @@
 // cookie.
 //
 // PocketBase mounts its own dashboard as the wildcard /_/{path...}. Superdash answers for those addresses in a
-// middleware, before the route, so PocketBase's code is unchanged. Until Superdash has every screen, PocketBase's
-// dashboard stays reachable at /_classic/.
+// middleware, before the route, so PocketBase's code is unchanged. PocketBase's
+// dashboard opens there instead in a browser that chose it (switch.go).
 package superdash
 
 import (
@@ -19,7 +19,6 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
-	"ganigeorgiev.com/pocketbase/pocketbase/ui"
 
 	templatesv1 "pocketone.dev/ext/contracts/templates/v1"
 	"pocketone.dev/ext/extkit"
@@ -36,14 +35,9 @@ const (
 	HomePath   = "/_/"
 	LoginPath  = "/_/login"
 	LogoutPath = "/_/logout"
-	// ClassicPath must be one folder deep: PocketBase's dashboard finds the API at ../ from its own address.
-	ClassicPath = "/_classic/"
 )
 
 const sessionCookie = "pb_superdash"
-
-// classicCSP is the policy PocketBase sends with its own dashboard (apis.defaultCSP, which isn't exported).
-const classicCSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' http://127.0.0.1:* https://tile.openstreetmap.org data: blob:; connect-src 'self' http://127.0.0.1:* https://nominatim.openstreetmap.org; script-src 'self' http://127.0.0.1:*; frame-ancestors 'none'"
 
 //go:embed superdash.d.ts
 var jsTypes string
@@ -114,9 +108,11 @@ func (x *Extension) Register(app core.App, layers extkit.Config) error {
 			Id: "superdashPages", Priority: apis.DefaultBodyLimitMiddlewarePriority - 1, Func: d.serve, // it sets its own body limit
 		})
 		d.routes(se.Router)
-		if ui.DistDirFS != nil {
-			se.Router.GET(ClassicPath+"{path...}", apis.Static(ui.DistDirFS, false)).BindFunc(classicHeaders).Bind(apis.Gzip())
+		stock, err := stockExtension()
+		if err != nil {
+			return err
 		}
+		se.UIExtensions = append(se.UIExtensions, stock)
 		return se.Next()
 	})
 	return nil
@@ -136,6 +132,10 @@ func ours(urlPath string) bool {
 func (d *dash) serve(e *core.RequestEvent) error {
 	path := e.Request.URL.Path
 	if !ours(path) {
+		return e.Next()
+	}
+	if wantsStock(e) {
+		e.Response.Header().Set("Cache-Control", "no-store") // the same address can be Superdash next time
 		return e.Next()
 	}
 	if d.site.Static(path) && !strings.Contains(strings.TrimPrefix(path, HomePath), "/") {
@@ -158,7 +158,7 @@ func (d *dash) serve(e *core.RequestEvent) error {
 	}
 	if !d.site.Static(path) {
 		page := map[string]any{
-			"nonce": pageHeaders(e), "plugins": d.plugins(), "classic": classicPath(), "scheme": colorScheme(e), "allowMap": func() { allowMap(e) },
+			"nonce": pageHeaders(e), "plugins": d.plugins(), "stock": hasStock(), "scheme": colorScheme(e), "allowMap": func() { allowMap(e) },
 			"pocketbase": pocketBaseVersion, "pocketone": pocketOneVersion(),
 		}
 		e.Set("superdash", page) // for pages/_private/superdash.ts
@@ -278,14 +278,6 @@ func allowMap(e *core.RequestEvent) {
 	).Replace(h.Get("Content-Security-Policy")))
 }
 
-// classicPath is where PocketBase's own dashboard is, "" when the build has none.
-func classicPath() string {
-	if ui.DistDirFS == nil {
-		return ""
-	}
-	return ClassicPath
-}
-
 func (d *dash) signedIn(e *core.RequestEvent) bool {
 	return e.Auth != nil && d.allows(e.Auth.Collection())
 }
@@ -303,16 +295,4 @@ func (d *dash) render(e *core.RequestEvent, page string, status int, data PageDa
 func (d *dash) logout(e *core.RequestEvent) error {
 	setSession(e, "", -1)
 	return e.Redirect(http.StatusSeeOther, HomePath)
-}
-
-// classicHeaders go with PocketBase's own dashboard at ClassicPath, which keeps its own sign-in. Its file names don't
-// all change with their content, so browsers check them again after five minutes, and the page itself on every load.
-func classicHeaders(e *core.RequestEvent) error {
-	cache := "public, max-age=300"
-	if e.Request.PathValue(apis.StaticWildcardParam) == "" {
-		cache = "no-cache"
-	}
-	e.Response.Header().Set("Cache-Control", cache)
-	e.Response.Header().Set("Content-Security-Policy", classicCSP)
-	return e.Next()
 }

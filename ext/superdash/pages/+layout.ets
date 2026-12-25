@@ -16,6 +16,9 @@ const flash = ctx.flash()
 <header>
 <strong><a href="/_/"><%= d.appName %></a></strong>
 <span class="muted"><%= d.account %> (<%= d.accountType %>)</span>
+<% if (d.superuser && d.stock) { -%>
+<form method="post" action="/_/switch"><input type="hidden" name="to" value="stock"><button class="link">Go back to the old superadmin</button></form>
+<% } -%>
 <form method="post" action="/_/color-scheme" class="scheme" aria-label="Color scheme">
 <% for (const [value, label] of [['light', 'Light'], ['dark', 'Dark'], ['', 'Auto']]) { -%>
 <button name="scheme" value="<%= value %>" aria-pressed="<%= value === d.scheme %>"<% if (!value) { %> title="Follow the computer"<% } %>><%= label %></button>

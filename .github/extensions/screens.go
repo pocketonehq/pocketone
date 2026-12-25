@@ -15,9 +15,12 @@ var (
 	screenUse = regexp.MustCompile("[\"'`](?:un)?mount:([A-Za-z0-9_]+)[\"'`]|data-pb[~|^$*]?=\\\\?[\"']?([A-Za-z0-9_]+)")
 )
 
+// dashboardLink is Superdash's link in PocketBase's dashboard, for a browser that switched to it.
+const dashboardLink = "ext/superdash/stock/main.js"
+
 // checkScreens: an extension adds to its own pages, never to PocketBase's (docs/extensions.md, Dashboard pages). A
 // PocketBase screen fires mount:<name> and unmount:<name> for each pbEvent in ui/src, and its element has data-pb=<name>;
-// no script in ext/ names one. A name a script puts together as it runs isn't seen.
+// no script in ext/ names one, except the link to Superdash (dashboardLink). A name a script puts together as it runs isn't seen.
 func checkScreens() []string {
 	screens := map[string]bool{}
 	err := scanFiles("ui/src", func(_, src string) {
@@ -33,6 +36,9 @@ func checkScreens() []string {
 	}
 	var problems []string
 	err = scanFiles("ext", func(path, src string) {
+		if path == dashboardLink {
+			return
+		}
 		for _, m := range screenUse.FindAllStringSubmatch(src, -1) {
 			if name := m[1] + m[2]; screens[name] {
 				problems = append(problems, fmt.Sprintf("%s: adds to PocketBase's screen %q; show it on a page of the extension's own (docs/extensions.md, Dashboard pages)", path, name))

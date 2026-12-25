@@ -10,7 +10,7 @@ summary: "A dashboard at /_/ that superusers and your app's own users sign in to
 
 Superdash replaces the dashboard at `/_/` with one that superusers and your app's own users can both sign in to. This
 is an early version. Its pages come from plugins, which are folders of Pages files, so an extension or your app can add
-its own. PocketBase's dashboard is at `/_classic/`.
+its own. PocketBase's dashboard is still there, and superusers can [switch](#switch-dashboards) between the two.
 
 ## Install
 
@@ -55,9 +55,19 @@ asked for.
   an account when the collection's create rule allows it.
 - **Forgotten password** emails a link to set a new one. It says the same whether or not the address has an account.
 - You stay signed in for as long as the collection's auth token lasts. Changing the password signs the account out.
-- `/_classic/` has its own sign-in, for superusers.
 - Links to `/_/#/...` open here: password resets, email confirmations and email changes for every auth collection, the link
-  to set up a new app, and bookmarks of PocketBase's dashboard. An address Superdash has no page for opens in `/_classic/`.
+  to set up a new app, and bookmarks of PocketBase's dashboard. An address Superdash has no page for
+  switches to PocketBase's dashboard.
+
+### Switch dashboards
+
+**Go back to the old superadmin**, at the top of Superdash, opens PocketBase's dashboard at `/_/`. **Try the new Superdash!**, at the
+top of PocketBase's dashboard and under its sign-in form, opens Superdash there again. A cookie keeps the choice, so it's for
+one browser.
+
+- Each dashboard has its own sign-in.
+- The old one has PocketBase's screens only. The extensions' pages are in Superdash.
+- Superdash's other addresses, such as `/_/logs/`, open Superdash either way.
 
 ### The sidebar and tabs
 
@@ -269,7 +279,7 @@ middleware, before the route, so no PocketBase code changes. Its pages, the exte
 site ([pages/v1](../contracts/pages/v1/README.md)). The sign-in forms call
 PocketBase's own auth endpoints in-process and keep the token in an HttpOnly, SameSite=Lax cookie
 limited to `/_/`. The API ignores that cookie. A sign-in under way is in a second one, for up to an hour.
-The choice of colors is in a cookie of its own. Forms posted from another site are refused.
+The choice of colors is in a cookie of its own, and so is the choice of dashboard. Forms posted from another site are refused.
 
 ## License
 

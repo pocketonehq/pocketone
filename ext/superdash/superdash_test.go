@@ -33,7 +33,7 @@ func TestSignIn(t *testing.T) {
 
 	for _, c := range []struct{ collection, email, has, hasNot string }{
 		{core.CollectionNameSuperusers, devusers.SuperuserEmail, "(superuser)", "nothing here"},
-		{"users", devusers.UserEmail, "(users)", "/_classic/\">"},
+		{"users", devusers.UserEmail, "(users)", "/_/switch"},
 	} {
 		res := s.Do("POST", superdash.LoginPath, creds(c.email, devusers.Password), nil)
 		cookie := session(res)
@@ -147,31 +147,39 @@ func TestSameEmailTwice(t *testing.T) {
 	}
 }
 
-func TestClassic(t *testing.T) {
+// A cookie decides which dashboard opens at /_/. Superdash's own pages open either way.
+func TestSwitch(t *testing.T) {
 	t.Parallel()
 	s := superdashtest.New(t, nil)
-	res := s.Do("GET", superdash.ClassicPath, nil, nil)
-	page := s.Body(res)
-	_, script, ok := strings.Cut(page, `src="./assets/`)
-	if res.StatusCode != http.StatusOK || !ok {
-		t.Fatalf("classic: %d\n%s", res.StatusCode, page)
-	}
-	script, _, _ = strings.Cut(script, `"`)
-	// what the page loads and calls, from its own address
-	base, _ := url.Parse("http://example.com" + superdash.ClassicPath)
-	for _, ref := range []string{"./assets/" + script, "../api/health", "../_/extensions.js"} {
-		u, err := base.Parse(ref)
-		if err != nil {
-			t.Fatal(err)
+	super := s.SignedIn(devusers.SuperuserEmail)
+	s.Page("/_/", super, 200, []string{`action="/_/switch"`, "Go back to the old superadmin"}, nil)
+	to := func(which string) *http.Cookie {
+		t.Helper()
+		res := s.Do("POST", superdash.SwitchPath, url.Values{"to": {which}}, nil)
+		if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/_/" || len(res.Cookies()) != 1 {
+			t.Fatalf("to %s: %d, %q, %v", which, res.StatusCode, res.Header.Get("Location"), res.Cookies())
 		}
-		if res := s.Do("GET", u.Path, nil, nil); res.StatusCode != http.StatusOK {
-			t.Errorf("%s from the classic dashboard (%s): %d", ref, u.Path, res.StatusCode)
+		return res.Cookies()[0]
+	}
+	stock := to("stock")
+	if !stock.HttpOnly || stock.Path != "/_/" || stock.MaxAge <= 0 {
+		t.Errorf("cookie %v", stock)
+	}
+	for name, sign := range map[string]func(*http.Request){"signed in": super, "signed out": func(*http.Request) {}} {
+		old := func(r *http.Request) { sign(r); r.AddCookie(stock) }
+		if res := s.Do("GET", "/_/", nil, old); s.Body(res) != "stock" || res.Header.Get("Cache-Control") != "no-store" {
+			t.Errorf("%s, /_/ isn't PocketBase's: %d, %v", name, res.StatusCode, res.Header)
 		}
 	}
-	// PocketBase's policy, copied because it isn't exported: this fails when upstream changes it
-	stock := s.Do("GET", "/_/extensions.js", nil, nil).Header.Get("Content-Security-Policy")
-	if got := res.Header.Get("Content-Security-Policy"); got != stock {
-		t.Errorf("classicCSP is out of date:\n got %s\nwant %s", got, stock)
+	s.Page("/_/logs/", func(r *http.Request) { super(r); r.AddCookie(stock) }, 200, []string{"Search the logs"}, nil)
+	if back := to("superdash"); back.MaxAge >= 0 || back.Value != "" {
+		t.Errorf("back: cookie %v", back)
+	}
+	if res := s.Do("POST", superdash.SwitchPath, url.Values{"to": {"stock"}}, func(r *http.Request) { r.Header.Set("Sec-Fetch-Site", "cross-site") }); res.StatusCode != http.StatusForbidden {
+		t.Errorf("from another site: %d", res.StatusCode)
+	}
+	if js := s.Body(s.Do("GET", "/_/extensions.js", nil, nil)); !strings.Contains(js, "Try the new Superdash!") {
+		t.Errorf("PocketBase's dashboard has no way to Superdash:\n%s", js)
 	}
 }
 

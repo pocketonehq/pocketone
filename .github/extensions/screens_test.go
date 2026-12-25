@@ -18,6 +18,7 @@ func TestCheckScreens(t *testing.T) {
 	}
 	put("ui/src/mail.js", `t.form({ pbEvent: "mailSettingsForm" })`)
 	put("ext/a/ui/main.js", `document.addEventListener("mount:settingsSection:a", f); t.p({}, "Amount: 5")`)
+	put(dashboardLink, `document.addEventListener("mount:mailSettingsForm", f)`)
 	if got := checkScreens(); len(got) != 0 {
 		t.Fatalf("own page: %v", got)
 	}

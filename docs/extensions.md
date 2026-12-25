@@ -542,7 +542,8 @@ Superdash finds the plugins when the app starts, so nothing else lists yours. De
 - **Say what's coming with a stub:** `<%- include('stub', { about, has }) %>` holds a feature's tab until its page is
   built.
 - **Don't add to PocketBase's own dashboard** (`se.UIExtensions`). Superdash replaces it, and
-  `go run ./.github/extensions check` fails when a script in `ext/` adds to one of its screens.
+  `go run ./.github/extensions check` fails when a script in `ext/` adds to one of its screens. The one
+  exception is Superdash's own link back to it.
 
 ## Host extensions
 

@@ -61,6 +61,7 @@ textarea{resize:vertical}
 .pager{display:flex;gap:12px;margin-left:auto}
 button:disabled{opacity:.5;cursor:default}
 button.danger{background:var(--err);border-color:transparent;color:var(--bg);font-weight:600}
+button.link{border:0;padding:0;text-decoration:underline}
 input[type=checkbox],input[type=radio]{width:auto;flex:none}
 .tick{min-width:0;width:1px}
 thead th a{text-decoration:none}

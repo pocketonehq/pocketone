@@ -82,14 +82,14 @@ function menu(ctx: pages.Context) {
 
 /** What the layout draws: the app, the account, the sidebar, and where this page is in it. */
 export function dashboard(ctx: pages.Context) {
-  const { nonce, classic, scheme, pocketbase, pocketone } = ctx.req.event.get('superdash')
+  const { nonce, stock, scheme, pocketbase, pocketone } = ctx.req.event.get('superdash')
   const meta = ctx.app.settings().meta
   const sidebar = menu(ctx)
   const item = sidebar.flatMap((s) => s.items).find((i) => i.current)
   const tab = item?.tabs.find((t) => t.current)
   return {
     nonce,
-    classic,
+    stock,
     scheme,
     pocketbase,
     pocketone,
