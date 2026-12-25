@@ -50,7 +50,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ### Upgrading
 
-- **Key-Value Store:** its values are renamed on the first start, and only code in the app reaches them: its HTTP API, `pocketone remote kv`, MCP tools and token scopes are gone. Follow [its upgrade steps](ext/kv/CHANGELOG.md).
+- **Key-Value Store:** only code in the app reaches it: its HTTP API, `pocketone remote kv`, MCP tools and token scopes are gone. Follow [its upgrade steps](ext/kv/CHANGELOG.md).
 - **Turning the Key-Value Store off** (`kv: {enabled: false}`) now turns off the extensions that keep their settings in it: Access, API URL, Billing, Bulk Mail, Creem, LLM, LLM Search, llms.txt, OAuth Server, Paddle, robots.txt, Amazon SES, sitemap.xml and Stripe. Remove the switch if you use any of them. Go builds that register one of these add `kv.New()`.
 
 ### Fixed

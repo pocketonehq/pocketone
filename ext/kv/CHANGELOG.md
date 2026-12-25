@@ -8,8 +8,6 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Upgrading
 
-- **Values are renamed on the first start.** A value's row in `_params` is now its plain name (`storytime/settings`), not `kv:storytime/settings`. This happens by itself. A name that's already a row there keeps its old one: a value you stored as `settings` is now named `kv:settings`, since `settings` is PocketBase's own.
-- **Going back to an earlier release:** it won't find the renamed values, extensions' settings included. Take a backup before upgrading and restore it if you go back.
 - **Only code in the app reaches the store.** `/api/_c/kv/v1`, `pocketone remote kv`, the `kv_*` MCP tools, the `onKv...` action hooks and the `kv` and `kv:read` token scopes are gone. If you used them, add a route to `pb_hooks` that calls `$kv` and decides who may ([an example](docs/index.md#from-outside-the-app)). Change an extension's settings on its page in Settings, or through `settings/v1`.
 - **Go code:** `kvv1.Get` and `kvv1.Set` are `kvv1.GetObject` and `kvv1.SetObject`, and call the app's kv/v1 provider: declare `Requires: extkit.IDs("kv/v1")`, register `kv.New()`, and don't call them in `Register`. `Lookup`, `SetRaw`, `MoveParam`, `MoveParamOnce`, `ParamID` and the private-name helpers are gone.
 
@@ -21,6 +19,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - Another extension can provide kv/v1, and everything then reads and writes through it. Before, extensions wrote to `_params` whatever the provider was.
 - Names can be any text, and a value any string up to 1 MiB.
+- `$kv` reads, changes and lists extensions' values too. Names starting with `_` used to be refused and left out of `$kv.list()`.
 - `$kv` calls are part of the transaction they're made in, `$app.runInTransaction`'s or a hook's: a rollback undoes them. Before, a write there waited forever.
 - In Go, a call made with `app.WithContext(ctx)` lasts no longer than `ctx`.
 

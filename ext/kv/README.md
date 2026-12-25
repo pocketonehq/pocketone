@@ -39,10 +39,10 @@ $kv.delete("storytime/settings")                             // no error when th
 $kv.list("storytime/")                                       // [{ name, value, created, updated }], sorted by name
 ```
 
-The store is flat: a name is the id of the value's row in `_params`, as it is. Start yours with a prefix of your own
+A name is any text. Start yours with a prefix of your own
 (`storytime/`) so they stay apart from other code's. Extensions' settings and keys are here too (`_llm/settings`,
-`_bulkmail/settings`), and so is PocketBase's own `settings`: `$kv` reads and changes them like any
-other value.
+`_bulkmail/settings`), and `$kv` reads and changes them like any other value. PocketBase's own settings aren't: use
+`$app.settings()`.
 
 Only code in the app reaches the store: it has no API, MCP tools or CLI commands. To let people read or change a value,
 write a route that decides who may:

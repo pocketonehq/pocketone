@@ -87,7 +87,7 @@ entries, err := kvv1.List(app, "storytime/") // each has Name, Value (a string),
 
 ## Names
 
-The store is one flat list, shared with your app's extensions and with PocketBase's own settings. Start your names with a
+The store is one flat list, shared with your app's extensions. Start your names with a
 prefix of your own, such as your app's or extension's name (`storytime/settings`), so they never meet another's.
 
 A value is at most 1 MiB of JSON. For more than that, or for many similar things you want to filter, sort or let users
@@ -110,8 +110,9 @@ An extension's settings are changed on its own page in the dashboard's Settings.
 
 ## Good to know
 
-- **Where values live:** the value named `storytime/settings` is the `_params` row with that id. PocketBase's own settings
-  are the row `settings`, and extensions keep theirs under names like `_llm/settings`, so `$kv.list()` returns those too.
+- **Where values live:** the value named `storytime/settings` is the row `kv:storytime/settings` in `_params`. Extensions
+  keep their settings under names like `_llm/settings`, so `$kv.list()` returns those too. PocketBase's own settings
+  aren't in the store: read them with `$app.settings()`.
 - **Transactions:** in Go, inside `app.RunInTransaction` pass the transaction's app and the read or write is part of it.
   In JavaScript, `$kv` is part of the transaction it's called in, a `$app.runInTransaction` callback's or a hook's:
 
@@ -121,7 +122,7 @@ An extension's settings are changed on its own page in the dashboard's Settings.
     $kv.set("storytime/last", record.id) // undone if the transaction fails
   })
   ```
-- **Turning it off:** `kv: {enabled: false}` in `pocketone.yaml` removes `$kv` and the API, and turns off the extensions
+- **Turning it off:** `kv: {enabled: false}` in `pocketone.yaml` removes `$kv` and turns off the extensions
   that keep their settings here.
 
 ## Next

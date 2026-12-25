@@ -17,7 +17,7 @@ import (
 )
 
 // Store keeps the app's named strings. Only code in the app calls it (no HTTP, MCP or CLI): it holds every extension's
-// settings and keys, and PocketBase's own settings.
+// settings and keys.
 type Store interface {
 	// Get returns name's value; found is false when it has none.
 	Get(ctx context.Context, name string) (value string, found bool, err error)

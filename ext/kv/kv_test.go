@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -107,45 +108,40 @@ func TestStringsAsTheyAre(t *testing.T) {
 	}
 }
 
-// The store is flat: a name is the _params row's id, whatever it looks like.
-func TestFlat(t *testing.T) {
+// A name is any text, and the store has only its own values: PocketBase's settings, in the same table, are out of reach.
+func TestNames(t *testing.T) {
 	app := newApp(t)
-	for _, name := range []string{"plain", "_ext/secret", "kv:x", "has space", "100%_"} {
-		if err := kvv1.SetString(app, name, "v"); err != nil {
+	names := []string{"100%_", "_ext/secret", "has space", "kv:x", "plain", "settings"} // sorted
+	for _, name := range names {
+		if err := kvv1.SetString(app, name, "v "+name); err != nil {
 			t.Fatalf("%q: %v", name, err)
 		}
-		p := &core.Param{}
-		if err := app.ModelQuery(p).Model(name, p); err != nil {
-			t.Errorf("no _params row %q: %v", name, err)
+		if err := app.ModelQuery(&core.Param{}).Model("kv:"+name, &core.Param{}); err != nil {
+			t.Errorf("no _params row for %q: %v", name, err) // earlier releases read the same rows
 		}
+	}
+	all, err := kvv1.List(app, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, e := range all {
+		got = append(got, e.Name)
+		if e.Value != "v "+e.Name {
+			t.Errorf("%q is %q", e.Name, e.Value)
+		}
+	}
+	if !slices.Equal(got, names) {
+		t.Errorf("listed %q, want %q", got, names)
 	}
 	if l, err := kvv1.List(app, "100%"); err != nil || len(l) != 1 {
 		t.Errorf("list 100%%: %+v %v", l, err)
 	}
-	if l, err := kvv1.List(app, ""); err != nil || len(l) < 6 { // PocketBase's settings row too
-		t.Errorf("list: %+v %v", l, err)
+	if err := kvv1.Delete(app, "settings"); err != nil {
+		t.Error(err)
 	}
-
-	// PocketBase's own settings are a value like any other: changing them takes effect, deleting them is refused
-	var ps map[string]any
-	if found, err := kvv1.GetObject(app, "settings", &ps); err != nil || !found {
-		t.Fatalf("settings: %v %v", found, err)
-	}
-	ps["meta"].(map[string]any)["appName"] = "Renamed"
-	if err := kvv1.SetObject(app, "settings", ps); err != nil {
-		t.Fatal(err)
-	}
-	if got := app.Settings().Meta.AppName; got != "Renamed" {
-		t.Errorf("app name %q", got)
-	}
-	if err := kvv1.SetString(app, "settings", "oops"); err == nil {
-		t.Error("stored settings PocketBase can't load")
-	}
-	if err := app.ReloadSettings(); err != nil || app.Settings().Meta.AppName != "Renamed" {
-		t.Errorf("after a refused value: %q %v", app.Settings().Meta.AppName, err)
-	}
-	if err := kvv1.Delete(app, "settings"); err == nil {
-		t.Error("deleted PocketBase's settings")
+	if err := app.ReloadSettings(); err != nil || app.Settings().Meta.AppName == "" {
+		t.Errorf("PocketBase's settings changed: %v", err)
 	}
 }
 
@@ -191,7 +187,7 @@ func TestAnotherProvider(t *testing.T) {
 	if n, found, err := kvv1.GetInt(app, "x"); err != nil || !found || n != 1 || other.m["x"] != "1" {
 		t.Fatalf("other provider: %d %v %v %v", n, found, err, other.m)
 	}
-	if err := app.ModelQuery(&core.Param{}).Model("x", &core.Param{}); err == nil {
+	if err := app.ModelQuery(&core.Param{}).Model("kv:x", &core.Param{}); err == nil {
 		t.Fatal("written to _params too")
 	}
 
@@ -335,9 +331,8 @@ func TestJS(t *testing.T) {
 	}
 }
 
-// Upgrading: rows named kv:<name> get their plain names, and the rows three extensions kept before kv/v1 get theirs.
-// A name that's taken keeps its row.
-func TestPlainNames(t *testing.T) {
+// An upgrade leaves the store's rows alone, and moves in the rows three extensions kept before there was a store.
+func TestOlderRows(t *testing.T) {
 	app, err := tests.NewTestApp()
 	if err != nil {
 		t.Fatal(err)
@@ -345,9 +340,9 @@ func TestPlainNames(t *testing.T) {
 	defer app.Cleanup()
 	created := "2026-11-22 10:00:00.000Z"
 	for id, v := range map[string]string{
-		"kv:storytime/settings": `{"n":1}`, "kv:_billing/settings": `{"n":2}`,
-		"kv:settings": `{"mine":true}`, "kv:taken": `"old"`, "taken": `"new"`, "kv:": `0`, "KV:other": `1`,
-		"llm": `{"n":3}`, "kv:llm": `"a user's own"`, // never moved: the first row becomes _llm/settings, then this is llm
+		"kv:storytime/settings": `{"n":1}`, "kv:_billing/settings": `{"n":2}`, "kv:settings": `{"mine":true}`,
+		"other": `"not the store's"`,
+		"llm":   `{"n":3}`, "kv:llm": `"a user's own"`, // never moved
 		"bulkmail": `{"stale":true}`, "kv:_bulkmail/settings": `{"n":4}`, // moved, with a leftover
 	} {
 		if _, err := app.DB().NewQuery("INSERT INTO _params (id, value, created, updated) VALUES ({:id}, {:v}, {:c}, {:c})").
@@ -364,36 +359,35 @@ func TestPlainNames(t *testing.T) {
 	}
 	got := map[string]string{}
 	for _, e := range all {
-		if e.Name != "settings" {
-			got[e.Name] = e.Value
-			if want, _ := types.ParseDateTime(created); !e.Created.Equal(want.Time()) || !e.Updated.Equal(want.Time()) {
-				t.Errorf("%s: times changed: %v %v", e.Name, e.Created, e.Updated)
-			}
+		got[e.Name] = e.Value
+		if want, _ := types.ParseDateTime(created); !e.Created.Equal(want.Time()) || !e.Updated.Equal(want.Time()) {
+			t.Errorf("%s: times changed: %v %v", e.Name, e.Created, e.Updated)
 		}
 	}
 	want := map[string]string{
-		"storytime/settings": `{"n":1}`, "_billing/settings": `{"n":2}`,
-		"kv:settings": `{"mine":true}`, "kv:taken": `"old"`, "taken": `"new"`, "kv:": `0`, "KV:other": `1`,
+		"storytime/settings": `{"n":1}`, "_billing/settings": `{"n":2}`, "settings": `{"mine":true}`,
 		"_llm/settings": `{"n":3}`, "llm": `"a user's own"`, "_bulkmail/settings": `{"n":4}`,
 	}
 	if !maps.Equal(got, want) {
-		t.Errorf("rows after upgrading:\n got %v\nwant %v", got, want)
+		t.Errorf("after upgrading:\n got %v\nwant %v", got, want)
 	}
-	if app.Settings().Meta.AppName == "" || app.ReloadSettings() != nil {
-		t.Error("PocketBase's settings changed")
+	for id, there := range map[string]bool{"other": true, "settings": true, "llm": false, "bulkmail": false} {
+		if err := app.ModelQuery(&core.Param{}).Model(id, &core.Param{}); (err == nil) != there {
+			t.Errorf("row %q: %v", id, err)
+		}
 	}
 }
 
-// The rename also happens in an app that registers extensions one by one, and before the app's own bootstrap hooks,
+// That also happens in an app that registers extensions one by one, and before the app's own bootstrap hooks,
 // whenever they were bound.
-func TestPlainNamesFirst(t *testing.T) {
+func TestOlderRowsFirst(t *testing.T) {
 	seed := func(t *testing.T) string {
 		app, err := tests.NewTestApp()
 		if err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(app.Cleanup)
-		if _, err := app.DB().NewQuery(`INSERT INTO _params (id, value) VALUES ('kv:my/settings', '"kept"')`).Execute(); err != nil {
+		if _, err := app.DB().NewQuery(`INSERT INTO _params (id, value) VALUES ('llm', '"kept"')`).Execute(); err != nil {
 			t.Fatal(err)
 		}
 		return app.DataDir()
@@ -415,7 +409,7 @@ func TestPlainNamesFirst(t *testing.T) {
 				if err := e.Next(); err != nil {
 					return err
 				}
-				_, err := kvv1.GetObject(e.App, "my/settings", &got)
+				_, err := kvv1.GetObject(e.App, "_llm/settings", &got)
 				return err
 			})
 			if err := app.Bootstrap(); err != nil {

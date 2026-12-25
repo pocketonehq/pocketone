@@ -154,8 +154,8 @@ type KvEntry = {
 
 /**
  * The app's key-value store (ext/kv, the kv/v1 contract): named JSON values kept without a collection or a migration,
- * in PocketBase's _params, so they ride along in backups. The store is shared with the app's extensions and with
- * PocketBase's own settings: start your names with a prefix of your own ("myapp/settings"). Values are any JSON up to
+ * in PocketBase's _params, so they ride along in backups. The store is shared with the app's extensions:
+ * start your names with a prefix of your own ("myapp/settings"). Values are any JSON up to
  * 1 MiB. Every call is local and sync. Inside a transaction (a $app.runInTransaction callback, a hook that runs in one) a
  * call is part of it: it reads what the transaction wrote, and a rollback undoes it.
  */

@@ -5,17 +5,14 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"encoding/json"
-	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
-	"os"
 	"sort"
 	"strconv"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	"pocketone.dev/ext/extkit"
@@ -24,7 +21,11 @@ import (
 // maxValueBytes is the largest value the store takes.
 const maxValueBytes = 1 << 20
 
-// store is kv/v1 over PocketBase's _params: a name is a row's id, as it is.
+// prefix starts the _params id of every value: "storytime/settings" is the row "kv:storytime/settings". It keeps the
+// store apart from the table's other rows, such as PocketBase's own settings, and nothing outside this package sees it.
+const prefix = "kv:"
+
+// store is kv/v1 over PocketBase's _params.
 type store struct{ app core.App }
 
 // db is the app to read and write with: the caller's transaction when the call is part of one, else the app, for as long
@@ -36,8 +37,7 @@ func (s store) db(ctx context.Context) core.App {
 	return s.app.WithContext(ctx)
 }
 
-// row is a _params row, with its value read and written as text. It's saved as a model of that table, so PocketBase's
-// own hooks on it run (saving `settings` reloads the app's settings; deleting it is refused).
+// row is a _params row, with its value read and written as text.
 type row struct {
 	core.BaseModel
 
@@ -49,7 +49,7 @@ type row struct {
 func (*row) TableName() string { return "_params" }
 
 func (r *row) entry() kvv1.Entry {
-	return kvv1.Entry{Name: r.Id, Value: string(r.Value), Created: r.Created.Time(), Updated: r.Updated.Time()}
+	return kvv1.Entry{Name: strings.TrimPrefix(r.Id, prefix), Value: string(r.Value), Created: r.Created.Time(), Updated: r.Updated.Time()}
 }
 
 // text is a string in the value column. SQLite gives that column (declared JSON) numeric affinity: a string that looks
@@ -94,7 +94,7 @@ func find(app core.App, name string) (*row, error) {
 		return nil, kvv1.ErrInvalidName
 	}
 	r := &row{}
-	err := app.ModelQuery(r).Model(name, r)
+	err := app.ModelQuery(r).Model(prefix+name, r)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -104,13 +104,11 @@ func find(app core.App, name string) (*row, error) {
 	return r, nil
 }
 
-func (s store) List(ctx context.Context, prefix string) ([]kvv1.Entry, error) {
+func (s store) List(ctx context.Context, start string) ([]kvv1.Entry, error) {
 	var rows []*row
-	q := s.db(ctx).ModelQuery(&row{})
-	if prefix != "" {
-		q.AndWhere(dbx.NewExp("substr([[id]], 1, length({:p})) = {:p}", dbx.Params{"p": prefix}))
-	}
-	if err := q.All(&rows); err != nil {
+	err := s.db(ctx).ModelQuery(&row{}).
+		AndWhere(dbx.NewExp("substr([[id]], 1, length({:p})) = {:p}", dbx.Params{"p": prefix + start})).All(&rows)
+	if err != nil {
 		return nil, err
 	}
 	out := make([]kvv1.Entry, 0, len(rows))
@@ -133,9 +131,6 @@ func (s store) Set(ctx context.Context, name, value string) error {
 	if len(value) > maxValueBytes {
 		return kvv1.ErrTooLarge
 	}
-	if name == "settings" && !loads(s.db(ctx), value) {
-		return &extkit.Error{Code: "invalid_value", Message: "PocketBase can't load these settings", Status: 400}
-	}
 	return s.db(ctx).RunInTransaction(func(tx core.App) error {
 		now := types.NowDateTime()
 		r, err := find(tx, name)
@@ -144,25 +139,12 @@ func (s store) Set(ctx context.Context, name, value string) error {
 		}
 		if r == nil {
 			r = &row{Created: now}
-			r.Id = name
+			r.Id = prefix + name
 			r.MarkAsNew()
 		}
 		r.Updated, r.Value = now, text(value)
 		return tx.Save(r)
 	})
-}
-
-// loads says whether PocketBase can load value as its settings: an app whose settings row doesn't load won't start.
-func loads(app core.App, value string) bool {
-	if jsonv2.Unmarshal([]byte(value), &core.Settings{}) == nil {
-		return true
-	}
-	key := os.Getenv(app.EncryptionEnv())
-	if key == "" {
-		return false
-	}
-	plain, err := security.Decrypt(value, key)
-	return err == nil && jsonv2.Unmarshal(plain, &core.Settings{}) == nil
 }
 
 func (s store) Delete(ctx context.Context, name string) error {
