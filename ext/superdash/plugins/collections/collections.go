@@ -81,7 +81,10 @@ func (plugin) Page(e *core.RequestEvent, path string) (*pluginv1.Page, error) {
 		Count   string
 		Columns []string
 		Rows    [][]string
-	}{Count: count(len(records), int(total), col.IsView())}
+		Name    string
+		View    bool
+		Auth    bool
+	}{Count: count(len(records), int(total), col.IsView()), Name: col.Name, View: col.IsView(), Auth: col.IsAuth()}
 	for _, f := range col.Fields {
 		if shown(f) {
 			data.Columns = append(data.Columns, f.GetName())

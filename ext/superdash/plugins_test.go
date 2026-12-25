@@ -238,7 +238,7 @@ func TestBuiltin(t *testing.T) {
 			t.Errorf("%s for a user: %d", at, res.StatusCode)
 		}
 	}
-	if len(seen) != 15 {
+	if len(seen) != 16 {
 		t.Errorf("%d pages: %v", len(seen), seen)
 	}
 }

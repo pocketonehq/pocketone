@@ -99,6 +99,13 @@ func TestPlugin(t *testing.T) {
 	if b := string(page.Body); !strings.Contains(b, "The first 100 of 101 records") || !strings.Contains(b, "note 000") || strings.Contains(b, "note 100") {
 		t.Errorf("a view: %.300s", b)
 	}
+	for name, want := range map[string][2]bool{"notes": {true, false}, "note_titles": {false, false}, "users": {true, true}} {
+		page, _ := plugin{}.Page(super, name)
+		b := string(page.Body)
+		if !strings.Contains(b, "/_classic/#/collections?collection="+name) || strings.Contains(b, "Add, edit") != want[0] || strings.Contains(b, "Sign in as") != want[1] {
+			t.Errorf("%s: what's to come: %s", name, b[strings.LastIndex(b, "<ul>"):])
+		}
+	}
 	for _, path := range []string{"nope", "notes/x"} {
 		if page, err := (plugin{}).Page(super, path); page != nil || err != nil {
 			t.Errorf("%q: %+v, %v", path, page, err)

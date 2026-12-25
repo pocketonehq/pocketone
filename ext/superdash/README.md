@@ -63,13 +63,14 @@ Superdash's own, for superusers only:
 | Item | Tabs |
 |---|---|
 | Collections | No tabs: a list of every collection by name, with the system ones below yours. Each opens a table of its newest 100 records. |
-| Database | Fields and rules, Export, Import, API preview, SQL console |
+| Database | Fields and rules, Diagram, Export, Import, API preview, SQL console |
 | Mail | Sender and server |
 | Site | Application |
 | Access | Superusers |
 | System | Requests, Logs, Scheduled jobs, Backups, File storage |
 
-Only Collections works so far. The other pages say what they will hold and link to the page in PocketBase's dashboard
+Only Collections works so far, and only for reading: records can't be searched, added or changed there yet. The other
+pages say what they will hold and link to the page in PocketBase's dashboard
 that does it for now.
 
 - A collection's table shows every field, hidden ones included, except passwords and token keys. Long values are cut at
