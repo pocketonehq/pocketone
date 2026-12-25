@@ -194,14 +194,16 @@ func TestJoinedFS(t *testing.T) {
 	}
 }
 
-// ctx.pb() sends uploaded files on: one, several, and none.
+// ctx.pb() sends uploaded files on: one, several, none, and in a list with the names of saved ones.
 func TestPBUploads(t *testing.T) {
 	h, p := newServer(t, writeTree(t, map[string]string{"up.ts": `export const post = (ctx) => {
 		const rec = ctx.pb().collection('docs').create({ title: ctx.req.body().title, one: ctx.req.files('one'), 'many+': ctx.req.files('many') })
-		ctx.res.json({ title: rec.title, one: rec.one, many: rec.many.length })
+		const more = ctx.pb().collection('docs').update(rec.id, { many: [...rec.many, ...ctx.req.files('many')] })
+		ctx.res.json({ title: rec.title, one: rec.one, many: rec.many.length, more: more.many.length, kept: rec.many.every((n) => more.many.includes(n)) })
 	}`}))
 	c := core.NewBaseCollection("docs")
 	c.CreateRule = new(string)
+	c.UpdateRule = new(string)
 	c.ViewRule = new(string)
 	c.Fields.Add(&core.TextField{Name: "title"}, &core.FileField{Name: "one", MaxSelect: 1}, &core.FileField{Name: "many", MaxSelect: 9})
 	if err := p.app.Save(c); err != nil {
@@ -225,7 +227,7 @@ func TestPBUploads(t *testing.T) {
 		req.Header.Set("Content-Type", w.FormDataContentType())
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
-		if got := rec.Body.String(); !strings.Contains(got, fmt.Sprintf(`"many":%d`, n)) || strings.Contains(got, `"one":""`) != (n == 0) {
+		if got := rec.Body.String(); !strings.Contains(got, fmt.Sprintf(`"many":%d,"more":%d`, n, 2*n)) || !strings.Contains(got, `"kept":true`) || strings.Contains(got, `"one":""`) != (n == 0) {
 			t.Errorf("%d files: %s", n, got)
 		}
 	}

@@ -632,6 +632,7 @@
       }
       return { statusCode: res.statusCode, headers: res.headers, raw: res.raw, json: json }
     }
+    var isFile = function (x) { return x !== null && typeof x === 'object' && rt.isFiles(x) }
     ctx.pb = function () {
       var token = rt.authToken()
       if (pbClient && pbToken === token) return pbClient
@@ -644,13 +645,17 @@
           files = null
         if (body && typeof body === 'object') {
           for (var k in body) {
-            if (!rt.isFiles(body[k])) continue
+            var v = body[k],
+              mixed = Array.isArray(v) && !rt.isFiles(v), // the names of saved files may be among them
+              found = mixed ? v.filter(isFile) : v
+            if (!rt.isFiles(found)) continue
             if (!files) {
               files = {}
               options.body = body = Object.assign({}, body)
             }
-            files[k] = body[k]
-            delete body[k]
+            files[k] = found
+            if (mixed) body[k] = v.filter(function (x) { return !isFile(x) })
+            else delete body[k]
           }
         }
         options.fetch = function (opts) {
