@@ -36785,7 +36785,8 @@ follows one; `examples/pocketone/mothership_test.go` runs a mothership and two e
   and sends only answers that changed. A cached hostname is updated; one the cache dropped is unwatched.
 - **Stream down.** The edge keeps serving what it cached; a miss is answered in the reply, used once and not cached.
 - **Reconnect.** A new stream is a new generation: the cache key carries it, so everything from before is ignored
-  (and cleared). A mothership restart drops every stream, and every edge starts over.
+  (and cleared). A mothership restart drops every stream, and every edge starts over. The edge asks again at once for
+  the instances it was serving, so a running app hears what changed meanwhile without a request for it.
 
 Edges log in as superusers today, so the edge names itself on the stream; a per-edge credential will carry it instead.
 
