@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Changed
+
+- `Set.Register` and `Set.NewApp` run the app's JS with no time, memory or recursion limits, except those set in `jsvm.Config.VM`: the app is the only one in its process. Isolate hosts keep limits on every app.
+
 ## 0.1.5 (2026-12-24)
 
 ### Added

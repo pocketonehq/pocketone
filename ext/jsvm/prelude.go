@@ -2,10 +2,16 @@ package jsvm
 
 import (
 	"context"
+	"encoding"
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"strconv"
 	"strings"
+
+	"golang.org/x/text/collate"
+	"golang.org/x/text/language"
+	"golang.org/x/text/unicode/norm"
 
 	"pocketone.dev/ext/extkit"
 )
@@ -25,11 +31,23 @@ const preludeJS = `
 	Object.defineProperty(arr, "toJSON", { value: function () { return __goJSON(this) } })
 	Object.defineProperty(arr, "toString", { value: function () { return Array.prototype.join.call(this, ",") } })
 
+	// what a failed Go call throws, by the name goja gives it: its message, and the Go error as value
+	class GoError extends Error {}
+	Object.defineProperty(GoError.prototype, "name", { value: "GoError", writable: true, configurable: true })
+	hide("GoError", GoError)
+	// QuickJS compares code units; goja sorts as a dictionary does (a, B, é, z)
+	const compare = __localeCompare
+	Object.defineProperty(String.prototype, "localeCompare", { value: { localeCompare(that) {
+		"use strict"
+		if (this == null) throw new TypeError("String.prototype.localeCompare called on null or undefined")
+		return compare(String(this), String(that))
+	} }.localeCompare, writable: true, configurable: true })
+
 	const fn = Object.create(Function.prototype)
 	// Any Go function or method can run off the loop: await $app.findRecordById.async("posts", id)
 	Object.defineProperty(fn, "async", { value: function (...args) { return __goAsync(this, args) } })
 	hide("console", { log: __log, error: __log, warn: __log, info: __log, debug: __log, trace: __log })
-	hide("__protos", [obj, fn, arr])
+	hide("__protos", [obj, fn, arr, GoError.prototype])
 	hide("queueMicrotask", function queueMicrotask(cb) {
 		if (typeof cb !== "function") throw new TypeError("queueMicrotask: the callback must be a function")
 		Promise.resolve().then(cb).catch((e) => __log("queueMicrotask callback failed: " + ((e && e.stack) || e)))
@@ -125,9 +143,10 @@ const arrayGuardJS = `
 `
 
 // maxArrayWalk is the longest array the guarded Array methods may walk: as many elements as a dense array could
-// hold in the VM's memory (16 bytes per value), at least 1M.
+// hold in the VM's memory (16 bytes per value), at least 1M, and at most 256M (4 GB): Go code that copies a sparse
+// array allocates its whole length.
 func (vm *VM) maxArrayWalk() int64 {
-	return max(vm.cfg.MemoryLimit/16, 1<<20)
+	return min(max(vm.cfg.MemoryLimit/16, 1<<20), 1<<28)
 }
 
 func (vm *VM) installPrelude() error {
@@ -139,6 +158,7 @@ func (vm *VM) installPrelude() error {
 	hidden("__goAsync", nativeAsync)
 	hidden("__goJSON", nativeJSON)
 	hidden("__goString", nativeString)
+	hidden("__localeCompare", nativeLocaleCompare)
 	hidden("__goPrim", func(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 		if h := C.avm_handle_of(vm.a, args[0]); h != 0 {
 			d := deref(vm.handles[h].v)
@@ -186,6 +206,7 @@ func (vm *VM) installPrelude() error {
 	objP := C.avm_array_get(vm.ctx, arr, 0)
 	fnP := C.avm_array_get(vm.ctx, arr, 1)
 	vm.sliceProto = C.avm_array_get(vm.ctx, arr, 2)
+	vm.errProto = C.avm_array_get(vm.ctx, arr, 3)
 	vm.free_(arr)
 	vm.objProto = C.avm_dup(vm.ctx, objP) // kept for setCtor: each constructor's prototype inherits it
 	C.avm_set_protos(vm.a, objP, fnP)     // takes ownership
@@ -391,13 +412,44 @@ func nativeJSON(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 	if h == 0 {
 		return C.avm_undefined()
 	}
-	b, err := json.Marshal(vm.handles[h].v.Interface())
+	b, err := marshalGo(vm.handles[h].v)
 	if err != nil {
 		return vm.throw(err)
 	}
 	cs := C.CString(string(b))
 	defer C.free(cs)
 	return vm.parseJSONC(cs, uint64(len(b)), cGoFile)
+}
+
+// marshalGo is a Go value as JSON.stringify writes it: encoding/json's text, but bytes ([]byte, what toBytes returns) as
+// an array of numbers, as on goja, not base64. A type with its own JSON (types.JSONRaw) keeps it.
+func marshalGo(v reflect.Value) ([]byte, error) {
+	d := deref(v)
+	if d.Kind() != reflect.Slice || d.IsNil() || d.Type().Elem().Kind() != reflect.Uint8 {
+		return json.Marshal(v.Interface())
+	}
+	switch v.Interface().(type) {
+	case json.Marshaler, encoding.TextMarshaler:
+		return json.Marshal(v.Interface())
+	}
+	out := make([]byte, 1, 2+4*d.Len())
+	out[0] = '['
+	for i, x := range d.Bytes() {
+		if i > 0 {
+			out = append(out, ',')
+		}
+		out = strconv.AppendUint(out, uint64(x), 10)
+	}
+	return append(out, ']'), nil
+}
+
+// nativeLocaleCompare is goja's localeCompare: the Unicode collation order, with no language's own rules.
+func nativeLocaleCompare(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
+	if vm.collator == nil {
+		vm.collator = collate.New(language.Und)
+	}
+	a, b := norm.NFD.String(vm.goString(args[0])), norm.NFD.String(vm.goString(args[1]))
+	return C.avm_int(vm.ctx, int64(vm.collator.CompareString(a, b)))
 }
 
 func nativeString(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {

@@ -63,7 +63,7 @@ func TestAppFromConfig(t *testing.T) {
 	}
 }
 
-// With no config file every key keeps its default: quickjs, a pool of 15, ext/jsvm's own limits.
+// With no config file every key keeps its default: quickjs, a pool of 15, no JS limit set.
 func TestAppFromConfigDefaults(t *testing.T) {
 	extkit.SetSectionSource(nil)
 	a, err := standard.AppFromConfig(nil)

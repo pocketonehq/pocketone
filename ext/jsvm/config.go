@@ -43,6 +43,13 @@ type Config struct {
 	Extensions []any
 }
 
+// NoLimit turns a VMConfig limit off: PocketBase's own engine has no memory or time limits, and an app that is alone in
+// its process needs none (standard.Set.Register sets this for every limit left at 0). A StackSize of NoLimit is
+// maxStackSlots, as deep as a Go stack safely goes.
+const NoLimit = -1
+
+// VMConfig is one VM's limits. 0 is each one's default, meant for a host that runs several owners' apps in one process.
+// MemoryLimit, StackSize, TaskBudget, WaitTimeout, AwaitLimit, TaskWall and MaxSleep also take NoLimit.
 type VMConfig struct {
 	// MemoryLimit caps JS heap + estimated Go memory held through handles, in bytes.
 	MemoryLimit int64
@@ -81,7 +88,40 @@ type VMConfig struct {
 	Blocking func(recv reflect.Type) bool
 }
 
+// OrNoLimits is c with the time, memory and depth limits left at 0 turned off.
+func (c VMConfig) OrNoLimits() VMConfig {
+	for _, d := range []*time.Duration{&c.TaskBudget, &c.WaitTimeout, &c.AwaitLimit, &c.TaskWall, &c.MaxSleep} {
+		if *d == 0 {
+			*d = NoLimit
+		}
+	}
+	if c.MemoryLimit == 0 {
+		c.MemoryLimit = NoLimit
+	}
+	if c.StackSize == 0 {
+		c.StackSize = NoLimit
+	}
+	return c
+}
+
+// What NoLimit becomes: values the engine can add to and compare without overflowing.
+const (
+	unlimitedTime   = 1 << 61 // ns, 73 years
+	unlimitedMemory = 1 << 62
+)
+
 func (c *VMConfig) defaults() {
+	for _, d := range []*time.Duration{&c.TaskBudget, &c.WaitTimeout, &c.AwaitLimit, &c.TaskWall, &c.MaxSleep} {
+		if *d < 0 {
+			*d = unlimitedTime
+		}
+	}
+	if c.MemoryLimit < 0 {
+		c.MemoryLimit = unlimitedMemory
+	}
+	if c.StackSize < 0 {
+		c.StackSize = maxStackSlots
+	}
 	if c.MemoryLimit == 0 {
 		c.MemoryLimit = 64 << 20
 	}

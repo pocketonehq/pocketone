@@ -14,7 +14,7 @@ import (
 )
 
 // What goja_nodejs gives plugins/jsvm, on this engine: CommonJS require() (relative paths, node_modules, .json,
-// index.js, package.json "main"), process.env/argv/platform, and a small Buffer.
+// index.js, package.json "main"), its built-in modules (nodemods.go), process.env/argv/platform, and Buffer.
 
 const nodeJS = `
 (() => {
@@ -47,20 +47,44 @@ const nodeJS = `
 	// import of a CommonJS module: the same instance require() returns
 	Object.defineProperty(globalThis, "__requireAbs", { value: makeRequire("/"), configurable: true })
 
+	const encodings = new Set(["utf8", "utf-8", "ascii", "base64", "base64url", "hex", "latin1", "binary"])
 	class Buffer extends Uint8Array {
 		static from(v, enc) {
-			if (typeof v === "string") return Buffer.__wrap(__bufDecode(v, enc || "utf8"))
+			if (typeof v === "string") return Buffer.__wrap(__bufDecode(v, String(enc || "utf8")))
 			if (v instanceof ArrayBuffer) return new Buffer(v)
 			return Buffer.__wrap(Array.from(v))
 		}
-		static alloc(n, fill) { const b = new Buffer(n); if (fill !== undefined) b.fill(typeof fill === "string" ? fill.charCodeAt(0) : fill); return b }
+		static alloc(n, fill, enc) {
+			const b = new Buffer(n)
+			if (typeof fill !== "string") return fill === undefined ? b : b.fill(fill)
+			const from = Buffer.from(fill, enc)
+			if (from.length > 0) for (let i = 0; i < n; i++) b[i] = from[i % from.length]
+			return b
+		}
 		static isBuffer(v) { return v instanceof Buffer }
 		static byteLength(s, enc) { return __bufDecode(String(s), enc || "utf8").length }
-		static concat(list) { const n = list.reduce((a, b) => a + b.length, 0); const out = new Buffer(n); let o = 0; for (const b of list) { out.set(b, o); o += b.length } return out }
+		static concat(list, total) {
+			const out = new Buffer(total === undefined ? list.reduce((a, b) => a + b.length, 0) : total)
+			let o = 0
+			for (const b of list) {
+				if (o >= out.length) break
+				out.set(b.length > out.length - o ? b.subarray(0, out.length - o) : b, o)
+				o += b.length
+			}
+			return out
+		}
 		static __wrap(bytes) { const b = new Buffer(bytes.length); for (let i = 0; i < bytes.length; i++) b[i] = bytes[i]; return b }
-		toString(enc) { return __bufEncode(Array.from(this), enc || "utf8") }
+		toString(enc, start, end) {
+			if (enc !== undefined && !encodings.has(String(enc).toLowerCase())) {
+				throw Object.assign(new TypeError("Unknown encoding: " + enc), { code: "ERR_UNKNOWN_ENCODING" })
+			}
+			const from = Math.max(Math.trunc(start) || 0, 0)
+			const to = end === undefined ? this.length : Math.max(Math.trunc(end) || 0, 0)
+			return __bufEncode(Array.from(from > 0 || to < this.length ? this.subarray(from, Math.max(from, to)) : this), String(enc || "utf8"))
+		}
 		toJSON() { return { type: "Buffer", data: Array.from(this) } }
 	}
+	__bufferMethods(Buffer)
 	Object.defineProperty(globalThis, "Buffer", { value: Buffer, writable: true, configurable: true })
 	Object.defineProperty(globalThis, "process", { value: __process, writable: true, configurable: true })
 })();
@@ -137,26 +161,17 @@ func bindNode(vm *VM, root string, load func(string) ([]byte, error)) error {
 	vm.setHidden("__bufDecode", vm.nativeValue(func(c *call) (any, error) {
 		s, enc := c.str(0), strings.ToLower(c.str(1))
 		var b []byte
-		var err error
 		switch enc {
-		case "base64":
-			b, err = base64.StdEncoding.DecodeString(s)
-			if err != nil {
-				b, err = base64.RawStdEncoding.DecodeString(s)
-			}
-		case "base64url":
-			b, err = base64.RawURLEncoding.DecodeString(strings.TrimRight(s, "="))
+		case "base64", "base64url":
+			b = decodeBase64(s)
 		case "hex":
-			b, err = hex.DecodeString(s)
+			b, _ = hex.DecodeString(s) // up to the first byte that isn't hex, as Node does
 		case "latin1", "binary":
 			for _, r := range s {
 				b = append(b, byte(r))
 			}
 		default:
 			b = []byte(s)
-		}
-		if err != nil {
-			return nil, err
 		}
 		out := make([]any, len(b))
 		for i, x := range b {
@@ -212,7 +227,48 @@ func bindNode(vm *VM, root string, load func(string) ([]byte, error)) error {
 		return err
 	}
 	vm.setHidden("__process", proc)
+	buf, err := vm.evalValue(bufferJS, "<buffer>")
+	if err != nil {
+		return err
+	}
+	vm.setHidden("__bufferMethods", buf)
 	return vm.evalHere(nodeJS, "<node>")
+}
+
+// decodeBase64 reads base64 as Node does: either alphabet, with or without padding, line breaks skipped, up to the
+// first character that isn't base64.
+func decodeBase64(s string) []byte {
+	clean := make([]byte, 0, len(s))
+	for i := 0; i < len(s); i++ {
+		switch c := s[i]; {
+		case c >= 'A' && c <= 'Z', c >= 'a' && c <= 'z', c >= '0' && c <= '9', c == '+', c == '/':
+			clean = append(clean, c)
+		case c == '-':
+			clean = append(clean, '+')
+		case c == '_':
+			clean = append(clean, '/')
+		case c == ' ', c == '\n', c == '\r', c == '\t':
+		default:
+			i = len(s)
+		}
+	}
+	if len(clean)%4 == 1 {
+		clean = clean[:len(clean)-1] // 6 bits don't make a byte
+	}
+	b, _ := base64.RawStdEncoding.DecodeString(string(clean))
+	return b
+}
+
+// evalValue is evalHere returning the script's value, which the caller owns.
+func (vm *VM) evalValue(code, file string) (JSValue, error) {
+	cc, cf := C.CString(code), C.CString(file)
+	defer C.free(cc)
+	defer C.free(cf)
+	r := C.avm_eval(vm.ctx, cc, uint64(len(code)), cf)
+	if C.avm_is_exception(r) != 0 {
+		return C.avm_undefined(), vm.exception()
+	}
+	return r, nil
 }
 
 // jsPlain converts plain Go data (maps, slices, primitives) into plain JS values through JSON.

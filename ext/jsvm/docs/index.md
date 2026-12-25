@@ -16,7 +16,7 @@ existing hooks run unchanged. On top of that you get:
 - **Imports.** ES modules with `import`/`export`, and `node_modules` packages.
 - **TypeScript.** `.ts` hooks run directly.
 - **Async.** Handlers can `await`, and the app keeps serving other requests while they wait.
-- **Limits.** A runaway script stops with an error instead of taking the app down.
+- **Limits.** Set a memory or time limit, and a runaway script stops with an error instead of taking the app down.
 
 Each app gets one QuickJS VM. The engine is pure Go, so builds need no cgo, as with stock PocketBase.
 
@@ -265,11 +265,19 @@ the handler picks up again when its result arrives, whether it used `await` or a
 globals, so nothing needs a pool (`--hooksPool` is accepted and ignored).
 
 As in Node.js, the JS itself runs one piece at a time. A handler that computes for a long time holds up the others until it
-finishes or hits its time budget. Keep heavy work out of the request path, or move it into Go.
+finishes, or hits its time limit if you set one. Keep heavy work out of the request path, or move it into Go.
 
 ## 6. Memory and time limits
 
-Each app has a memory cap, and each task has a time budget:
+You can cap the memory an app's JS uses and the time each task takes:
+
+```yaml
+# pocketone.yaml
+app:
+  js_limits:
+    memory: 64MiB
+    task_time: 5s
+```
 
 ```js
 // pb_hooks/limits.pb.js
@@ -292,9 +300,11 @@ Both requests fail and the app keeps running:
 
 Calls to `/hits` right after each one answered normally.
 
-These are the limits in the `pocketone` binary:
+An app you run yourself has no limits until you set them, as in PocketBase. A hook that never ends then holds up the
+app's other JS until you restart it, and one that keeps taking memory ends when the system runs out. On a multisite host
+every app has the limits below:
 
-| Limit | What it counts | Default | `js_limits` key |
+| Limit | What it counts | On a multisite host | `js_limits` key |
 |---|---|---|---|
 | Memory | The JS heap plus the Go objects JS holds, for the whole app | 64 MiB | `memory` |
 | JS time | Time spent running JS in one stretch of a task | 5 s | `task_time` |
@@ -311,7 +321,7 @@ Time in a hook event's `e.next()` or `await e.next.async()` counts toward no tim
 rest of the request does.
 
 So a handler can await a slow provider call for a minute or two, and a loop of awaits can run for several minutes,
-while a loop that computes without awaiting is still stopped after 5 s:
+while a loop that computes without awaiting is still stopped at the JS time limit:
 
 ```js
 // pb_hooks/long.pb.js
@@ -331,7 +341,8 @@ before that call, `e.next()` and `e.next.async()` throw, so put cleanup that mus
 promise) keeps running after the handler returns. Work that another request also waits for, such as a lookup both share
 through one promise, goes on for that request.
 
-Change the limits in `pocketone.yaml` ([pocketone.yaml](/docs/pocketone-yaml)):
+Set limits for your own app in `pocketone.yaml` ([pocketone.yaml](/docs/pocketone-yaml)). Each one you leave out stays
+off:
 
 ```yaml
 app:
@@ -346,8 +357,8 @@ With `task_time: 1s`, `/spin` stopped after 1.0 s instead of 5. A custom Go buil
 `jsvm.Config.VM` ([JSVM](/docs/extensions/jsvm#configure)). On a multisite host each app has its own VM and its own
 limits, so one app's runaway script doesn't stop the others.
 
-Migrations get a higher memory limit, 512 MiB, while they run, so a large one-off data import fits; the app's limit
-goes back to 64 MiB before it serves requests. Each migration file is read only when it runs and freed afterwards, so
+Where memory is limited, migrations get 512 MiB while they run, so a large one-off data import fits; the app's own limit
+is back before it serves requests. Each migration file is read only when it runs and freed afterwards, so
 applied migrations take no memory ([Migrations](/docs/migrations#files-load-only-when-they-run)). A custom Go build
 sets this with `jsvm.Config.MigrationMemoryLimit`.
 

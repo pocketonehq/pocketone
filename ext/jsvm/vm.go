@@ -21,6 +21,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"golang.org/x/text/collate"
+
 	lib "pocketone.dev/quickjs"
 	"pocketone.dev/quickjs/libc"
 )
@@ -102,6 +104,7 @@ type VM struct {
 	// loop only (collectIfFull): JS ran out of memory since the last collection; no collection before gcAfter
 	outOfMemory bool
 	gcAfter     time.Time
+	goGCAt      int64        // see collectGo
 	statGCs     atomic.Int64 // collections collectIfFull ran
 
 	// see continuations.go
@@ -138,6 +141,8 @@ type VM struct {
 	jsonBuf   []byte // JSON.stringify's buffer, kept between calls while small
 
 	sliceProto JSValue               // prototype of Go slices: Array methods
+	errProto   JSValue               // GoError.prototype
+	collator   *collate.Collator     // for localeCompare, made at its first use
 	objProto   JSValue               // prototype of Go objects (toJSON, toString, ...); constructors' prototypes inherit it
 	mods       *moduleState          // require() and import resolution (set by bindNode)
 	srcMaps    map[string]*sourceMap // TypeScript files by the name in stack traces
@@ -393,6 +398,7 @@ func (vm *VM) teardown() {
 	vm.clearTimers(func(*jsTimer) bool { return true })
 	vm.free_(vm.sliceProto)
 	vm.free_(vm.objProto)
+	vm.free_(vm.errProto)
 	for r := range vm.refs {
 		vm.free_(r.v)
 	}
@@ -569,6 +575,7 @@ func (vm *VM) waitSettled(ch chan settled) settled {
 // ---- handles ----
 
 func (vm *VM) newHandle(e entry) (uint32, error) {
+	vm.collectGo(e.bytes)
 	if vm.goBytes+e.bytes > vm.cfg.MemoryLimit {
 		vm.outOfMemory = true // unreachable JS objects may hold the Go objects: collect after this task
 		return 0, fmt.Errorf("out of memory: Go objects held by JS would exceed %d bytes", vm.cfg.MemoryLimit)
@@ -650,9 +657,18 @@ func (vm *VM) throw(err error) JSValue {
 	if vm.unwinding() {
 		return C.throwUncatchable(vm.ctx, ErrClosed.Error())
 	}
+	// What this VM's JS threw through Go code (a transaction, a hook) is thrown again as it was.
+	if t, ok := err.(interface{ thrownIn(*VM) (JSValue, bool) }); ok {
+		if v, ok := t.thrownIn(vm); ok {
+			return C.JS_Throw(vm.ctx, v)
+		}
+	}
 	// A Go error stays reachable from JS as e.value, and comes back to Go unchanged if rethrown.
 	msg := err.Error()
 	ex := C.JS_NewError(vm.ctx)
+	if C.avm_tag(vm.errProto) == C.JS_TAG_OBJECT {
+		C.avm_set_proto(vm.ctx, ex, vm.errProto)
+	}
 	ms := vm.str(msg)
 	cs := C.CString("message")
 	C.JS_SetPropertyStr(vm.ctx, ex, cs, ms)
@@ -680,7 +696,7 @@ func (vm *VM) exception() (err error) {
 	if C.avm_tag(ex) == C.JS_TAG_OBJECT {
 		if h := C.avm_handle_of(vm.a, ex); h != 0 {
 			if err, ok := vm.handles[h].v.Interface().(error); ok {
-				return err
+				return &thrownGoError{error: err, js: vm.keep(ex)}
 			}
 		}
 		cv := C.CString("value")
@@ -717,15 +733,47 @@ func (vm *VM) exception() (err error) {
 			thrown = tv.Interface()
 		}
 		if C.avm_tag(stack) == C.JS_TAG_STRING {
-			return &JSError{Message: msg, Stack: vm.remapStack(vm.goString(stack)), Value: thrown, Msg: short}
+			return &JSError{Message: msg, Stack: vm.remapStack(vm.goString(stack)), Value: thrown, Msg: short, js: vm.keepError(ex, msg)}
 		}
-		return &JSError{Message: msg, Value: thrown, Msg: short}
+		return &JSError{Message: msg, Value: thrown, Msg: short, js: vm.keepError(ex, msg)}
 	}
 	if C.avm_tag(ex) == C.JS_TAG_NULL {
 		// QuickJS throws null when it can't even allocate the error object
 		return &JSError{Message: "InternalError: out of memory"}
 	}
-	return &JSError{Message: vm.goString(ex)}
+	return &JSError{Message: vm.goString(ex), js: vm.keep(ex)}
+}
+
+// keep holds what JS threw, for throw to throw it again.
+func (vm *VM) keep(ex JSValue) *jsValue { return vm.value(C.avm_dup(vm.ctx, ex)).(*jsValue) }
+
+// keepError is keep, but nil for the errors that stop JS: Go code that gets one passes on an error JS can catch.
+func (vm *VM) keepError(ex JSValue, msg string) *jsValue {
+	if strings.HasPrefix(msg, "InternalError: ") {
+		return nil
+	}
+	return vm.keep(ex)
+}
+
+// thrownGoError is a Go error JS threw itself (throw new BadRequestError("...")), rather than one a Go call failed
+// with: caught again in JS, it is that same value.
+type thrownGoError struct {
+	error
+	js *jsValue
+}
+
+func (e *thrownGoError) Unwrap() error { return e.error }
+
+func (e *thrownGoError) thrownIn(vm *VM) (JSValue, bool) { return e.js.in(vm) }
+
+func (e *JSError) thrownIn(vm *VM) (JSValue, bool) { return e.js.in(vm) }
+
+// in is v for JS of vm, which owns the result; ok is false when v is nil or another VM's.
+func (v *jsValue) in(vm *VM) (JSValue, bool) {
+	if v == nil || v.vm != vm {
+		return C.avm_undefined(), false
+	}
+	return C.avm_dup(vm.ctx, v.v), true
 }
 
 // JSError is a JS exception as a Go error.
@@ -735,6 +783,8 @@ type JSError struct {
 	Msg string
 	// Value is what JS threw, exported (an object's own enumerable properties as a map).
 	Value any
+
+	js *jsValue // what JS threw, nil for an error that stopped it
 }
 
 // Error is the message, then where it was thrown (the top stack frame's file:line:col), like goja's exceptions.

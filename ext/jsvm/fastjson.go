@@ -2,7 +2,6 @@ package jsvm
 
 import (
 	"bytes"
-	"encoding/json"
 	"math"
 	"strconv"
 	"unicode/utf16"
@@ -415,7 +414,7 @@ func (w *jsonWriter) goValue(v JSValue) (st jsonStatus) {
 	if _, own := vm.lookup(e.v, "toJSON"); own {
 		return jsonLeave
 	}
-	b, err := json.Marshal(e.v.Interface())
+	b, err := marshalGo(e.v)
 	if err != nil || len(b)+len(w.buf) > w.limit {
 		return jsonLeave
 	}

@@ -92,7 +92,8 @@ module.exports = {
 }
 ```
 
-A stream stays open for at most the app's await time (15 minutes unless `pocketone.yaml` sets `js_limits.await_time`).
+A stream stays open for at most the app's await time: `js_limits.await_time` in `pocketone.yaml` (no limit unless you
+set it), 15 minutes on a multisite host.
 `EventSource` and Datastar reconnect when it ends. To stream record changes, see
 [`ctx.realtime.subscribe()`](../plugins/realtime.md#listening-to-record-changes).
 

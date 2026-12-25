@@ -61,6 +61,7 @@ type stack struct {
 	below   *stack
 	outer   int
 	slots   int   // in use while it waits
+	nested  int   // how deep in an object or array fromJS is
 	charged int64 // against MemoryLimit while it waits
 }
 

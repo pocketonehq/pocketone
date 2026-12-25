@@ -77,7 +77,7 @@ func AppFromConfig(cfg *config.Config) (App, error) {
 			HooksDir:      resolve(a.HooksDir),
 			MigrationsDir: resolve(a.MigrationsDir),
 			HooksPoolSize: pool,
-			VM: jsvm.VMConfig{ // 0 keeps each of ext/jsvm's defaults
+			VM: jsvm.VMConfig{ // 0: no limit (Set.Register)
 				MemoryLimit: int64(a.JSLimits.Memory),
 				TaskBudget:  a.JSLimits.TaskTime,
 				TaskWall:    a.JSLimits.TaskWall,

@@ -53,6 +53,11 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - **Key-Value Store:** only code in the app reaches it: its HTTP API, `pocketone remote kv`, MCP tools and token scopes are gone. Follow [its upgrade steps](ext/kv/CHANGELOG.md).
 - **Turning the Key-Value Store off** (`kv: {enabled: false}`) now turns off the extensions that keep their settings in it: Access, API URL, Billing, Bulk Mail, Creem, LLM, LLM Search, llms.txt, OAuth Server, Paddle, robots.txt, Amazon SES, sitemap.xml and Stripe. Remove the switch if you use any of them. Go builds that register one of these add `kv.New()`.
 
+### Changed
+
+- **No JS limits on your own app.** An app run by the `pocketone` binary has no limit on its hooks' memory, running time, `sleep()` or recursion below 40,000 calls, as with PocketBase. Before, JS stopped at 64 MiB, 5 seconds of computing or 30 seconds in all, and `sleep()` returned after 10 seconds. To keep the old limits, set `app: js_limits: {memory: 64MiB, task_time: 5s, task_wall: 30s, await_time: 15m}` in `pocketone.yaml`. Apps on an isolates host keep their limits.
+- Hooks written for PocketBase get the same sort order, error messages, `Buffer`, `require("util")` and bytes in JSON here. See [the JS engine's changes](ext/jsvm/CHANGELOG.md).
+
 ### Fixed
 
 - An app that has stopped is freed from memory. Before, any contract call an app made kept it in memory until the process ended, so on a multisite host every stopped or restarted instance added to it.

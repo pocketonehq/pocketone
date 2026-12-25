@@ -10,15 +10,25 @@ Sections named after a PocketOne release are from before extensions had versions
 ### Added
 
 - A Go function that takes a `context.Context` gets the transaction its caller runs in with it: `extkit.AppFor(ctx, app)` is the app to read and write with.
+- `require("util")`, `require("buffer")`, `require("process")` and `require("console")`, also as `node:...` and with `import`, as in PocketBase: `util` has `format`. A package of the same name in `node_modules` wins over the plain name.
+- `Buffer` has the methods PocketBase's has: `equals`, `write`, the `read...` and `write...` number methods, and ranges in `toString(encoding, start, end)`.
+- `jsvm.NoLimit` and `VMConfig.OrNoLimits()` turn limits off, for an app that is alone in its process.
 
 ### Changed
 
 - `$app.save()`, `$app.delete()`, `$app.runInTransaction()` and the collection and view writes throw when called through an app outside the transaction the code runs in. Before, they waited forever and held up every other write. Use the transaction's app. The `.async` forms aren't checked.
+- An error thrown inside `runInTransaction`, or any Go call that runs a JS function, is caught as the value that was thrown, with its own message, class and properties. Before, it was a new `Error` with the file and line added to its message.
+- An error from a Go call is a `GoError`, as in PocketBase: `String(err)` is `GoError: ...`. Its `message` and `value` are the same as before.
+- `JSON.stringify` of bytes (`toBytes("hi")`) is an array of numbers, as in PocketBase. Before, it was base64 text. `e.json` still sends base64, as PocketBase does.
+- `localeCompare` sorts in dictionary order (`a`, `B`, `é`, `z`), as in PocketBase. Before, it compared character codes.
+- `Buffer.from` with bad hex or base64 returns the part before the bad character, as Node does. Before, it threw.
 
 ### Fixed
 
 - In a function Go calls back while a plain call runs (`runInTransaction`'s callback in a hook, say), `$app` is the handler's own, as in the rest of the handler. Before, it was the app's.
-
+- A function kept in `$app.store()`, on its own or in an object, can be called when read back.
+- Passing Go an object that refers to itself throws an error that says so. Before, it ran out of memory.
+- `Close` stops a script that never ends after 5 seconds, whatever its time limit.
 - `jsvm.Register` stops the VM it started when a hook or migration file fails to load. Before, the VM stayed in memory.
 - Closing a VM frees it even when Go code still holds JS values from it. Before, all of its memory (about 0.4 MB) stayed allocated, most often after a hook file failed to load.
 

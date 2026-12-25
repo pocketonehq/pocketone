@@ -145,19 +145,75 @@ declare var process: {
 };
 
 /**
- * A small Node-style Buffer: bytes with utf8, base64, base64url, hex and latin1 conversions.
+ * A Node-style Buffer: bytes with utf8, base64, base64url, hex and latin1 conversions, and numbers read and written
+ * at an offset.
  *
  * @group PocketOne
  */
 declare class Buffer extends Uint8Array {
   static from(value: string, encoding?: BufferEncoding): Buffer;
   static from(value: ArrayBuffer | ArrayLike<number> | Iterable<number>): Buffer;
-  static alloc(size: number, fill?: number | string): Buffer;
+  static alloc(size: number, fill?: number | string, encoding?: BufferEncoding): Buffer;
   static isBuffer(value: any): value is Buffer;
   static byteLength(value: string, encoding?: BufferEncoding): number;
-  static concat(list: ArrayLike<Uint8Array>): Buffer;
-  toString(encoding?: BufferEncoding): string;
+  static concat(list: ArrayLike<Uint8Array>, totalLength?: number): Buffer;
+  equals(other: Uint8Array): boolean;
+  /** Writes text at offset and returns how many bytes it wrote. */
+  write(text: string, offset?: number, length?: number, encoding?: BufferEncoding): number;
+  readInt8(offset?: number): number;
+  writeInt8(value: number, offset?: number): number;
+  readUInt8(offset?: number): number;
+  writeUInt8(value: number, offset?: number): number;
+  readInt16BE(offset?: number): number;
+  writeInt16BE(value: number, offset?: number): number;
+  readInt16LE(offset?: number): number;
+  writeInt16LE(value: number, offset?: number): number;
+  readUInt16BE(offset?: number): number;
+  writeUInt16BE(value: number, offset?: number): number;
+  readUInt16LE(offset?: number): number;
+  writeUInt16LE(value: number, offset?: number): number;
+  readInt32BE(offset?: number): number;
+  writeInt32BE(value: number, offset?: number): number;
+  readInt32LE(offset?: number): number;
+  writeInt32LE(value: number, offset?: number): number;
+  readUInt32BE(offset?: number): number;
+  writeUInt32BE(value: number, offset?: number): number;
+  readUInt32LE(offset?: number): number;
+  writeUInt32LE(value: number, offset?: number): number;
+  readFloatBE(offset?: number): number;
+  writeFloatBE(value: number, offset?: number): number;
+  readFloatLE(offset?: number): number;
+  writeFloatLE(value: number, offset?: number): number;
+  readDoubleBE(offset?: number): number;
+  writeDoubleBE(value: number, offset?: number): number;
+  readDoubleLE(offset?: number): number;
+  writeDoubleLE(value: number, offset?: number): number;
+  readBigInt64BE(offset?: number): bigint;
+  writeBigInt64BE(value: bigint, offset?: number): number;
+  readBigInt64LE(offset?: number): bigint;
+  writeBigInt64LE(value: bigint, offset?: number): number;
+  readBigUInt64BE(offset?: number): bigint;
+  writeBigUInt64BE(value: bigint, offset?: number): number;
+  readBigUInt64LE(offset?: number): bigint;
+  writeBigUInt64LE(value: bigint, offset?: number): number;
+  readIntBE(offset: number, byteLength: number): number;
+  writeIntBE(value: number, offset: number, byteLength: number): number;
+  readIntLE(offset: number, byteLength: number): number;
+  writeIntLE(value: number, offset: number, byteLength: number): number;
+  readUIntBE(offset: number, byteLength: number): number;
+  writeUIntBE(value: number, offset: number, byteLength: number): number;
+  readUIntLE(offset: number, byteLength: number): number;
+  writeUIntLE(value: number, offset: number, byteLength: number): number;
+  toString(encoding?: BufferEncoding, start?: number, end?: number): string;
   toJSON(): { type: "Buffer"; data: number[] };
+}
+/**
+ * What a failed Go call ($app.findRecordById, $http.send, ...) throws: value is the Go error.
+ *
+ * @group PocketOne
+ */
+declare class GoError extends Error {
+  value: any;
 }
 /** @group PocketOne */
 type BufferEncoding = "utf8" | "utf-8" | "base64" | "base64url" | "hex" | "latin1" | "binary";

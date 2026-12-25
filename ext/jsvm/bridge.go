@@ -236,6 +236,10 @@ func estimate(v reflect.Value) int64 {
 
 // ---- JS -> Go ----
 
+// maxNested is how deep an object passed to Go may be nested: each level takes Go stack, and one that refers to itself
+// has no end.
+const maxNested = 5000
+
 func (vm *VM) fromJS(v JSValue, t reflect.Type) (reflect.Value, error) {
 	if t == nil {
 		t = anyType
@@ -301,6 +305,12 @@ func (vm *VM) fromJS(v JSValue, t reflect.Type) (reflect.Value, error) {
 		}
 		return convertPrim(reflect.ValueOf(s), t)
 	case C.JS_TAG_OBJECT:
+		st := vm.top
+		if st.nested >= maxNested {
+			return reflect.Value{}, fmt.Errorf("an object that refers to itself, or nested more than %d levels deep, can't be passed to Go", maxNested)
+		}
+		st.nested++
+		defer func() { st.nested-- }()
 		if plainOK && (t == anyType || t == anyMapType) {
 			if out, ok := vm.plainToGo(v, 0); ok {
 				if t == anyType {
@@ -318,6 +328,12 @@ func (vm *VM) fromJS(v JSValue, t reflect.Type) (reflect.Value, error) {
 		}
 		if C.avm_is_array(vm.ctx, v) != 0 {
 			return vm.arrayToGo(v, t)
+		}
+		// a function where Go takes any value ($app.store().set("fn", f)) stays itself: read back, it can be called
+		if t.Kind() == reflect.Interface && jsValueType.AssignableTo(t) && C.avm_is_function(vm.ctx, v) != 0 {
+			r := reflect.New(t).Elem()
+			r.Set(reflect.ValueOf(vm.keep(v)))
+			return r, nil
 		}
 		if t.Kind() == reflect.Interface || t.Kind() == reflect.Map {
 			return vm.objectToGo(v, t)
@@ -346,6 +362,8 @@ func (vm *VM) fromJS(v JSValue, t reflect.Type) (reflect.Value, error) {
 var (
 	anyType    = reflect.TypeOf((*any)(nil)).Elem()
 	anyMapType = reflect.TypeOf(map[string]any{})
+
+	jsValueType = reflect.TypeOf((*jsValue)(nil))
 )
 
 func convertPrim(v reflect.Value, t reflect.Type) (reflect.Value, error) {

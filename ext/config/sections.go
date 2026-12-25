@@ -56,7 +56,7 @@ type ServerTLS struct {
 //	  hooks_dir: ./pb_hooks
 //	  migrations_dir: ./pb_migrations
 //	  env_allow: [STRIPE_KEY]       # .env names the app (and its JS hooks) may read; default none
-//	  js_limits:                    # QuickJS limits; each defaults when left out
+//	  js_limits:                    # QuickJS limits; none unless set here
 //	    memory: 128MiB
 //	    task_time: 10s
 //	    task_wall: 60s
@@ -71,15 +71,15 @@ type AppConfig struct {
 	HooksPool     int           `yaml:"hooks_pool" doc:"Only with jsvm: goja: how many JS runtimes are kept ready for hooks. Default 15. The --hooksPool flag wins."`
 	MigrationsDir string        `yaml:"migrations_dir" doc:"The migrations folder. Default: pb_migrations next to pb_data. The --migrationsDir flag wins."`
 	EnvAllow      []string      `yaml:"env_allow" doc:"Names from the .env the app and its JS hooks may read. Default none."`
-	JSLimits      JSLimits      `yaml:"js_limits" doc:"Limits on the JS engine (jsvm: quickjs): a runaway hook stops with an error and the app keeps serving."`
+	JSLimits      JSLimits      `yaml:"js_limits" doc:"Limits on the JS engine (jsvm: quickjs), none by default, as in PocketBase. With them, a runaway hook stops with an error and the app keeps serving."`
 }
 
-// JSLimits are the QuickJS engine's limits for the app (ext/jsvm's VMConfig); 0 keeps each default.
+// JSLimits are the QuickJS engine's limits for the app (ext/jsvm's VMConfig); 0 is no limit.
 type JSLimits struct {
-	Memory    Size          `yaml:"memory" doc:"The app's JS memory: the JS heap plus the Go objects JS holds, such as 128MiB. Default 64MiB."`
-	TaskTime  time.Duration `yaml:"task_time" doc:"JS time one stretch of a task (a request, a hook, a cron job, each part between awaits) may use, Go calls and waits not counted, such as 10s. Default 5s."`
-	TaskWall  time.Duration `yaml:"task_wall" doc:"Wall time one stretch of JS may take, sync Go calls included, such as 60s; an async handler's awaits end a stretch and don't count. Default 30s."`
-	AwaitTime time.Duration `yaml:"await_time" doc:"How long an async handler (a request, a hook, a cron job) may take in all, awaits included, such as 30m; past it, or when the client goes away, the handler stops at its next await. Default 15m."`
+	Memory    Size          `yaml:"memory" doc:"The app's JS memory: the JS heap plus the Go objects JS holds, such as 128MiB. Default no limit."`
+	TaskTime  time.Duration `yaml:"task_time" doc:"JS time one stretch of a task (a request, a hook, a cron job, each part between awaits) may use, Go calls and waits not counted, such as 10s. Default no limit."`
+	TaskWall  time.Duration `yaml:"task_wall" doc:"Wall time one stretch of JS may take, sync Go calls included, such as 60s; an async handler's awaits end a stretch and don't count. Default no limit."`
+	AwaitTime time.Duration `yaml:"await_time" doc:"How long an async handler (a request, a hook, a cron job) may take in all, awaits included, such as 30m; past it, or when the client goes away, the handler stops at its next await. Default no limit."`
 }
 
 // Server and App are the sections this package owns. (A multisite host is the `multisite` section, ext/multisite;

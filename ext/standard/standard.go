@@ -320,7 +320,9 @@ func (s *Set) NewApp(cfg pocketbase.Config, jsCfg jsvm.Config) *pocketbase.Pocke
 }
 
 // Register sets the set up on an app you built yourself: Prepare, jsvm with the set's JS extensions and binds
-// (chained before jsCfg.OnInit), Finish.
+// (chained before jsCfg.OnInit), Finish. The app is taken to be the only one in its process, so its JS has no time or
+// memory limits, as on PocketBase's engine, except those jsCfg.VM sets. A host of many apps (ext/pocker) registers
+// ext/jsvm itself, with limits.
 func (s *Set) Register(app core.App, jsCfg jsvm.Config) error {
 	return s.RegisterWith(app, func(app core.App) error {
 		jsCfg.Extensions = append(jsCfg.Extensions, s.JSExtensions(app)...)
@@ -331,6 +333,7 @@ func (s *Set) Register(app core.App, jsCfg jsvm.Config) error {
 				userInit(rt)
 			}
 		}
+		jsCfg.VM = jsCfg.VM.OrNoLimits()
 		return jsvm.Register(app, jsCfg)
 	})
 }

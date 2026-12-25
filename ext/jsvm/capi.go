@@ -9,6 +9,7 @@ package jsvm
 
 import (
 	"math"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -462,7 +463,10 @@ func moduleLoad(tls *libc.TLS, ctx, name, opaque uintptr) uintptr {
 // ---- runtime ----
 
 func (cshim) JS_RunGC(a *AVM)                    { lib.XJS_RunGC(a.tls, a.rt) }
-func (cshim) JS_SetMemoryLimit(a *AVM, n uint64) { lib.XJS_SetMemoryLimit(a.tls, a.rt, tsize(n)) }
+func (cshim) JS_SetMemoryLimit(a *AVM, n uint64) { lib.XJS_SetMemoryLimit(a.tls, a.rt, memSize(n)) }
+
+// memSize is n as a size_t, the largest one on a 32-bit system that can't hold n.
+func memSize(n uint64) lib.Tsize_t { return tsize(min(n, uint64(^uintptr(0)))) }
 
 func (cshim) avm_mem_used(a *AVM) uint64 {
 	size := int(unsafe.Sizeof(lib.TJSMemoryUsage{}))
@@ -593,6 +597,12 @@ func initClasses() {
 // v0.13 counts the same slots but defaults to 1000).
 const defaultStackSlots = 5000
 
+// maxStackSlots is StackSize with NoLimit. A JS call grows its goroutine's stack by up to about 2 KB per slot (measured
+// over callbacks, getters, proxies, JSON hooks, generators and calls through Go), and a hook that saves records of its
+// own collection by more, for PocketBase's own frames. Go kills the process when a stack has to grow past 512 MB (128 MB
+// on 32-bit).
+const maxStackSlots = 10_000 << (strconv.IntSize / 64 * 2) // 40,000, or 10,000 on 32-bit
+
 // avm_new creates the runtime, context, classes and interrupt handler; with the caller holding the turn.
 // stackSlots is in TLS stack slots (about one per JS call frame).
 func (cshim) avm_new(id uintptr, memLimit, stackSlots uint64) *AVM {
@@ -603,7 +613,7 @@ func (cshim) avm_new(id uintptr, memLimit, stackSlots uint64) *AVM {
 	lib.XJS_SetRuntimeOpaque(tls, a.rt, id)
 	lib.XJS_SetMaxStackSize(tls, a.rt, tsize(stackSlots))
 	if memLimit > 0 {
-		lib.XJS_SetMemoryLimit(tls, a.rt, tsize(memLimit))
+		lib.XJS_SetMemoryLimit(tls, a.rt, memSize(memLimit))
 	}
 	lib.XJS_SetInterruptHandler(tls, a.rt, fp(interruptHandler), id)
 	lib.XJS_SetModuleLoaderFunc(tls, a.rt, fp(moduleNormalize), fp(moduleLoad), id)
@@ -637,7 +647,7 @@ func interruptHandler(tls *libc.TLS, rt, opaque uintptr) int32 {
 		return 0
 	}
 	a := vm.a
-	if atomic.LoadInt32(&a.interrupt) != 0 {
+	if atomic.LoadInt32(&a.interrupt) != 0 || vm.forced.Load() { // forced: Close stopped waiting for this JS
 		a.interrupts++
 		return 1
 	}

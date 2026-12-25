@@ -59,11 +59,14 @@ The module is `pocketone.dev/ext/jsvm`.
 - `MigrationMemoryLimit`: the VM's memory limit while a migration file loads and runs (default 512 MiB). Migration
   files are evaluated only when they run, not at every start: one already applied is never parsed again. A file with
   no `migrate()` call, and an ES module (`.mjs`, `.mts`), is still evaluated at start.
-- `VM`: the limits. `MemoryLimit` (JS heap plus the Go objects JS holds, default 64 MiB), `TaskBudget` (JS time per
+- `VM`: the limits. The defaults here are for a host that runs several owners' apps in one process. For an app that is
+  alone in its process, `jsvm.VMConfig{}.OrNoLimits()` turns off the time, memory and recursion limits you leave at 0, or
+  set one to `jsvm.NoLimit`; `standard.Set.Register`, which the `pocketone` binary uses, does this. `MemoryLimit` (JS heap plus the Go objects JS holds, default 64 MiB), `TaskBudget` (JS time per
   stretch, default 5 s), `TaskWall` (wall time per stretch, sync Go calls included, default 30 s), `AwaitLimit` (a
   whole async handler, awaits included, default 15 min), `WaitTimeout` (a handler's synchronous part, queue wait
   included, default 30 s), `QueueSize` (calls waiting to start, default 1024), `MaxAsync` (`.async` calls in flight,
-  default 256; `e.next.async()` doesn't count), `MaxTimers` (timers pending at once, default 1024). Each call waiting
+  default 256; `e.next.async()` doesn't count), `MaxTimers` (timers pending at once, default 1024), `MaxSleep` (the
+  longest `sleep()`, default 10 s), `StackSize` (how deep JS calls may nest, default 5,000; `NoLimit` is 40,000). Each call waiting
   in Go counts 24 KiB toward `MemoryLimit`, plus 8 KiB for each JS function call it waits inside beyond the first few;
   when it's full, the next call that would wait throws and those already waiting go on. A stretch is the JS between two `await`s, so time spent awaiting an `.async` call counts only toward
   `AwaitLimit`. Time in a hook event's `next()` or `next.async()` counts toward none of them, since it lasts as long as

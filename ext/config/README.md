@@ -66,7 +66,7 @@ app:
   dir: ./pb_data
   hooks_dir: ./pb_hooks
   env_allow: [STRIPE_KEY]
-  js_limits:          # the JS engine's limits for the app
+  js_limits:          # limits on the app's JS; none unless set here
     memory: 128MiB
     task_time: 10s
     await_time: 30m

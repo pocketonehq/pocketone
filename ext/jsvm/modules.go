@@ -35,7 +35,7 @@ func (m *moduleState) read(p string) ([]byte, bool) {
 }
 
 // resolve finds spec from dir the way Node does: a relative or absolute path (trying the extensions and index files),
-// else a package in the nearest node_modules. esm picks the "import" condition of a package's "exports".
+// else a package in the nearest node_modules, else a built-in module. esm picks the "import" condition of a package's "exports".
 func (m *moduleState) resolve(dir, spec string, esm bool) (string, []byte, bool) {
 	if strings.HasPrefix(spec, "file://") {
 		spec = strings.TrimPrefix(spec, "file://")
@@ -47,12 +47,15 @@ func (m *moduleState) resolve(dir, spec string, esm bool) (string, []byte, bool)
 		}
 		return m.tryFile(filepath.Clean(p), esm)
 	}
+	if strings.HasPrefix(spec, nodePrefix) {
+		return builtinModule(spec)
+	}
 	for d := dir; ; d = filepath.Dir(d) {
 		if f, b, ok := m.tryFile(filepath.Join(d, "node_modules", spec), esm); ok {
 			return f, b, true
 		}
 		if filepath.Dir(d) == d {
-			return "", nil, false
+			return builtinModule(spec)
 		}
 	}
 }

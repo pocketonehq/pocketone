@@ -31,7 +31,7 @@ func TestPockerInstancesGetTheStandardSet(t *testing.T) {
 	if err := os.MkdirAll(hooks, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	probe := `routerAdd("GET", "/probe", (e) => e.json(200, {mcp: typeof $mcp, tokens: typeof $apiTokens}))`
+	probe := `routerAdd("GET", "/probe", (e) => e.json(200, {mcp: typeof $mcp, tokens: typeof $apiTokens}))` + limitsHook
 	if err := os.WriteFile(filepath.Join(hooks, "probe.pb.js"), []byte(probe), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -78,6 +78,10 @@ func TestPockerInstancesGetTheStandardSet(t *testing.T) {
 	}
 	if code, body, _ := do(http.MethodGet, "http://a.test/probe"); code != 200 || !strings.Contains(body, `"mcp":"object"`) || !strings.Contains(body, `"tokens":"object"`) {
 		t.Fatalf("a /probe: %d %q", code, body)
+	}
+	// an instance shares its process with other owners' apps: its JS keeps the engine's limits
+	if code, body, _ := do(http.MethodGet, "http://a.test/limits"); code != 200 || !strings.Contains(body, "out of memory") {
+		t.Fatalf("a /limits: %d %.200s", code, body)
 	}
 	if code, _, _ := do(http.MethodPost, "http://b.test/mcp"); code == http.StatusUnauthorized {
 		t.Fatalf("b has extensions.mcp.enabled: false, but /mcp answered %d", code)

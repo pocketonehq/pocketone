@@ -41,6 +41,21 @@ func (vm *VM) collectIfFull() {
 	}
 }
 
+// goGCStart is how much Go memory JS may hold before a VM without a memory limit collects cycles for it.
+const goGCStart = 64 << 20
+
+// collectGo collects cycles in a VM without a memory limit when the Go objects JS holds have doubled since the last
+// time. QuickJS counts only its own heap, so without this a few small unreachable JS objects could keep a lot of Go
+// memory. With a limit, reaching it is what collects.
+func (vm *VM) collectGo(more int64) {
+	if vm.cfg.MemoryLimit != unlimitedMemory || vm.goBytes+more <= max(vm.goGCAt, goGCStart) {
+		return
+	}
+	C.JS_RunGC(vm.a)
+	vm.statGCs.Add(1)
+	vm.goGCAt = 2 * (vm.goBytes + more)
+}
+
 // noteOutOfMemory collects when err is JS running out of memory.
 func (vm *VM) noteOutOfMemory(err error) {
 	if e, ok := err.(*JSError); ok && strings.HasSuffix(e.Message, "out of memory") {

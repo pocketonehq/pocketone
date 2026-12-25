@@ -197,3 +197,21 @@ func TestExtras(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+// limitsHook takes some 100 MB of JS memory: over the engine's default limit, 64 MiB.
+const limitsHook = `
+routerAdd("GET", "/limits", (e) => {
+	try {
+		const a = []
+		for (let i = 0; i < 100; i++) a.push(new Uint8Array(1 << 20))
+		return e.string(200, "took " + a.length + " MB")
+	} catch (err) { return e.string(200, String(err)) }
+})`
+
+// The one app of its process has no JS limits, as on PocketBase's engine, except those it sets.
+func TestSingleAppHasNoJSLimits(t *testing.T) {
+	_, h := newApp(t, standard.New(), map[string]string{"limits.pb.js": limitsHook})
+	if code, body, _ := get(t, h, "/limits"); code != 200 || body != "took 100 MB" {
+		t.Fatalf("%d %.200s", code, body)
+	}
+}

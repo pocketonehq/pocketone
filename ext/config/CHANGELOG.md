@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Changed
+
+- `js_limits` keys left out mean no limit. Before, each had a default (64 MiB, 5 s, 30 s, 15 min).
+
 ## 0.1.1 (2026-11-24)
 
 ### Added
