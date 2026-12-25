@@ -1,5 +1,68 @@
-// Links made for PocketBase's own dashboard (password resets, email confirmations, first setup) look like /_/#/...
-if (location.hash.startsWith('#/') && location.hash.length > 2) location.replace('/_classic/' + location.hash)
+// Links made for PocketBase's own dashboard look like /_/#/..., and what's after # doesn't reach the server.
+{
+  const query = (values) => {
+    const set = Object.entries(values).filter(([, v]) => v)
+    return set.length ? '?' + new URLSearchParams(set) : ''
+  }
+  const moved = {
+    '/collections': (q) => {
+      const name = q.get('collection'), record = q.get('record')
+      if (!name) return 'collections/'
+      return `collections/${encodeURIComponent(name)}` + (record ? '/records/' + encodeURIComponent(record) : '/' + query({ q: q.get('filter'), sort: q.get('sort') }))
+    },
+    '/logs': (q) => 'logs/' + (q.get('logId') ? encodeURIComponent(q.get('logId')) : query({ q: q.get('filter'), superusers: Number(q.get('superuserRequests')) ? '1' : '' })),
+    '/settings': () => 'application/',
+    '/settings/mail': () => 'mail/',
+    '/settings/storage': () => 'storage/',
+    '/settings/backups': () => 'backups/',
+    '/settings/crons': () => 'crons/',
+    '/settings/export-collections': () => 'schema/export',
+    '/settings/import-collections': () => 'schema/import',
+    '/settings/sql': () => 'sql/',
+    '/login': () => '',
+    '/request-password-reset': () => 'login/forgot',
+  }
+  function followHash() {
+    const hash = location.hash
+    if (!hash.startsWith('#/') || hash.length < 3) return
+    const [, action, token] = hash.match(/^#\/(?:auth\/(?=confirm))?(confirm-verification|confirm-password-reset|confirm-email-change|pbinstall)\/([^/?]+)/) ?? []
+    const [path, search] = hash.slice(1).split('?')
+    const to = moved[path.replace(/\/$/, '')]
+    if (!token && !to) return location.replace('/_classic/' + hash) // only PocketBase's dashboard has that page
+    history.replaceState(null, '', location.pathname + location.search)
+    if (to) return location.replace('/_/' + to(new URLSearchParams(search)))
+    // the links in emails, and the one to set up a new app: the token is posted, so it's in no address
+    const form = document.createElement('form'), input = document.createElement('input')
+    form.method = 'post'
+    form.action = '/_/login/' + action
+    form.hidden = true
+    input.name = 'token'
+    input.value = token
+    form.append(input)
+    document.documentElement.append(form)
+    form.submit()
+  }
+  addEventListener('hashchange', followHash)
+  followHash()
+}
+
+// <input type="password" data-reveal>: a button shows what's typed
+for (const input of document.querySelectorAll('[data-reveal]')) {
+  const button = document.createElement('button'), row = document.createElement('div'), focused = input === document.activeElement
+  button.type = 'button'
+  button.textContent = 'Show'
+  button.setAttribute('aria-label', 'Show password')
+  button.setAttribute('aria-pressed', 'false')
+  button.addEventListener('click', () => {
+    const show = input.type === 'password'
+    input.type = show ? 'text' : 'password'
+    button.setAttribute('aria-pressed', String(show))
+  })
+  row.className = 'reveal'
+  input.replaceWith(row)
+  row.append(input, button)
+  if (focused) input.focus() // moving it took the focus away
+}
 
 // The rest is what any page can use. Every page works without it, except where its own text says so.
 

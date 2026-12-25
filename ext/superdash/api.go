@@ -3,8 +3,9 @@ package superdash
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
+	"fmt"
 	"html/template"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -20,7 +21,7 @@ import (
 type dash struct {
 	app     core.App
 	cfg     Config
-	builtin *template.Template // the built-in sign-in page, for an app without templates/v1
+	builtin *template.Template // the built-in template set, for an app without templates/v1
 	api     api
 	site    pagesv1.Site // its pages, made when the app starts serving
 }
@@ -39,55 +40,82 @@ func (a *api) handler() (http.Handler, error) {
 	return a.mux, a.err
 }
 
-// authResult is an auth endpoint's answer.
-type authResult struct {
+// answer is what an endpoint said: the parts these pages use.
+type answer struct {
 	status  int
-	Token   string `json:"token"`
-	MFAId   string `json:"mfaId"`
-	Message string `json:"message"`
+	Token   string         `json:"token"`
+	MFAId   string         `json:"mfaId"`
+	OTPId   string         `json:"otpId"`
+	Message string         `json:"message"`
+	Data    map[string]any `json:"data"` // of an error, by input
+	OAuth2  struct {
+		Providers []struct {
+			Name         string `json:"name"`
+			State        string `json:"state"`
+			AuthURL      string `json:"authURL"` // ends with "redirect_uri="
+			CodeVerifier string `json:"codeVerifier"`
+		} `json:"providers"`
+	} `json:"oauth2"`
 }
 
-// authWithPassword posts to the collection's auth-with-password as the browser behind e.
-func (a *api) authWithPassword(e *core.RequestEvent, collection, identity, password string) (authResult, error) {
+func (a answer) ok() bool { return a.status >= 200 && a.status < 300 }
+
+// wrong is what the endpoint said about an input, "" for nothing.
+func (a answer) wrong(input string) string {
+	about, _ := a.Data[input].(map[string]any)
+	msg, _ := about["message"].(string)
+	return msg
+}
+
+// request is a call to the API.
+type request struct {
+	method, path string
+	token        string // the Authorization header
+	contentType  string
+	body         io.Reader
+}
+
+// auth posts to one of a collection's auth endpoints as the browser behind e.
+func (a *api) auth(e *core.RequestEvent, c *core.Collection, endpoint string, body map[string]string) (answer, error) {
+	return a.post(e, "", "/api/collections/"+url.PathEscape(c.Id)+"/"+endpoint, body)
+}
+
+func (a *api) post(e *core.RequestEvent, token, path string, body map[string]string) (answer, error) {
+	b, err := json.Marshal(body)
+	if err != nil {
+		return answer{}, err
+	}
+	return a.send(e, request{method: http.MethodPost, path: path, token: token, contentType: "application/json", body: bytes.NewReader(b)})
+}
+
+// send makes a call as the browser behind e: its address and proxy headers decide rate limits and the superuser IP
+// allowlist.
+func (a *api) send(e *core.RequestEvent, r request) (answer, error) {
 	h, err := a.handler()
 	if err != nil {
-		return authResult{}, err
+		return answer{}, err
 	}
-	body, err := json.Marshal(map[string]string{"identity": identity, "password": password})
-	if err != nil {
-		return authResult{}, err
-	}
-	req := httptest.NewRequestWithContext(e.Request.Context(), http.MethodPost,
-		"/api/collections/"+url.PathEscape(collection)+"/auth-with-password", bytes.NewReader(body))
-	// the same client: its address and proxy headers decide rate limits and the superuser IP allowlist
+	req := httptest.NewRequestWithContext(e.Request.Context(), r.method, r.path, r.body)
 	req.Header = e.Request.Header.Clone()
-	for _, k := range []string{"Authorization", "Cookie", "Content-Length", "Content-Encoding", "Accept-Encoding"} {
+	for _, k := range []string{"Authorization", "Cookie", "Content-Length", "Content-Type", "Content-Encoding", "Accept-Encoding"} {
 		req.Header.Del(k)
 	}
-	req.Header.Set("Content-Type", "application/json")
+	if r.contentType != "" {
+		req.Header.Set("Content-Type", r.contentType)
+	}
+	if r.token != "" {
+		req.Header.Set("Authorization", r.token)
+	}
 	req.Host, req.RemoteAddr, req.TLS = e.Request.Host, e.Request.RemoteAddr, e.Request.TLS
 
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
-	res := authResult{}
-	if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
-		return res, errors.Join(errors.New("superdash: unexpected answer from auth-with-password"), err)
+	res := answer{}
+	if rec.Body.Len() > 0 {
+		if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
+			return res, fmt.Errorf("superdash: unexpected answer from %s: %w", r.path, err)
+		}
 	}
 	res.status = rec.Code
 	return res, nil
-}
-
-// problem is the page status and message for a sign-in that failed.
-func (r authResult) problem() (int, string) {
-	switch {
-	case r.MFAId != "":
-		return http.StatusForbidden, "This account needs a second sign-in step, which this dashboard doesn't support yet."
-	case r.status == http.StatusBadRequest:
-		return http.StatusUnauthorized, "Wrong email or password."
-	case r.status == http.StatusForbidden:
-		return http.StatusForbidden, "This account isn't allowed to sign in."
-	case r.status == http.StatusTooManyRequests:
-		return r.status, "Too many attempts. Wait a few minutes and try again."
-	}
-	return r.status, "Sign-in failed. Try again."
 }

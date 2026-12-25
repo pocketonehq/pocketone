@@ -8,9 +8,8 @@
 package superdash
 
 import (
-	"cmp"
 	"embed"
-	"fmt"
+	"html/template"
 	"io/fs"
 	"net/http"
 	"slices"
@@ -57,8 +56,8 @@ var templateFiles embed.FS
 
 // Config is the extension's settings (pocketone.yaml's `superdash:` section).
 type Config struct {
-	// Collections are the auth collections whose accounts may sign in. Empty: every auth collection with password
-	// sign-in on. Superusers can always sign in. The password is tried in superusers first, then in this order.
+	// Collections are the auth collections whose accounts may sign in, each in the ways the collection allows. Empty:
+	// every auth collection. Superusers can always sign in. A password is tried in superusers first, then in this order.
 	Collections []string `json:"collections"`
 
 	// AppPages is whether the app's own files in pb_pages/_superdash are used. Default: true. Turn it off to open the
@@ -114,9 +113,7 @@ func (x *Extension) Register(app core.App, layers extkit.Config) error {
 		se.Router.Bind(&hook.Handler[*core.RequestEvent]{
 			Id: "superdashPages", Priority: apis.DefaultBodyLimitMiddlewarePriority - 1, Func: d.serve, // it sets its own body limit
 		})
-		se.Router.GET(LoginPath, func(e *core.RequestEvent) error { return e.Redirect(http.StatusSeeOther, HomePath) })
-		se.Router.POST(LoginPath, d.login).BindFunc(sameOrigin)
-		se.Router.POST(LogoutPath, d.logout).BindFunc(sameOrigin)
+		d.routes(se.Router)
 		if ui.DistDirFS != nil {
 			se.Router.GET(ClassicPath+"{path...}", apis.Static(ui.DistDirFS, false)).BindFunc(classicHeaders).Bind(apis.Gzip())
 		}
@@ -149,7 +146,7 @@ func (d *dash) serve(e *core.RequestEvent) error {
 		if path == HomePath {
 			status = http.StatusOK
 		}
-		return d.signIn(e, status, "", "")
+		return d.signIn(e, status)
 	}
 	if err := http.NewCrossOriginProtection().Check(e.Request); err != nil {
 		return errCrossOrigin(e, err)
@@ -203,43 +200,56 @@ func errCrossOrigin(e *core.RequestEvent, err error) error {
 }
 
 func setSession(e *core.RequestEvent, token string, maxAge int) {
+	setCookie(e, sessionCookie, token, maxAge)
+}
+
+func setCookie(e *core.RequestEvent, name, value string, maxAge int) {
+	// Lax, not Strict: the browser comes back from an OAuth2 provider with these
 	e.SetCookie(&http.Cookie{
-		Name: sessionCookie, Value: token, Path: HomePath, MaxAge: maxAge, HttpOnly: true, SameSite: http.SameSiteLaxMode,
-		// behind a proxy that ends TLS the request itself is plain HTTP
-		Secure: e.IsTLS() || e.Request.Header.Get("X-Forwarded-Proto") == "https",
+		Name: name, Value: value, Path: HomePath, MaxAge: maxAge, HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: overTLS(e),
 	})
 }
 
-// collections lists where an account signing in may be, in the order they are tried: superusers, then the allowed auth
-// collections with password sign-in on (in the setting's order, else by name).
-func (d *dash) collections() ([]string, error) {
-	cols, err := d.app.FindAllCollections(core.CollectionTypeAuth)
-	if err != nil {
-		return nil, err
-	}
-	var users []string
-	for _, c := range cols {
-		if c.Name != core.CollectionNameSuperusers && c.PasswordAuth.Enabled && d.allows(c) {
-			users = append(users, c.Name)
-		}
-	}
-	slices.SortFunc(users, func(a, b string) int {
-		return cmp.Or(cmp.Compare(slices.Index(d.cfg.Collections, a), slices.Index(d.cfg.Collections, b)), strings.Compare(a, b))
-	})
-	return append([]string{core.CollectionNameSuperusers}, users...), nil
+// overTLS is whether the browser uses https. Behind a proxy that ends TLS the request itself is plain HTTP.
+func overTLS(e *core.RequestEvent) bool {
+	return e.IsTLS() || e.Request.Header.Get("X-Forwarded-Proto") == "https"
 }
 
 func (d *dash) allows(c *core.Collection) bool {
 	return c.Name == core.CollectionNameSuperusers || len(d.cfg.Collections) == 0 || slices.Contains(d.cfg.Collections, c.Name)
 }
 
-// PageData is what the sign-in page gets.
+// PageData is what the template set's pages get. Which fields are set depends on the page.
 type PageData struct {
-	AppName  string
-	Accent   string // the dashboard's accent color (Settings), "" for the default
-	Nonce    string // for the page's inline style
-	Identity string
-	Error    string
+	AppName string
+	Accent  string // the dashboard's accent color (Settings), "" for the default
+	Nonce   string // for the page's inline style
+
+	Error  string            // what went wrong
+	Errors map[string]string // the same by input
+	Notice string            // what happened
+
+	// signing in ("signin", "otp", "code", "forgot")
+	Identity  string     // what was typed, or the account's
+	Password  bool       // a password can be tried
+	OTP       bool       // a one-time password can be sent
+	Providers []Provider // OAuth2
+	Second    bool       // the first of two steps is done
+	Again     string     // where to start over
+
+	// the pages of the links in emails, and first setup ("message", "reset-password", "change-email", "setup")
+	Token  string // the link's
+	Email  string // the account's, or its new one
+	Resend bool   // a new verification email can be asked for
+	SignIn bool   // these accounts use the dashboard
+	Forgot bool   // a new password reset email can be asked for here
+}
+
+// Provider is a button to sign in with OAuth2.
+type Provider struct {
+	Label string
+	Logo  template.URL
+	Path  string
 }
 
 // pageHeaders are every page's: never cached, and limited to the dashboard's own files. The result is the nonce for the
@@ -248,6 +258,7 @@ func pageHeaders(e *core.RequestEvent) (nonce string) {
 	nonce = security.RandomString(24)
 	h := e.Response.Header()
 	h.Set("Cache-Control", "no-store")
+	h.Set("Referrer-Policy", "same-origin")
 	h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'self' 'nonce-"+nonce+"'; script-src 'self'; "+
 		"connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 	return nonce
@@ -265,48 +276,14 @@ func (d *dash) signedIn(e *core.RequestEvent) bool {
 	return e.Auth != nil && d.allows(e.Auth.Collection())
 }
 
-func (d *dash) signIn(e *core.RequestEvent, status int, identity, msg string) error {
+// render writes a page of the template set.
+func (d *dash) render(e *core.RequestEvent, page string, status int, data PageData) error {
 	meta := d.app.Settings().Meta
-	data := PageData{AppName: meta.AppName, Accent: meta.AccentColor, Nonce: pageHeaders(e), Identity: identity, Error: msg}
+	data.AppName, data.Accent, data.Nonce = meta.AppName, meta.AccentColor, pageHeaders(e)
 	if t, ok := templatesv1.Contract.Of(d.app); ok {
-		return t.Render(e, TemplateSet, "signin", status, data)
+		return t.Render(e, TemplateSet, page, status, data)
 	}
-	return templatesv1.Write(e, d.builtin, "signin", status, data)
-}
-
-// login finds the account by trying the password in each collection until one takes it, so nobody has to know which
-// collection they are in. Each try is PocketBase's own auth endpoint, so the collection's auth rule, MFA, rate limits,
-// superuser IP allowlist and auth hooks apply as they do over REST.
-func (d *dash) login(e *core.RequestEvent) error {
-	identity, password := strings.TrimSpace(e.Request.PostFormValue("identity")), e.Request.PostFormValue("password")
-	names, err := d.collections()
-	if err != nil {
-		return e.InternalServerError("", err)
-	}
-	var failed authResult // the answer to show: a wrong password only when no collection said more
-	for _, name := range names {
-		res, err := d.api.authWithPassword(e, name, identity, password)
-		if err != nil {
-			return e.InternalServerError("", err)
-		}
-		if res.status == http.StatusOK {
-			rec, err := d.app.FindAuthRecordByToken(res.Token, core.TokenTypeAuth)
-			if err != nil {
-				return e.InternalServerError("", fmt.Errorf("superdash: the auth endpoint's token isn't valid: %w", err))
-			}
-			setSession(e, res.Token, int(rec.Collection().AuthToken.Duration))
-			return e.Redirect(http.StatusSeeOther, HomePath)
-		}
-		if failed.status == 0 || failed.status == http.StatusBadRequest {
-			failed = res
-		}
-		if res.MFAId != "" { // the password was right: this is the account
-			failed = res
-			break
-		}
-	}
-	status, msg := failed.problem()
-	return d.signIn(e, status, identity, msg)
+	return templatesv1.Write(e, d.builtin, page, status, data)
 }
 
 func (d *dash) logout(e *core.RequestEvent) error {

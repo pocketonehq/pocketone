@@ -95,3 +95,10 @@ input[type=color]{width:80px;height:42px;padding:4px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 18px;min-width:150px}
 .tile strong{display:block;font-size:22px}
 .settings+.bar{margin-top:32px}
+.signin form+form,.signin form+.button,.signin .button,.signin .links{margin-top:12px}
+.signin .button{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 12px}
+.signin .button img{background:#fff;border-radius:4px;padding:2px;object-fit:contain}
+.signin .links{text-align:center;font-size:13px}
+.signin details{border-top:1px solid var(--line);padding-top:16px}
+.signin details button{margin-top:14px}
+.reveal{display:flex;gap:8px}.signin .reveal button{width:auto}

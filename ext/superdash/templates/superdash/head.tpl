@@ -3,5 +3,5 @@
 <meta name="robots" content="noindex"><title>{{.AppName}}</title>
 <style nonce="{{.Nonce}}">:root{--accent:{{or .Accent "#1055c9"}}}</style>
 <link rel="stylesheet" href="/_/superdash.css">
-<script src="/_/superdash.js"></script>
+<script src="/_/superdash.js" defer></script>
 </head><body>

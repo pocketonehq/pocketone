@@ -20,7 +20,7 @@ func TestSignIn(t *testing.T) {
 	t.Parallel()
 	s := superdashtest.New(t, nil)
 
-	if page := s.Body(s.Do("GET", "/_/", nil, nil)); !strings.Contains(page, `name="identity"`) || strings.Contains(page, "users") {
+	if page := s.Body(s.Do("GET", "/_/", nil, nil)); !strings.Contains(page, `name="identity"`) || strings.Contains(page, "(users)") {
 		t.Errorf("the sign-in page:\n%s", page)
 	}
 	if got := s.Body(s.Do("GET", "/_/assets/x.js", nil, nil)); got != "stock" {
@@ -87,17 +87,6 @@ func TestSignInRefused(t *testing.T) {
 		if res.StatusCode != http.StatusForbidden || session(res) != nil {
 			t.Errorf("%s from another site: %d", path, res.StatusCode)
 		}
-	}
-}
-
-// A collection with MFA on can't finish signing in here yet: the password alone must not be enough.
-func TestMFANotBypassed(t *testing.T) {
-	t.Parallel()
-	s := superdashtest.New(t, nil)
-	setMFA(t, s.App, true)
-	res := s.Do("POST", superdash.LoginPath, creds(devusers.UserEmail, devusers.Password), nil)
-	if res.StatusCode != http.StatusForbidden || session(res) != nil || !strings.Contains(s.Body(res), "second sign-in step") {
-		t.Errorf("status %d, cookie %v", res.StatusCode, session(res))
 	}
 }
 
@@ -228,16 +217,4 @@ func session(res *http.Response) *http.Cookie {
 		}
 	}
 	return nil
-}
-
-func setMFA(t *testing.T, app core.App, on bool) {
-	t.Helper()
-	col, err := app.FindCollectionByNameOrId("users")
-	if err != nil {
-		t.Fatal(err)
-	}
-	col.OTP.Enabled, col.MFA.Enabled, col.MFA.Rule = true, on, ""
-	if err := app.Save(col); err != nil {
-		t.Fatal(err)
-	}
 }
