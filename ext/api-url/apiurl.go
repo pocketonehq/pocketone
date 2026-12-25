@@ -1,5 +1,5 @@
 // Package apiurl is a PocketOne extension: it provides api-url/v1, one setting for the address this app's API is
-// reached at, edited on Settings → Extensions → API URL.
+// reached at, edited on Site → API URL.
 package apiurl
 
 import (
@@ -98,7 +98,7 @@ func (s section) Save(ctx context.Context, values json.RawMessage) (json.RawMess
 	return s.Get(ctx)
 }
 
-// Notices implements settingsv1.Noticer: Settings → Application says which address extensions use, and the settings of
+// Notices implements settingsv1.Noticer: Site → Application says which address extensions use, and the settings of
 // each extension that uses it say what for.
 func (s section) Notices(context.Context) ([]settingsv1.Notice, error) {
 	u, err := s.address.Get()

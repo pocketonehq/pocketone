@@ -28,7 +28,7 @@ The module is `pocketone.dev/ext/api-url`.
 
 ## Configure
 
-In the dashboard (`/_/`), open **Settings → Extensions → API URL**. A line on **Settings → Application** says which
+In the dashboard (`/_/`), open **Site → API URL**. A line on **Site → Application** says which
 address is in use and links there, and so does a line on the settings page of each extension that uses it.
 
 | Setting | What it does |
@@ -55,8 +55,8 @@ base, err := apiurlv1.Base(app) // https://api.example.com
 | [Bulk Mail](../bulkmail/README.md) | Unsubscribe and email settings links start with this address. |
 | [Billing](../billing/README.md) | Webhook and checkout-page URLs start with it. |
 | [Amazon SES](../ses/README.md) | The SNS endpoint starts with it. |
-| [Settings](../settings/README.md) | Shows the setting in the dashboard, and the lines that link to it. |
-| [Superdash](../superdash/README.md) | Its tabs: Site → API URL. The pages only say what they will hold so far. |
+| [Settings](../settings/README.md) | Reads and saves the setting (settings/v1), and shows the lines that link to it. |
+| [Superdash](../superdash/README.md) | Site → API URL is the form for the setting. |
 
 ## Example
 
