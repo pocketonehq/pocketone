@@ -1,8 +1,6 @@
 ---
 title: "QuickJS and goja: how the engines differ"
 description: PocketBase runs hooks on goja, PocketOne on QuickJS, which works like Node.js. What that changes for a hook file written for PocketBase.
-section: Server code
-nav: QuickJS and goja
 ---
 
 # QuickJS and goja: how the engines differ

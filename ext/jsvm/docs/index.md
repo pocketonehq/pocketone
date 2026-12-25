@@ -3,7 +3,7 @@ title: "QuickJS hooks: async, import and TypeScript"
 description: PocketOne runs pb_hooks on QuickJS, with PocketBase's JS API plus imports, TypeScript, async handlers, shared globals and hard memory and time limits.
 path: /docs/quickjs
 section: Server code
-nav: "QuickJS: the JS engine"
+nav: QuickJS
 ---
 
 # QuickJS hooks: async, import and TypeScript

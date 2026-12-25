@@ -25,7 +25,7 @@
 
 - [Hooks](/docs/hooks)
 - [Custom routes](/docs/routes)
-- [QuickJS: the JS engine](/docs/quickjs)
+- [QuickJS](/docs/quickjs)
 - [WASM modules](/docs/wasm)
 
 # Websites
