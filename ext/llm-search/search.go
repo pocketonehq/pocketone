@@ -61,7 +61,7 @@ func (*Extension) Name() string { return Name }
 
 // Contracts implements extkit.Declarer: it embeds through llm.embed/v1 and keeps its model in kv/v1.
 func (*Extension) Contracts() extkit.Contracts {
-	return extkit.Contracts{Implements: extkit.IDs("llm.search/v1", "dashboard.plugin/v1"), Requires: extkit.IDs("kv/v1"), WorksWith: extkit.IDs("llm.embed/v1", "settings/v1")}
+	return extkit.Contracts{Implements: extkit.IDs("llm.search/v1", "dashboard.plugin/v1"), Requires: extkit.IDs("kv/v1"), WorksWith: extkit.IDs("llm.embed/v1")}
 }
 
 // Register implements extkit.Extension.
@@ -72,6 +72,7 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 	searchv1.Contract.Provide(app, s)
 	s.bindCollections()
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
+		s.bindScreens(e)
 		s.loadFollowers()
 		s.kickWorker()  // resume what was queued before a restart
 		s.resumeReads() // and sources a restart cut off mid-read

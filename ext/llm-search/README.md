@@ -11,8 +11,8 @@ summary: "RAG and hybrid search: knowledge bases (buckets) of files, folders, zi
 LLM Search is retrieval-augmented generation (RAG) for PocketOne apps, part of [AI in your app](../llm/README.md). It
 keeps **buckets**, knowledge bases of your content, and runs the pipeline: **ingestion** (sources become documents,
 documents become chunks that remember their section, lines and record), **embeddings** with the app's one embedding
-model (picked for you from Settings → Extensions → LLM), and **hybrid search** (semantic search by vector similarity and keyword
-search by BM25, merged). Your app makes the bucket it needs; you fill it in the dashboard, **Settings → Extensions → Search**, with
+model (picked for you from your AI providers), and **hybrid search** (semantic search by vector similarity and keyword
+search by BM25, merged). Your app makes the bucket it needs; you fill it in the dashboard, **AI → Search**, with
 **sources**: files, folders and zips you drop, pasted text, web pages and Git repositories it keeps current, or
 collections it keeps in sync. Its **Try a search** and **Try a chat** tabs show what your app gets.
 
@@ -55,26 +55,36 @@ and its keyword index (the SQLite FTS5 table `_llm_search_fts`) come from its ow
 
 ## Configure
 
-Searching needs an AI provider with embedding models in Settings → Extensions → LLM (Vultr's `qwen3-embedding-4b`, say). There's
+Searching needs an AI provider with embedding models in **AI → Providers** (Vultr's `qwen3-embedding-4b`, say). There's
 nothing else to set:
 
 - **The embedding model** is one for the whole app, so every bucket can be searched together. The first time anything
   needs it, Search picks the cheapest embedding model your providers list and keeps it (in kv, `_llm_search/model`).
-  Change it on the page's **Embedding model** tab: every bucket is embedded again in the background, with its progress shown there, and
+  Change it on the **Embedding model** tab: every bucket is embedded again in the background, with its progress shown there, and
   search keeps working meanwhile (chunks not yet done are still found by their words). Content added before there's a
   provider waits, and is embedded once there is one.
 - **Each bucket** has a title, a description of what belongs in it, and limits: at most 2,000 documents and 50 MB of
-  text. A document is at most 10 MB, a zip 100 MB.
+  text. Change them on the bucket's **Settings** tab, where it's also deleted. A document is at most 10 MB, a zip 100 MB.
 
 Turn the extension off on a single app with `llm-search: {enabled: false}` in pocketone.yaml (on a host, an instance's
 `extensions.llm-search`); its collections and data stay.
 
 ## Use
 
+**In the dashboard.** AI → Search in [Superdash](../superdash/README.md) lists the app's buckets, for superusers:
+
+- A bucket's **Sources** tab shows each source with its size, when it was read, and whether it's ready to search, with
+  **Refresh**, **New version** and **Remove**. It follows along while content is embedded.
+- **Documents** lists what the sources became. Open one to see its text, its chunks, what embedding it cost, and why it
+  failed if it did.
+- **Add** takes files, zips and folders, a web page or Git repository, pasted text, or a collection to follow.
+- **Try a search** shows the passages a search finds with their scores, or draws some at random. **Try a chat** answers
+  questions from the buckets you pick, with the passages behind each answer.
+
 **Buckets.** `$llm.search.ensure({ name, title?, description?, owner? })` makes a bucket if it's missing and
 returns it; call it at startup for the bucket your app needs. An existing bucket keeps its settings (only an empty
-title, description or owner is filled in), so your admins' changes stick. The description is what the Search
-screen shows them: say what to load. A name is letters, digits, `-` and `_`, up to 64.
+title, description or owner is filled in), so your admins' changes stick. The description is what the bucket's page
+shows them: say what to load. A name is letters, digits, `-` and `_`, up to 64.
 
 **Sources.** A bucket holds sources, each one tracked unit however many documents it brings:
 
@@ -91,8 +101,8 @@ screen shows them: say what to load. A name is letters, digits, `-` and `_`, up 
 
 A source's name identifies it in its bucket: the file, folder or zip name, the URL, the collection, or the server
 folder's path. Adding one of
-the same name replaces it, and the screen asks first. A new version under another name (`notes-v2.zip` for
-`notes-v1.zip`) replaces the old one when you say so: **Upload a new version** on its row, or `replace: "<old name>"`.
+the same name replaces it, and the dashboard asks first. A new version under another name (`notes-v2.zip` for
+`notes-v1.zip`) replaces the old one when you say so: **New version** on its row, or `replace: "<old name>"`.
 Dropping content that's already in the bucket under another name (same sha256) asks before adding it again. Each
 bucket's sources are its own: replacing `foo.zip` in one bucket leaves a `foo.zip` in another as it was.
 
@@ -162,23 +172,22 @@ document shows what embedding it cost. `qwen3-embedding-4b` on Vultr is $0.05 pe
 | [LLM](../llm/README.md) | Embeds chunks and queries (llm.embed/v1), and adds passages to text calls with `enrich`. Search's own HTTP and MCP API is the [llm.search/v1](../contracts/llm/search/v1/README.md) contract. |
 | [LLM Chat](../llm-chat/README.md) | `enrich` on a chat or a send. |
 | [Key-Value Store](../kv/README.md) | Keeps the app's embedding model. |
-| [Settings](../settings/README.md) | Shows Search's page, Settings → Extensions → Search. Without it there's no page; the API and `$llm.search` still work. |
 | [Sandbox](../sandbox/README.md) | On a Pocker host, its egress guard covers page and repository fetches. |
 | [Multisite](../multisite/README.md) | Each instance keeps its own buckets and model in its own database. |
-| [Superdash](../superdash/README.md) | Its tabs: AI → Search. The pages only say what they will hold so far. |
+| [Superdash](../superdash/README.md) | Its page: AI → Search. Without it there's no page; the API and `$llm.search` still work. |
 
 ## Example
 
 ```go
-// Command example is a PocketBase app with search buckets: the llm extension embeds, search keeps the buckets. Add a
-// provider with embedding models in Settings → Extensions → LLM, run `go run . serve`, open Settings → Extensions → Search, make a
-// bucket and drop Markdown files on it. Or over HTTP as a superuser:
+// Command example is a PocketBase app with search buckets: the llm extension embeds, search keeps the buckets. Run
+// `go run . serve`, give the llm extension a provider with embedding models, then use it over HTTP as a superuser:
 //
-//	POST /api/_c/search/v1/ensure   {"name": "docs"}
-//	POST /api/_c/search/v1/add      {"bucket": "docs", "name": "install.md", "text": "# Install\n..."}
-//	POST /api/_c/search/v1/search   {"buckets": ["docs"], "query": "how do I install it"}
+//	POST /api/_c/llm.search/v1/ensure   {"name": "docs"}
+//	POST /api/_c/llm.search/v1/add      {"bucket": "docs", "name": "install.md", "text": "# Install\n..."}
+//	POST /api/_c/llm.search/v1/search   {"buckets": ["docs"], "query": "how do I install it"}
 //
-// In page code the same is $search.ensure(...), $search.add(...) and await $search.searchAsync(...).
+// In page code the same is $llm.search.ensure(...), $llm.search.add(...) and await $llm.search.searchAsync(...). With
+// Superdash in the build, AI → Search has pages for all of it.
 package main
 
 import (
@@ -191,13 +200,12 @@ import (
 	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/llm"
 	llmsearch "pocketone.dev/ext/llm-search"
-	"pocketone.dev/ext/settings"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app)
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), llm.New(), llmsearch.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), llm.New(), llmsearch.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	if err := app.Start(); err != nil {

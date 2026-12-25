@@ -8,7 +8,9 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- AI → Search in [Superdash](../superdash/README.md). This replaces what the extension showed in PocketBase's dashboard, which is gone. The new pages only say what they will hold so far.
+- AI → Search in [Superdash](../superdash/README.md). Make buckets and set their limits, add and refresh sources, read any document, try a search or a chat, and change the embedding model. It replaces Settings → Extensions → Search in PocketBase's dashboard, which is gone.
+- A bucket's documents are listed 100 to a page, and each has a page with its text, chunks, cost and error.
+- **Draw at random** on **Try a search** shows what `$llm.search.sample` returns.
 
 ## 0.2.0 (2026-12-24)
 
