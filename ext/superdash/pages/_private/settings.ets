@@ -1,30 +1,14 @@
-<% const { info, values } = data.settings -%>
-<p><%= info.description %></p>
-<% if (info.viewPath) { %><p><a href="<%= info.viewPath %>">Open <%= info.viewPath %></a></p><% } %>
-<% if (data.problem) { %><p class="err" role="alert"><%= data.problem %></p><% } %>
-<form method="post" class="settings">
+<% const { info, values, was } = data.settings -%>
+<%- include('problem') %>
+<% if (info.description) { %><p><%= info.description %></p><% } -%>
+<% if (info.viewPath) { %><p><a href="<%= info.viewPath %>">Open <%= info.viewPath %></a></p><% } -%>
+<% if (info.readOnly) { %><p class="muted">Only the host can change these.</p><% } -%>
+<%- include('notices') %>
+<form method="post" class="settings" data-unsaved>
+<input type="hidden" name="was" value="<%= was %>">
 <fieldset<% if (info.readOnly) { %> disabled<% } %>>
-<% for (const f of info.fields) {
-  const v = values[f.key]
-  const attrs = `id="${f.key}" name="${f.key}"` + (f.help ? ` aria-describedby="${f.key}-help"` : '') + (f.required ? ' required' : '')
--%>
-<% if (f.type === 'bool') { -%>
-<label class="check"><input type="checkbox" <%- attrs %><% if (v) { %> checked<% } %>> <%= f.label %></label>
-<% } else { -%>
-<label for="<%= f.key %>"><%= f.label %></label>
-<% if (f.type === 'select') { -%>
-<select <%- attrs %>>
-<% for (const o of f.options) { %><option value="<%= o.value %>"<% if (o.value === v) { %> selected<% } %>><%= o.label %></option><% } %>
-</select>
-<% } else if (f.type === 'textarea') { -%>
-<textarea <%- attrs %> rows="4" placeholder="<%= f.placeholder %>">
-<%= v %></textarea>
-<% } else if (['text', 'url', 'number'].includes(f.type)) { -%>
-<input type="<%= f.type %>" <%- attrs %> value="<%= v %>" placeholder="<%= f.placeholder %>">
-<% } else { throw new Error(`settings: a ${f.type} field can't be shown yet`) } -%>
-<% } -%>
-<% if (f.help) { %><p class="muted help" id="<%= f.key %>-help"><%= f.help %></p><% } %>
-<% } -%>
-<% if (!info.readOnly) { %><button class="primary">Save</button><% } %>
+<%- include('inputs', { fields: info.fields, values, errors: data.errors }) %>
+<%- include('result') %>
+<% if (!info.readOnly) { %><div class="bar"><button class="primary">Save</button><% if (info.testable) { %><button name="action" value="test" data-stay<% if (info.testIf) { %> data-show-if="<%= info.testIf %>"<% } %>>Test</button><% } %></div><% } %>
 </fieldset>
 </form>

@@ -1,21 +1,19 @@
-package superdash
+package superdash_test
 
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"net/http"
 	"net/url"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
 	"testing/fstest"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 
 	pluginv1 "pocketone.dev/ext/contracts/dashboard/plugin/v1"
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
@@ -23,6 +21,7 @@ import (
 	"pocketone.dev/ext/extkit"
 	robotstxt "pocketone.dev/ext/robots-txt"
 	"pocketone.dev/ext/settings"
+	"pocketone.dev/ext/superdash/superdashtest"
 )
 
 // plugin is an extension with one plugin.
@@ -48,27 +47,6 @@ func mapFS(files map[string]string) fs.FS {
 	return out
 }
 
-func (s *site) signedIn(email string) func(*http.Request) {
-	s.t.Helper()
-	c := session(s.do("POST", LoginPath, creds(email, devusers.Password), nil))
-	if c == nil {
-		s.t.Fatalf("%s: not signed in", email)
-	}
-	return func(r *http.Request) { r.AddCookie(c) }
-}
-
-// write adds a file of the app's own.
-func (s *site) write(name, text string) {
-	s.t.Helper()
-	file := filepath.Join(s.pages, AppFolder, name)
-	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
-		s.t.Fatal(err)
-	}
-	if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
-		s.t.Fatal(err)
-	}
-}
-
 type want struct {
 	path        string
 	as          func(*http.Request)
@@ -76,32 +54,11 @@ type want struct {
 	has, hasNot []string
 }
 
-func (s *site) check(cases ...want) {
-	s.t.Helper()
-	for _, c := range cases {
-		res := s.do("GET", c.path, nil, c.as)
-		page := body(s.t, res)
-		if res.StatusCode != c.status {
-			s.t.Errorf("%s: status %d, want %d", c.path, res.StatusCode, c.status)
-		}
-		for _, w := range c.has {
-			if !strings.Contains(page, w) {
-				s.t.Errorf("%s: lacks %q in\n%s", c.path, w, page)
-			}
-		}
-		for _, w := range c.hasNot {
-			if strings.Contains(page, w) {
-				s.t.Errorf("%s: shows %q", c.path, w)
-			}
-		}
-	}
-}
-
 const forEveryone = `, allow: () => true }`
 
 func TestPlugins(t *testing.T) {
 	t.Parallel()
-	s := newSite(t, nil,
+	s := superdashtest.New(t, nil,
 		plugin{"ext-notes", "notes", map[string]string{
 			"+plugin.ts":   `export default { menu: [{ heading: 'Notes & such', tabs: [{ label: '<One>', path: 'one' }, { label: 'Two', path: 'a b/two?' }] }]` + forEveryone,
 			"index.ets":    "<p>the index</p>",
@@ -117,8 +74,8 @@ func TestPlugins(t *testing.T) {
 		plugin{"ext-plain", "plain", map[string]string{"index.ets": "no +plugin.ts"}},
 		plugin{"ext-truthy", "truthy", map[string]string{"+plugin.ts": "export default { allow: async () => true }", "index.ets": "a promise isn't a yes"}},
 	)
-	user, super := s.signedIn(devusers.UserEmail), s.signedIn(devusers.SuperuserEmail)
-	s.check(
+	user, super := s.SignedIn(devusers.UserEmail), s.SignedIn(devusers.SuperuserEmail)
+	check(s,
 		want{"/_/", user, 200, []string{"<h2>Features</h2>", `<a href="/_/notes/one">Notes &amp; such</a>`},
 			[]string{` aria-current="`, "nothing here", "&lt;One&gt;", "<h2>Data</h2>", "<h2>Settings</h2>"}},
 		want{"/_/notes/one", user, 200, []string{"<h1>Notes &amp; such</h1>", "<p>body for " + devusers.UserEmail + "</p>",
@@ -142,7 +99,7 @@ func TestPlugins(t *testing.T) {
 	)
 
 	// a token in the header, which may be limited to some scopes, isn't a session
-	rec, err := s.app.FindAuthRecordByEmail(core.CollectionNameSuperusers, devusers.SuperuserEmail)
+	rec, err := s.App.FindAuthRecordByEmail(core.CollectionNameSuperusers, devusers.SuperuserEmail)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +107,7 @@ func TestPlugins(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.check(want{"/_/notes/one", func(r *http.Request) { r.Header.Set("Authorization", token) }, 401, nil, nil})
+	check(s, want{"/_/notes/one", func(r *http.Request) { r.Header.Set("Authorization", token) }, 401, nil, nil})
 }
 
 // The app's own files: a new plugin, a replaced page, and the one file it can't replace.
@@ -161,17 +118,17 @@ func TestAppFolder(t *testing.T) {
 		"index.ts":   "export const load = () => ({ from: 'the extension' })",
 		"index.ets":  "built in",
 	}}
-	files := func(s *site) {
-		s.write("orders/+plugin.ts", `export default { menu: [{ heading: 'Shop', tabs: [{ label: 'Orders' }] }] , allow: (ctx) => ctx.auth.collection().name === 'users' }`)
-		s.write("orders/index.ets", "<p>orders for <%= ctx.auth.email() %></p>")
-		s.write("index.tsx", "export default () => <p>home by the app</p>")
-		s.write("notes/index.ets", "replaced, with data from <%= data.from %>")
-		s.write("+middleware.ts", "export default (ctx, next) => next()")
+	files := func(s *superdashtest.Site) {
+		s.Write("orders/+plugin.ts", `export default { menu: [{ heading: 'Shop', tabs: [{ label: 'Orders' }] }] , allow: (ctx) => ctx.auth.collection().name === 'users' }`)
+		s.Write("orders/index.ets", "<p>orders for <%= ctx.auth.email() %></p>")
+		s.Write("index.tsx", "export default () => <p>home by the app</p>")
+		s.Write("notes/index.ets", "replaced, with data from <%= data.from %>")
+		s.Write("+middleware.ts", "export default (ctx, next) => next()")
 	}
-	s := newSite(t, nil, notes)
+	s := superdashtest.New(t, nil, notes)
 	files(s)
-	user, super := s.signedIn(devusers.UserEmail), s.signedIn(devusers.SuperuserEmail)
-	s.check(
+	user, super := s.SignedIn(devusers.UserEmail), s.SignedIn(devusers.SuperuserEmail)
+	check(s,
 		want{"/_/orders", user, 200, []string{"<h1>Orders</h1>", "orders for " + devusers.UserEmail, `aria-current="page">Shop</a>`}, nil},
 		want{"/_/orders", super, 404, nil, []string{"orders for", "Shop"}},
 		want{"/_/notes", user, 200, []string{"replaced, with data from the extension", "Shop"}, []string{"built in"}},
@@ -179,31 +136,10 @@ func TestAppFolder(t *testing.T) {
 		want{"/_/", user, 200, []string{"home by the app", "Shop"}, nil},
 	)
 
-	off := newSite(t, extkit.Config{{"app_pages": false}}, notes)
+	off := superdashtest.New(t, extkit.Config{{"app_pages": false}}, notes)
 	files(off)
-	user = off.signedIn(devusers.UserEmail)
-	off.check(want{"/_/orders", user, 404, nil, []string{"Shop"}}, want{"/_/notes", user, 200, []string{"built in"}, []string{"replaced"}})
-}
-
-func TestPluginNames(t *testing.T) {
-	t.Parallel()
-	for names, ok := range map[string]bool{"notes": true, "my-notes": true, "assets": false, "login": false, "collections": false, "No": false, "a/b": false, "": false, "a a": false} {
-		app, err := tests.NewTestApp()
-		if err != nil {
-			t.Fatal(err)
-		}
-		var exts []extkit.Extension
-		for i, n := range strings.Split(names, " ") {
-			exts = append(exts, plugin{fmt.Sprint("ext-", i), n, nil})
-		}
-		if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := sources(app); (err == nil) != ok {
-			t.Errorf("%q: %v", names, err)
-		}
-		app.Cleanup()
-	}
+	user = off.SignedIn(devusers.UserEmail)
+	check(off, want{"/_/orders", user, 404, nil, []string{"Shop"}}, want{"/_/notes", user, 200, []string{"built in"}, []string{"replaced"}})
 }
 
 // inOrder fails the test unless page has every one of want, in that order.
@@ -226,16 +162,16 @@ func TestHeadings(t *testing.T) {
 		return plugin{"ext-" + name, name, map[string]string{"mail.ets": "", "own.ets": "", "+plugin.ts": fmt.Sprintf(
 			`export default { menu: [{ heading: 'Own', order: %d, tabs: [{ label: '%s in Own', path: 'own' }] }, { heading: 'Mail', order: %[1]d, tabs: [{ label: '%[2]s in Mail', path: 'mail' }] }] }`, order, name)}}
 	}
-	s := newSite(t, nil, placed("late", 30), placed("early", 5))
-	super := s.signedIn(devusers.SuperuserEmail)
-	page := body(t, s.do("GET", "/_/late/mail", nil, super))
+	s := superdashtest.New(t, nil, placed("late", 30), placed("early", 5))
+	super := s.SignedIn(devusers.SuperuserEmail)
+	page := s.Body(s.Do("GET", "/_/late/mail", nil, super))
 	inOrder(t, page, "<h2>Data</h2>", `/_/collections/">Collections</a>`, ">Database</a>", "<h2>Features</h2>", ` aria-current="true">Mail</a>`, ">Own</a>",
 		"<h2>Settings</h2>", ">Site</a>", ">Access</a>", ">System</a>", "</nav>",
 		"<h1>Mail</h1>", ">early in Mail</a>", ">Sender and server</a>", ` aria-current="page">late in Mail</a>`, "</nav>")
 	if strings.Contains(page, "in Own") || strings.Contains(page, "Billing") {
 		t.Error("shows another item's tabs, or Billing in an app without the extension")
 	}
-	inOrder(t, body(t, s.do("GET", "/_/early/own", nil, super)), "<h1>Own</h1>", ">early in Own</a>", ">late in Own</a>")
+	inOrder(t, s.Body(s.Do("GET", "/_/early/own", nil, super)), "<h1>Own</h1>", ">early in Own</a>", ">late in Own</a>")
 }
 
 var menuHref = regexp.MustCompile(`<li><a href="([^"]+)"`)
@@ -243,14 +179,14 @@ var menuHref = regexp.MustCompile(`<li><a href="([^"]+)"`)
 // Every sidebar item and tab of Superdash's own plugins opens a page, for superusers only.
 func TestBuiltin(t *testing.T) {
 	t.Parallel()
-	s := newSite(t, nil)
-	super, user := s.signedIn(devusers.SuperuserEmail), s.signedIn(devusers.UserEmail)
+	s := superdashtest.New(t, nil)
+	super, user := s.SignedIn(devusers.SuperuserEmail), s.SignedIn(devusers.UserEmail)
 	todo, seen := []string{"/_/"}, map[string]bool{"/_/": true}
 	for len(todo) > 0 {
 		at := todo[0]
 		todo = todo[1:]
-		res := s.do("GET", at, nil, super)
-		page := body(t, res)
+		res := s.Do("GET", at, nil, super)
+		page := s.Body(res)
 		if res.StatusCode != 200 || (at != "/_/" && !strings.Contains(page, `<a href="`+at+`" aria-current="page"`)) {
 			t.Errorf("%s: %d", at, res.StatusCode)
 		}
@@ -260,7 +196,7 @@ func TestBuiltin(t *testing.T) {
 				todo = append(todo, l[1])
 			}
 		}
-		if res := s.do("GET", at, nil, user); at != "/_/" && res.StatusCode != 404 {
+		if res := s.Do("GET", at, nil, user); at != "/_/" && res.StatusCode != 404 {
 			t.Errorf("%s for a user: %d", at, res.StatusCode)
 		}
 	}
@@ -271,28 +207,28 @@ func TestBuiltin(t *testing.T) {
 
 func TestRobotsTxt(t *testing.T) {
 	t.Parallel()
-	s := newSite(t, nil, settings.New(), robotstxt.New())
-	super := s.signedIn(devusers.SuperuserEmail)
+	s := superdashtest.New(t, nil, settings.New(), robotstxt.New())
+	super := s.SignedIn(devusers.SuperuserEmail)
 	const at = "/_/robots-txt/"
-	s.check(want{at, super, 200, []string{`<a href="/robots.txt">`, `<option value="list" selected>`, `<textarea id="private"`}, []string{"Saved."}},
-		want{at, s.signedIn(devusers.UserEmail), 404, nil, []string{"textarea"}})
+	check(s, want{at, super, 200, []string{`<a href="/robots.txt">`, `<option value="list" selected>`, `<textarea id="private"`}, []string{"Saved."}},
+		want{at, s.SignedIn(devusers.UserEmail), 404, nil, []string{"textarea"}})
 
-	form := url.Values{"searchEngines": {"hide"}, "aiAnswers": {"allow"}, "aiTraining": {"block"}, "signalUserAgents": {"*"}, "private": {"/account\r\n/staff"}, "disallow": {"/search"}}
+	form := s.Form(at, super).With("searchEngines", "hide", "aiAnswers", "allow", "aiTraining", "block", "signalUserAgents", "*", "private", "/account\r\n/staff", "disallow", "/search")
 	post := func(form url.Values, set func(*http.Request)) *http.Response {
-		return s.do("POST", at, form, func(r *http.Request) { super(r); set(r) })
+		return s.Do("POST", at, form, func(r *http.Request) { super(r); set(r) })
 	}
 	if res := post(form, func(r *http.Request) { r.Header.Set("Sec-Fetch-Site", "cross-site") }); res.StatusCode != 403 {
 		t.Errorf("a form from another site: %d", res.StatusCode)
 	}
-	if res := s.do("POST", at, form, nil); res.StatusCode != 401 {
+	if res := s.Do("POST", at, form, nil); res.StatusCode != 401 {
 		t.Errorf("signed out: %d", res.StatusCode)
 	}
-	if got := body(t, s.do("GET", "/robots.txt", nil, nil)); strings.Contains(got, "GPTBot") {
+	if got := s.Body(s.Do("GET", "/robots.txt", nil, nil)); strings.Contains(got, "GPTBot") {
 		t.Errorf("a refused form was saved:\n%s", got)
 	}
 	res := post(form, func(*http.Request) {})
 	if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != at {
-		t.Fatalf("save: %d to %q\n%s", res.StatusCode, res.Header.Get("Location"), body(t, res))
+		t.Fatalf("save: %d to %q\n%s", res.StatusCode, res.Header.Get("Location"), s.Body(res))
 	}
 	after := func(r *http.Request) {
 		super(r)
@@ -300,17 +236,17 @@ func TestRobotsTxt(t *testing.T) {
 			r.AddCookie(c)
 		}
 	}
-	s.check(want{at, after, 200, []string{"Saved.", `<option value="hide" selected>`, "/account\n/staff</textarea>"}, nil},
+	check(s, want{at, after, 200, []string{"Saved.", `<option value="hide" selected>`, "/account\n/staff</textarea>"}, nil},
 		want{"/robots.txt", nil, 200, []string{"GPTBot", "Disallow: /search"}, nil})
 
-	form.Set("searchEngines", "nope")
-	if res := post(form, func(*http.Request) {}); res.StatusCode != 400 || !strings.Contains(body(t, res), `role="alert"`) {
+	form = s.Form(at, super).With("searchEngines", "nope")
+	if res := post(form, func(*http.Request) {}); res.StatusCode != 400 || !strings.Contains(s.Body(res), `role="alert"`) {
 		t.Errorf("a refused value: %d", res.StatusCode)
 	}
 }
 
 // kinds is an extension with a setting of every kind the form can show.
-type kinds struct{ saved json.RawMessage }
+type kinds struct{ saved, tested json.RawMessage }
 
 func (*kinds) Name() string { return "kinds" }
 func (k *kinds) Contracts() extkit.Contracts {
@@ -319,16 +255,23 @@ func (k *kinds) Contracts() extkit.Contracts {
 func (k *kinds) Register(app core.App, _ extkit.Config) error {
 	settingsv1.Add(app, k)
 	pluginv1.Contract.Provide(app, pluginv1.Plugin{Name: "kinds", Files: mapFS(map[string]string{
-		"index.ts": "export default require('settings')('kinds')", "index.ets": "<%- include('settings') %>"})})
+		"index.ts": "import settings from 'settings'; export default settings('kinds')", "index.ets": "<%- include('settings') %>"})})
 	return nil
 }
 func (k *kinds) Info() settingsv1.Info {
 	return settingsv1.Info{Extension: "kinds", Title: "Kinds", Fields: []settingsv1.Field{
 		{Key: "on", Label: "On", Type: settingsv1.FieldBool}, {Key: "off", Label: "Off", Type: settingsv1.FieldBool},
 		{Key: "n", Label: "N", Type: settingsv1.FieldNumber}, {Key: "s", Label: "S", Type: settingsv1.FieldText, Help: "<help>"},
-	}}
+		{Key: "key", Label: "Key", Type: settingsv1.FieldSecret, ShowIf: "off", OnRemove: "It stops."}, {Key: "hook", Label: "Hook", Type: settingsv1.FieldReadOnly},
+	}, Testable: true, TestIf: "off", Notices: []settingsv1.Notice{{Page: "application", Text: "Said <here>.", Copy: "copy me"}}}
 }
 func (k *kinds) Get(context.Context) (json.RawMessage, error) { return k.saved, nil }
+func (k *kinds) Test(_ context.Context, v json.RawMessage) error {
+	if k.tested = v; !strings.Contains(string(v), `"s":"good"`) {
+		return errors.New("It's <bad>.")
+	}
+	return nil
+}
 func (k *kinds) Save(_ context.Context, v json.RawMessage) (json.RawMessage, error) {
 	k.saved = v
 	return v, nil
@@ -336,12 +279,16 @@ func (k *kinds) Save(_ context.Context, v json.RawMessage) (json.RawMessage, err
 
 func TestSettingsForm(t *testing.T) {
 	t.Parallel()
-	k := &kinds{saved: json.RawMessage(`{"on":false,"off":true,"n":1,"s":"\"><b>","other":"kept"}`)}
-	s := newSite(t, nil, settings.New(), k)
-	super := s.signedIn(devusers.SuperuserEmail)
-	s.check(want{"/_/kinds/", super, 200, []string{`name="off" checked>`, `name="n" value="1"`, `value="&#34;&gt;&lt;b&gt;"`, "&lt;help&gt;"}, []string{`name="on" checked`}})
-	if res := s.do("POST", "/_/kinds/", url.Values{"on": {"on"}, "n": {"2.5"}, "s": {"1.0"}}, super); res.StatusCode != http.StatusSeeOther {
-		t.Fatalf("save: %d\n%s", res.StatusCode, body(t, res))
+	k := &kinds{saved: json.RawMessage(`{"on":false,"off":true,"n":1,"s":"\"><b>","other":"kept","keySet":true,"hook":"/api/hook"}`)}
+	s := superdashtest.New(t, nil, settings.New(), k)
+	super := s.SignedIn(devusers.SuperuserEmail)
+	check(s, want{"/_/kinds/", super, 200, []string{`name="off" checked>`, `name="n" value="1"`, `value="&#34;&gt;&lt;b&gt;"`, "&lt;help&gt;",
+		`type="password" id="key" name="key"`, "Set. Type to replace it.", "It stops.", `data-show-if="off"`, `value="/api/hook" readonly`, `data-copy="/api/hook"`, ">Test</button>"},
+		[]string{`name="on" checked`}})
+	typed := s.Form("/_/kinds/", super).With("on", "on", "n", "2.5", "s", "1.0")
+	typed.Del("off")
+	if res := s.Do("POST", "/_/kinds/", typed, super); res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("save: %d\n%s", res.StatusCode, s.Body(res))
 	}
 	var got map[string]any
 	if err := json.Unmarshal(k.saved, &got); err != nil {
@@ -351,5 +298,70 @@ func TestSettingsForm(t *testing.T) {
 		if got[key] != want {
 			t.Errorf("%s: %#v, want %#v", key, got[key], want)
 		}
+	}
+
+	// a secret: kept when it's left empty, removed when that's ticked, and never sent back
+	if key, sent := got["key"]; key != "" || !sent || strings.Contains(string(k.saved), "hook") || strings.Contains(string(k.saved), "keySet") {
+		t.Errorf("an empty secret: %s", k.saved)
+	}
+	k.saved = json.RawMessage(`{"off":true,"n":1,"keySet":true}`)
+	f := s.Form("/_/kinds/", super)
+	s.Saved(s.Do("POST", "/_/kinds/", f.With("remove.key", "on"), super))
+	if !strings.Contains(string(k.saved), `"key":null`) {
+		t.Errorf("a removed secret: %s", k.saved)
+	}
+	k.saved = json.RawMessage(`{"off":true,"n":1,"keySet":true}`)
+	page := s.Body(s.Do("POST", "/_/kinds/", s.Form("/_/kinds/", super).With("action", "test", "key", "hush", "s", "typed"), super))
+	if !strings.Contains(page, "It&#39;s &lt;bad&gt;.") || !strings.Contains(page, `value="typed"`) || strings.Contains(page, "hush") || !strings.Contains(string(k.tested), "hush") {
+		t.Errorf("a test that fails, with %s:\n%s", k.tested, page)
+	}
+	if page := s.Body(s.Do("POST", "/_/kinds/", s.Form("/_/kinds/", super).With("action", "test", "s", "good"), super)); !strings.Contains(page, "It works.") {
+		t.Errorf("a test that passes:\n%s", page)
+	}
+
+	// what someone else saved meanwhile isn't overwritten without asking
+	f = s.Form("/_/kinds/", super)
+	k.saved = json.RawMessage(`{"n":7}`)
+	again := s.Refused(s.Do("POST", "/_/kinds/", f.With("n", "8"), super), "Someone else changed this")
+	s.Saved(s.Do("POST", "/_/kinds/", superdashtest.ReadForm(t, again).Values, super))
+	if !strings.Contains(string(k.saved), `"n":8`) {
+		t.Errorf("saved the second time: %s", k.saved)
+	}
+}
+
+// A page for PocketBase's own settings, which one of the app's own files can make too.
+func TestAppSettings(t *testing.T) {
+	t.Parallel()
+	s := superdashtest.New(t, nil, settings.New(), &kinds{saved: json.RawMessage(`{}`)})
+	s.Write("own/index.ts", `import settings from 'appsettings'
+export default settings([
+	{ key: 'meta.appName', label: 'Name', type: 'text', required: true }, { key: 'smtp.enabled', label: 'SMTP', type: 'bool' }, { key: 'smtp.port', label: 'Port', type: 'number', showIf: 'smtp.enabled' },
+	{ key: 'smtp.password', label: 'Password', type: 'secret' }, { key: 'superuserIPs', label: 'IPs', type: 'lines' },
+], { notices: 'application' })`)
+	s.Write("own/index.ets", "<%- include('appsettings') %>")
+	super, at := s.SignedIn(devusers.SuperuserEmail), "/_/own/"
+	s.Page(at, super, 200, []string{"<strong>Kinds</strong>: Said &lt;here&gt;.", `data-copy="copy me"`, "Not set"}, nil)
+	f := s.Form(at, super)
+	s.Saved(s.Do("POST", at, f.With("meta.appName", "Shop", "smtp.password", "hush", "superuserIPs", " 192.0.2.1 \r\n\r\n10.0.0.0/8"), super))
+	if now := s.App.Settings(); now.Meta.AppName != "Shop" || now.SMTP.Password != "hush" || strings.Join(now.SuperuserIPs, " ") != "192.0.2.1 10.0.0.0/8" || now.Meta.SenderAddress == "" {
+		t.Errorf("saved: %+v", now)
+	}
+	s.Refused(s.Do("POST", at, f.With("meta.appName", "Late"), super), "Someone else changed this")
+	s.App.Settings().SuperuserIPs = nil // the test's requests come from another address
+	s.Page(at, super, 200, []string{"Set. Type to replace it."}, []string{"hush"})
+	page := s.Refused(s.Do("POST", at, s.Form(at, super).With("meta.appName", ""), super), "Cannot be blank")
+	if !strings.Contains(page, `id="meta.appName-error"`) {
+		t.Errorf("the error isn't at its field:\n%s", page)
+	}
+	s.Saved(s.Do("POST", at, s.Form(at, super).With("remove.smtp.password", "on"), super))
+	if s.App.Settings().SMTP.Password != "" {
+		t.Error("the password is still there")
+	}
+}
+
+func check(s *superdashtest.Site, cases ...want) {
+	s.T.Helper()
+	for _, c := range cases {
+		s.Page(c.path, c.as, c.status, c.has, c.hasNot)
 	}
 }

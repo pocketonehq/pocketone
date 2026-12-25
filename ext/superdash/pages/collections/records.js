@@ -31,10 +31,3 @@ for (const box of document.querySelectorAll('[data-pick]')) {
   box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); search() } })
   found.addEventListener('change', (e) => chosen.append(e.target.closest('label')))
 }
-
-// leaving a form with changes asks first
-const form = document.querySelector('[data-unsaved]')
-let dirty = false
-form?.addEventListener('input', (e) => { if (!e.target.matches('[data-pick]')) dirty = true })
-form?.addEventListener('submit', () => { dirty = false })
-addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault() })

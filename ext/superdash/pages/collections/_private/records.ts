@@ -1,6 +1,9 @@
 // What the record pages share: a collection's fields, values as text, and searching. Records are read and saved through
 // PocketBase's API as the signed-in superuser, so its checks and the app's request hooks run.
 
+import { cut } from 'api'
+
+export { cut }
 export type Field = { name: string; type: string; hidden: boolean; help: string; required: boolean; presentable: boolean; [option: string]: any }
 export type Collection = { id: string; name: string; type: string; view: boolean; auth: boolean; fields: Field[] }
 
@@ -60,11 +63,6 @@ export function text(v: any): string {
   if (v === null || v === undefined) return ''
   if (Array.isArray(v) && v.every((x) => typeof x === 'string')) return v.join(', ')
   return typeof v === 'object' ? JSON.stringify(v) : String(v)
-}
-
-export function cut(s: string, max = 120): string {
-  const chars = [...s]
-  return chars.length > max ? chars.slice(0, max).join('') + '…' : s
 }
 
 export const many = (f: Field) => f.maxSelect > 1

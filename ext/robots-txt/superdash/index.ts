@@ -1,1 +1,3 @@
-export default require('settings')('robots-txt')
+import settings from 'settings'
+
+export default settings('robots-txt')

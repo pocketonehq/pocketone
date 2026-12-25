@@ -11,7 +11,7 @@ const flash = ctx.flash()
 <meta name="robots" content="noindex"><title><%= title ? title + ' - ' : '' %><%= d.appName %></title>
 <style nonce="<%= d.nonce %>">:root{--accent:<%= d.accent %>}</style>
 <link rel="stylesheet" href="<%= asset('/superdash.css') %>">
-<script src="<%= asset('/superdash.js') %>"></script>
+<script src="<%= asset('/superdash.js') %>" defer></script>
 </head><body>
 <header>
 <strong><a href="/_/"><%= d.appName %></a></strong>

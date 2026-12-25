@@ -1,6 +1,8 @@
 // What the Schema and Rules pages share. A collection is changed through PocketBase's API, so its checks and the app's
 // request hooks run, and a migration is written when the app writes them.
-import { cut, href, type Collection } from './records'
+import { cut } from 'api'
+import { href, type Collection } from './records'
+export { meanwhile, print, refused } from 'api'
 
 export const tabs = (c: { name: string }, current: string) =>
   [['Data', href(c)], ['Schema', href(c, 'schema')], ['Rules', href(c, 'rules')]].map(([label, href]) => ({ label, href, current: label === current ? 'page' : undefined }))
@@ -8,8 +10,6 @@ export const tabs = (c: { name: string }, current: string) =>
 /** The collection with everything in it, as PocketBase's API has it. */
 export const full = (ctx: pages.Context, c: { id: string }): any => ctx.pb().collections.getOne(c.id)
 
-export const print = (v: any): string => $security.sha256(JSON.stringify(v)).slice(0, 16)
-export const meanwhile = 'Someone else changed this while you had it open. Save again to replace theirs with this.'
 
 export const rules: { name: string; label: string; help: string; auth?: true; anyone?: string; nobody?: string }[] = [
   { name: 'listRule', label: 'List and search', help: 'Which records a list has. The others are left out.' },
@@ -21,18 +21,6 @@ export const rules: { name: string; label: string; help: string; auth?: true; an
   { name: 'manageRule', label: 'Manage', help: 'Who can change an account like a superuser, such as its email and password without the old one. It applies together with the Create and Update rules.', auth: true, anyone: '' },
 ]
 export const rulesOf = (c: { type: string }) => rules.filter((r) => (c.type === 'view' ? ['listRule', 'viewRule'].includes(r.name) : !r.auth || c.type === 'auth'))
-
-/** What PocketBase said when it refused a change: errors by path, such as fields.3.name. */
-export function refused(e: any): { problem: string; errors: { [path: string]: string } } {
-  if (!(e.status >= 400 && e.status < 500)) throw e
-  const errors: { [path: string]: string } = {}
-  const walk = (v: any, path: string) => {
-    if (typeof v?.message === 'string' && typeof v.code === 'string') errors[path] = v.message
-    else if (v && typeof v === 'object') for (const k of Object.keys(v)) walk(v[k], path ? `${path}.${k}` : k)
-  }
-  walk(e.response?.data, '')
-  return { problem: e.response?.message || 'PocketBase refused this.', errors }
-}
 
 /** The errors no input of the page shows, as sentences. */
 export function others(coll: any, errors: { [path: string]: string }): string[] {
