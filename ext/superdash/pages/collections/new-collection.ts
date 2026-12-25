@@ -1,7 +1,7 @@
 // Adds a collection, starting from another one's fields and rules with ?from=<id>. A collection's name can't have a -, so
 // this address is never one's.
 import { collection, crumbs, href } from './_private/records'
-import { full, others, refused, rulesOf } from './_private/schema'
+import { full, others, refused, rulesOf, tryQuery } from './_private/schema'
 
 const kinds = ['base', 'auth', 'view']
 
@@ -26,6 +26,7 @@ export default {
     const { source } = ctx.data
     const body = ctx.req.body()
     const name = (body.name ?? '').trim(), type = kinds.includes(body.type) ? body.type : 'base', query = (body.query ?? '').replace(/\r\n?/g, '\n'), dates = body.dates === 'on'
+    if (body.action === 'try' && !source) return { name, type, query, dates, tried: tryQuery(ctx, query) }
     const added: any = source ? copied(source, name) : { name, type }
     if (!source && type === 'view') added.viewQuery = query
     try {

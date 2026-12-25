@@ -1,6 +1,6 @@
 // What the Schema and Rules pages share. A collection is changed through PocketBase's API, so its checks and the app's
 // request hooks run, and a migration is written when the app writes them.
-import { cut } from 'api'
+import { cut, refused } from 'api'
 import { locked } from 'superdash'
 import { href, type Collection } from './records'
 export { meanwhile, print, refused } from 'api'
@@ -79,6 +79,16 @@ export function mentions(ctx: pages.Context, word: string): string[] {
   const has = new RegExp(`\\b(\\w+_via_)?${word}\\b`)
   const rules = ctx.pb().collections.getFullList().flatMap((c: any) => rulesOf(c).filter((r) => c[r.name] && has.test(c[r.name])).map((r) => `${c.name} (${r.label} rule)`))
   return [...rules, ...views(ctx, word).map((name) => `${name} (query)`)]
+}
+
+/** Runs a view's query without saving it: a few of its records, or what's wrong with it. */
+export function tryQuery(ctx: pages.Context, query: string): { sample?: any[]; problem?: string } {
+  try {
+    return { sample: ctx.pb().collections.dryRunViewQuery(query).sample.map(({ collectionId, collectionName, ...r }: any) => r) }
+  } catch (e) {
+    const { problem, errors } = refused(e)
+    return { problem: [problem, ...Object.values(errors)].join('\n') }
+  }
 }
 
 /** How many records a collection has. */

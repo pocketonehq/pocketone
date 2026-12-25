@@ -2,7 +2,7 @@
 import { list } from './records'
 
 type Kind = 'whole' | 'number' | 'bool' | 'lines' | 'text' | 'date' | 'collection'
-type Option = { name: string; label: string; kind: Kind; help?: string; start?: any }
+type Option = { name: string; label: string; kind: Kind; help?: string; start?: any; usual?: { [label: string]: string } }
 
 const pattern: Option = { name: 'pattern', label: 'Pattern', kind: 'text', help: 'A regular expression the value must match, such as ^[a-z0-9]+$' }
 const domains: Option[] = [
@@ -11,6 +11,15 @@ const domains: Option[] = [
 ]
 const maxSelect = (what: string): Option => ({ name: 'maxSelect', label: `How many ${what} a record can have`, kind: 'whole', start: 1,
   help: 'Going from more than one to one keeps only the last one each record has.' })
+
+// The types of file most fields take.
+const office = 'application/vnd.openxmlformats-officedocument.'
+const files = {
+  Images: 'image/jpeg image/png image/svg+xml image/gif image/webp',
+  Documents: `application/pdf application/msword ${office}wordprocessingml.document application/vnd.ms-excel ${office}spreadsheetml.sheet`,
+  Videos: 'video/mp4 video/mpeg video/x-msvideo video/quicktime video/3gpp',
+  Archives: 'application/zip application/x-7z-compressed application/x-rar-compressed',
+}
 
 export const types: { [type: string]: { label: string; required?: string; options: Option[] } } = {
   text: { label: 'Plain text', options: [
@@ -26,7 +35,7 @@ export const types: { [type: string]: { label: string; required?: string; option
   autodate: { label: 'Automatic date', options: [{ name: 'onCreate', label: 'Set when a record is added', kind: 'bool', start: true }, { name: 'onUpdate', label: 'Set when a record is changed', kind: 'bool' }] },
   select: { label: 'Choice', options: [{ name: 'values', label: 'Choices', kind: 'lines', help: 'One on each line.' }, maxSelect('choices')] },
   file: { label: 'File', options: [maxSelect('files'), { name: 'maxSize', label: 'Largest file in bytes', kind: 'whole', help: '5 MB when empty.' },
-    { name: 'mimeTypes', label: 'Types of file', kind: 'lines', help: 'One on each line, such as image/png. Any type when empty.' },
+    { name: 'mimeTypes', label: 'Types of file', kind: 'lines', help: 'One on each line, such as image/png. Any type when empty.', usual: files },
     { name: 'thumbs', label: 'Sizes of thumbnail', kind: 'lines', help: 'One on each line, such as 100x100. See the file field in the docs for cropping.' },
     { name: 'protected', label: 'Protected: opening a file needs a token and the View rule', kind: 'bool' }] },
   relation: { label: 'Relation', options: [{ name: 'collectionId', label: 'To records of', kind: 'collection' }, { name: 'minSelect', label: 'Fewest it can have', kind: 'whole' }, maxSelect('of them'),

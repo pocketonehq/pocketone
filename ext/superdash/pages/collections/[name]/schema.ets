@@ -1,12 +1,14 @@
 <%
 const R = require('../_private/records'), S = require('../_private/schema'), T = require('../_private/fieldtypes')
-const { c, coll, errors } = data
+const { c, coll, errors } = data, sorts = !c.view && !data.locked
 -%>
+<link rel="stylesheet" href="<%= asset('/collections/collections.css') %>">
 <%- include('problem') %>
 <% if (c.view) { -%>
 <p class="muted">A view's records come from a SQL query, and its fields from the query's columns.</p>
 <% } -%>
 <div class="bar"><h2>Fields</h2>
+<% if (sorts) { %><button class="primary" form="order" name="action" value="order" data-save-order hidden>Save the order</button><% } -%>
 <% if (!c.view) { -%>
 <form action="<%= R.href(c, 'new-field') %>"><select name="type" aria-label="Type of the new field">
 <% for (const [type, t] of Object.entries(T.types)) { %><option value="<%= type %>"><%= t.label %></option><% } %>
@@ -15,9 +17,9 @@ const { c, coll, errors } = data
 </div>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Options</th></tr></thead>
-<tbody>
+<tbody<% if (sorts) { %> data-sort="field"<% } %>>
 <% for (const f of coll.fields) { -%>
-<tr><td><% if (c.view) { %><%= f.name %><% } else { %><a href="<%= R.href(c, 'fields', f.id) %>"><%= f.name %></a><% } %></td><td class="line"><%= T.typeLabel(f.type) %></td><td><%= T.summary(f, (id) => data.names[id] ?? id) %></td></tr>
+<tr><td><% if (sorts) { %><input type="hidden" form="order" name="field" value="<%= f.id %>"><% } %><% if (c.view) { %><%= f.name %><% } else { %><a href="<%= R.href(c, 'fields', f.id) %>"><%= f.name %></a><% } %></td><td class="line"><%= T.typeLabel(f.type) %></td><td><%= T.summary(f, (id) => data.names[id] ?? id) %></td></tr>
 <% } -%>
 </tbody></table></div>
 <% if (!c.view) { -%>
@@ -41,15 +43,22 @@ const { c, coll, errors } = data
 <% if (!coll.system) { %><p class="muted help">It's in the address of its API, so apps and code that use the old name stop working when you change it.</p><% } -%>
 <% if (c.view) { -%>
 <label for="query">Query</label>
-<textarea id="query" name="query" class="code" rows="8" required spellcheck="false"<% if (errors.viewQuery) { %> aria-invalid="true" aria-describedby="query-error"<% } %>>
+<textarea id="query" name="query" class="code" rows="8" required spellcheck="false" data-words="sql"<% if (errors.viewQuery) { %> aria-invalid="true" aria-describedby="query-error"<% } %>>
 <%= data.query %></textarea>
 <% if (errors.viewQuery) { %><p class="wrong" id="query-error"><%= errors.viewQuery %></p><% } -%>
 <% } -%>
-<% if (!coll.system || c.view) { %><button class="primary">Save</button><% } %>
+<div class="bar"><% if (!coll.system || c.view) { %><button class="primary">Save</button><% } %>
+<% if (c.view) { %><button name="action" value="try" data-stay>Try the query</button><% } %></div>
+<% if (c.view) { %><%- include('try') %><% } %>
 </form>
+<% if (sorts) { %><form method="post" id="order"></form><% } %>
 <div class="bar">
 <a class="button" href="/_/collections/new-collection?from=<%= c.id %>">Duplicate</a>
 <% if (!c.view) { %><a class="button" href="<%= R.href(c, 'delete-all') %>">Delete all records</a><% } %>
 <% if (!coll.system) { %><a class="button" href="<%= R.href(c, 'delete-collection') %>">Delete collection</a><% } %>
 </div>
+<details><summary>As JSON</summary><button type="button" data-copy-from="json">Copy</button>
+<pre id="json"><%= JSON.stringify(coll, null, 2) %></pre></details>
 <script src="<%= asset('/collections/records.js') %>"></script>
+<script src="<%= asset('/collections/words.js') %>" defer></script>
+<script src="<%= asset('/collections/sort.js') %>" defer></script>

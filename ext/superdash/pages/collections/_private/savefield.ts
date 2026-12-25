@@ -1,19 +1,21 @@
-// Adds or changes one field, keeping the others as they are now.
+// Adds or changes one field, keeping the others as they are now. A new one starts from another with ?from=<id>.
 import { blank, options, shown, typed, types } from './fieldtypes'
-import { collection, collections, crumbs, href } from './records'
-import { full, meanwhile, mentions, notView, others, print, refused, renaming } from './schema'
+import { locked } from 'superdash'
+import { api, collection, collections, crumbs, href, many } from './records'
+import { full, meanwhile, mentions, notView, others, print, records, refused, renaming } from './schema'
 
 export function load(ctx: pages.Context, id?: string) {
   const c = notView(ctx, collection(ctx))
   const coll = full(ctx, c)
   const i = coll.fields.findIndex((f: any) => f.id === id)
-  const type = ctx.req.query('type') ?? ''
+  const source = id ? undefined : coll.fields.find((f: any) => f.id === ctx.req.query('from') && !f.system)
+  const type = source?.type ?? ctx.req.query('type') ?? ''
   if (id ? i < 0 : !Object.hasOwn(types, type)) throw ctx.httpError(404)
-  const f = id ? coll.fields[i] : blank(type)
+  const f = id ? coll.fields[i] : source ? { ...source, id: undefined, name: source.name + '_copy' } : blank(type)
   // a new one goes after the others, before the automatic dates at the end
-  const after = id ? coll.fields[i - 1] : coll.fields.findLast((f: any) => f.type !== 'autodate')
+  const after = id ? coll.fields[i - 1] : source ?? coll.fields.findLast((f: any) => f.type !== 'autodate')
   ctx.meta('title', id ? f.name : 'New field')
-  return { parents: crumbs([c.name, href(c)], ['Schema', href(c, 'schema')]), c, coll, f, name: f.name, options: options(f), was: print(f), after: after?.id ?? '', placed: after?.id ?? '',
+  return { parents: crumbs([c.name, href(c)], ['Schema', href(c, 'schema')]), c, coll, f, locked: locked(ctx), name: f.name, options: options(f), was: print(f), after: after?.id ?? '', placed: after?.id ?? '',
     raw: Object.fromEntries(options(f).map((o) => [o.name, shown(o, f)])), collections: collections(ctx), errors: {}, more: [], problem: '' }
 }
 
@@ -24,6 +26,11 @@ export function post(ctx: pages.Context, id?: string) {
   const again = (e: any) => (ctx.res.status(400), { name: field.name, raw, was, after: body.after, placed: body.placed, errors, ...e })
   if (Object.keys(errors).length) return again({ problem: "This wasn't saved. Check the options below." })
   if (id && body.was !== was) return again({ problem: meanwhile })
+
+  if (id && many(f) && !many(field) && !body.lose) {
+    const lose = api(ctx, c).getList(1, 1, { filter: `${f.name}:length > 1` }).totalItems
+    if (lose) return again({ lose, problem: `This wasn't saved. ${records(lose)} in ${c.name} ${lose === 1 ? 'has' : 'have'} more than one in ${f.name}. Tick the box above the button to lose all but the last.` })
+  }
 
   const fields = coll.fields.filter((x: any) => x.id !== id)
   let at = coll.fields.findIndex((x: any) => x.id === id)

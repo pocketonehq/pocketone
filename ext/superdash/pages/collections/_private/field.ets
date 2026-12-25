@@ -29,13 +29,17 @@ const about = (id, o) => [o.help && id + '-help', errors[o.name] && id + '-error
 <input type="<%= o.kind === 'date' ? 'datetime-local' : o.kind === 'text' ? 'text' : 'number' %>"<% if (o.kind !== 'text') { %> step="<%= o.kind === 'whole' ? 1 : 'any' %>"<% } %> <%- attrs %> value="<%= v %>" autocomplete="off">
 <% } } -%>
 <% if (o.help) { %><p class="muted help" id="<%= id %>-help"><%= o.help %></p><% } -%>
+<% if (o.usual) { %><div class="bar" data-add-to="<%= id %>" hidden>Add <% for (const [label, lines] of Object.entries(o.usual)) { %><button type="button" data-lines="<%= lines %>"><%= label %></button> <% } %></div><% } -%>
 <% if (error) { %><p class="wrong" id="<%= id %>-error"><%= error %></p><% } -%>
 <% } -%>
 <label for="after">Place</label>
 <select id="after" name="after"><option value="">First</option>
 <% for (const x of coll.fields) { if (x.id === f.id) continue %><option value="<%= x.id %>"<% if (x.id === data.after) { %> selected<% } %>>After <%= x.name %></option><% } %>
 </select>
+<% if (data.lose) { %><label class="check"><input type="checkbox" name="lose" required> Keep only the last one in <%= data.lose === 1 ? 'that record' : `those ${data.lose} records` %>. This can't be undone.</label><% } -%>
 <div class="bar"><button class="primary"><%= f.id ? 'Save' : 'Add field' %></button>
+<% if (f.id && !f.system && !data.locked) { %><a class="button" href="<%= require('./records').href(c, 'new-field') %>?from=<%= encodeURIComponent(f.id) %>">Duplicate</a><% } %>
 <% if (f.id && !f.system) { %><a class="button" href="<%= require('./records').href(c, 'fields', f.id, 'delete') %>">Delete field</a><% } %></div>
 </form>
 <script src="<%= asset('/collections/records.js') %>"></script>
+<script src="<%= asset('/collections/field.js') %>" defer></script>

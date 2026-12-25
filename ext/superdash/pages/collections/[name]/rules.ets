@@ -1,7 +1,8 @@
 <% const { c, coll, typed, errors } = data -%>
+<link rel="stylesheet" href="<%= asset('/collections/collections.css') %>">
 <%- include('problem') %>
 <p class="muted">Superusers can always do everything. These rules are for everyone else, through the API.<% if (c.system || coll.system) { %> This is one of PocketBase's own collections, so its rules can't be changed.<% } %></p>
-<form method="post" class="settings" data-unsaved>
+<form method="post" class="settings" data-unsaved data-words="rule" data-collection="<%= c.id %>">
 <fieldset<% if (coll.system) { %> disabled<% } %>>
 <% for (const r of data.rules) { const t = typed[r.name], id = 'rule.' + r.name, error = errors[r.name] -%>
 <fieldset class="group rule"<% if (error) { %> aria-describedby="<%= id %>-error"<% } %>><legend><%= r.label %></legend>
@@ -27,5 +28,7 @@
 <li>The signed-in account: <code>@request.auth.*</code></li>
 <li>What was sent: <code>@request.body.*</code>, <code>@request.query.*</code>, <code>@request.headers.*</code></li>
 <li>Any other collection: <code>@collection.NAME.*</code></li>
+<li>The time: <code>@now</code>, <code>@todayStart</code>, <code>@monthStart</code> and others like them</li>
 </ul></details>
 <script src="<%= asset('/collections/records.js') %>"></script>
+<script src="<%= asset('/collections/words.js') %>" defer></script>
