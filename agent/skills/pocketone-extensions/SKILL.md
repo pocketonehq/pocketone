@@ -37,9 +37,10 @@ Read these before writing code (in a checkout they are `docs/contracts.md` and `
 ## Contracts come first
 
 A contract is a named, versioned promise (`remote/v1`): a Go interface in `ext/contracts/<id path>/vN/`
-(`mail.fallback/v1` lives in `ext/contracts/mail/fallback/v1/`). PocketOne turns a contract's interface into its HTTP
-API at `/api/_c/<id>/<op>`, a `pocketone remote` command per operation, an MCP tool per JSON operation, Go and JS
-hooks, and a client. Extensions never talk to each other directly; they meet through contracts.
+(`mail.fallback/v1` lives in `ext/contracts/mail/fallback/v1/`). A **wire contract** marks methods
+as operations (`//op:`), and PocketOne turns those into an HTTP API at `/api/_c/<id>/<op>`, a `pocketone remote` command per
+operation, an MCP tool per JSON operation, Go and JS hooks, and a client. An **internal contract** has no operations: only code in the
+app calls it (`kv/v1`, `cache/v1`). Extensions never talk to each other directly; they meet through contracts.
 
 Choose in this order:
 
@@ -53,7 +54,7 @@ Choose in this order:
    new optional ability beside an existing contract is a small companion contract (`mail.suppression/v1` beside
    `bulkmail/v1`), not a modified copy. It goes in the same pull request, in `ext/contracts/<id path>/v1/`, with a
    README: front matter `owners` and `summary`, then `## Use`, `## Provide`, `## Extensions`, `## License` (`MIT`).
-   You own the contract you create. In the pull request, name the contracts you checked and why none fits.
+   Keep it internal when features are built on it rather than used by a person or an agent. You own the contract you create. In the pull request, name the contracts you checked and why none fits.
 
 A published `vN` never changes what it promises. A changed promise is a new `vN+1` beside it, reviewed with the
 contract's owners.

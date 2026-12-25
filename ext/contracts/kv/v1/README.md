@@ -8,8 +8,8 @@ summary: "An app's key-value store: named strings (settings, small state) with n
 An app's key-value store: a name and a string, kept without a collection or a migration. Use it for an app's settings,
 a feature's state, anything that is one blob rather than many records. Most values are JSON text.
 
-The contract is [kv.go](kv.go). [values.go](values.go) has typed functions over it: each calls whatever provides kv/v1 on
-the app and converts the string.
+An internal contract ([kv.go](kv.go)), one provider. [values.go](values.go) has typed functions over
+it: each calls whatever provides kv/v1 on the app and converts the string.
 
 ## Use
 
@@ -49,7 +49,7 @@ $kv.list("storytime/") // [{ name, value, created, updated }]
 **Names:** the store is flat, and no part of a name means anything to it. Start yours with a prefix of your own
 (`storytime/`) so they stay apart from other code's.
 
-**Only code in the app reaches it.** It's an internal contract: no HTTP API, MCP tools, CLI commands or token scopes,
+**Only code in the app reaches it:** no HTTP API, MCP tools, CLI commands or token scopes,
 because every value is in it, extensions' API keys and signing keys included. To let people change a value, give your
 extension [settings](../../settings/v1/README.md) or a route of its own, which decide who may.
 

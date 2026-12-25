@@ -12,7 +12,7 @@ sells which SKU (a key in billing's `_billing_skus`), in a collection of its own
 it knows no users.
 [billing/v1](../../billing/v1/README.md) keeps the state and is what apps build against.
 
-A service ([payments.go](payments.go)), keyed by processor name (`stripe`, `paddle`, `creem`). Every installed
+An internal contract ([payments.go](payments.go)), keyed by processor name (`stripe`, `paddle`, `creem`). Every installed
 processor provides it, so items bought through one keep renewing while new checkouts go to another (billing's
 settings pick which).
 

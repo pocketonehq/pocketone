@@ -12,7 +12,7 @@ only browses the site has no other way to learn the app has an MCP server, a doc
 The contract owns the sections. Any extension or `pb_hooks` file adds one, whoever provides the contract; the
 provider builds the file from them and serves it when the app has no `llms.txt` of its own.
 
-A service ([llmstxt.go](llmstxt.go)).
+An internal contract ([llmstxt.go](llmstxt.go)).
 
 ## Use
 

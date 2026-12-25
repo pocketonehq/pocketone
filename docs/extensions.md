@@ -192,6 +192,8 @@ standard: bulkmail off: needs mail.fallback/v1, which nothing provides
 - **Defaults, conflicts, choices.** A default steps aside for any other provider. Two other providers of a contract that
   allows one fail the start until `pocketone.yaml` picks one (`providers: { mail.fallback/v1: mailrelay }`).
 - **Wrappers** decorate whatever provides a contract (`Contract.Wrap`), in registration order.
+- **Internal or wire:** only code in the app calls an internal contract (`kv/v1`); clients can call a wire contract too
+  ([the two kinds](contracts.md#internal-and-wire-contracts)). Its operations make it one.
 - **Operations:** a contract method marked `//op:` has an HTTP API at `/api/_c/<id>/<op>`, action hooks in Go
   (`deployv1.OnUpload`) and JS (`onDeployUpload`), an MCP tool and a client method; unmarked methods stay in Go.
   Every caller passes the same scope check and hooks. On a contract with many providers, an operation answers one

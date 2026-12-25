@@ -10,7 +10,7 @@ contract owns the sources. Any extension or `pb_hooks` file adds one, whoever pr
 builds the file from them, leaves out private paths ([robotstxt/v1](../../robotstxt/v1/README.md)) and serves it when
 the app has no `sitemap.xml` of its own.
 
-A service ([sitemapxml.go](sitemapxml.go)).
+An internal contract ([sitemapxml.go](sitemapxml.go)).
 
 ## Use
 

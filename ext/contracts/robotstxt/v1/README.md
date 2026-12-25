@@ -16,7 +16,7 @@ three things every crawler-facing extension needs, whoever provides the file:
 
 Anyone can read robots.txt. It keeps polite crawlers out; it protects nothing.
 
-A service ([robotstxt.go](robotstxt.go)).
+An internal contract ([robotstxt.go](robotstxt.go)).
 
 ## Use
 

@@ -12,7 +12,7 @@ and the grants it gives (`billing`, `billing:read@all`). A caller holds the unio
 Three layers: extension defaults ([`AddDefault`](access.go)), `pocketone.yaml`, and Settings. A superuser may switch
 off any default or yaml row. The superusers row ([`SuperuserRow`](access.go), `*@all`) is fixed.
 
-A Go-only service ([access.go](access.go)), one provider per app: [Access](../../../access/README.md).
+An internal contract ([access.go](access.go)), one provider per app: [Access](../../../access/README.md).
 
 ## Use
 

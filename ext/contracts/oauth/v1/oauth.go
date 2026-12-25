@@ -2,7 +2,7 @@
 // PKCE, device code, refresh, revocation, dynamic and metadata-document client registration), so the CLI and MCP
 // clients can sign in. ext/oauth-server provides it.
 //
-// A routed contract: the OAuth specs fix its shape, so its provider serves its own routes under /api/_c/oauth/v1/:
+// A wire contract, routed: the OAuth specs fix its shape, so its provider serves its own routes under /api/_c/oauth/v1/:
 //
 //	GET|POST /api/_c/oauth/v1/authorize         sign in and consent (browser)
 //	POST     /api/_c/oauth/v1/token             codes and refresh tokens for access tokens

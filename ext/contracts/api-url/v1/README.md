@@ -9,7 +9,7 @@ Some apps have their site at the Application URL (`https://example.com`) and Poc
 (`https://api.example.com`). A link or a webhook address that has to reach the app then can't start with the
 Application URL. This contract keeps the right address in one place.
 
-A service ([apiurl.go](apiurl.go)).
+An internal contract ([apiurl.go](apiurl.go)).
 
 ## Use
 

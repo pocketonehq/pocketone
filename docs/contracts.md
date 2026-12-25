@@ -9,8 +9,8 @@ A contract is a promise with a name and a version. `remote/v1` promises one thin
 afar*. It says what you can ask and what you get back. It says nothing about how.
 
 An extension that keeps the promise **provides** the contract. Everything else talks to the contract, never to the
-extension behind it: the dashboard, the `pocketone` command, an AI agent over MCP, your `pb_hooks`, and other
-extensions.
+extension behind it: other extensions, your `pb_hooks` and, for a [wire contract](#internal-and-wire-contracts), the
+dashboard, the `pocketone` command and an AI agent over MCP.
 
 That's the whole rule: **every API an extension offers is a contract.** Extensions never import each other. The one
 exception is an extension's own dashboard screens, which may call its unpublished routes under
@@ -41,6 +41,32 @@ Some contracts have one provider and will likely keep it. [litestream/v1](../ext
 what Litestream does, so it has Litestream's name. It's a contract for the other reasons below: one surface, the same
 checks on every path, and hooks.
 
+## Internal and wire contracts
+
+Who can call a contract depends on which of two kinds it is:
+
+| | Who calls it | Examples |
+|---|---|---|
+| **Wire contract** | Clients, over HTTP, the `pocketone` command or MCP, and code in the app | `remote/v1`, `deploy/v1`, `billing/v1` |
+| **Internal contract** | Only code in the app: extensions, and your own JS where the contract or an extension offers it (`$kv`) | `kv/v1`, `cache/v1`, `payments/v1` |
+
+Both are Go interfaces with a name and a version, provided, required and replaced the same way. A wire contract also
+marks methods as **operations**, and each operation is an endpoint, a command, a tool and a hook. An internal contract
+has none, so there's no address for it under `/api/_c/` and no token scope to grant.
+
+- **Why one is internal:** it's what features are built on (`kv/v1` holds every extension's settings, keys included), or
+  it deals in things that can't be sent to a client, such as middleware (`http.wrap/v1`) or TLS settings (`tls/v1`).
+- **What people see of one** comes from the extension that provides or uses it. `robotstxt/v1` is internal, and its
+  provider serves `/robots.txt`; `mcp/v1` is internal, and its provider serves `/mcp`.
+- **A wire contract can keep methods to code.** `mail.feedback/v1`'s providers raise their reports as Go events, and its
+  `status` operation tells any client whether bounces come back.
+- **Many providers:** when several extensions provide a wire contract, an operation asks each one and answers with one
+  entry per provider.
+- **Routed:** a wire contract whose API its provider writes by hand, because a protocol fixes its shape (`oauth/v1`) or it
+  carries files (`deploy/v1`). It's served under `/api/_c/<id>/` too, and provided, chosen and listed like any other.
+
+The [catalogue](../ext/contracts/README.md) says which kind each contract is.
+
 ## Why it matters
 
 - **Swap anything.** Any extension that provides a contract can stand in for another. One line in `pocketone.yaml`
@@ -52,17 +78,17 @@ checks on every path, and hooks.
   `/api/_ext/<extension>/` routes); only paths a standard fixes stay at the root
   (`/.well-known/*`, `/mcp`, and the fallback `/llms.txt`, `/robots.txt` and `/sitemap.xml` (extensions llms-txt,
   robots-txt and sitemap-xml), which an app's own files replace).
-- **Written once, reachable everywhere.** A contract's interface is the source for everything around it. Each
+- **Written once, reachable everywhere.** A wire contract's interface is the source for everything around it. Each
   operation is at once an HTTP endpoint, a `pocketone remote` command, an MCP tool, a hook in Go and in `pb_hooks`,
   and a typed client call. Every one of those paths passes the same checks: superusers only unless the operation is
   public, the token's scopes, and the action hooks.
-- **Nothing hidden.** Each app prints who provides what when it starts; `pocketone remote whoami` lists the contracts
+- **Nothing hidden.** Each app prints who provides what when it starts; `pocketone remote whoami` lists the wire contracts
   an app offers; the [catalogue](../ext/contracts/README.md) lists every contract with the extensions that provide it, require it and
   work with it.
 
 ## What one interface gives you
 
-Write the interface, run `go generate`, and a contract like `remote/v1` gets all of this:
+Write the interface, mark its operations, run `go generate`, and a wire contract like `remote/v1` gets all of this:
 
 | Surface | `remote/v1` |
 |---|---|
@@ -102,19 +128,6 @@ standard: deploy/v1 ← deploy (default)
   it, so `pocketone remote logs` works there too. The host's own parts are contracts as well: what runs instances
   (`runtime/v1`, Pocker or Docker), what admits requests (`gate/v1`), its TLS (`tls/v1`).
 
-## Operations, and what stays in Go
-
-Every contract is a Go interface other extensions call in the same process. Each method the contract marks as an
-**operation** is also an HTTP endpoint, a command, an MCP tool and a hook, as above (`remote/v1`, `deploy/v1`).
-Methods that aren't operations stay in Go: middleware, TLS settings, the chain mail goes through when SMTP is off
-(`mail.fallback/v1`). One contract can have both: `mail.feedback/v1`'s providers raise their reports as Go events, and
-its `status` operation tells any client whether bounces come back.
-
-- **Many providers:** when several extensions provide a contract, an operation asks each one and answers with one
-  entry per provider.
-- **Routed:** an API that a protocol shapes (`oauth/v1`), served as it is under `/api/_c/<id>/`, but still provided,
-  chosen and listed like any other contract.
-
 ## Versions
 
 A contract's id carries its major version only: `remote/v1`. Within `v1` the promise doesn't change. Changing it
@@ -146,8 +159,10 @@ covers when and how.
 
 | Word | Meaning |
 |---|---|
-| **Contract** | A named, versioned promise: a Go interface plus the API, commands, tools and hooks generated from it. |
+| **Contract** | A named, versioned promise: a Go interface that extensions provide and call. |
+| **Wire contract** | A contract clients can call too: its operations are an API, commands, MCP tools and hooks (`remote/v1`). |
 | **Internal contract** | A contract only code in the app can call: no API, commands, tools or token scopes (`kv/v1`, `cache/v1`). |
+| **Operation** | A method of a wire contract that clients can call. |
 | **Types package** | Versioned data two or more contracts share, in `ext/contracts/types/<name>/vN/`. Never provided or required. |
 | **Provide** | An extension keeps the promise for an app. |
 | **Require** | An extension can't work without the contract; without a provider it's turned off, and the startup lines say why. |
