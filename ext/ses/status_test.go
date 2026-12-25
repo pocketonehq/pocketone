@@ -138,7 +138,7 @@ func TestBounceReportingStatus(t *testing.T) {
 	}
 }
 
-// The notice on Settings → Mail settings shows only while the app sends through SES, and says where reporting stands.
+// The notice on Mail → Sender and server shows only while the app sends through SES, and says where reporting stands.
 func TestMailNotice(t *testing.T) {
 	s, _ := setup(t)
 	notice := func() string {

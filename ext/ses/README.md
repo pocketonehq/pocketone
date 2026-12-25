@@ -25,8 +25,8 @@ A standard extension: every PocketOne app has it, and it stays idle until the ap
 
 ## Configure
 
-**Settings → Extensions → Amazon SES** (settings/v1). The SMTP server itself is set on
-**Settings → Mail settings**; while it's SES's, a line there says whether bounce reporting works and links to this page.
+**Mail → Amazon SES** (settings/v1). The SMTP server itself is set on
+**Mail → Sender and server**; while it's SES's, a line there says whether bounce reporting works and links to this page.
 
 | Setting | |
 |---|---|
@@ -40,7 +40,7 @@ In AWS:
    message (Bulk Mail reads its campaign from them).
 3. Subscribe the SNS endpoint to the topic (HTTPS). The extension confirms the subscription itself.
 
-Below the settings, **Amazon SES bounce reporting** is a checklist of those steps, each marked done, to do, waiting
+Below the settings, **Bounce reporting** is a checklist of those steps, each marked done, to do, waiting
 or failed. The app sees whether its SMTP server is SES's and whether the subscription was confirmed; the AWS console
 steps are ticked by hand. **Send test bounce** sends a message through the app's mail settings to SES's mailbox
 simulator (`bounce@simulator.amazonses.com`, which doesn't count against your reputation); when its bounce comes back
@@ -71,7 +71,7 @@ includes them. Identity notifications and configuration-set event publishing (`e
 | Extension | How they fit |
 |---|---|
 | [Bulk Mail](../bulkmail/README.md) | Turns permanent bounces and complaints into suppressions, credited to the campaign that sent the message, and sends campaigns only once SES's reporting is verified. |
-| [Settings](../settings/README.md) | The settings are a page of their own, Settings → Extensions → Amazon SES. |
+| [Settings](../settings/README.md) | Reads and saves the settings (settings/v1). |
 | [KV](../kv/README.md) | Required: the settings are stored there. |
 | [Superdash](../superdash/README.md) | Its links in the sidebar: Mail → Amazon SES. The pages only say what they will hold so far. |
 

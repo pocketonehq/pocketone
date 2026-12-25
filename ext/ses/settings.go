@@ -18,7 +18,7 @@ const settingsName = "_ses/settings"
 // endpointPath is mail.feedback.ses/v1's SNS operation.
 const endpointPath = "/api/_c/mail.feedback.ses/v1/sns"
 
-// Settings are the extension's settings, edited on Settings → Extensions → Amazon SES.
+// Settings are the extension's settings, edited on Mail → Amazon SES.
 type Settings struct {
 	// TopicARNs, when set, limits the endpoint to these SNS topics (comma or space separated).
 	TopicARNs string `json:"topicArns"`
