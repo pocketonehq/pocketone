@@ -81,3 +81,7 @@ replace pocketone.dev/ext/access => ../access
 replace pocketone.dev/ext/settings => ../settings
 
 replace pocketone.dev/ext/kv => ../kv
+
+replace pocketone.dev/ext/superdash => ../superdash
+
+replace pocketone.dev/ext/pages => ../pages

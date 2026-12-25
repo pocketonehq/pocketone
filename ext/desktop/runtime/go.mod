@@ -214,3 +214,5 @@ replace pocketone.dev/ext/robots-txt => ../../robots-txt
 replace pocketone.dev/ext/sitemap-xml => ../../sitemap-xml
 
 replace pocketone.dev/ext/ses => ../../../ext/ses
+
+replace pocketone.dev/ext/superdash => ../../superdash

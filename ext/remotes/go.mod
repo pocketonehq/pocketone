@@ -112,3 +112,5 @@ replace pocketone.dev/ext/oauth-server => ../oauth-server
 replace pocketone.dev/ext/settings => ../settings
 
 replace pocketone.dev/ext/kv => ../kv
+
+replace pocketone.dev/ext/superdash => ../superdash

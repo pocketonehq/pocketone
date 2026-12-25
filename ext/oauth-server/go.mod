@@ -79,3 +79,5 @@ replace pocketone.dev/ext/api-tokens => ../api-tokens
 replace pocketone.dev/ext/settings => ../settings
 
 replace pocketone.dev/ext/kv => ../kv
+
+replace pocketone.dev/ext/superdash => ../superdash

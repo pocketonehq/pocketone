@@ -208,3 +208,5 @@ replace pocketone.dev/ext/sitemap-xml => ../sitemap-xml
 replace pocketone.dev/ext/ses => ../ses
 
 replace pocketone.dev/ext/oauth-server => ../oauth-server
+
+replace pocketone.dev/ext/superdash => ../superdash
