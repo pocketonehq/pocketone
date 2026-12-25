@@ -29,7 +29,7 @@ The module is `pocketone.dev/ext/superdash`.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `collections` | every auth collection with password sign-in on | The auth collections whose accounts may sign in, in the order they're tried. Superusers always can. |
+| `collections` | every auth collection | The auth collections whose accounts may sign in, each in the ways the collection allows, in the order they're tried. Superusers always can. |
 | `app_pages` | `true` | Whether to use the app's own files in `pb_pages/_superdash/`. Turn it off to open the dashboard when one of them breaks it. |
 
 In `pocketone.yaml`:
@@ -42,17 +42,22 @@ superdash:
 ## Use
 
 Open `/_/` and sign in with your email (or username) and password. There's no account type to choose: Superdash tries
-the superusers, then each auth collection that may sign in, and uses the first account the password fits.
+the superusers, then each auth collection that may sign in, and uses the first account the password fits. The page also
+offers one-time passwords and OAuth2 providers when a collection has them on. After signing in you go to the page you
+asked for.
 
 - If the same email and password work for a superuser and a user, you're signed in as the superuser.
 - Sign-in follows the collection's own rules: its auth rule, rate limits, the superuser IP allowlist and your
   `onRecordAuthWithPasswordRequest` hooks. The hooks run once for each collection tried.
-- Accounts that need a second step (MFA) can't sign in here yet, and there are no one-time codes or OAuth2 providers.
-  Superusers with MFA can use `/_classic/`.
+- Accounts with MFA sign in in two steps, with any two methods their collection has. After the first step, a one-time
+  password is emailed by itself when the collection has them.
+- OAuth2 uses the redirect URL `{APP_URL}/api/oauth2-redirect`. Register it with each provider. Signing in this way creates
+  an account when the collection's create rule allows it.
+- **Forgotten password** emails a link to set a new one. It says the same whether or not the address has an account.
 - You stay signed in for as long as the collection's auth token lasts. Changing the password signs the account out.
 - `/_classic/` has its own sign-in, for superusers.
-- Links to `/_/#/...`, such as the ones in PocketBase's password reset and email confirmation messages, open in
-  `/_classic/`.
+- Links to `/_/#/...` open here: password resets, email confirmations and email changes for every auth collection, the link
+  to set up a new app, and bookmarks of PocketBase's dashboard. An address Superdash has no page for opens in `/_classic/`.
 
 ### The sidebar and tabs
 
@@ -76,16 +81,19 @@ Superdash's own, for superusers only:
 ### Records
 
 A collection opens as a table of its records, 100 to a page, newest first. A view keeps the order of its query. Click a
-column's name to sort by it.
+column's name to sort by it, and choose the columns under **Columns**.
 
 - **Search** finds plain words in any field that isn't hidden. A search with `=`, `~`, `<` or `>` in it is a
   [filter](https://pocketone.dev/docs/api-rules), such as `price > 20 && category.name = 'Maps'`.
+  Fields and macros are suggested as you type, and recent searches are kept.
 - **Add, edit and duplicate** use a form with an input for every type of field. Saving goes through PocketBase's API, so
-  its checks and your `onRecordCreateRequest` and `onRecordUpdateRequest` hooks run. Rich text is edited as HTML, and
-  dates are in UTC. A duplicate leaves out the files.
+  its checks and your `onRecordCreateRequest` and `onRecordUpdateRequest` hooks run. Rich text has an editor, with the
+  app's own pictures, and keeps HTML it has no button for. Dates are in UTC. A duplicate leaves out the files. Changes you
+  haven't saved are kept in the browser, without passwords or files.
 - **Two people editing one record** keep each other's changes. If you both changed the same field, the second to save is
   asked first.
-- **Delete** one record from its page, or tick several in the table. It asks before deleting.
+- **Delete** one record from its page, or tick several in the table. It asks before deleting. Ticked records can
+  also be downloaded as JSON.
 - **An account's page** also sends the verification and password reset emails, signs the account out everywhere, makes a
   token to sign in as it, and lists the providers it signs in with.
 - Every field is shown, hidden ones included, except passwords and token keys. The table cuts long values at 120
@@ -99,6 +107,7 @@ request hooks run and a migration is written when automigrate is on.
 
 - Renaming a field also changes it in the collection's own rules, indexes and sign-in options. It lists the rules and view
   queries that still have the old name.
+- Fields can be reordered and duplicated, and a view's query can be tried before it's saved.
 - Deleting a field deletes the indexes on it. PocketBase refuses while one of the collection's rules uses it.
 - Deleting a collection, or all its records, asks you to type its name.
 - **Hide collection controls** (Site > Application) hides New collection, the Schema, Rules and Sign-in tabs, and Import and
@@ -199,7 +208,7 @@ top `+middleware.ts`, which checks `allow`. The layout, middleware and `+config`
 
 | Extension | How they fit |
 |---|---|
-| [Templates](../templates/README.md) | The sign-in page is the `superdash` template set: `template eject superdash` copies it to `pb_templates/superdash/` to edit. Without Templates the built-in one is served. |
+| [Templates](../templates/README.md) | The sign-in page and the other signed-out pages are the `superdash` template set: `template eject superdash` copies it to `pb_templates/superdash/` to edit. Without Templates the built-in one is served. |
 | [UI Cache](../uicache/README.md) | Superdash's pages are never cached. The files PocketBase's dashboard loads keep UI Cache's headers. |
 | Every extension with pages of its own | They're tabs when the app has the extension. |
 
@@ -243,9 +252,9 @@ func main() {
 
 PocketBase serves its dashboard from the wildcard route `/_/{path...}`. Superdash answers those requests in a
 middleware, before the route, so no PocketBase code changes. Its pages, the extensions' and the app's are one Pages
-site ([pages/v1](../contracts/pages/v1/README.md)). The sign-in form calls
-PocketBase's own `auth-with-password` endpoint in-process and keeps the token in an HttpOnly, SameSite=Lax cookie
-limited to `/_/`. The API ignores that cookie. Forms posted from another site are refused.
+site ([pages/v1](../contracts/pages/v1/README.md)). The sign-in forms call
+PocketBase's own auth endpoints in-process and keep the token in an HttpOnly, SameSite=Lax cookie
+limited to `/_/`. The API ignores that cookie. A sign-in under way is in a second one, for up to an hour. Forms posted from another site are refused.
 
 ## License
 

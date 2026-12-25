@@ -171,6 +171,7 @@ func TestSignInProviders(t *testing.T) {
 	check(s, want{signInAt + "/new-provider", super, 200, []string{"/sign-in/providers/google", "/sign-in/providers/oidc3"}, nil},
 		want{signInAt + "/new-provider?q=git+Hub", super, 200, []string{"/providers/github"}, []string{"/providers/google"}},
 		want{signInAt + "/new-provider?q=zzz", super, 200, []string{"No providers found"}, nil},
+		want{at("google"), super, 200, []string{"/api/oauth2-redirect</code>"}, nil},
 		want{at("nope"), super, 404, nil, nil}, want{at("google"), user, 404, nil, nil}, want{signInAt + "/new-provider", user, 404, nil, nil})
 
 	// the first one turns OAuth2 on
