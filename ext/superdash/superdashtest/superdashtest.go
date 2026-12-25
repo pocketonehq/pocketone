@@ -33,6 +33,7 @@ import (
 
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/extkit/js"
 	"pocketone.dev/ext/jsvm"
 	"pocketone.dev/ext/pages"
 	"pocketone.dev/ext/superdash"
@@ -60,9 +61,10 @@ func New(t *testing.T, layers extkit.Config, more ...extkit.Extension) *Site {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	jsvm.MustRegister(app, jsvm.Config{HooksDir: filepath.Join(dir, "pb_hooks"), MigrationsDir: filepath.Join(dir, "pb_migrations"), TypesDir: dir})
 	s := &Site{T: t, App: app, Pages: filepath.Join(dir, "pb_pages")}
 	exts := append([]extkit.Extension{superdash.New(superdash.Config{}), pages.New(pages.Config{Dir: s.Pages, RescanInterval: time.Nanosecond})}, more...)
+	jsvm.MustRegister(app, jsvm.Config{HooksDir: filepath.Join(dir, "pb_hooks"), MigrationsDir: filepath.Join(dir, "pb_migrations"), TypesDir: dir,
+		OnInit: func(rt js.Runtime) { extkit.BindJS(app, rt, exts...) }})
 	if _, err := extkit.Setup(app, exts, func(string) extkit.Config { return layers }, nil); err != nil {
 		t.Fatal(err)
 	}
