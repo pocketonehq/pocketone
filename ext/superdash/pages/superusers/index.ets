@@ -1,10 +1,13 @@
-<% const { date } = require('api') -%>
+<% const { date } = require('api'), ui = require('ui') -%>
+<% slot('actions', () => { -%>
+<%- ui.button({ label: 'Add superuser', icon: 'plus', primary: true, href: '/_/superusers/new' }) %>
+<%- ui.button({ label: 'Sign-in options', icon: 'key-round', href: '/_/collections/_superusers/sign-in' }) %>
+<% }) -%>
 <p>These accounts can do everything in this app.</p>
-<div class="bar"><a class="button primary" href="/_/superusers/new">Add superuser</a> <a class="button" href="/_/collections/_superusers/sign-in">Sign-in options</a></div>
-<div class="scroll"><table>
-<thead><tr><th scope="col">Email</th><th scope="col">Added (UTC)</th></tr></thead>
-<tbody>
-<% for (const s of data.superusers) { -%>
-<tr><td><a href="/_/superusers/<%= s.id %>"><%= s.email %></a><% if (s.id === ctx.auth.id) { %> <span class="muted">(you)</span><% } %></td><td class="line"><%= date(s.created) %></td></tr>
-<% } -%>
-</tbody></table></div>
+<%- ui.table({
+  columns: ['Email', { label: 'Added (UTC)', nowrap: true }],
+  rows: data.superusers.map((s) => [
+    [ui.link(s.email, '/_/superusers/' + s.id), s.id === ctx.auth.id ? [' ', ui.muted('(you)')] : ''],
+    date(s.created),
+  ]),
+}) %>

@@ -7,9 +7,10 @@ import { parents, typed } from './_private/backups'
 const schedule: Input[] = [
   { key: 'backups.cron', label: 'Schedule', type: 'text', placeholder: 'Off', help: 'A cron expression, in UTC unless the app sets another time zone. Lists, steps, ranges and @yearly, @annually, @monthly, @weekly, @daily, @midnight and @hourly work too. Empty: no automatic backups.' },
 ]
-const rest: Input[] = [
+const keep: Input[] = [
   { key: 'backups.cronMaxKeep', label: 'Automatic backups to keep', type: 'number', help: 'When there are more, the oldest automatic ones are deleted. Backups you make or upload stay.' },
-  { key: 's3', label: 'Storage', type: 'heading', help: "Without S3, backups are kept in the app's data folder." },
+]
+const storage: Input[] = [
   { key: 'backups.s3.enabled', label: 'Keep backups in S3 storage', type: 'bool' },
   ...([
     { key: 'backups.s3.endpoint', label: 'Endpoint', type: 'text' },
@@ -20,7 +21,7 @@ const rest: Input[] = [
     { key: 'backups.s3.forcePathStyle', label: 'Force path-style addressing', type: 'bool', help: 'https://s3.example.com/BUCKET/KEY instead of https://BUCKET.s3.example.com/KEY.' },
   ] as Input[]).map((f) => ({ ...f, showIf: 'backups.s3.enabled' })),
 ]
-const fields = [...schedule, ...rest]
+const fields = [...schedule, ...keep, ...storage]
 
 const presets = [
   { cron: '0 0 * * *', label: 'Every day at 00:00' },
@@ -32,7 +33,7 @@ const presets = [
 export const load = (ctx: pages.Context) => {
   ctx.meta('title', 'Schedule and storage')
   const now = values(ctx, fields)
-  return { parents, schedule, rest, presets, values: now, was: print(now), errors: {}, testable: now['backups.s3.enabled'] }
+  return { parents, schedule, keep, storage, presets, values: now, was: print(now), errors: {}, testable: now['backups.s3.enabled'] }
 }
 
 export const post = (ctx: pages.Context) => {

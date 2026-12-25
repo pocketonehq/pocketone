@@ -195,7 +195,7 @@ pb_pages/_superdash/orders/
 ```ts
 // +plugin.ts
 export default {
-  menu: [{ heading: 'Shop', tabs: [{ label: 'Orders' }, { label: 'Refunds', path: 'refunds' }] }],
+  menu: [{ heading: 'Shop', icon: 'shopping-bag', tabs: [{ label: 'Orders' }, { label: 'Refunds', path: 'refunds' }] }],
   allow: (ctx) => ctx.auth.collection().name === 'staff',
 } satisfies superdash.Plugin
 ```
@@ -243,6 +243,8 @@ function for each part. Text you give a function is escaped; what another functi
 
 `/_/kit` shows every one with its code, for superusers. It's in no menu.
 
+In a `.ts` or `.tsx` file, `const ui: superdash.UI = require('ui')` gives the editor the functions and their options.
+
 | Component | Example |
 |---|---|
 | Button, or a link that looks like one | `ui.button({ label: 'Delete', icon: 'trash-2', danger: true })`, `ui.button({ label: 'New', primary: true, href: 'new' })`, `ui.button({ icon: 'pencil', title: 'Edit', small: true })` |
@@ -261,9 +263,9 @@ function for each part. Text you give a function is escaped; what another functi
 | Secret | `ui.secret({ label: 'API key', name: 'key', saved: true })` |
 | A control of your own, with a label | `ui.field({ label: 'Address', id: 'address', help }, ui.copy(address))` |
 | Form section | `<fieldset><legend>Sender</legend> ... </fieldset>` |
-| Search box | `ui.search({ value: data.q, label: 'Search orders', clear: '/_/orders' })` |
+| Search box | `ui.search({ value: data.q, label: 'Search orders', clear: '/_/orders' })`. Inputs after the options are filters sent with it: `ui.search({ ... }, ui.select({ label: 'State', name: 'state', options }))` |
 | Toolbar | `ui.toolbar(ui.search({ ... }), ui.spacer, ui.button({ ... }))` |
-| Table | `ui.table({ columns: ['Order', { label: 'Total', numeric: true, href: '?sort=total', sort: 'ascending' }], rows: orders.map((o) => [ui.link(o.id, href(o)), o.total]), empty: 'No orders.', select: { name: 'id', all: 'Select every order' } })` |
+| Table | `ui.table({ columns: ['Order', { label: 'Total', numeric: true, href: '?sort=total', sort: 'ascending' }], rows: orders.map((o) => [ui.link(o.id, href(o)), o.total]), empty: 'No orders.', select: { name: 'id', all: 'Select every order' } })`. A column's `nowrap` keeps its cells on one line, and `clip` also cuts a long one short with an ellipsis. |
 | Pager | `<%- include('pager', { page, last }) %>` |
 | Empty state | `ui.empty({ title: 'No orders yet.', icon: 'inbox' }, ui.button({ label: 'Add order', href: 'new' }))` |
 | Names and values | `ui.list([['Customer', o.email], ['Total', o.total]])` |

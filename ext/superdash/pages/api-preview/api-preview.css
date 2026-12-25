@@ -1,21 +1,20 @@
-.api{display:flex;gap:28px;align-items:flex-start;margin-top:18px}
+/* The API preview's own: the list of calls beside the page, and the colors of its code samples. */
+.api{display:flex;gap:28px;align-items:flex-start}
 .api>div{flex:1;min-width:0;max-width:900px}
-.api>nav{flex:0 0 220px;font-size:14px}
-.api>nav h2{font-size:12px;color:var(--muted);margin:0 0 4px;padding:0 10px}
-.api>nav ul{margin-bottom:18px}
-.api>nav a,.api>nav span{display:block;padding:5px 10px;border-radius:8px}
-.api>nav a:hover{background:var(--card)}
-.api>nav a[aria-current]{background:var(--card);box-shadow:inset 3px 0 var(--accent);font-weight:600}
-.api>div h2{margin-bottom:8px}
-.api h3{font-size:14px;margin:18px 0 0}
+.api>div>:first-child{margin-top:0}
+.api>nav{flex:0 0 210px;position:sticky;top:16px}
+.api>nav h2{font-size:11.5px;font-weight:600;letter-spacing:.045em;text-transform:uppercase;color:var(--muted);margin:0 0 4px;padding:0 10px}
+.api>nav ul{list-style:none;margin:0 0 18px;padding:0}
+.api>nav li{margin:1px 0}
+.api>nav :is(a,span){display:block;padding:5px 10px;border-radius:var(--r);text-decoration:none}
+.api>nav span{color:var(--faint)}
+.api>nav a:hover{background:var(--hover)}
+.api>nav a[aria-current]{background:var(--tint);box-shadow:inset 2px 0 var(--accent);font-weight:600}
 .api details{margin:10px 0}
 .api td{max-width:none}
-.api td pre{margin:6px 0;padding:8px}
+.api td:first-child{white-space:nowrap}
 .api td p:last-child{margin-bottom:0}
 .api td ul{padding-left:20px}
-.sample{position:relative}
-.sample button{position:absolute;top:8px;right:8px;background:var(--card);font-size:13px;padding:4px 10px}
-.sample i{color:var(--muted);font-style:normal}
-.sample b{color:light-dark(#0b6b3a,#8fd6a8);font-weight:inherit}
-.endpoint{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere}
-@media (max-width:900px){.api{flex-direction:column;gap:0}.api>nav{flex:none;width:100%}.api>nav ul{display:flex;flex-wrap:wrap}.api>div{width:100%}}
+.api pre i{color:var(--muted);font-style:normal}
+.api pre b{color:light-dark(#0b6b3a,#8fd6a8);font-weight:inherit}
+@media (max-width:900px){.api{flex-direction:column;gap:0}.api>nav{position:static;flex:none;width:100%}.api>nav ul{display:flex;flex-wrap:wrap;gap:0 2px}.api>div{width:100%}}

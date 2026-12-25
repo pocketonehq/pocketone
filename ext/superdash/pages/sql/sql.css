@@ -1,8 +1,10 @@
-.sql textarea{min-height:120px}
-pre.err{white-space:pre-wrap;overflow-wrap:anywhere}
-.recent ul{list-style:none;margin:8px 0;padding:0}
-.recent li{display:flex;gap:8px;margin:4px 0}
-.recent li button:first-child{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.recent ul:not(:empty)+p{display:none}
-.scroll td{white-space:pre-wrap}
-th button{border:0;padding:0;font-weight:inherit;color:inherit}
+/* The console's own: room to type a query, the list of recent ones, and values as the database has them. */
+#query{min-height:120px}
+#recent ul{list-style:none;margin:8px 0;padding:0;max-width:900px}
+#recent li{display:flex;gap:6px;margin:4px 0}
+#recent li button:first-child{flex:1;min-width:0;justify-content:flex-start;font-family:var(--mono);font-size:12.5px;font-weight:400}
+#recent li button:first-child span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#recent ul:not(:empty)+p{display:none}
+#rows td{white-space:pre-wrap}
+#rows th button{color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+#console [role=alert]{margin-top:12px}

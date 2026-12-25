@@ -18,7 +18,7 @@ export default ({ drawing, names, locked }: Props) => {
     <g class="lines">{drawing.lines.map((l) => <path d={l.d} marker-end="url(#arrow)" data-from={l.from} data-to={l.to}><title>{l.label}</title></path>)}</g>
     {drawing.tables.map(({ c, x, y, h }) => <g class={c.system ? 'table system' : 'table'} data-id={c.id} transform={`translate(${x} ${y})`}>
       <rect width={width} height={h} rx="6" />
-      <a href={locked ? href(c) : href(c, 'schema')}><title>{c.name} ({c.type})</title><text class="title" x="10" y={head - 9}>{cut(c.name, 30)}</text></a>
+      <a href={locked ? href(c) : href(c, 'schema')}><title>{c.name} ({c.type})</title><text class="name" x="10" y={head - 9}>{cut(c.name, 30)}</text></a>
       {c.fields.map((f: any, i: number) => field(f, head + i * row))}
     </g>)}
   </svg>

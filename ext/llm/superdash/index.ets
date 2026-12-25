@@ -13,7 +13,7 @@ const { totals, by, names } = data
 <% if (data.chart.none) { %><p><small><%= data.chart.none %></small></p><% } else { %><%- ui.chart(data.chart) %><% } } -%>
 <h2>Where it goes</h2>
 <%- ui.table({
-  columns: [by.label, 'Spent', 'Calls', 'Used', 'Refused'],
+  columns: [by.label, ...['Spent', 'Calls', 'Used', 'Refused'].map((label) => ({ label, numeric: true }))],
   rows: data.rows.map((r) => [
     by.value === 'model' ? ui.mono(r.key) : by.value === 'subject' ? person({ subject: r.key, names }) : by.value === 'kind' ? kindLabel(r.key) : dateText(r.key),
     money(dollars(r)), num(r.calls), used(r), r.refused ? num(r.refused) : '–',
@@ -22,7 +22,7 @@ const { totals, by, names } = data
 <% if (data.rows.length === data.top) { %><p><small>Only the first <%= data.top %> are listed.</small></p><% } -%>
 <h2>Latest calls</h2>
 <%- ui.table({
-  columns: [{ label: 'When (UTC)', nowrap: true }, 'Model', 'Person', 'Used', 'Cost'],
+  columns: [{ label: 'When (UTC)', nowrap: true }, 'Model', 'Person', { label: 'Used', numeric: true }, { label: 'Cost', numeric: true }],
   rows: data.calls.map((c) => [
     ui.link(date(c.created), '/_/llm/calls/' + c.id),
     [ui.mono(c.model), ' ', ui.badge(kindLabel(c.kind)), c.refused ? [ui.html('<br>'), ui.badge(c.refused, 'bad')] : ''],

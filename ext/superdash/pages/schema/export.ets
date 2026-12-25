@@ -1,15 +1,20 @@
+<% const ui = require('ui') -%>
 <link rel="stylesheet" href="<%= asset('/schema/schema.css') %>">
+<% slot('actions', () => { %><%- ui.button({ label: 'Download as JSON', icon: 'download', primary: true, form: 'export', name: 'download', value: '1' }) %><% }) -%>
 <p>The app's collections as JSON, without their records. You can import it in another app. OAuth2 providers are left out.</p>
-<form class="export">
+<form id="export">
 <input type="hidden" name="pick" value="1">
-<fieldset class="group"><legend>Collections</legend>
-<label class="check" hidden><input type="checkbox" data-all> Select all</label>
+<fieldset><legend>Collections</legend>
+<div data-needs-js hidden><%- ui.checkbox({ label: 'Select all', id: 'all', 'data-all': true }) %></div>
 <div class="picks">
 <% for (const c of data.collections) { -%>
-<label class="check"><input type="checkbox" name="id" value="<%= c.id %>"<% if (data.picked.includes(c.id)) { %> checked<% } %>> <%= c.name %></label>
+<%- ui.checkbox({ label: c.name, name: 'id', id: 'id.' + c.id, value: c.id, checked: data.picked.includes(c.id) }) %>
 <% } -%>
 </div></fieldset>
-<div class="bar"><button data-show>Show the chosen ones</button> <button type="button" data-copy-from="json">Copy</button> <button class="primary" name="download" value="1">Download as JSON</button></div>
+<%- ui.buttons(ui.button({ label: 'Show the chosen ones', 'data-show': true })) %>
 </form>
-<pre id="json" tabindex="0" aria-label="Collections as JSON"><%= data.json %></pre>
+<section aria-label="Collections as JSON">
+<%- ui.code(data.json, { lang: 'json', id: 'json' }) %>
+</section>
 <script src="<%= asset('/schema/export.js') %>" defer></script>
+<%- include('code') %>

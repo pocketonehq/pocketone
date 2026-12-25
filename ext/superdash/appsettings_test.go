@@ -41,7 +41,7 @@ func TestSettingsPagesAreForSuperusers(t *testing.T) {
 	s := superdashtest.New(t, nil)
 	user := s.SignedIn(devusers.UserEmail)
 	for _, at := range []string{"/_/application/", "/_/application/requests", "/_/mail/", "/_/mail/test", "/_/storage/"} {
-		s.Page(at, user, 404, nil, []string{`method="post" class="settings`})
+		s.Page(at, user, 404, nil, []string{`<form method="post">`, `<form method="post" data-unsaved>`, `<form method="post" id="requests"`})
 		if res := s.Do("POST", at, url.Values{"was": {"x"}}, user); res.StatusCode != 404 {
 			t.Errorf("post to %s: %d", at, res.StatusCode)
 		}
@@ -138,9 +138,9 @@ func TestRateLimits(t *testing.T) {
 
 	// refused, with each error where it belongs and what was typed kept
 	page = s.Refused(s.Do("POST", at, limits(form(), [4]string{`<i>"`, "0", "7", ""}).With("rateLimits.enabled", "on", "rateLimits.excludedIPs", "10.0.0.1\r\nnope"), super), "nope: ")
-	inOrder(t, page, `value="&lt;i&gt;&#34;" required aria-invalid="true"`, `<p class="wrong" id="rule-0-label">`, `value="0" required aria-invalid="true"`, `value="7" required>`, `id="rateLimits.excludedIPs-error"`)
+	inOrder(t, page, `aria-invalid="true" required aria-label="Applies to" value="&lt;i&gt;&#34;"`, `<p class="wrong" id="rule-0-label-error">`, `aria-invalid="true" required aria-label="Requests" value="0"`, `name="rule.duration" required aria-label="Seconds" value="7"`, `id="rateLimits.excludedIPs-error"`)
 	s.Refused(s.Do("POST", at, limits(form(), [4]string{"/a", "1", "1", ""}, [4]string{"/a", "2", "2", ""}).Values, super), "already exists")
-	s.Refused(s.Do("POST", at, limits(form()).With("rateLimits.enabled", "on"), super), `<p class="wrong" role="alert">`)
+	s.Refused(s.Do("POST", at, limits(form()).With("rateLimits.enabled", "on"), super), `<div role="alert">Cannot be blank.</div>`)
 
 	// someone else saved meanwhile
 	f = form()

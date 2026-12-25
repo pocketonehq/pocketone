@@ -14,7 +14,7 @@ for (const f of fields) {
 -%>
 <% if (locals.rec) { %><input type="hidden" name="<%= name %>.print" value="<%= prints[f.name] %>"><% } -%>
 <% if (group) { -%>
-<fieldset<% if (described) { %> aria-describedby="<%= described %>"<% } %>><legend><%= title %><% if (required) { %> *<% } %></legend>
+<fieldset class="group"<% if (described) { %> aria-describedby="<%= described %>"<% } %>><legend><%= title %><% if (required) { %> *<% } %></legend>
 <% if (f.type === 'select') { -%>
 <% for (const x of [...v.filter((x) => f.values.includes(x)), ...f.values.filter((x) => !v.includes(x))]) { -%>
 <%- ui.checkbox({ label: x, name, id: name + '.' + x, value: x, checked: v.includes(x) }) %>
@@ -84,3 +84,4 @@ for (const f of fields) {
   ...(f.type === 'json' ? { 'data-json': true } : f.type === 'editor' ? { 'data-html': f.convertURLs ? 'own' : 'full', 'data-css': asset('/collections/editor.css') } : {}) }) %>
 <% } -%>
 <% } -%>
+<% if (fields.some((f) => f.type === 'editor')) { %><%- ui.icons('bold', 'italic', 'list', 'list-ordered', 'link', 'image', 'code-xml') %><% } -%>

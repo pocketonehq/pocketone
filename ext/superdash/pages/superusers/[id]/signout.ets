@@ -1,4 +1,4 @@
-<% const { who, me } = data -%>
+<% const { who, me } = data, ui = require('ui') -%>
 <%- include('problem') %>
 <%- include('signout', { name: who.email, me }) %>
-<form method="post" class="bar"><button class="danger">Sign out everywhere<% if (me) { %> else<% } %></button> <a class="button" href="/_/superusers/<%= who.id %>">Cancel</a></form>
+<%- ui.confirm({ label: 'Sign out everywhere' + (me ? ' else' : ''), icon: 'log-out', danger: true, cancel: '/_/superusers/' + who.id }) %>

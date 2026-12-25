@@ -210,19 +210,21 @@ export function secret({ saved, ...o }: Control & { saved?: boolean }) {
   return inField(o, <input {...wired({ ...o, type: 'password', required: o.required && !saved, autocomplete: 'new-password', placeholder: saved ? 'Set. Type to replace it.' : o.placeholder || 'Not set' })} />)
 }
 
-/** A search box that sends the page's address again with ?q=. clear is where to go without the search. */
-export function search({ value = '', name = 'q', label = 'Search', placeholder, clear, fields = {}, ...attrs }: Attrs & { value?: string; name?: string; label?: string; placeholder?: string; clear?: string; fields?: { [name: string]: any } }) {
+/** A search box that sends the page's address again with ?q=. clear is where to go without the search. Inputs given
+ * after the options are filters sent with it: a row of them under the box. */
+export function search({ value = '', name = 'q', label = 'Search', placeholder, clear, fields = {}, ...attrs }: Attrs & { value?: string; name?: string; label?: string; placeholder?: string; clear?: string; fields?: { [name: string]: any } }, ...filters: Content[]) {
   return <form role="search">
     <input type="search" name={name} value={value} placeholder={placeholder ?? label} aria-label={label} {...attrs} />
     {Object.entries(fields).map(([n, v]) => (v ? <input type="hidden" name={n} value={v} /> : ''))}
     {button({ label: 'Search', icon: 'search' })}
     {value && clear !== undefined ? <a href={clear}>Clear</a> : ''}
+    {filters.length ? <div class="filters">{filters}</div> : ''}
   </form>
 }
 
 // ---- tables and lists ----
 
-type Column = string | { label: Content; sort?: 'ascending' | 'descending' | ''; href?: string; numeric?: boolean; end?: boolean; nowrap?: boolean; unseen?: boolean }
+type Column = string | { label: Content; sort?: 'ascending' | 'descending' | ''; href?: string; numeric?: boolean; end?: boolean; nowrap?: boolean; clip?: boolean; unseen?: boolean }
 type Row = Content[] | { cells: Content[]; id?: string; attrs?: Attrs }
 type Table = Attrs & {
   columns: Column[]
@@ -236,11 +238,12 @@ type Table = Attrs & {
 }
 
 /** A table in a frame that scrolls sideways. A column with href has a heading that sorts, sort says which way it's
- * sorted now; numeric is for numbers; end is for a row's own buttons, on the right. */
+ * sorted now; numeric is for numbers; end is for a row's own buttons, on the right; nowrap keeps a cell on one line,
+ * and clip also cuts a long one short with an ellipsis, for a table whose rows open the whole value. */
 export function table({ columns, rows, empty: none, select: sel, body, ...attrs }: Table) {
   if (!rows.length && none !== undefined) return typeof none === 'string' ? empty({ title: none }) : none
   const cols = columns.map((c) => (typeof c === 'string' ? { label: c } : c))
-  const cls = (c: Exclude<Column, string>) => [c.numeric && 'num', c.end && 'end', c.nowrap && 'line'].filter(Boolean).join(' ') || undefined
+  const cls = (c: Exclude<Column, string>) => [c.numeric && 'num', c.end && 'end', c.nowrap && 'line', c.clip && 'clip'].filter(Boolean).join(' ') || undefined
   return <div class="scroll"><table {...attrs}>
     <thead><tr>
       {sel ? <th class="tick"><input type="checkbox" data-all aria-label={sel.all} /></th> : ''}

@@ -133,9 +133,35 @@ addEventListener('click', async (e) => {
   }, 1500)
 })
 
+// Tabs that scroll sideways (a narrow window) start with the current one in view.
+for (const tab of document.querySelectorAll('.tabs [aria-current]')) {
+  const row = tab.closest('ul'), at = tab.getBoundingClientRect(), box = row.getBoundingClientRect()
+  row.scrollLeft += at.left - box.left - (box.width - at.width) / 2
+}
+
 // A menu (ui.menu) closes on a click anywhere else and on Escape. It opens and closes without this.
 {
   const open = () => document.querySelectorAll('details.menu[open]')
+  // In a table the frame that scrolls sideways would cut it off, so there it's placed over the page.
+  for (const menu of document.querySelectorAll('.scroll details.menu')) menu.classList.add('over')
+  // it opens under its button's left edge, and the other way only where it would leave the window
+  addEventListener('toggle', (e) => {
+    const menu = e.target
+    if (!menu.matches?.('details.menu') || !menu.open) return
+    const list = menu.lastElementChild, at = menu.getBoundingClientRect(), wide = document.documentElement.clientWidth
+    menu.classList.remove('to-left', 'to-top')
+    if (menu.matches('.over')) Object.assign(list.style, { left: at.left + 'px', top: at.bottom + 4 + 'px' })
+    const box = list.getBoundingClientRect()
+    const left = box.right > wide - 8 && box.width < at.right, top = box.bottom > innerHeight - 8 && box.height < at.top
+    if (menu.matches('.over')) Object.assign(list.style, { left: (left ? at.right - box.width : at.left) + 'px', top: (top ? at.top - 4 - box.height : at.bottom + 4) + 'px' })
+    else {
+      menu.classList.toggle('to-left', left)
+      menu.classList.toggle('to-top', top)
+    }
+  }, true)
+  const shut = () => { for (const menu of open()) if (menu.matches('.over')) menu.open = false } // it doesn't follow its button
+  addEventListener('scroll', shut, true)
+  addEventListener('resize', shut)
   addEventListener('click', (e) => { for (const menu of open()) if (!menu.contains(e.target)) menu.open = false })
   addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return

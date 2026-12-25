@@ -1,20 +1,22 @@
-.picks{columns:220px;max-height:260px;overflow-y:auto}
-.export+pre{max-height:60vh}
-.diagram{overflow:auto;height:70vh;min-height:320px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:grab;user-select:none}
+/* The schema tools' own: the collections to export, the diagram and the review of an import. */
+.picks{columns:220px;max-height:260px;overflow-y:auto;padding-bottom:2px}
+.picks>*{break-inside:avoid;margin:0;padding:4px 0}
+#json:is(pre){max-height:60vh}
+#json:is(textarea){min-height:220px}
+.diagram{overflow:auto;height:70vh;min-height:320px;border:1px solid var(--line);border-radius:8px;background:var(--card);box-shadow:var(--shadow);cursor:grab;user-select:none;-webkit-user-select:none}
 .diagram.moving{cursor:grabbing}
 .diagram svg{display:block;font-size:12px}
-.table rect{fill:var(--bg);stroke:var(--line)}
-.table text{fill:var(--fg)}.table .title{font-weight:600;font-size:13px}
-.table .kind,.table.system .title{fill:var(--muted)}
+.table rect{fill:var(--sunk);stroke:var(--edge)}
+.table text{fill:var(--fg)}.table .name{font-weight:650;font-size:13px}
+.table .kind,.table.system .name{fill:var(--muted)}
 .table path{stroke:var(--line)}
 .table a:hover text{text-decoration:underline}
-.lines path{fill:none;stroke:var(--muted);stroke-width:1.5}
-marker path{fill:var(--muted)}
+.lines path{fill:none;stroke:var(--faint);stroke-width:1.5}
+marker path{fill:var(--faint)}
 .focused .table,.focused .lines path{opacity:.25}
 .focused .near.table,.focused .lines .near{opacity:1}
 .lines .near,.near.table rect{stroke:var(--accent)}
-.kinds{display:flex;flex-wrap:wrap;gap:8px 16px;margin:14px 0}
-.kinds [aria-current]{font-weight:600}
 .change pre{border:0;padding:0;background:none;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;max-height:300px;overflow-y:auto}
 .change table{table-layout:fixed}.change th:first-child{width:26%}
-.change tbody th{font-weight:400}
+.kinds{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 10px}
+.kinds [aria-current]{background:var(--tint);border-color:var(--accent);color:var(--fg)}

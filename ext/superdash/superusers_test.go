@@ -23,7 +23,7 @@ func TestSuperusers(t *testing.T) {
 		t.Fatal(err)
 	}
 	mine := at + "/" + me.Id
-	check(s, want{at, super, 200, []string{mine + `">` + devusers.SuperuserEmail + `</a> <span class="muted">(you)`}, nil}, want{at, user, 404, nil, nil},
+	check(s, want{at, super, 200, []string{mine + `">` + devusers.SuperuserEmail + `</a> <small>(you)`}, nil}, want{at, user, 404, nil, nil},
 		want{add, user, 404, nil, nil}, want{mine, user, 404, nil, nil}, want{mine + "/delete", user, 404, nil, nil}, want{at + "/nope", super, 404, nil, nil})
 
 	// one more

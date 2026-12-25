@@ -1,46 +1,43 @@
 <%
-const L = require('ratelimits')
+const L = require('ratelimits'), ui = require('ui')
 const { values, errors, ruleErrors, proxy } = data
 const inputs = (...keys) => include('inputs', { fields: data.fields.filter((f) => keys.includes(f.key)), values, errors })
 const rules = values['rateLimits.rules'], rulesError = errors['rateLimits.rules']
+// One rule as a row of inputs. A row's inputs have no ids of their own unless one has an error to point to.
+const cell = (column, label, value, i, error, more) =>
+  ui.input({ name: 'rule.' + column, id: `rule-${i}-${column}`, 'aria-label': label, value, required: true, error, ...more })
+const row = (r, i, e = {}) => [
+  cell('label', 'Applies to', r.label, i, e.label, { list: 'labels', placeholder: 'users:create or /api/', autocomplete: 'off' }),
+  cell('maxRequests', 'Requests', r.maxRequests, i, e.maxRequests, { type: 'number', min: 1 }),
+  cell('duration', 'Seconds', r.duration, i, e.duration, { type: 'number', min: 1 }),
+  ui.select({ name: 'rule.audience', id: `rule-${i}-audience`, 'aria-label': 'Who', value: r.audience, error: e.audience, options: L.audiences.map(([value, label]) => ({ value, label })) }),
+  ui.button({ icon: 'trash-2', small: true, name: 'remove', value: i, formaction: '#rules', formnovalidate: true, title: 'Remove rule ' + r.label }),
+]
+const table = (rows) => ui.table({
+  columns: ['Applies to', { label: 'Requests per IP', numeric: true }, { label: 'In seconds', numeric: true }, 'Who', { label: 'Remove', end: true, unseen: true }],
+  rows, body: { 'data-rules': true },
+})
 -%>
-<% const cell = (column, attrs, label, value, i, error) => { -%>
-<td><input name="rule.<%= column %>" <%- attrs %> aria-label="<%= label %>" value="<%= value %>" required<% if (error) { %> aria-invalid="true" aria-describedby="rule-<%= i %>-<%= column %>"<% } %>><% if (error) { %><p class="wrong" id="rule-<%= i %>-<%= column %>"><%= error %></p><% } %></td>
-<% } -%>
-<% const row = (r, i, e = {}) => { -%>
-<tr>
-<% cell('label', 'class="label" list="labels" placeholder="users:create or /api/" autocomplete="off"', 'Applies to', r.label, i, e.label) -%>
-<% cell('maxRequests', 'type="number" min="1"', 'Requests', r.maxRequests, i, e.maxRequests) -%>
-<% cell('duration', 'type="number" min="1"', 'Seconds', r.duration, i, e.duration) -%>
-<td><select name="rule.audience" aria-label="Who">
-<% for (const [value, label] of L.audiences) { %><option value="<%= value %>"<% if (value === r.audience) { %> selected<% } %>><%= label %></option><% } %>
-</select><% if (e.audience) { %><p class="wrong"><%= e.audience %></p><% } %></td>
-<td><button name="remove" value="<%= i %>" formaction="#rules" formnovalidate aria-label="Remove rule <%= r.label %>">Remove</button></td>
-</tr>
-<% } -%>
 <link rel="stylesheet" href="<%= asset('/application/requests.css') %>">
 <%- include('problem') %>
-<% if (data.unsaved) { %><p class="done" role="status">The rules below aren't saved yet.</p><% } -%>
-<form method="post" class="settings requests" data-unsaved>
+<% if (data.unsaved) { %><div role="status">The rules below aren't saved yet.</div><% } -%>
+<form method="post" id="requests" data-unsaved>
 <%# Enter in an input presses the form's first button, which would be a rule's Remove -%>
 <button class="unseen" tabindex="-1" aria-hidden="true">Save</button>
 <input type="hidden" name="was" value="<%= data.was %>">
 <% if (data.confirm) { -%>
-<div class="err" role="alert">
+<div role="alert">
 <p>Only these addresses will be able to use the app as a superuser: <strong><%= values.superuserIPs.join(', ') %></strong>. You're at <strong><%= data.ip %></strong>. If the list doesn't cover it, you're locked out as soon as this is saved.</p>
 <p>To get back in, run the app's <code>superuser ips</code> command on the server. It removes the limit.</p>
-<button name="confirm" value="<%= data.confirm %>">Save and limit superusers</button>
+<%- ui.buttons(ui.button({ label: 'Save and limit superusers', danger: true, name: 'confirm', value: data.confirm })) %>
 </div>
 <% } -%>
 
-<h2 id="rules">Rate limits</h2>
+<fieldset id="rules"><legend>Rate limits</legend>
 <%- inputs('rateLimits.enabled') %>
-<div class="scroll"><table class="rules">
-<thead><tr><th scope="col">Applies to</th><th scope="col">Requests per IP</th><th scope="col">In seconds</th><th scope="col">Who</th><th scope="col"><span class="unseen">Remove</span></th></tr></thead>
-<tbody><% rules.forEach((r, i) => row(r, i, ruleErrors[i])) %></tbody>
-</table></div>
-<% if (rulesError) { %><p class="wrong" role="alert"><%= rulesError %></p><% } -%>
-<div class="bar"><button name="action" value="add" formaction="#rules" formnovalidate>Add rule</button></div>
+<%- table(rules.map((r, i) => row(r, i, ruleErrors[i]))) %>
+<% if (rulesError) { %><%- ui.notice('bad', rulesError) %><% } -%>
+<%- ui.buttons(ui.button({ label: 'Add rule', icon: 'plus', name: 'action', value: 'add', formaction: '#rules', formnovalidate: true })) %>
 <details><summary>What a rule can apply to</summary>
 <p>For each request PocketBase looks for a rule in this order and uses the first one. Saving puts the rules in the same order.</p>
 <ol>
@@ -56,14 +53,16 @@ const rules = values['rateLimits.rules'], rulesError = errors['rateLimits.rules'
 <p>The actions are <% L.actions.forEach((a, i) => { %><%= i ? ', ' : '' %><code><%= a %></code><% }) %>. <code>file</code> is downloading files, and <code>auth</code> is every way to sign in.</p>
 </details>
 <%- inputs('rateLimits.excludedIPs') %>
+</fieldset>
 
-<h2>Batch requests</h2>
+<fieldset><legend>Batch requests</legend>
 <%- inputs('batch.enabled', 'batch.maxRequests', 'batch.timeout', 'batch.maxBodySize') %>
+</fieldset>
 
-<h2>Proxy</h2>
+<fieldset><legend>Proxy</legend>
 <p>The app sees your IP address as <strong><%= data.ip %></strong>. <% if (proxy.seen) { %>Your request came with the proxy header <strong><%= proxy.seen %></strong>.<% } else { %>Your request came without a proxy header.<% } %></p>
 <% if (proxy.seen && !proxy.trusted.includes(proxy.seen)) { -%>
-<p class="err"><% if (proxy.trusted.length) { %>The headers below don't include <%= proxy.seen %>, the one your request came with.<% } else { %>The app seems to be behind a proxy. Add its header below, so the app sees each visitor's own address.<% } %></p>
+<div role="note" class="warn"><% if (proxy.trusted.length) { %>The headers below don't include <%= proxy.seen %>, the one your request came with.<% } else { %>The app seems to be behind a proxy. Add its header below, so the app sees each visitor's own address.<% } %></div>
 <% } -%>
 <p>Behind a proxy such as NGINX or Fly, every request comes from the proxy's address. The visitor's own is in a header the proxy adds, and rate limits and logs need it. If the address above isn't yours, name that header here.</p>
 <p>Visitors can fake their address unless both of these hold:</p>
@@ -72,15 +71,17 @@ const rules = values['rateLimits.rules'], rulesError = errors['rateLimits.rules'
 <li>The app can be reached only through the proxy.</li>
 </ul>
 <%- inputs('trustedProxy.headers') %>
-<div class="bar" data-needs-js hidden><% for (const h of proxy.suggested) { %><button type="button" data-fill="trustedProxy.headers" data-line="<%= h %>">Use <%= h %></button><% } %></div>
+<%- ui.buttons(...proxy.suggested.map((h) => ui.button({ label: 'Use ' + h, small: true, type: 'button', 'data-fill': 'trustedProxy.headers', 'data-line': h, 'data-needs-js': true, hidden: true }))) %>
 <%- inputs('trustedProxy.useLeftmostIP') %>
+</fieldset>
 
-<h2>Superuser IP addresses</h2>
+<fieldset><legend>Superuser IP addresses</legend>
 <p>With a list here, a stolen superuser token doesn't work from any other address. If your own address changes and you're locked out, the app's <code>superuser ips</code> command on the server removes the limit.</p>
 <%- inputs('superuserIPs') %>
-<div class="bar" data-needs-js hidden><button type="button" data-add="superuserIPs" data-line="<%= data.ip %>">Add yours, <%= data.ip %></button></div>
-<div class="bar"><button class="primary">Save</button></div>
+<%- ui.buttons(ui.button({ label: `Add yours, ${data.ip}`, icon: 'plus', small: true, type: 'button', 'data-add': 'superuserIPs', 'data-line': data.ip, 'data-needs-js': true, hidden: true })) %>
+</fieldset>
+<%- ui.buttons(ui.button({ label: 'Save', primary: true })) %>
 </form>
-<template id="new-rule"><% row(L.newRule, '') %></template>
+<template id="new-rule"><%- table([row(L.newRule, 'new')]) %></template>
 <datalist id="labels"><% for (const l of data.labels) { %><option value="<%= l %>"><% } %></datalist>
 <script src="<%= asset('/application/requests.js') %>" defer></script>

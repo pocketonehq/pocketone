@@ -95,7 +95,7 @@ func TestDashUsage(t *testing.T) {
 	s.Page(at+"period=12m&show=calls", super, 200, []string{"$10.50", "Calls by month", "fake/film", "1 call<", "The app itself"}, nil)
 	s.Page(at+"show=tokens", super, 200, []string{"Tokens by day", "1,234 tokens"}, nil)
 	s.Page(at+"by=kind", super, 200, []string{"<td>Pictures</td>", "<td>Text</td>"}, nil)
-	s.Page(at+"by=subject", super, 200, []string{`<th scope="col">Person</th><th scope="col">Spent</th>`}, nil)
+	s.Page(at+"by=subject", super, 200, []string{`<th scope="col">Person</th><th scope="col" class="num">Spent</th>`}, nil)
 	s.Page(at+"by=day", super, 200, []string{"<td>" + time.Now().UTC().Format("Jan 2") + "</td>"}, nil)
 	s.Page(at+"status=refused", super, 200, []string{"/_/llm/calls/" + refused}, []string{"/_/llm/calls/" + id})
 	s.Page(at+"status=ok&period=nope", super, 200, []string{"/_/llm/calls/" + id}, []string{"/_/llm/calls/" + refused})

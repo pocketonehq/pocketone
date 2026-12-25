@@ -1,4 +1,4 @@
-<% const ui = require('ui'), code = require('../../../../api-preview/_private/code') -%>
+<% const ui = require('ui'), code = require('../../../../api-preview/_private/sample') -%>
 <link rel="stylesheet" href="<%= asset('/api-preview/api-preview.css') %>">
 <% if (data.problem) { %><%- ui.notice('bad', data.problem) %><% } -%>
 <% if (data.token) { -%>

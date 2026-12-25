@@ -1,11 +1,13 @@
 // One collection of the review: a row for each thing that changes.
+import { badge, table } from 'ui'
 import type { Change } from './review'
 
+const tones = { Added: 'ok', Changed: 'info', Deleted: 'bad' } as const
+
 export default ({ change }: { change: Change }) => <details class="change" open={change.kind !== 'Added'}>
-  <summary>{change.kind}: {change.was ? <><s>{change.was}</s> → </> : ''}<strong>{change.name}</strong> <small class="muted">{change.id}</small></summary>
-  <div class="scroll"><table>
-    <thead><tr><th scope="col">What</th><th scope="col">Old</th><th scope="col">New</th></tr></thead>
-    <tbody>{change.rows.map((r) => <tr><th scope="row">{r.label}{r.kind ? <> <strong>{r.kind.toLowerCase()}</strong></> : ''}</th>
-      <td><pre>{r.old}</pre></td><td><pre>{r.now}</pre></td></tr>)}</tbody>
-  </table></div>
+  <summary>{badge(change.kind, tones[change.kind])} {change.was ? <><s>{change.was}</s> → </> : ''}<strong>{change.name}</strong> <small>{change.id}</small></summary>
+  {table({
+    columns: ['What', 'Old', 'New'],
+    rows: change.rows.map((r) => [<>{r.label}{r.kind ? <> <strong>{r.kind.toLowerCase()}</strong></> : ''}</>, <pre>{r.old}</pre>, <pre>{r.now}</pre>]),
+  })}
 </details>

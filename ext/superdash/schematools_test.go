@@ -72,7 +72,7 @@ func TestSQL(t *testing.T) {
 		}
 		return rec[0].GetString("name")
 	}
-	asked := run(url.Values{"query": {insert}}, []string{"may not be possible to undo", `class="danger"`, "UPDATE tags SET name = &#39;new&#39;"}, []string{"data-ran"})
+	asked := run(url.Values{"query": {insert}}, []string{"may not be possible to undo", `class="button danger"`, "UPDATE tags SET name = &#39;new&#39;"}, []string{"data-ran"})
 	if name() == "new" {
 		t.Fatal("ran without asking")
 	}
@@ -189,12 +189,12 @@ func TestRulesOverview(t *testing.T) {
 	super := s.SignedIn(devusers.SuperuserEmail)
 	const at = "/_/schema/diagram/rules"
 	row := func(what string) string {
-		return `<th scope="row"><a href="/_/collections/things/rules">things</a></th><td>` + what + `</td>`
+		return `<td><a href="/_/collections/things/rules">things</a></td><td>` + what + `</td>`
 	}
 	check(s,
 		want{at, super, 200, []string{row("<code>title != &#39;&lt;b&gt;&#39;</code>"), "Second step (MFA)", `<a href="/_/schema/diagram" aria-current="true">Diagram</a>`}, []string{"_superusers"}},
-		want{at + "?rule=viewRule&system=1", super, 200, []string{row("<strong>Anyone</strong>"), "_superusers", "rule=createRule", "Hide system collections"}, nil},
-		want{at + "?rule=deleteRule", super, 200, []string{row("Superusers only")}, nil},
+		want{at + "?rule=viewRule&system=1", super, 200, []string{row(`<span class="badge warn">Anyone</span>`), "_superusers", "rule=createRule", "Hide system collections"}, nil},
+		want{at + "?rule=deleteRule", super, 200, []string{row(`<span class="badge">Superusers only</span>`)}, nil},
 		want{at + "?rule=authRule", super, 200, []string{">users<"}, []string{">things<"}},
 		want{at + "?rule=mfaRule", super, 200, nil, []string{">things<", ">users<"}},
 		want{at, s.SignedIn(devusers.UserEmail), 404, nil, nil},
@@ -311,9 +311,9 @@ func TestImport(t *testing.T) {
 	drop(list[0], "code")
 	list[0]["fields"] = append(list[0]["fields"].([]any), map[string]any{"id": "text777", "name": "extra2", "type": "text"})
 	page := review(text(list), "replace")
-	shows(page, "Deleted: <strong>tags</strong>", "Changed: <strong>things</strong>", "Added: <strong>&lt;i&gt;new</strong>", `<th scope="row">listRule</th>`, "<pre>Superusers only</pre></td><td><pre>Anyone</pre>",
-		`Field title: max</th>`, "<pre>77</pre>", "Field code <strong>deleted</strong>", "Field extra2 <strong>added</strong>", "Field a <strong>added</strong>", "Field b <strong>added</strong>", "tags, with its 1 record and their files", "things.code, in 0 records")
-	if strings.Contains(page, "Deleted: <strong>_") || strings.Contains(page, "Field title: min") {
+	shows(page, `<span class="badge bad">Deleted</span> <strong>tags</strong>`, `<span class="badge info">Changed</span> <strong>things</strong>`, `<span class="badge ok">Added</span> <strong>&lt;i&gt;new</strong>`, `<td>listRule</td>`, "<pre>Superusers only</pre></td><td><pre>Anyone</pre>",
+		`Field title: max</td>`, "<pre>77</pre>", "Field code <strong>deleted</strong>", "Field extra2 <strong>added</strong>", "Field a <strong>added</strong>", "Field b <strong>added</strong>", "tags, with its 1 record and their files", "things.code, in 0 records")
+	if strings.Contains(page, "Deleted</span> <strong>_") || strings.Contains(page, "Field title: min") {
 		t.Error("says a system collection is deleted, or shows what doesn't change")
 	}
 	page = s.Refused(press(page, "import"), "Tick the box")
@@ -362,7 +362,7 @@ func TestImport(t *testing.T) {
 	field(list[1], "tags")["collectionId"] = "pbc_other"
 	list[0]["indexes"] = []string{"CREATE INDEX `idx_pbc_other` ON `tags` (`name`)"}
 	page = review(text(list), "merge")
-	shows(page, "Use the app's ids")
+	shows(page, "Use the app&#39;s ids")
 	page = s.Body(press(page, "ids"))
 	shows(page, "idx_"+old)
 	if strings.Contains(page, "pbc_other") || strings.Contains(page, "text_other") || strings.Contains(page, "These are deleted") || strings.Contains(page, "Use the app") {

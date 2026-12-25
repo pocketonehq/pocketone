@@ -21,4 +21,103 @@ declare namespace superdash {
     order?: number;
     tabs: { label: string; /** The page in the plugin's folder. Default: its index. */ path?: string }[];
   }
+
+  /** What a kit function returns: HTML, written in a template with `<%- %>` or given to another function as content. */
+  interface Html { __html: string; toString(): string }
+  /** What goes inside: text (escaped), a function's result, or a list of them. */
+  type Content = any;
+  /** Any other option becomes an attribute of the element. */
+  type Attrs = { [attribute: string]: any };
+  type Tone = 'ok' | 'bad' | 'warn' | 'info';
+  type Field = { label?: Content; help?: Content; error?: Content; id?: string; required?: boolean };
+  type Control = Attrs & Field & { name?: string };
+  type Option = string | { value: string; label?: Content };
+  type Column = string | {
+    label: Content; sort?: 'ascending' | 'descending' | ''; href?: string;
+    numeric?: boolean; end?: boolean; nowrap?: boolean; clip?: boolean; unseen?: boolean;
+  };
+  type Row = Content[] | { cells: Content[]; id?: string; attrs?: Attrs };
+
+  /** The dashboard's components, each shown at /_/kit/: `const ui: superdash.UI = require('ui')`. */
+  interface UI {
+    /** Text made safe to put in HTML of your own. */
+    escape(s: any): string;
+    /** Text that's HTML already, which the kit doesn't escape. */
+    html(s: any): Html;
+    /** An icon by its Lucide name, such as 'database'. With a label it's read out; without one it's decoration. */
+    icon(name: string, label?: string): Html;
+    /** Icons a page's script draws later with `uiIcon(name)`. Nothing is shown here. */
+    icons(...names: string[]): Html;
+    /** A button, or with href a link that looks like one. Without a label it's an icon alone, and title names it. */
+    button(o: Attrs & { label?: Content; icon?: string; primary?: boolean; danger?: boolean; small?: boolean; href?: string }): Html;
+    /** A link among a function's content, such as a table's cell. */
+    link(label: Content, href: string, attrs?: Attrs): Html;
+    /** A small form among a function's content. */
+    form(attrs: Attrs, ...content: Content[]): Html;
+    /** Text that matters less: smaller and grey. */
+    muted(...content: Content[]): Html;
+    /** A name as code writes it, such as a field's or a file's. */
+    mono(text: Content): Html;
+    /** A row of buttons. */
+    buttons(...content: Content[]): Html;
+    /** A row above a table or a list: a search box, selects, buttons. `ui.spacer` pushes what follows to the right. */
+    toolbar(...content: Content[]): Html;
+    spacer: Html;
+    /** A heading inside a page, with the buttons that go with it on its right. */
+    heading(title: Content, ...actions: Content[]): Html;
+    /** What a page that asks first ends with: the button that does it, and a way back. fields are sent along, hidden. */
+    confirm(o: Attrs & { label?: Content; cancel: string; cancelLabel?: string; danger?: boolean; icon?: string; fields?: { [name: string]: any } }): Html;
+    /** Tabs: links to pages side by side, one of them current. label names them for screen readers. */
+    tabs(label: string, list: { label: Content; href: string; current?: boolean | 'page' | 'true' }[]): Html;
+    /** A page's heading. The layout draws it; a page only calls this for a second one. */
+    header(o: { title: Content; parents?: { label: Content; href: string }[]; level?: 1 | 2 }, ...actions: Content[]): Html;
+    /** A label, the input given after the options, a line of help and what's wrong with it. id is the input's. */
+    field(o: Field, ...control: Content[]): Html;
+    /** A line of text, or with type a number, date, datetime-local, email, url, color, ... */
+    input(o: Control): Html;
+    /** Several lines of text. code: 'sql', 'filter', 'json' or 'html' colors it, and true is plain code. */
+    textarea(o: Control & { value?: any; code?: boolean | string }): Html;
+    /** One of several, from a list. */
+    select(o: Control & { value?: string; options: Option[] }): Html;
+    /** A box to tick. */
+    checkbox(o: Control & { checked?: boolean }): Html;
+    /** A switch: a setting that's on or off. It's sent like a checkbox. */
+    toggle(o: Control & { checked?: boolean }): Html;
+    /** One of a few, all shown. With many: true any number of them, and value is a list. */
+    radios(o: Control & { value?: string | string[]; options: Option[]; many?: boolean }): Html;
+    /** A file to upload. */
+    file(o: Control): Html;
+    /** A password, key or token. It's never sent back to the page: saved says there is one. */
+    secret(o: Control & { saved?: boolean }): Html;
+    /** A search box that sends the page's address again with ?q=. clear is where to go without the search. Inputs after the options are filters sent with it. */
+    search(o: Attrs & { value?: string; name?: string; label?: string; placeholder?: string; clear?: string; fields?: { [name: string]: any } }, ...filters: Content[]): Html;
+    /**
+     * A table in a frame that scrolls sideways. empty is what to say without rows; select adds boxes to tick rows with
+     * (a row's id is the value); body is the attributes of its `<tbody>`.
+     */
+    table(o: Attrs & { columns: Column[]; rows: Row[]; empty?: Content; select?: { name: string; all: string }; body?: Attrs }): Html;
+    /** Names and their values, such as one record's. A pair without a value is left out. */
+    list(pairs: [Content, Content][]): Html;
+    /** What's there instead of a list with nothing in it, and the buttons to add the first. */
+    empty(o: { title: Content; text?: Content; icon?: string }, ...actions: Content[]): Html;
+    /** A word or two about a thing's state. A tone gives it a color and a dot. */
+    badge(label: Content, tone?: Tone): Html;
+    /** A box that says something: 'bad' is a problem, 'ok' what was done, 'warn' a warning, 'info' a note. */
+    notice(tone: Tone, ...content: Content[]): Html;
+    /** A box around things that belong together. */
+    card(title: Content, ...content: Content[]): Html;
+    /** A number with its name, and a note under it. `ui.stats` puts several side by side. */
+    stat(label: Content, value: Content, note?: Content): Html;
+    stats(...content: Content[]): Html;
+    /** Something that opens when its line is clicked. */
+    details(summary: Content, ...content: Content[]): Html;
+    /** A button that opens a list of buttons: the less usual things to do. It works without scripts. */
+    menu(o: { label?: Content; icon?: string; title?: string }, ...items: Content[]): Html;
+    /** A value with a button that copies it, such as an id. */
+    copy(value: string, label?: string): Html;
+    /** Code or other text as it's written, with a button to copy it. lang ('json', 'sql', 'filter', 'html') colors it. */
+    code(text: string, o?: { lang?: string; id?: string; copy?: boolean }): Html;
+    /** A bar chart. */
+    chart(o: { title: string; points: { label: string; value: number; text?: string; href?: string }[] }): Html;
+  }
 }

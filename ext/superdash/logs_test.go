@@ -123,7 +123,7 @@ func TestLogPages(t *testing.T) {
 	for i := range 120 {
 		addLog(s, start.Add(time.Duration(i)*time.Minute).Format(types.DefaultDateLayout), 0, fmt.Sprintf("entry %03d.", i), nil)
 	}
-	next := regexp.MustCompile(`<a href="([^"]+)" rel="next">`)
+	next := regexp.MustCompile(`<a class="button" href="([^"]+)" rel="next">`)
 	page := s.Page("/_/logs/", super, 200, []string{"entry 119.", "entry 070.", "Total: 120"}, []string{"entry 069.", `rel="prev"`})
 	addLog(s, "2026-12-20 23:00:00.000Z", 0, "newer than page 1", nil)
 	for i, want := range [][2]string{{"entry 069.", "entry 020."}, {"entry 019.", "entry 000."}} {
@@ -144,8 +144,8 @@ func TestLogEntry(t *testing.T) {
 	super := s.SignedIn(devusers.SuperuserEmail)
 	a := addLog(s, "2026-12-20 08:15:00.123Z", 8, "it's <bad>", map[string]any{"zeta": map[string]any{"deep": "<i>"}, "error": "<oops>", "status": 500, "empty": "", "no": false})
 	b := addLog(s, "2026-12-21 08:15:00.000Z", 0, "fine", nil)
-	page := s.Page("/_/logs/"+a.Id, super, 200, []string{"ERROR (8)", "2026-12-20 08:15:00.123Z", "it&#39;s &lt;bad&gt;", "&#34;deep&#34;: &#34;&lt;i&gt;&#34;", ">false</span>", "N/A",
-		`data-copy-from="json"`, `class="wrong">&lt;oops&gt;`, `href="/_/logs/download?id=` + a.Id}, []string{"<bad>", "<i>", "<oops>"})
+	page := s.Page("/_/logs/"+a.Id, super, 200, []string{"ERROR (8)", "2026-12-20 08:15:00.123Z", "it&#39;s &lt;bad&gt;", "&#34;deep&#34;: &#34;&lt;i&gt;&#34;", "<dd>false <button", "N/A",
+		`data-copy-from="json"`, `<div role="alert">&lt;oops&gt;`, `href="/_/logs/download?id=` + a.Id}, []string{"<bad>", "<i>", "<oops>"})
 	inOrder(t, page, "data.status", "data.error", "data.zeta")
 	s.Page("/_/logs/nope", super, 404, nil, nil)
 

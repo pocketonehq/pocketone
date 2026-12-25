@@ -1,18 +1,17 @@
-<% const { link } = require('api'), { href } = require('../../collections/_private/records'), { kind, rows } = data -%>
+<% const { link } = require('api'), { href } = require('../../collections/_private/records'), ui = require('ui'), { kind, rows } = data -%>
 <link rel="stylesheet" href="<%= asset('/schema/schema.css') %>">
-<div class="bar"><%- include('switch') %></div>
+<%- ui.toolbar(ui.html(include('switch'))) %>
+<%# Not ui.tabs: these are the same page with another ?rule=, and a tab is a page of its own. -%>
 <nav class="kinds" aria-label="Rule">
-<% for (const k of data.kinds) { -%>
-<a href="<%= link(ctx, { rule: k.name }) %>"<% if (k === kind) { %> aria-current="page"<% } %>><%= k.label %></a>
+<% for (const k of data.kinds) { %><%- ui.button({ label: k.label, small: true, href: link(ctx, { rule: k.name }), 'aria-current': k === kind ? 'page' : undefined }) %>
 <% } -%>
 </nav>
-<p class="muted"><%= kind.help %></p>
-<% if (rows.length) { -%>
-<div class="scroll"><table>
-<thead><tr><th scope="col">Collection</th><th scope="col"><%= kind.label %> rule</th></tr></thead>
-<tbody>
-<% for (const { c, rule } of rows) { -%>
-<tr><th scope="row"><a href="<%= href(c, 'rules') %>"><%= c.name %></a></th><td><% if (rule === null) { %><%= kind.nobody || 'Superusers only' %><% } else if (rule === '') { %><strong><%= kind.anyone || 'Anyone' %></strong><% } else { %><code><%= rule %></code><% } %></td></tr>
-<% } -%>
-</tbody></table></div>
-<% } else { %><p>No collections have this rule.</p><% } -%>
+<p><small><%= kind.help %></small></p>
+<%- ui.table({
+  columns: ['Collection', kind.label + ' rule'],
+  rows: rows.map(({ c, rule }) => [
+    ui.link(c.name, href(c, 'rules')),
+    rule === null ? ui.badge(kind.nobody || 'Superusers only') : rule === '' ? ui.badge(kind.anyone || 'Anyone', 'warn') : ui.mono(rule),
+  ]),
+  empty: 'No collections have this rule.',
+}) %>

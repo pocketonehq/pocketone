@@ -1,6 +1,6 @@
 // The calls for a collection's records.
 import type { About, Call } from './calls'
-import code from './code'
+import code from './sample'
 import { answer, dartBody, invalid, jsBody, notFound, nothing, record, refusal, superusersOnly, type Collection } from './example'
 import * as params from './params'
 import { curl, dart, js } from './sdk'
@@ -84,7 +84,7 @@ export const view = ({ c, name, url }: About): Call => ({
 const sending = <p>Send the body as <code>application/json</code> or <code>multipart/form-data</code>. Files need <code>multipart/form-data</code>. <a href={rest + '/files'} target="_blank" rel="noopener">Files docs</a></p>
 /** The field an example says is missing. */
 const missing = (c: Collection) => c.fields.find((f) => !f.hidden && !f.primaryKey && f.type !== 'autodate')?.name ?? 'someField'
-const fieldDocs = <p class="muted help"><a href="https://pocketone.dev/docs/collections#field-types" target="_blank" rel="noopener">Field types docs</a></p>
+const fieldDocs = <p><small><a href="https://pocketone.dev/docs/collections#field-types" target="_blank" rel="noopener">Field types docs</a></small></p>
 
 export const create = ({ c, name, url }: About): Call => {
   const verify = (email: string) => (c.type === 'auth' ? `

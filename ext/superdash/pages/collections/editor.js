@@ -31,13 +31,13 @@
     const bar = document.createElement('div'), frame = document.createElement('iframe'), note = document.createElement('p')
     let doc, body, timer, visual = false
     let start = '', from = '' // the frame's HTML before anything was changed, and the input's it was made of
-    bar.className = 'bar rich-bar'
+    bar.className = 'rich-bar'
     bar.role = 'group'
     bar.ariaLabel = `Editing ${name}`
     frame.className = 'rich'
     frame.title = name
     frame.setAttribute('sandbox', 'allow-same-origin')
-    note.className = 'muted help'
+    note.className = 'help'
     note.role = 'status'
 
     function save() {
@@ -58,10 +58,14 @@
     }
 
     const tools = [] // disabled while the HTML is shown
-    function button(text, click) {
+    // a button of the toolbar: an icon, named for screen readers and in its tooltip
+    function button(text, icon, click) {
       const b = document.createElement('button')
       b.type = 'button'
-      b.textContent = text
+      if (document.getElementById('i-' + icon)) { // the page drew it (ui.icons)
+        b.append(uiIcon(icon))
+        b.title = b.ariaLabel = text
+      } else b.textContent = text
       b.addEventListener('mousedown', (e) => e.preventDefault()) // the text keeps its selection
       b.addEventListener('click', click)
       bar.append(b)
@@ -75,10 +79,11 @@
       blocks.addEventListener('input', (e) => e.stopPropagation()) // it isn't one of the form's
       blocks.addEventListener('change', (e) => { e.stopPropagation(); run('formatBlock', `<${blocks.value}>`) })
       bar.append(blocks)
-      for (const [command, label] of [['bold', 'Bold'], ['italic', 'Italic'], ['insertUnorderedList', 'Bullets'], ['insertOrderedList', 'Numbers']]) toggles[command] = button(label, () => run(command))
-      tools.push(blocks, ...Object.values(toggles), button('Link', link), button('Image', () => pick(source, image)))
+      for (const [command, label, icon] of [['bold', 'Bold', 'bold'], ['italic', 'Italic', 'italic'], ['insertUnorderedList', 'Bullets', 'list'], ['insertOrderedList', 'Numbers', 'list-ordered']]) toggles[command] = button(label, icon, () => run(command))
+      tools.push(blocks, ...Object.values(toggles), button('Link', 'link', link), button('Image', 'image', () => pick(source, image)))
     }
-    const html = button('HTML', () => { save(); show(!visual) })
+    const html = button('HTML', 'code-xml', () => { save(); show(!visual) })
+    html.classList.add('last')
 
     function state() {
       for (const [command, b] of Object.entries(toggles)) b.ariaPressed = doc.queryCommandState(command)

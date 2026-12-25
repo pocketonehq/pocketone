@@ -1,13 +1,21 @@
 <%
-const L = require('./_private/logs'), { log } = data
+const L = require('./_private/logs'), ui = require('ui'), { log } = data
 const rows = [{ key: 'id', text: log.id }, { key: 'level', text: L.level(log.level), copy: log.level }, { key: 'created', text: log.created }, { key: 'message', text: log.message },
   ...L.details(log).map((d) => ({ ...d, key: 'data.' + d.key }))]
+const copy = (r) => ui.button({ icon: 'copy', small: true, type: 'button', title: 'Copy ' + r.key, 'data-copy': r.copy ?? r.text })
+const value = (r) =>
+  r.text === '' ? ui.muted('N/A')
+    : r.code ? ui.code(r.text, { lang: 'json' })
+    : r.key === 'data.error' ? ui.notice('bad', r.text, ' ', copy(r))
+    : r.key === 'level' ? [ui.badge(r.text, log.level >= 8 ? 'bad' : log.level >= 4 ? 'warn' : undefined), ' ', copy(r)]
+    : [r.text, ' ', copy(r)]
 -%>
-<div class="bar"><button type="button" data-copy-from="json">Copy JSON</button> <a class="button" href="/_/logs/download?id=<%= encodeURIComponent(log.id) %>">Download JSON</a></div>
-<div class="scroll"><table><tbody>
-<% rows.forEach((r, i) => { -%>
-<tr><th scope="row"><%= r.key %></th><td><% if (r.text === '') { %><span class="muted">N/A</span><% } else if (r.code) { %><pre id="value-<%= i %>"><%= r.text %></pre><% } else { %><span id="value-<%= i %>"<% if (r.key === 'data.error') { %> class="wrong"<% } %>><%= r.text %></span><% } %></td>
-<td><% if (r.text !== '') { %><button type="button" <% if (r.copy !== undefined) { %>data-copy="<%= r.copy %>"<% } else { %>data-copy-from="value-<%= i %>"<% } %> aria-label="Copy <%= r.key %>">Copy</button><% } %></td></tr>
+<% slot('actions', () => { -%>
+<%- ui.button({ label: 'Copy JSON', icon: 'copy', type: 'button', 'data-copy-from': 'json' }) %>
+<%- ui.button({ label: 'Download JSON', icon: 'download', href: '/_/logs/download?id=' + encodeURIComponent(log.id) }) %>
 <% }) -%>
-</tbody></table></div>
-<details><summary>As JSON</summary><pre id="json"><%= JSON.stringify(log, null, 2) %></pre></details>
+<%- ui.list(rows.map((r) => [r.key, value(r)])) %>
+<details><summary>As JSON</summary>
+<%- ui.code(JSON.stringify(log, null, 2), { lang: 'json', id: 'json' }) %>
+</details>
+<%- include('code') %>

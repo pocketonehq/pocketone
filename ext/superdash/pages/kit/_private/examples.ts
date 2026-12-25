@@ -94,6 +94,12 @@ export const groups: Group[] = [
   ui.copy('https://example.com/api/oauth2-redirect'))` },
       { name: 'ui.search', about: 'A search box that opens the same page with ?q=. clear is the address without the search.',
         code: `ui.toolbar(ui.search({ value: 'title ~ "pocket"', label: 'Search posts', clear: '#' }))`, wide: true },
+      { name: 'With filters', about: 'Inputs after the options are sent with the search: a row of them under the box.',
+        code: `ui.search({ label: 'Search the logs' },
+  ui.select({ label: 'Level', name: 'level', options: ['Any', 'Error', 'Warning'] }),
+  ui.input({ label: 'From (UTC)', name: 'from', type: 'datetime-local' }),
+  ui.checkbox({ label: 'Requests by superusers', name: 'superusers' }),
+)`, wide: true },
       { name: 'Form sections', about: 'A <fieldset> with a <legend> is a section of a form. Disabled, it locks everything in it.',
         html: `<fieldset><legend>Sender</legend>
 <%- ui.input({ label: 'Name', name: 'senderName', value: 'Acme' }) %>

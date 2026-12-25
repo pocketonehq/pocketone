@@ -1,4 +1,5 @@
 // A field's value in a table. A component, not a partial: a page of records has over a thousand of them.
+import { badge, icon } from 'ui'
 import { collections, cut, files, label, list, mapHref, recordHref, text, type Collection, type Field } from './records'
 
 type Props = { ctx: pages.Context; c: Collection; f: Field; rec: any; full?: boolean }
@@ -33,6 +34,10 @@ function value({ ctx, c, f, rec, full }: Props) {
       return full ? <a href={mapHref(v)} target="_blank" rel="noopener noreferrer">{v.lat}, {v.lon}</a> : `${v.lat}, ${v.lon}`
     case 'editor':
       return full ? <textarea class="code" rows={5} readonly data-code="html" data-html="full" data-css={ctx.asset('/collections/editor.css')} aria-label={f.name}>{v}</textarea> : cut(v.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim())
+    case 'bool':
+      return v ? icon('check', 'true') : <small>{icon('minus', 'false')}</small>
+    case 'select':
+      return <>{list(v).map((x, i) => <>{i ? ' ' : ''}{badge(x)}</>)}</>
     default:
       return short(text(v))
   }

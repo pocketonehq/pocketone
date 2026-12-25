@@ -10,6 +10,7 @@ const at = (...path) => R.recordHref(c, rec.id) + '/' + path.join('/')
 <% if (data.problem) { %><%- ui.notice('bad', data.problem) %><% } -%>
 <p><small>id</small> <%- ui.copy(rec.id, 'Copy the id') %><% for (const f of dates) { %> <small>· <%= f.name %> <%- value({ ctx, c, f, rec }) %></small><% } %></p>
 <% if (c.view) { -%>
+<%- ui.icons('code-xml') %>
 <%- ui.list(R.columns(c).map((f) => [f.name, value({ ctx, c, f, rec, full: true })])) %>
 <% } else { -%>
 <form method="post" enctype="multipart/form-data" data-unsaved data-draft="<%= c.id %>/<%= rec.id %>">

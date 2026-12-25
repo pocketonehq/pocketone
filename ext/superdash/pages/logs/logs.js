@@ -9,7 +9,7 @@
     const n = ticks.filter((t) => t.checked).length
     all.checked = n === ticks.length
     button.disabled = !n
-    button.textContent = n ? `Download ${n} selected as JSON` : 'Download selected as JSON'
+    button.lastChild.textContent = n ? `Download ${n} selected as JSON` : 'Download selected as JSON' // after its icon
   }
   if (all) {
     all.addEventListener('change', () => { for (const t of ticks) t.checked = all.checked; count() })

@@ -34,7 +34,7 @@ const off = data.all.length - data.columns.length
   select: { name: 'id', all: 'Select every record on this page' },
   columns: data.columns.map((f) => {
     const at = sort.replace(/^-/, '') === f.name, down = at && sort[0] === '-'
-    return { label: f.name, sort: at ? (down ? 'descending' : 'ascending') : '', href: link({ sort: at && !down ? '-' + f.name : f.name }), nowrap: f.name === 'id' || f.type === 'date' || f.type === 'autodate', numeric: f.type === 'number' }
+    return { label: f.name, sort: at ? (down ? 'descending' : 'ascending') : '', href: link({ sort: at && !down ? '-' + f.name : f.name }), nowrap: f.name === 'id' || ['date', 'autodate', 'file'].includes(f.type), numeric: f.type === 'number', clip: f.name !== 'id' && !['date', 'autodate', 'number', 'bool', 'file'].includes(f.type) }
   }),
   rows: rows.map((rec) => ({ id: rec.id, cells: data.columns.map((f) => (f.name === 'id' ? ui.link(rec.id, R.recordHref(c, rec.id)) : value({ ctx, c, f, rec }))) })),
 }) %>

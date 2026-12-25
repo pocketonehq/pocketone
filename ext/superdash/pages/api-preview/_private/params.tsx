@@ -1,5 +1,5 @@
 // What each parameter means. Every call that takes one uses the text here.
-import code from './code'
+import code from './sample'
 import { value, type Collection, type Field } from './example'
 
 export type Param = { name: string; type: string; about: any; required?: boolean }

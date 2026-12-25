@@ -68,7 +68,7 @@ func TestBackups(t *testing.T) {
 	if len(made) != 2 || !slices.Contains(made, "first.zip") {
 		t.Fatalf("made %v", made)
 	}
-	s.Page(at, super, 200, []string{">first.zip</th>", "B</td>", `href="/_/backups/restore?name=first.zip"`, ">pb_backup_"}, []string{"No backups yet."})
+	s.Page(at, super, 200, []string{">first.zip</code></td>", "B</td>", `href="/_/backups/restore?name=first.zip"`, ">pb_backup_"}, []string{"No backups yet."})
 
 	// download: the API's own address, with a token
 	res = s.Do("GET", at+"download?name=first.zip", nil, super)
@@ -171,7 +171,7 @@ func TestRestore(t *testing.T) {
 	const at = "/_/backups/restore?name=old.zip"
 	s.Page(at, super, 200, []string{"only backups you trust", "UNIX", "superusers, is replaced", "The app restarts.", "Migrations", "<code>data.db</code>", `data-copy="old.zip"`}, []string{"data-busy"})
 	page := s.Refused(s.Do("POST", at, s.Form(at, super).With("confirm", "old"), super), "Type old.zip to restore it.")
-	if !strings.Contains(page, `name="confirm" value="old"`) {
+	if !strings.Contains(page, `name="confirm" required value="old"`) {
 		t.Errorf("what was typed is gone:\n%s", page)
 	}
 	res := s.Do("POST", at, s.Form(at, super).With("confirm", "old.zip"), super)
