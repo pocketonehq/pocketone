@@ -1,7 +1,7 @@
 // Command example is a PocketBase app with Superdash at /_/. Run `go run . serve` and open http://127.0.0.1:8090/_/.
 //
 // Logins (ext/devusers, local testing only): superuser admin@example.com / password, and user user@example.com /
-// password (account type "users").
+// password.
 package main
 
 import (

@@ -7,8 +7,9 @@
 package superdash
 
 import (
+	"cmp"
 	"embed"
-	"errors"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"slices"
@@ -50,7 +51,7 @@ var templateFiles embed.FS
 // Config is the extension's settings (pocketone.yaml's `superdash:` section).
 type Config struct {
 	// Collections are the auth collections whose accounts may sign in. Empty: every auth collection with password
-	// sign-in on. Superusers can always sign in.
+	// sign-in on. Superusers can always sign in. The password is tried in superusers first, then in this order.
 	Collections []string `json:"collections"`
 }
 
@@ -135,30 +136,23 @@ func setSession(e *core.RequestEvent, token string, maxAge int) {
 	})
 }
 
-// accountType is a kind of account that can sign in: a choice on the sign-in form.
-type accountType struct {
-	Collection string
-	Label      string
-	Selected   bool
-}
-
-// accountTypes lists who may sign in: superusers, then the allowed auth collections with password sign-in on.
-func (d *dash) accountTypes(selected string) ([]accountType, error) {
+// collections lists where an account signing in may be, in the order they are tried: superusers, then the allowed auth
+// collections with password sign-in on (in the setting's order, else by name).
+func (d *dash) collections() ([]string, error) {
 	cols, err := d.app.FindAllCollections(core.CollectionTypeAuth)
 	if err != nil {
 		return nil, err
 	}
-	out := []accountType{{Collection: core.CollectionNameSuperusers, Label: "Superuser"}}
+	var users []string
 	for _, c := range cols {
 		if c.Name != core.CollectionNameSuperusers && c.PasswordAuth.Enabled && d.allows(c) {
-			out = append(out, accountType{Collection: c.Name, Label: c.Name})
+			users = append(users, c.Name)
 		}
 	}
-	slices.SortStableFunc(out[1:], func(a, b accountType) int { return strings.Compare(a.Label, b.Label) })
-	for i := range out {
-		out[i].Selected = out[i].Collection == selected
-	}
-	return out, nil
+	slices.SortFunc(users, func(a, b string) int {
+		return cmp.Or(cmp.Compare(slices.Index(d.cfg.Collections, a), slices.Index(d.cfg.Collections, b)), strings.Compare(a, b))
+	})
+	return append([]string{core.CollectionNameSuperusers}, users...), nil
 }
 
 func (d *dash) allows(c *core.Collection) bool {
@@ -175,9 +169,8 @@ type PageData struct {
 	ClassicPath string
 
 	// The sign-in page.
-	AccountTypes []accountType
-	Identity     string
-	Error        string
+	Identity string
+	Error    string
 
 	// The signed-in account.
 	Account     string // its email, else its username, else its id
@@ -204,45 +197,49 @@ func (d *dash) render(e *core.RequestEvent, page string, status int, data PageDa
 
 func (d *dash) home(e *core.RequestEvent) error {
 	if e.Auth == nil || !d.allows(e.Auth.Collection()) {
-		return d.signIn(e, http.StatusOK, core.CollectionNameSuperusers, "", "")
+		return d.signIn(e, http.StatusOK, "", "")
 	}
 	data := PageData{Account: accountName(e.Auth), AccountType: e.Auth.Collection().Name, Superuser: e.Auth.IsSuperuser()}
 	return d.render(e, "home", http.StatusOK, data)
 }
 
-func (d *dash) signIn(e *core.RequestEvent, status int, collection, identity, msg string) error {
-	types, err := d.accountTypes(collection)
-	if err != nil {
-		return e.InternalServerError("", err)
-	}
-	return d.render(e, "signin", status, PageData{AccountTypes: types, Identity: identity, Error: msg})
+func (d *dash) signIn(e *core.RequestEvent, status int, identity, msg string) error {
+	return d.render(e, "signin", status, PageData{Identity: identity, Error: msg})
 }
 
-// login checks the password with PocketBase's own auth endpoint, so the collection's auth rule, MFA, rate limits,
+// login finds the account by trying the password in each collection until one takes it, so nobody has to know which
+// collection they are in. Each try is PocketBase's own auth endpoint, so the collection's auth rule, MFA, rate limits,
 // superuser IP allowlist and auth hooks apply as they do over REST.
 func (d *dash) login(e *core.RequestEvent) error {
-	collection, identity := e.Request.PostFormValue("collection"), strings.TrimSpace(e.Request.PostFormValue("identity"))
-	types, err := d.accountTypes(collection)
+	identity, password := strings.TrimSpace(e.Request.PostFormValue("identity")), e.Request.PostFormValue("password")
+	names, err := d.collections()
 	if err != nil {
 		return e.InternalServerError("", err)
 	}
-	if !slices.ContainsFunc(types, func(t accountType) bool { return t.Selected }) {
-		return d.signIn(e, http.StatusForbidden, core.CollectionNameSuperusers, identity, "This account type can't sign in here.")
+	var failed authResult // the answer to show: a wrong password only when no collection said more
+	for _, name := range names {
+		res, err := d.api.authWithPassword(e, name, identity, password)
+		if err != nil {
+			return e.InternalServerError("", err)
+		}
+		if res.status == http.StatusOK {
+			rec, err := d.app.FindAuthRecordByToken(res.Token, core.TokenTypeAuth)
+			if err != nil {
+				return e.InternalServerError("", fmt.Errorf("superdash: the auth endpoint's token isn't valid: %w", err))
+			}
+			setSession(e, res.Token, int(rec.Collection().AuthToken.Duration))
+			return e.Redirect(http.StatusSeeOther, HomePath)
+		}
+		if failed.status == 0 || failed.status == http.StatusBadRequest {
+			failed = res
+		}
+		if res.MFAId != "" { // the password was right: this is the account
+			failed = res
+			break
+		}
 	}
-	res, err := d.api.authWithPassword(e, collection, identity, e.Request.PostFormValue("password"))
-	if err != nil {
-		return e.InternalServerError("", err)
-	}
-	if res.status != http.StatusOK {
-		status, msg := res.problem()
-		return d.signIn(e, status, collection, identity, msg)
-	}
-	rec, err := d.app.FindAuthRecordByToken(res.Token, core.TokenTypeAuth)
-	if err != nil {
-		return e.InternalServerError("", errors.Join(errors.New("superdash: the auth endpoint's token isn't valid"), err))
-	}
-	setSession(e, res.Token, int(rec.Collection().AuthToken.Duration))
-	return e.Redirect(http.StatusSeeOther, HomePath)
+	status, msg := failed.problem()
+	return d.signIn(e, status, identity, msg)
 }
 
 func (d *dash) logout(e *core.RequestEvent) error {

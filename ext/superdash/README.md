@@ -26,7 +26,7 @@ The module is `pocketone.dev/ext/superdash`.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `collections` | every auth collection with password sign-in on | The auth collections whose accounts may sign in. Superusers always can. |
+| `collections` | every auth collection with password sign-in on | The auth collections whose accounts may sign in, in the order they're tried. Superusers always can. |
 
 In `pocketone.yaml`:
 
@@ -37,10 +37,12 @@ superdash:
 
 ## Use
 
-Open `/_/`, choose the account type (Superuser, or one of your auth collections) and sign in with a password.
+Open `/_/` and sign in with your email (or username) and password. There's no account type to choose: Superdash tries
+the superusers, then each auth collection that may sign in, and uses the first account the password fits.
 
+- If the same email and password work for a superuser and a user, you're signed in as the superuser.
 - Sign-in follows the collection's own rules: its auth rule, rate limits, the superuser IP allowlist and your
-  `onRecordAuthWithPasswordRequest` hooks.
+  `onRecordAuthWithPasswordRequest` hooks. The hooks run once for each collection tried.
 - Accounts that need a second step (MFA) can't sign in here yet, and there are no one-time codes or OAuth2 providers.
   Superusers with MFA can use `/_classic/`.
 - You stay signed in for as long as the collection's auth token lasts. Changing the password signs the account out.
@@ -63,7 +65,7 @@ A PocketBase app with Superdash.
 // Command example is a PocketBase app with Superdash at /_/. Run `go run . serve` and open http://127.0.0.1:8090/_/.
 //
 // Logins (ext/devusers, local testing only): superuser admin@example.com / password, and user user@example.com /
-// password (account type "users").
+// password.
 package main
 
 import (

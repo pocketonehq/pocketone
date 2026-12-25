@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"golang.org/x/crypto/bcrypt"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
@@ -30,6 +32,7 @@ func newSite(t *testing.T, layers extkit.Config) *site {
 		t.Fatal(err)
 	}
 	t.Cleanup(app.Cleanup)
+	cheapPasswords(t, app)
 	if err := devusers.Ensure(app); err != nil {
 		t.Fatal(err)
 	}
@@ -53,6 +56,33 @@ func newSite(t *testing.T, layers extkit.Config) *site {
 		t.Fatal(err)
 	}
 	return s
+}
+
+// cheapPasswords lowers the hashing cost of the test app's passwords: every sign-in checks several, and at the real
+// cost under -race the tests take a minute.
+func cheapPasswords(t *testing.T, app core.App) {
+	t.Helper()
+	cols, err := app.FindAllCollections(core.CollectionTypeAuth)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cols {
+		c.Fields.GetByName(core.FieldNamePassword).(*core.PasswordField).Cost = bcrypt.MinCost
+		if err := app.Save(c); err != nil {
+			t.Fatal(err)
+		}
+		// PocketBase checks a failed sign-in against an existing record, so the seeded hashes count too
+		recs, err := app.FindAllRecords(c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, r := range recs {
+			r.SetPassword("1234567890")
+			if err := app.SaveNoValidate(r); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
 }
 
 func setMFA(t *testing.T, app core.App, on bool) {
@@ -89,8 +119,8 @@ func body(t *testing.T, res *http.Response) string {
 	return string(b)
 }
 
-func creds(collection, identity, password string) url.Values {
-	return url.Values{"collection": {collection}, "identity": {identity}, "password": {password}}
+func creds(identity, password string) url.Values {
+	return url.Values{"identity": {identity}, "password": {password}}
 }
 
 func session(res *http.Response) *http.Cookie {
@@ -106,11 +136,8 @@ func TestSignIn(t *testing.T) {
 	t.Parallel()
 	s := newSite(t, nil)
 
-	page := body(t, s.do("GET", "/_/", nil, nil))
-	for _, want := range []string{`value="_superusers" selected`, `value="users"`} {
-		if !strings.Contains(page, want) {
-			t.Errorf("the sign-in page lacks %s", want)
-		}
+	if page := body(t, s.do("GET", "/_/", nil, nil)); !strings.Contains(page, `name="identity"`) || strings.Contains(page, "users") {
+		t.Errorf("the sign-in page:\n%s", page)
 	}
 	if got := body(t, s.do("GET", "/_/assets/x.js", nil, nil)); got != "stock" {
 		t.Errorf("PocketBase's dashboard files: %q", got)
@@ -124,7 +151,7 @@ func TestSignIn(t *testing.T) {
 		{core.CollectionNameSuperusers, devusers.SuperuserEmail, "(superuser)", "nothing here"},
 		{"users", devusers.UserEmail, "(users)", "/_classic/\">"},
 	} {
-		res := s.do("POST", LoginPath, creds(c.collection, c.email, devusers.Password), nil)
+		res := s.do("POST", LoginPath, creds(c.email, devusers.Password), nil)
 		cookie := session(res)
 		if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != HomePath || cookie == nil {
 			t.Fatalf("%s: status %d, location %q, cookie %v", c.collection, res.StatusCode, res.Header.Get("Location"), cookie)
@@ -155,11 +182,10 @@ func TestSignInRefused(t *testing.T) {
 		form   url.Values
 		status int
 	}{
-		"wrong password":        {creds("users", devusers.UserEmail, "nope"), http.StatusUnauthorized},
-		"user as superuser":     {creds(core.CollectionNameSuperusers, devusers.UserEmail, devusers.Password), http.StatusUnauthorized},
-		"not an auth type":      {creds("demo1", devusers.UserEmail, devusers.Password), http.StatusForbidden},
-		"no collection at all":  {creds("", devusers.UserEmail, devusers.Password), http.StatusForbidden},
-		"escapes what you type": {creds("users", `"><script>x`, "nope"), http.StatusUnauthorized},
+		"wrong password":        {creds(devusers.UserEmail, "nope"), http.StatusUnauthorized},
+		"no such account":       {creds("nobody@example.com", devusers.Password), http.StatusUnauthorized},
+		"nothing typed":         {creds("", ""), http.StatusUnauthorized},
+		"escapes what you type": {creds(`"><script>x`, "nope"), http.StatusUnauthorized},
 	} {
 		res := s.do("POST", LoginPath, c.form, nil)
 		if res.StatusCode != c.status || session(res) != nil {
@@ -171,7 +197,7 @@ func TestSignInRefused(t *testing.T) {
 	}
 
 	for _, path := range []string{LoginPath, LogoutPath} {
-		res := s.do("POST", path, creds("users", devusers.UserEmail, devusers.Password), func(r *http.Request) {
+		res := s.do("POST", path, creds(devusers.UserEmail, devusers.Password), func(r *http.Request) {
 			r.Header.Set("Sec-Fetch-Site", "cross-site")
 		})
 		if res.StatusCode != http.StatusForbidden || session(res) != nil {
@@ -185,7 +211,7 @@ func TestMFANotBypassed(t *testing.T) {
 	t.Parallel()
 	s := newSite(t, nil)
 	setMFA(t, s.app, true)
-	res := s.do("POST", LoginPath, creds("users", devusers.UserEmail, devusers.Password), nil)
+	res := s.do("POST", LoginPath, creds(devusers.UserEmail, devusers.Password), nil)
 	if res.StatusCode != http.StatusForbidden || session(res) != nil || !strings.Contains(body(t, res), "second sign-in step") {
 		t.Errorf("status %d, cookie %v", res.StatusCode, session(res))
 	}
@@ -195,26 +221,56 @@ func TestMFANotBypassed(t *testing.T) {
 func TestSuperuserIPs(t *testing.T) {
 	t.Parallel()
 	s := newSite(t, nil)
-	cookie := session(s.do("POST", LoginPath, creds(core.CollectionNameSuperusers, devusers.SuperuserEmail, devusers.Password), nil))
+	cookie := session(s.do("POST", LoginPath, creds(devusers.SuperuserEmail, devusers.Password), nil))
 	s.app.Settings().SuperuserIPs = []string{"10.9.9.9"}
 	res := s.do("GET", "/_/", nil, func(r *http.Request) { r.AddCookie(cookie) })
 	if res.StatusCode != http.StatusForbidden {
 		t.Errorf("home from another address: %d", res.StatusCode)
 	}
-	if res := s.do("POST", LoginPath, creds(core.CollectionNameSuperusers, devusers.SuperuserEmail, devusers.Password), nil); session(res) != nil {
-		t.Error("signed in from another address")
+	if res := s.do("POST", LoginPath, creds(devusers.SuperuserEmail, devusers.Password), nil); session(res) != nil || res.StatusCode != http.StatusForbidden {
+		t.Errorf("superuser sign-in from another address: %d", res.StatusCode)
+	}
+	if res := s.do("POST", LoginPath, creds(devusers.UserEmail, devusers.Password), nil); session(res) == nil {
+		t.Errorf("a regular user from another address: %d", res.StatusCode)
 	}
 }
 
 func TestCollectionsSetting(t *testing.T) {
 	t.Parallel()
 	s := newSite(t, extkit.Config{{"collections": []any{"clients"}}})
-	page := body(t, s.do("GET", "/_/", nil, nil))
-	if strings.Contains(page, `value="users"`) || !strings.Contains(page, `value="clients"`) || !strings.Contains(page, `value="_superusers"`) {
-		t.Errorf("account types:\n%s", page)
-	}
-	if res := s.do("POST", LoginPath, creds("users", devusers.UserEmail, devusers.Password), nil); session(res) != nil {
+	if res := s.do("POST", LoginPath, creds(devusers.UserEmail, devusers.Password), nil); session(res) != nil {
 		t.Error("a collection that isn't listed signed in")
+	}
+	if res := s.do("POST", LoginPath, creds(devusers.SuperuserEmail, devusers.Password), nil); session(res) == nil {
+		t.Error("superusers can always sign in")
+	}
+}
+
+// One email in two collections: the password says which account is meant, and the superuser wins when it fits both.
+func TestSameEmailTwice(t *testing.T) {
+	t.Parallel()
+	s := newSite(t, nil)
+	rec, err := s.app.FindAuthRecordByEmail("users", devusers.UserEmail)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ userPassword, typed, want string }{
+		{"user-password", devusers.Password, "(superuser)"},
+		{"user-password", "user-password", "(users)"},
+		{devusers.Password, devusers.Password, "(superuser)"},
+	} {
+		rec.SetEmail(devusers.SuperuserEmail)
+		rec.SetPassword(c.userPassword)
+		if err := s.app.Save(rec); err != nil {
+			t.Fatal(err)
+		}
+		cookie := session(s.do("POST", LoginPath, creds(devusers.SuperuserEmail, c.typed), nil))
+		if cookie == nil {
+			t.Fatalf("%+v: not signed in", c)
+		}
+		if home := body(t, s.do("GET", "/_/", nil, func(r *http.Request) { r.AddCookie(cookie) })); !strings.Contains(home, c.want) {
+			t.Errorf("%+v: home page:\n%s", c, home)
+		}
 	}
 }
 

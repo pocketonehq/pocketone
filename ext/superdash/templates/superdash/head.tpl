@@ -17,7 +17,7 @@ p{margin:0 0 12px}.muted{color:var(--muted)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:28px}
 .signin{width:100%;max-width:400px;margin:0 auto;position:relative;top:12vh}
 label{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
-input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit}
+input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit}
 button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;padding:6px 12px}
 button.primary{width:100%;margin-top:20px;padding:11px;border:0;background:var(--accent);color:#fff;font-weight:600}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
