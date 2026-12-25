@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.1.7 (2026-12-25)
+
 ### Fixed
 
 - An app that fails to start (a broken hook or migration, a database that won't open) releases everything the attempt opened: its JS engine, databases, crons, watchers and the handle on its folder. Before, each attempt left them open, and requests retry a broken app every time, so one broken app could use up the host's memory and open files.

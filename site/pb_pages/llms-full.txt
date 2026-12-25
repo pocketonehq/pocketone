@@ -29293,7 +29293,7 @@ Source: https://pocketone.dev/docs/extensions/bulkmail
 
 # Bulk Mail
 
-Version 0.2.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.3.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [Bulk mail](https://pocketone.dev/docs/bulk-mail). This page is the technical reference.
 
@@ -30991,7 +30991,7 @@ Source: https://pocketone.dev/docs/extensions/jsvm
 
 # JSVM
 
-Version 0.2.2 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.2.3 · Owners: [@benallfree](https://github.com/benallfree)
 
 PocketOne's JS engine for `pb_hooks` and `pb_migrations`. It runs the same JS API as PocketBase (`$app`, `onX`,
 `routerAdd`, `cronAdd`, `$http`, `$security`, ...) on QuickJS, with one VM per app:
@@ -31779,7 +31779,7 @@ Source: https://pocketone.dev/docs/extensions/kv
 
 # Key-Value Store
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 A place for an app's settings and small pieces of state: a name and a JSON value, kept without a collection or a
 migration. Values live in PocketBase's own `_params` table, so they ride along in backups. Page code reads and writes
@@ -37987,7 +37987,7 @@ Source: https://pocketone.dev/docs/extensions/pocker
 
 # Pocker
 
-Version 0.1.6 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.7 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough: [PocketBase isolates](https://pocketone.dev/docs/isolates). This page is the technical reference.
 
@@ -38537,7 +38537,7 @@ Source: https://pocketone.dev/docs/extensions/sandbox
 
 # Sandbox
 
-Version 0.0.6 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.7 · Owners: [@benallfree](https://github.com/benallfree)
 
 Confines one PocketOne app's JS hooks and migrations, so apps from people you don't know can share one process.
 File access stays inside the app's folder, host primitives are gone, every JS call has a time limit, raw SQL can't

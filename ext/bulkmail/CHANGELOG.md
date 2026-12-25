@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.3.0 (2026-12-25)
+
 ### Upgrading
 
 - `$bulkmail.send` has no `app` option any more: it's part of the transaction it's called in. Remove `app: txApp` from your calls; one left in is ignored.

@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.0.1
+version: 0.0.2
 title: "Key-Value Store"
 group: binary
 summary: "Named JSON values for an app's settings and state, with no collection or migration. On by default."

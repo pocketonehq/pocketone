@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.0.7 (2026-12-25)
+
 ### Added
 
 - For Go code: `Sandbox.Close()` closes the handle on the app's folder. Call it once the app has stopped; before, the handle stayed open until the process ended.
