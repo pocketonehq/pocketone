@@ -12,18 +12,24 @@ const between = (from: string, to: string) =>
   [from && `created>="${from.replace('T', ' ')}:00.000Z"`, to && `created<="${to.replace('T', ' ')}:59.999Z"`].filter(Boolean).join('&&')
 const sum = (stats: Stat[]) => stats.reduce((n, s) => n + s.total, 0)
 
-/** A bar for every hour, empty ones too, or for every day when there are many. Each leads to its own time. */
-function points(ctx: pages.Context, stats: Stat[]) {
-  if (!stats.length) return []
-  const start = time(stats[0].date), end = time(stats.at(-1)!.date), step = end - start < 8 * day ? hour : day
+/**
+ * A bar for every hour, empty ones too, or for every day when there are many. Each leads to its own time. The bars go
+ * from the first log to the last, or over all of the time that was asked for, unless that's over a year.
+ */
+function points(ctx: pages.Context, stats: Stat[], from: string, to: string, marked: (t: number) => boolean) {
+  const first = stats.length ? time(stats[0].date) : NaN, last = stats.length ? time(stats.at(-1)!.date) : NaN
+  let start = from ? time(from) : first, end = to ? time(to) : last
+  if (end - start > 366 * day) [start, end] = [first, last]
+  if (!(start <= end)) return []
+  const step = end - start < 8 * day ? hour : day
   const floor = (t: number) => t - (t % step), totals: { [t: number]: number } = {}
   for (const s of stats) totals[floor(time(s.date))] = (totals[floor(time(s.date))] ?? 0) + s.total
   const out = []
   for (let t = floor(start); t <= end; t += step) {
-    const value = totals[t] ?? 0
+    const value = totals[t] ?? 0, span = { from: minute(t), to: minute(t + step - 60e3) }
     out.push({
-      label: minute(t).replace('T', ' ').slice(0, step === day ? 10 : 16), value, text: count(value, 'log'),
-      href: value ? link(ctx, { from: minute(t), to: minute(t + step - 60e3), page: '', until: '' }) : undefined,
+      label: minute(t).replace('T', ' ').slice(0, step === day ? 10 : 16), value, text: count(value, 'log'), ...span, in: marked(t),
+      href: value ? link(ctx, { ...span, page: '', until: '' }) : undefined,
     })
   }
   return out
@@ -41,13 +47,17 @@ export const load = (ctx: pages.Context) => {
   const logs = ctx.pb().logs
   const wanted = all(superusers ? '' : "data.auth!='_superusers'", level && `level>=${level}`, search(ctx, q))
   const range = between(from, to)
-  // a chart of one hour would be a single bar, so that shows its day
-  const chartRange = from && to && time(to) - time(from) < hour ? between(from.slice(0, 11) + '00:00', from.slice(0, 11) + '23:59') : range
-  const show = { q, level, superusers, from, to, page, rows: [] as Log[], total: 0, points: [] as any[], older: '' }
+  // a chart of one hour would be a single bar, so that shows its day, with the hour marked
+  const width = from && to ? time(to) - time(from) + 60e3 : 0, short = width > 0 && width <= hour
+  const [chartFrom, chartTo] = short ? [from.slice(0, 11) + '00:00', to.slice(0, 11) + '23:59'] : [from, to]
+  // the same length of time, right before or after this one
+  const move = (by: number) => link(ctx, { from: minute(time(from) + by), to: minute(time(to) + by), page: '', until: '' })
+  const show = { q, level, superusers, from, to, page, rows: [] as Log[], total: 0, points: [] as any[], older: '',
+    before: width > 0 ? move(-width) : '', after: width > 0 && time(to) < Date.now() ? move(width) : '' }
   try {
-    const stats: Stat[] = logs.getStats({ filter: all(wanted, chartRange) })
-    show.points = points(ctx, stats)
-    show.total = sum(chartRange === range ? stats : logs.getStats({ filter: all(wanted, range) }))
+    const stats: Stat[] = logs.getStats({ filter: all(wanted, between(chartFrom, chartTo)) })
+    show.points = points(ctx, stats, chartFrom, chartTo, (t) => short && t + hour > time(from) && t <= time(to))
+    show.total = sum(!short ? stats : logs.getStats({ filter: all(wanted, range) }))
     // the older pages stop at the newest entry of the first one, so new entries don't push the rest along
     const until = query.until ? ctx.pb().filter('created<={:until}', { until: query.until }) : ''
     show.rows = logs.getList(page, perPage, { skipTotal: 1, sort: '-@rowid', filter: all(wanted, range, until) }).items

@@ -1,5 +1,5 @@
 // Suggestions while a filter, a rule or a view's query is typed, and a collection's recent searches.
-// data-words="filter|rule|sql" is on an input, or on a form for the code in it; data-collection is the id of its collection.
+// data-words="filter|rule|sql|log" is on an input, or on a form for the code in it; data-collection is the id of its collection.
 {
   const macros = ['@now', '@second', '@minute', '@hour', '@weekday', '@day', '@month', '@year', '@yesterday', '@tomorrow', '@todayStart', '@todayEnd', '@monthStart', '@monthEnd', '@yearStart', '@yearEnd']
   const request = ['@request.context', '@request.method', '@request.query.', '@request.body.', '@request.headers.', '@request.auth.collectionId', '@request.auth.collectionName']
@@ -30,6 +30,7 @@
   /** The names that can come where word is, in lists: the likeliest first. */
   function names(all, kind, id, word) {
     if (kind === 'sql') return [sql, all.map((c) => c.name), [...new Set(all.flatMap((c) => c.fields.map((f) => f.name)))]]
+    if (kind === 'log') return [['id', 'level', 'message', 'created', 'data.']]
     const c = all.find((x) => x.id === id), accounts = all.filter((x) => x.auth && !x.system)
     const [first, second, ...rest] = word.split('.').slice(0, -1)
     let from, path
@@ -96,7 +97,7 @@
       const me = asked
       const word = typed(input.value.slice(0, input.selectionStart))
       if (!word || input.selectionStart !== input.selectionEnd) return
-      const found = suggest(await load(), kind, id, word)
+      const found = suggest(kind === 'log' ? [] : await load(), kind, id, word)
       if (me !== asked || !found.length) return
       list.replaceChildren(...found.map((name, i) => {
         const li = document.createElement('li')
@@ -137,7 +138,7 @@
   // The last 15 searches that worked, kept in this browser under the same name as in PocketBase's own dashboard.
   const recent = document.querySelector('.recent')
   if (recent) {
-    const key = 'pbRecordsSearchHistory_' + recent.dataset.collection, box = document.querySelector('[role=search] [name=q]')
+    const key = recent.dataset.key ?? 'pbRecordsSearchHistory_' + recent.dataset.collection, box = document.querySelector('[role=search] [name=q]')
     const saved = () => { try { return JSON.parse(localStorage.getItem(key)) || [] } catch { return [] } }
     const without = (q) => saved().filter((x) => x !== q)
     const keep = (searches) => { localStorage.setItem(key, JSON.stringify(searches.slice(0, 15))); draw() }

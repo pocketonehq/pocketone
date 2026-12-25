@@ -71,11 +71,29 @@ func TestLogs(t *testing.T) {
 	)
 
 	// a bar leads to its hour, with the chart of that day around it
-	bar := regexp.MustCompile(`<a href="([^"]+)"><g><title>2026-12-20 10:00:`).FindStringSubmatch(page)
+	bar := regexp.MustCompile(`<a href="([^"]+)"><g[^>]*><title>2026-12-20 10:00:`).FindStringSubmatch(page)
 	if bar == nil {
 		t.Fatalf("no link on the bar:\n%s", page)
 	}
-	s.Page(at+html.UnescapeString(bar[1]), super, 200, []string{"Total: 1", "a &lt;warning&gt;</a>", "2026-12-20 08:00: 1 log"}, []string{"by-guest</a>", "2026-12-21 10:00: "})
+	s.Page(at+html.UnescapeString(bar[1]), super, 200, []string{"Total: 1", "a &lt;warning&gt;</a>", "2026-12-20 08:00: 1 log",
+		`<g class="in" data-from="2026-12-20T10:00" data-to="2026-12-20T10:59"><title>2026-12-20 10:00: 1 log`,
+		"from=2026-12-20T09%3A00", "to=2026-12-20T09%3A59", "Earlier</a>"}, []string{"by-guest</a>", "2026-12-21 10:00: ", `<g class="in" data-from="2026-12-20T09`})
+
+	// a time that was asked for is drawn whole, and can be moved by its own length and reset, also when it's empty
+	zoomed := q("from", "2026-12-20T09:00", "to", "2026-12-20T14:59", "level", "4", "page", "3")
+	page = s.Page(zoomed, super, 200, []string{"2026-12-20 09:00: 0 logs", "2026-12-20 14:00: 0 logs", "Show all times",
+		"from=2026-12-20T03%3A00", "to=2026-12-20T08%3A59", "Earlier</a>", "from=2026-12-20T15%3A00", "to=2026-12-20T20%3A59", "Later</a>"}, []string{`class="in"`})
+	if n := strings.Count(page, `class="bar" x=`); n != 6 {
+		t.Errorf("%d bars, want 6", n)
+	}
+	s.Page(q("from", "2020-01-01T00:00", "to", "2020-01-01T05:59"), super, 200, []string{"<svg", "No logs found.", "Earlier</a>", "Later</a>"}, nil)
+	s.Page(q("from", "1000-01-01T00:00", "to", "2999-01-01T00:00"), super, 200, []string{"Total: 4", "Earlier</a>", "2026-12-20 09:00: 0 logs"}, []string{"Later</a>"})
+	s.Page(q("from", "2026-12-21T00:00", "to", "2026-12-20T00:00"), super, 200, []string{"No logs found."}, []string{"<svg", "Earlier</a>", "Later</a>"})
+	s.Page(q("from", "2026-12-21T00:00"), super, 200, []string{"Total: 2", "<svg"}, []string{"Earlier</a>", "Later</a>"})
+
+	// what words.js reads: a search that worked is kept, one that didn't isn't
+	s.Page(q("q", "data.code = 42"), super, 200, []string{`data-words="log"`, `data-key="pbLogsSearchHistory" data-search="data.code = 42"`, "/_/collections/words."}, nil)
+	s.Page(q("q", "nope = 1"), super, 400, []string{`data-key="pbLogsSearchHistory" data-search=""`}, nil)
 
 	// superusers' requests: a choice that's remembered
 	res := s.Do("GET", q("superusers", "1"), nil, super)

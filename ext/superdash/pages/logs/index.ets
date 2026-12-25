@@ -5,9 +5,10 @@ const host = ctx.req.event.request.host
 const levels = [['', 'All'], ['0', 'INFO (0) and up'], ['4', 'WARN (4) and up'], ['8', 'ERROR (8) and up']]
 if (!levels.some(([value]) => value === level)) levels.push([level, level + ' and up'])
 -%>
+<link rel="stylesheet" href="<%= asset('/collections/collections.css') %>">
 <form role="search">
 <div class="bar">
-<input type="search" name="q" value="<%= q %>" placeholder="Search, or a filter such as level > 0 && data.status >= 400" aria-label="Search the logs">
+<input type="search" name="q" value="<%= q %>" placeholder="Search, or a filter such as level > 0 && data.status >= 400" aria-label="Search the logs" data-words="log">
 <button>Search</button> <a class="button" href="/_/logs/settings">Log settings</a>
 </div>
 <div class="choices">
@@ -19,10 +20,14 @@ if (!levels.some(([value]) => value === level)) levels.push([level, level + ' an
 <div><label for="to">To (UTC)</label><input type="datetime-local" id="to" name="to" value="<%= to %>"></div>
 </div>
 </form>
+<details class="recent" data-key="pbLogsSearchHistory" data-search="<%= data.problem ? '' : q %>" hidden><summary>Recent searches</summary><ul></ul></details>
 <%- include('problem') %>
-<% if (data.points.length) { %><%- require('chart')({ title: 'Logs over time (UTC). Click a bar to see only its time.', points: data.points }) %><% } -%>
+<% if (data.points.length) { %><%- require('chart')({ title: 'Logs over time (UTC). Click a bar to see only its time.', points: data.points }) %>
+<p class="muted help" data-drag hidden>Drag across the chart to see only that time.</p><% } -%>
 <div class="bar">
 <% if (!data.problem) { %><span class="muted">Total: <%= num(data.total) %></span><% } %>
+<% if (data.before) { %><a href="<%= data.before %>">Earlier</a><% } %>
+<% if (data.after) { %><a href="<%= data.after %>">Later</a><% } %>
 <% if (from || to) { %><a href="<%= link(ctx, { from: '', to: '', page: '', until: '' }) %>">Show all times</a><% } %>
 <% if (q) { %><a href="<%= link(ctx, { q: '', page: '', until: '' }) %>">Clear search</a><% } %>
 </div>
@@ -53,3 +58,4 @@ if (!levels.some(([value]) => value === level)) levels.push([level, level + ' an
 <% if (page > 1) { %><p><a href="<%= link(ctx, { page: '', until: '' }) %>">Go to the newest</a></p><% } -%>
 <% } -%>
 <script src="<%= asset('/logs/logs.js') %>" defer></script>
+<script src="<%= asset('/collections/words.js') %>" defer></script>
