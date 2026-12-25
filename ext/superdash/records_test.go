@@ -128,7 +128,7 @@ func TestRecordList(t *testing.T) {
 		want{q("O'Hara \"x"), super, 200, []string{"No records match"}, nil},
 		want{q("in the margin"), super, 200, []string{"No records match"}, nil}, // a hidden field is searched only by name
 		want{q("nope = 1"), super, 400, []string{`role="alert"`, `value="nope = 1"`}, nil},
-		want{"/_/collections/titles", super, 200, []string{"1 to 100 of 205 records", "n 000"}, []string{"n 100", "New record", "Delete selected", `class="tick"`}},
+		want{"/_/collections/titles", super, 200, []string{"1 to 100 of 205 records", "n 000", "Download selected as JSON"}, []string{"n 100", "New record", "Delete selected"}},
 		want{"/_/collections/titles/new", super, 404, nil, nil},
 		want{"/_/collections/tags/pick?type=radio&name=field.tag&q=re", super, 200, []string{`type="radio" name="field.tag" value="` + red.Id + `"`, "Red"}, []string{"Blue", "<html"}},
 	)

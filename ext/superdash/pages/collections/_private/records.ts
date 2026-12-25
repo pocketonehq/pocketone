@@ -4,15 +4,15 @@
 import { cut } from 'api'
 
 export { cut }
-export type Field = { name: string; type: string; hidden: boolean; help: string; required: boolean; presentable: boolean; [option: string]: any }
-export type Collection = { id: string; name: string; type: string; view: boolean; auth: boolean; fields: Field[] }
+export type Field = { id: string; name: string; type: string; hidden: boolean; help: string; required: boolean; presentable: boolean; [option: string]: any }
+export type Collection = { id: string; name: string; type: string; system: boolean; view: boolean; auth: boolean; fields: Field[] }
 
 export const plain = (v: any) => JSON.parse(JSON.stringify(v))
 
 /** Every collection, read once for each request. */
 export function collections(ctx: pages.Context): Collection[] {
   return (ctx.data.collections ??= plain([...ctx.app.findAllCollections()]).map((c: any): Collection => ({
-    id: c.id, name: c.name, type: c.type, view: c.type === 'view', auth: c.type === 'auth',
+    id: c.id, name: c.name, type: c.type, system: c.system, view: c.type === 'view', auth: c.type === 'auth',
     fields: c.fields.filter((f: Field) => f.name !== 'tokenKey'), // PocketBase's API never shows it either
   })))
 }
@@ -29,7 +29,7 @@ export const api = (ctx: pages.Context, c: Collection) => ctx.pb().collection(c.
 /** One record, or a 404. */
 export function record(ctx: pages.Context, c: Collection, id = ctx.params.id) {
   try {
-    return api(ctx, c).getOne(id, { expand: expands(c) })
+    return api(ctx, c).getOne(id, { expand: expands(c.fields) })
   } catch (e: any) {
     throw e.status === 404 ? ctx.httpError(404) : e
   }
@@ -42,7 +42,18 @@ export const crumbs = (...parts: [string, string][]) => [{ label: 'Collections',
 
 /** The columns of a collection's table. */
 export const columns = (c: Collection) => c.fields.filter((f) => f.type !== 'password')
-export const expands = (c: Collection) => c.fields.filter((f) => f.type === 'relation').map((f) => f.name).join(',')
+export const expands = (fields: Field[]) => fields.filter((f) => f.type === 'relation').map((f) => f.name).join(',')
+
+// The columns someone hid, by the fields' ids, in a cookie for the collection's own pages. The id is always shown.
+const cookie = 'superdash_columns'
+export function shownColumns(ctx: pages.Context, c: Collection): Field[] {
+  const off = ctx.req.cookie(cookie)?.split(',') ?? []
+  return columns(c).filter((f) => f.name === 'id' || !off.includes(f.id))
+}
+export function hideColumns(ctx: pages.Context, c: Collection, off: Field[]) {
+  if (off.length) ctx.res.cookie(cookie, off.map((f) => f.id).join(','), { path: href(c), maxAge: 400 * 24 * 60 * 60 })
+  else ctx.res.clearCookie(cookie, { path: href(c) })
+}
 
 // When a collection marks no field presentable, the first of these names it has.
 const usual = ['title', 'name', 'slug', 'email', 'username', 'nickname', 'displayName', 'label', 'subject', 'topic', 'message', 'heading', 'headline', 'header', 'caption', 'key', 'identifier']
@@ -66,6 +77,7 @@ export function text(v: any): string {
 }
 
 export const many = (f: Field) => f.maxSelect > 1
+export const mapHref = ({ lon, lat }: { lon: string | number; lat: string | number }) => `https://www.openstreetmap.org/?mlat=${Number(lat)}&mlon=${Number(lon)}#map=14/${Number(lat)}/${Number(lon)}`
 export const list = (v: any): any[] => (Array.isArray(v) ? v : v === '' || v === null || v === undefined ? [] : [v])
 
 /** Links to a record's files, with a small picture for the images. */
@@ -89,7 +101,7 @@ export function filter(ctx: pages.Context, c: Collection, search: string): strin
 }
 
 /** A page of records. Newest first unless sort is one of the columns, with a - for descending. */
-export function find(ctx: pages.Context, c: Collection, { search = '', sort = '', page = 1, perPage = 100 }) {
+export function find(ctx: pages.Context, c: Collection, { search = '', sort = '', page = 1, perPage = 100, shown = c.fields }) {
   const f = c.fields.find((f) => f.name === sort.replace(/^-/, ''))
   let by = c.view ? '' : '-@rowid' // a view has no rowid, and its query sets the order
   if (f) {
@@ -97,7 +109,7 @@ export function find(ctx: pages.Context, c: Collection, { search = '', sort = ''
     const names = to ? labelFields(to).map((n) => `${f.name}.${n}`) : []
     by = (names.length ? names : [f.name]).map((n) => (sort.startsWith('-') ? '-' : '') + n).join(',')
   }
-  return api(ctx, c).getList(page, perPage, { filter: filter(ctx, c, search), sort: by, expand: expands(c) })
+  return api(ctx, c).getList(page, perPage, { filter: filter(ctx, c, search), sort: by, expand: expands(shown) })
 }
 
 /** What PocketBase said when it refused something. */
