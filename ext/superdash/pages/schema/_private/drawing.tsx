@@ -4,9 +4,9 @@ import { href } from '../../collections/_private/records'
 import { typeLabel } from '../../collections/_private/fieldtypes'
 import { head, row, width, type Line, type Table } from './layout'
 
-type Props = { drawing: { width: number; height: number; tables: Table[]; lines: Line[] }; names: { [id: string]: string } }
+type Props = { drawing: { width: number; height: number; tables: Table[]; lines: Line[] }; names: { [id: string]: string }; locked: boolean }
 
-export default ({ drawing, names }: Props) => {
+export default ({ drawing, names, locked }: Props) => {
   const field = (f: any, y: number) => {
     const kind = [typeLabel(f.type), f.maxSelect > 1 && 'many', f.hidden && 'hidden'].filter(Boolean).join(', ')
     return <g><title>{f.name}: {f.type === 'relation' ? `${kind}, to ${names[f.collectionId]}` : kind}</title>
@@ -18,7 +18,7 @@ export default ({ drawing, names }: Props) => {
     <g class="lines">{drawing.lines.map((l) => <path d={l.d} marker-end="url(#arrow)" data-from={l.from} data-to={l.to}><title>{l.label}</title></path>)}</g>
     {drawing.tables.map(({ c, x, y, h }) => <g class={c.system ? 'table system' : 'table'} data-id={c.id} transform={`translate(${x} ${y})`}>
       <rect width={width} height={h} rx="6" />
-      <a href={href(c, 'schema')}><title>{c.name} ({c.type})</title><text class="title" x="10" y={head - 9}>{cut(c.name, 30)}</text></a>
+      <a href={locked ? href(c) : href(c, 'schema')}><title>{c.name} ({c.type})</title><text class="title" x="10" y={head - 9}>{cut(c.name, 30)}</text></a>
       {c.fields.map((f: any, i: number) => field(f, head + i * row))}
     </g>)}
   </svg>
