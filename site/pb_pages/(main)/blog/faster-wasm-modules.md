@@ -9,9 +9,11 @@ tags: WASM, performance
 PocketOne can run WASM modules. You write a small program in Rust, Zig, Go or C, build it to a `.pb.wasm` file, put it in `pb_hooks`, and call it from your JavaScript:
 
 ```js
-routerAdd("POST", "/thumb", async (e) => {
+const { run } = require(__hooks + "/thumbnail.pb.wasm")
+
+routerAdd("POST", "/thumb", (e) => {
   const photo = new Uint8Array(toBytes(e.request.body))
-  const thumb = await $wasm.run.async("thumbnail", photo)
+  const thumb = JSON.parse(run(photo))
   return e.json(200, thumb)
 })
 ```
@@ -35,7 +37,7 @@ This is how long the thumbnail module takes to shrink a 2560×1706 photo:
 
 ### Problem 1: The time limit check
 
-A module gets 5 seconds per call, so that a bug in one can't keep a processor core busy forever. PocketOne runs modules with [wazero](https://wazero.io), a WebAssembly runtime written in Go. To stop a module on time, wazero had the module ask "should I stop?" on every pass of every loop. The module had to leave its own compiled code and call into Go to ask.
+An app can have a time limit, and a module has to stop at it too, so that a bug in one can't keep a processor core busy forever. PocketOne runs modules with [wazero](https://wazero.io), a WebAssembly runtime written in Go. To stop a module on time, wazero had the module ask "should I stop?" on every pass of every loop. The module had to leave its own compiled code and call into Go to ask.
 
 Counting the primes below 60,000 is a small loop that runs about 1.4 million times. Each pass does one division, and then it went to Go and back. The trip took much longer than the division.
 
@@ -97,10 +99,7 @@ These are two small modules, one in Rust and one in Go, that take a title and a 
   </div>
 </figure>
 
-Keeping modules around takes memory, so there are limits:
-
-- The files of the loaded modules can add up to 10 MB. The machine code is about 4 times the size of the file, so that's about 40 MB of memory at most. When there's no room for another one, the module that hasn't been called for the longest time goes first. You can change it with `MaxModulesMB`.
-- A module nobody calls for 5 minutes is unloaded, so one that only runs in a nightly job doesn't take up memory all day.
+Keeping modules around takes memory. The machine code is about 4 times the size of the file, and it stays loaded until the app stops or its hooks reload.
 
 ### Benchmarks
 
@@ -188,6 +187,6 @@ wazero has no setting for how often it checks, so I had to change its code. Go l
 
 ### How I measured
 
-All of this ran on one M1 Max laptop, with the requests coming from the same machine. "Before" is PocketOne's main branch without these two changes, with the same module files on both sides. Every route was already warm. I took five rounds, switching between the versions, and used the middle result.
+All of this ran on one M1 Max laptop, with the requests coming from the same machine. "Before" is PocketOne's main branch without these two changes, with the same module files on both sides. Every route was already warm. The modules ran beside the app's hooks, several calls at once. `run` takes its turn with your hooks, so to use more than one core, call it from [workers](/docs/quickjs/workers). I took five rounds, switching between the versions, and used the middle result.
 
 It ships in the next PocketOne alpha.
