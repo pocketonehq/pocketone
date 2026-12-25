@@ -31,7 +31,6 @@ import (
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
 	"pocketone.dev/ext/jsvm"
-	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/llm"
 )
 
@@ -123,7 +122,7 @@ func setup(t *testing.T) (core.App, *fakeEmbed, searchv1.Search) {
 	}
 	t.Cleanup(app.Cleanup)
 	fe := &fakeEmbed{}
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), fakeExt{fe}, New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{fakeExt{fe}, New()}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	return app, fe, searchv1.Contract.Must(app)

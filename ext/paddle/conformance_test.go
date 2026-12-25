@@ -11,14 +11,12 @@ import (
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/conformance"
-	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/paddle"
 	"pocketone.dev/ext/settings"
 )
 
 func TestConformance(t *testing.T) {
-	conformance.Run(t, func() extkit.Extension { return paddle.New(paddle.Config{}) },
-		conformance.Options{Deps: []extkit.Extension{kv.New()}})
+	conformance.Run(t, func() extkit.Extension { return paddle.New(paddle.Config{}) })
 }
 
 // TestWithBilling sets Paddle up beside Billing, as every app that uses it does.
@@ -28,7 +26,7 @@ func TestWithBilling(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer app.Cleanup()
-	exts := []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}
+	exts := []extkit.Extension{settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +57,7 @@ func TestRemoveKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer app.Cleanup()
-	exts := []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}
+	exts := []extkit.Extension{settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		t.Fatal(err)
 	}

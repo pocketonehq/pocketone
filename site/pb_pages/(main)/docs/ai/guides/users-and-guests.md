@@ -100,7 +100,7 @@ A visitor who isn't signed in is a guest. Guests are told apart by a cookie, `po
 `$llm.for()` call (in Go, `llm.SubjectOf`) for a visitor sets on the response:
 
 - It holds a random id and a signature, so a visitor can't pick someone else's id. The signing key is made the first
-  time it's needed and kept in the app's [key-value store](/docs/kv) as `_llm/guest-key`.
+  time it's needed and kept in the app's [key-value store](/docs/kv) at the private name `_llm/guest-key`.
   Deleting it gives every guest a new id.
 - It lasts a year, is `HttpOnly` (page JavaScript can't read it), `SameSite=Lax`, and `Secure` when the app is served
   over HTTPS.

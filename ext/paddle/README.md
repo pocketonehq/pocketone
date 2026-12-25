@@ -15,7 +15,7 @@ keep Billing's items current, and owners manage cards and invoices in Paddle's c
 ## Install
 
 ```go
-extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/paddle`. It talks to Paddle Billing's API over plain HTTP, with no Paddle SDK.
@@ -72,7 +72,7 @@ so reading one makes a second call for the customer.
 |---|---|
 | [Billing](../billing/README.md) | Paddle provides [payments/v1](../contracts/payments/v1/README.md), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](../settings/README.md) | Paddle's settings page, Settings → Extensions → Paddle. |
-| [KV](../kv/README.md) | Required: the keys are stored there as `_paddle/settings`. Superusers and API tokens with the `kv` or `kv:read` scope can read them. |
+| [KV](../kv/README.md) | The keys are stored privately in the key-value store, never readable over its API. |
 
 ## Example
 
@@ -99,7 +99,6 @@ import (
 	"pocketone.dev/ext/billing"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/paddle"
 	"pocketone.dev/ext/settings"
 )
@@ -107,7 +106,7 @@ import (
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	exts := []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}
+	exts := []extkit.Extension{settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}

@@ -16,7 +16,7 @@ declare var $kv: {
    * @returns the value, or null
    * @example
    * const v = $kv.get("a")
-   * @go kvv1.GetObject
+   * @go kvv1.Get
    */
   get(name: string): any
 }
@@ -53,7 +53,7 @@ func TestParseJSAPI(t *testing.T) {
 	}
 	d := es[0].Doc
 	if d.Summary != "The value stored under a name." || len(d.Params) != 1 || d.Params[0].Name != "name" ||
-		d.Returns != "the value, or null" || len(d.Examples) != 1 || len(d.Go) != 1 || d.Go[0] != "kvv1.GetObject" {
+		d.Returns != "the value, or null" || len(d.Examples) != 1 || len(d.Go) != 1 || d.Go[0] != "kvv1.Get" {
 		t.Fatalf("doc = %+v", d)
 	}
 	if got := es[0].Sig.display("$kv."); !strings.Contains(got, "get(name: string): any") {
@@ -90,7 +90,7 @@ func TestGoRefKV(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatal("kv/v1 not read:", err)
 	}
-	for _, want := range []string{"# kvv1", "### GetObject\n", `<a id="errnotfound"></a>`, "](#getobject)", "Example:\n\n```go"} {
+	for _, want := range []string{"# kvv1", "### Get\n", `<a id="maxnamelength"></a>`, "](#get)", "Example:\n\n```go"} {
 		if !strings.Contains(p.Page, want) {
 			t.Errorf("page lacks %q", want)
 		}
@@ -98,7 +98,7 @@ func TestGoRefKV(t *testing.T) {
 	if strings.Contains(p.Page, "](#Get)") {
 		t.Error("in-page links not lowercased")
 	}
-	if l := goRefLink([]goRefPackage{p}, "kvv1.GetObject"); l != "/docs/reference/go/kv/v1#getobject" {
+	if l := goRefLink([]goRefPackage{p}, "kvv1.Get"); l != "/docs/reference/go/kv/v1#get" {
 		t.Errorf("goRefLink = %q", l)
 	}
 }

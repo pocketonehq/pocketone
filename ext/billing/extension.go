@@ -2,7 +2,7 @@
 // checkout, processors' webhooks and a daily reconcile, with a Billing page in the dashboard. Payment processors are
 // payments/v1 providers (ext/stripe, ext/paddle, ext/creem); billing works with whichever are installed.
 //
-//	extkit.Setup(app, []extkit.Extension{kv.New(), billing.New(billing.Config{}), stripe.New()}, nil, nil)
+//	extkit.Setup(app, []extkit.Extension{billing.New(billing.Config{}), stripe.New()}, nil, nil)
 package billing
 
 import (
@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	billingv1 "pocketone.dev/ext/contracts/billing/v1"
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
@@ -45,8 +44,7 @@ func (*Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
 		Implements: extkit.IDs("billing/v1"),
 		Defaults:   extkit.IDs("billing/v1"),
-		Requires:   extkit.IDs("kv/v1"), // its settings are there
-		WorksWith:  extkit.IDs("payments/v1", "settings/v1", "api-url/v1"),
+		WorksWith:  extkit.IDs("payments/v1", "settings/v1", "kv/v1", "api-url/v1"),
 	}
 }
 
@@ -69,19 +67,13 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 			return "users"
 		},
 		Description: "The accounts that buy (billing's owner collection) manage their own subscriptions and see their own items."})
-	// its settings section lists the installed processors, which can be looked up only once the contracts are sealed. An
-	// app that registers extensions one by one seals in a bootstrap hook, so this one is outermost (it runs its part
-	// after every other hook's).
-	app.OnBootstrap().Bind(&hook.Handler[*core.BootstrapEvent]{
-		Id:       "__billingSettingsSection__",
-		Priority: -1000,
-		Func: func(e *core.BootstrapEvent) error {
-			if err := e.Next(); err != nil {
-				return err
-			}
-			settingsv1.Add(e.App, settingsSection{b})
-			return nil
-		},
+	// its settings section lists the installed processors, which are known only once every extension registered
+	app.OnBootstrap().BindFunc(func(e *core.BootstrapEvent) error {
+		if err := e.Next(); err != nil {
+			return err
+		}
+		settingsv1.Add(e.App, settingsSection{b})
+		return nil
 	})
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {

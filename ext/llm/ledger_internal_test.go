@@ -14,7 +14,6 @@ import (
 
 	llmc "pocketone.dev/ext/contracts/llm"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 )
 
 func ledgerApp(t *testing.T) (core.App, *router) {
@@ -24,7 +23,7 @@ func ledgerApp(t *testing.T) (core.App, *router) {
 		t.Fatal(err)
 	}
 	t.Cleanup(app.Cleanup)
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{New()}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	return app, &router{app: app}

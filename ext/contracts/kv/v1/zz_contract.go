@@ -26,7 +26,7 @@ var W = extkit.NewWire(Contract, "kv", func(inner Store, g *extkit.Guard[Store])
 },
 	extkit.Op[Store]{
 		Name:   "list",
-		Desc:   "Returns the values whose names start with prefix (all of them when it's empty), sorted by name.",
+		Desc:   "Returns the values whose names start with prefix (all of them when it's empty), sorted by name. Private names (starting with _) are left out.",
 		Method: "GET",
 		Path:   "",
 		In:     reflect.TypeOf(ListInput{}),
@@ -41,7 +41,7 @@ var W = extkit.NewWire(Contract, "kv", func(inner Store, g *extkit.Guard[Store])
 	},
 	extkit.Op[Store]{
 		Name:   "get",
-		Desc:   "Returns one value. A name with no value is a not_found error.",
+		Desc:   "Returns one value. A name with no value is a not_found error; a private name is a private error.",
 		Method: "GET",
 		Path:   "get",
 		In:     reflect.TypeOf(Key{}),
@@ -56,7 +56,7 @@ var W = extkit.NewWire(Contract, "kv", func(inner Store, g *extkit.Guard[Store])
 	},
 	extkit.Op[Store]{
 		Name:   "set",
-		Desc:   "Stores a string under a name, replacing any value it had. Settings are usually JSON text.",
+		Desc:   "Stores a JSON value under a name, replacing any value it had.",
 		Method: "POST",
 		Path:   "set",
 		In:     reflect.TypeOf(SetInput{}),
@@ -87,8 +87,8 @@ var W = extkit.NewWire(Contract, "kv", func(inner Store, g *extkit.Guard[Store])
 ).Titles(map[string]string{
 	"kv": "Key-value store",
 }).Allows(map[string]string{
-	"kv":      "Read, change and delete everything in the app's key-value store, extensions' settings and keys included",
-	"kv:read": "Read everything in the app's key-value store, extensions' settings and keys included",
+	"kv":      "Read, change and delete values in the app's key-value store, except private ones",
+	"kv:read": "Read values in the app's key-value store, except private ones",
 })
 
 // guardStore is the outermost layer: every operation call, from any surface, passes the scope check and the

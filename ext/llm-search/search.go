@@ -61,7 +61,7 @@ func (*Extension) Name() string { return Name }
 
 // Contracts implements extkit.Declarer: it embeds through llm.embed/v1 and keeps its model in kv/v1.
 func (*Extension) Contracts() extkit.Contracts {
-	return extkit.Contracts{Implements: extkit.IDs("llm.search/v1"), Requires: extkit.IDs("kv/v1"), WorksWith: extkit.IDs("llm.embed/v1", "settings/v1")}
+	return extkit.Contracts{Implements: extkit.IDs("llm.search/v1"), WorksWith: extkit.IDs("llm.embed/v1", "kv/v1", "settings/v1")}
 }
 
 // Register implements extkit.Extension.
@@ -91,6 +91,7 @@ type service struct {
 	versions        map[string]int64      // bucket id -> bumped on every change to its chunks
 	vecs            map[string]*vecCache  // bucket id -> its vectors, as of a version
 	queries         map[string][]float32  // model|query -> its vector
+	model           string                // the app's embedding model, once known
 	followers       map[string][]follower // collection name -> the buckets that follow it
 	followersLoaded bool
 

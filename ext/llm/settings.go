@@ -74,7 +74,7 @@ func (p Provider) endpoint() string {
 }
 
 // Settings are Settings → Extensions → LLM: the providers calls name, and the limits every call passes first (limits.go). Stored
-// in the app's key-value store (kv/v1).
+// in the app's key-value store (kv/v1, private).
 type Settings struct {
 	Providers []Provider `json:"providers"`
 	Limits    []Limit    `json:"limits,omitempty"`
@@ -89,13 +89,20 @@ func (s Settings) provider(name string) (Provider, bool) {
 	return Provider{}, false
 }
 
-// settingsName is where the settings live in the app's key-value store (kv/v1).
+// settingsName is where the settings live in the app's key-value store (kv/v1), private to Go since they hold API keys.
 const settingsName = "_llm/settings"
+
+// legacyParam is the _params row the settings had before kv/v1; the first load moves it to settingsName.
+// Remove once every app has started on a release with kv/v1.
+const legacyParam = "llm"
 
 // LoadSettings returns the app's LLM settings (empty when its admins never saved any).
 func LoadSettings(app core.App) (Settings, error) {
+	if err := kvv1.MoveParamOnce(app, legacyParam, settingsName); err != nil {
+		return Settings{}, fmt.Errorf("llm: settings: %w", err)
+	}
 	var s Settings
-	if _, err := kvv1.GetObject(app, settingsName, &s); err != nil {
+	if _, err := kvv1.Get(app, settingsName, &s); err != nil {
 		return Settings{}, fmt.Errorf("llm: settings: %w", err)
 	}
 	return s, nil
@@ -103,7 +110,10 @@ func LoadSettings(app core.App) (Settings, error) {
 
 // SaveSettings stores the app's LLM settings.
 func SaveSettings(app core.App, s Settings) error {
-	return kvv1.SetObject(app, settingsName, s)
+	if err := kvv1.MoveParamOnce(app, legacyParam, settingsName); err != nil {
+		return err
+	}
+	return kvv1.Set(app, settingsName, s)
 }
 
 // settingsSection is Settings → Extensions → LLM, over settings/v1.

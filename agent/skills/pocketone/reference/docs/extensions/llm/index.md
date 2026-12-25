@@ -41,7 +41,7 @@ LLM is built into `pocketone` and on in every app and every instance of a host (
 until you add a provider. In your own Go build:
 
 ```go
-extkit.Setup(app, []extkit.Extension{kv.New(), llm.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{llm.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/llm`.
@@ -54,10 +54,10 @@ before the slash in a model) and enter its key: an endpoint for `openai` provide
 Cloudflare and OpenRouter providers can't be saved without a key; an `openai` one can (a local Ollama has none). **Test**,
 in the dialog or on a provider's row, checks its key without spending anything. Saving applies at once.
 
-The screen never shows a saved key again, and a key is never sent to an endpoint other than the
+Keys stay on the server: the screen never shows a saved key again, and a key is never sent to an endpoint other than the
 one it was entered for (change a provider's endpoint and you enter its key again). The settings are in the app's
-[key-value store](https://pocketone.dev/docs/extensions/kv) as `_llm/settings`, where superusers and API tokens with the `kv` or `kv:read` scope
-can read them, keys included.
+[key-value store](https://pocketone.dev/docs/extensions/kv), under the private name `_llm/settings` (only Go code reaches it; the kv/v1 API
+and `$kv` don't).
 
 The **Limits** tab has the limits on what the app spends: the whole app, each signed-in user, each guest or all guests
 together, at most so many US dollars, output tokens, input tokens or calls a UTC day or month, optionally for one kind
@@ -280,7 +280,6 @@ import (
 	textv1 "pocketone.dev/ext/contracts/llm/text/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/llm"
 	"pocketone.dev/ext/settings"
 )
@@ -288,7 +287,7 @@ import (
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app)
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), llm.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), llm.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {

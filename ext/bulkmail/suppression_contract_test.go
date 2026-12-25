@@ -2,8 +2,6 @@ package bulkmail
 
 import (
 	"context"
-	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	"testing"
 
 	suppressionv1 "pocketone.dev/ext/contracts/mail/suppression/v1"
@@ -39,16 +37,14 @@ func (otherList) Manage(context.Context, extkit.Auth, extkit.RawIn) (extkit.RawO
 
 // When another extension provides mail.suppression/v1, bulk mail asks it, not its own table.
 func TestAnotherSuppressionListDecides(t *testing.T) {
-	var users []*core.Record
-	var blocked string
-	app, bm := newApp(t, Config{}, func(app *tests.TestApp) {
-		users = verifiedUsers(t, app)
-		blocked = NormalizeEmail(users[0].Email())
-		suppressionv1.Contract.Provide(app, otherList{blocked: blocked}) // bulk mail's own list is the default: this wins
-	})
+	app, bm := newApp(t, Config{})
+	users := verifiedUsers(t, app)
+	blocked := NormalizeEmail(users[0].Email())
 	if _, err := bm.Suppress(users[1].Email(), ReasonManual, "test", ""); err != nil { // only in bulk mail's own table
 		t.Fatal(err)
 	}
+	suppressionv1.Contract.Provide(app, otherList{blocked: blocked}) // bulk mail's own list is the default: this wins
+
 	if p, ok := suppressionv1.Contract.Provider(app); !ok || p == Name {
 		t.Fatalf("provider: %q %v", p, ok)
 	}

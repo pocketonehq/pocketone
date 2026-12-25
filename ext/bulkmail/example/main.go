@@ -18,7 +18,6 @@ import (
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
 	"pocketone.dev/ext/jsvm"
-	"pocketone.dev/ext/kv"
 )
 
 func main() {
@@ -32,7 +31,7 @@ func main() {
 		Rate:  5,    // messages per second
 		Daily: 5000, // messages per day; bulkmail.NoBulkMail forbids sending
 	})
-	extkit.MustRegister(app, kv.New(), mail) // kv keeps its settings
+	extkit.MustRegister(app, mail)
 
 	jsvm.MustRegister(app, jsvm.Config{
 		OnInit: func(rt js.Runtime) { extkit.BindJS(app, rt, mail) }, // $bulkmail in JS hooks

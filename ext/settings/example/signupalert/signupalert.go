@@ -23,8 +23,8 @@ import (
 // Name is the extension's name.
 const Name = "signup-alert"
 
-// settingsName is where the settings live in the app's key-value store.
-const settingsName = "signup-alert/settings"
+// settingsName is where the settings live in the app's key-value store. The leading _ keeps them private to Go.
+const settingsName = "_signup-alert/settings"
 
 // Settings are what the app's superusers change, or what pocketone.yaml or a multisite host sets for them.
 type Settings struct {
@@ -50,7 +50,7 @@ func (*Extension) Name() string { return Name }
 
 // Contracts implements extkit.Declarer.
 func (*Extension) Contracts() extkit.Contracts {
-	return extkit.Contracts{Requires: extkit.IDs("kv/v1"), WorksWith: extkit.IDs("settings/v1")}
+	return extkit.Contracts{WorksWith: extkit.IDs("settings/v1", "kv/v1")}
 }
 
 // Register implements extkit.Extension.
@@ -113,7 +113,7 @@ func (s section) load() (Settings, error) {
 		return s.fixed, nil
 	}
 	cur := s.fixed // the defaults, until someone saves
-	_, err := kvv1.GetObject(s.app, settingsName, &cur)
+	_, err := kvv1.Get(s.app, settingsName, &cur)
 	return cur, err
 }
 
@@ -142,7 +142,7 @@ func (s editable) Save(_ context.Context, values json.RawMessage) (json.RawMessa
 	if err != nil {
 		return nil, &extkit.Error{Code: "bad_request", Message: err.Error(), Status: http.StatusBadRequest}
 	}
-	if err := kvv1.SetObject(s.app, settingsName, next); err != nil {
+	if err := kvv1.Set(s.app, settingsName, next); err != nil {
 		return nil, err
 	}
 	return view(next)

@@ -1,45 +1,33 @@
 ---
 owners: ["@benallfree"]
-summary: "An app's key-value store: named strings (settings, small state) with no collection or migration."
+summary: "An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params."
 ---
 
 # kv/v1
 
-An app's key-value store: a name and a string, kept without a collection or a migration. Use it for an app's settings,
-a feature's state, anything that is one blob rather than many records. Most values are JSON text.
+An app's key-value store: a name and a JSON value, kept without a collection or a migration. Use it for an app's
+settings, a feature's state, anything that is one blob rather than many records. Each value is a row in PocketBase's
+own `_params` table, so it rides along in backups.
 
-The contract is [kv.go](kv.go). [values.go](values.go) has typed functions over it: each calls whatever provides kv/v1 on
-the app and converts the string.
+A wire contract ([kv.go](kv.go)) plus Go helpers ([helpers.go](helpers.go)).
 
 ## Use
 
-**From Go** (an extension, a hook), declare `Requires: extkit.IDs("kv/v1")` and call:
+**From Go** (an extension, a hook), call the helpers. They need no provider and work inside a transaction when given
+one:
 
 ```go
 var s Settings
-found, err := kvv1.GetObject(app, "storytime/settings", &s) // JSON; found is false and s untouched when there's no value
-err = kvv1.SetObject(app, "storytime/settings", s)          // any value json.Marshal takes
-n, found, err := kvv1.GetInt(app, "storytime/count")        // and SetInt
-v, found, err := kvv1.GetString(app, "storytime/note")      // the string as it is; and SetString
-err = kvv1.Delete(app, "storytime/settings")                // no error when there was no value
-entries, err := kvv1.List(app, "storytime/")                // by name prefix, sorted by name; "" lists all
+found, err := kvv1.Get(app, "storytime/settings", &s) // found is false and s untouched when there's no value
+err = kvv1.Set(app, "storytime/settings", s)          // any value json.Marshal takes
+err = kvv1.Delete(app, "storytime/settings")          // no error when there was no value
+entries, err := kvv1.List(app, "storytime/")          // by name prefix, sorted by name; "" lists all (private too)
+e, found, err := kvv1.Lookup(app, "storytime/settings") // the raw entry, with created and updated
 ```
 
-`kvv1.Contract.Must(app)` is the store itself, whose `Get` also returns when a value was created and updated.
+Declare `WorksWith: extkit.IDs("kv/v1")` when you do.
 
-Call these from hooks, routes and jobs, not from an extension's `Register`, where contracts can't be looked up yet.
-
-Inside a transaction, pass its app, as with any PocketBase call, and the read or write is part of it:
-
-```go
-err := app.RunInTransaction(func(tx core.App) error {
-	return kvv1.SetObject(tx, "storytime/settings", s) // undone if the transaction fails
-})
-```
-
-With the outer `app` there, a write waits for the transaction, which waits for the write.
-
-**From page code and pb_hooks**, ext/kv gives `$kv` (sync, local):
+**From page code and pb_hooks**, the provider gives `$kv` (sync, local):
 
 ```js
 const settings = $kv.get("storytime/settings") ?? defaults // the parsed value, or null
@@ -54,29 +42,33 @@ $kv.list("storytime/") // [{ name, value, created, updated }]
 |---|---|---|
 | List | `GET /api/_c/kv/v1?prefix=storytime/` | `kv:read` |
 | Get | `GET /api/_c/kv/v1/get?name=storytime/settings` | `kv:read` |
-| Set | `POST /api/_c/kv/v1/set` with `{"name": "storytime/settings", "value": "{\"minutes\":15}"}` | `kv` |
+| Set | `POST /api/_c/kv/v1/set` with `{"name": "storytime/settings", "value": {...}}` | `kv` |
 | Delete | `POST /api/_c/kv/v1/delete` with `{"name": "storytime/settings"}` | `kv` |
 
-`value` is a string, here and in the answers. Get answers `404 not_found` for a name with no value. The same operations
-are `pocketone remote kv ...` commands and MCP tools (`kv_list`, `kv_get`, `kv_set`, `kv_delete`).
+Get answers `404 not_found` for a name with no value. The same operations are `pocketone remote kv ...` commands and
+MCP tools (`kv_list`, `kv_get`, `kv_set`, `kv_delete`).
 
-**Names:** the store is flat, and no part of a name means anything to it. Start yours with a prefix of your own
-(`storytime/`) so they stay apart from other code's.
+**Names** are 1 to 128 characters: letters, digits and `_ - . : /`, starting with a letter or digit. Start yours with a
+prefix of your own (`storytime/`, `myext:`) so they stay apart from other apps' and extensions'. A value is any JSON up
+to 1 MiB.
 
-**Who can read it:** a superuser or a token with the `kv:read` scope reads every value, extensions' API keys and signing
-keys included, and `kv` changes them. Give those scopes only to something you'd trust with a superuser's rights.
+**Private names** start with `_` (`_myext/settings`): the Go helpers read and write them, but the wire API (HTTP, the
+CLI, MCP) and `$kv` refuse them (`403 private`) and leave them out of lists. Keep secrets there, such as API keys and
+signing keys, which a `kv:read` token must never see.
+
+**Moving an extension's own row:** an extension that kept a `_params` row of its own before kv/v1 moves it once with
+`kvv1.MoveParamOnce(app, "oldrow", "_myext/settings")` before reading (`MoveParam` for a one-off): the value and its
+times move to the name and the old row goes away.
+
+**Storage:** name `storytime/settings` is the `_params` row with id `kv:storytime/settings`, its value the row's
+`value`. The `kv:` prefix keeps every name apart from PocketBase's own params (`settings`) and from rows extensions
+keep there themselves. Write through the helpers, never the table, so the rules above hold.
 
 ## Provide
 
-Implement `kvv1.Store` and provide it in `Register` (`kvv1.Contract.Provide(app, s)`). ext/kv provides it by default,
-over PocketBase's `_params` table, and steps aside for yours. Every reader and writer then uses yours; values already in
-the old store aren't copied.
-
-- Return a value exactly as it was set, `ErrNotFound` for a name with none, `ErrInvalidName` for an empty name and
-  `ErrTooLarge` for a value bigger than you keep.
-- Use the caller's transaction when there is one (`tx, ok := kvv1.TxFrom(ctx)`) if you keep values in the app's
-  database. A store outside it can't take part: its writes stay when the transaction fails.
-- Be quick: extensions read their settings here as they need them, some on every request.
+**The wire API and `$kv`:** ext/kv provides `kvv1.Store` by default, over the helpers. Another provider implements
+`kvv1.Store` and provides it in `Register` (`kvv1.Contract.Provide(app, s)`); it must keep the storage above, since the
+helpers read and write it directly.
 
 ## Extensions
 
@@ -85,20 +77,20 @@ the old store aren't copied.
 | Extension | |
 |---|---|
 | [kv](../../../../ext/kv/README.md) | provides (default) |
-| [access](../../../../ext/access/README.md) | requires |
-| [api-url](../../../../ext/api-url/README.md) | requires |
-| [billing](../../../../ext/billing/README.md) | requires |
-| [bulkmail](../../../../ext/bulkmail/README.md) | requires |
-| [creem](../../../../ext/creem/README.md) | requires |
-| [llm](../../../../ext/llm/README.md) | requires |
-| [llm-search](../../../../ext/llm-search/README.md) | requires |
-| [llms-txt](../../../../ext/llms-txt/README.md) | requires |
-| [oauth-server](../../../../ext/oauth-server/README.md) | requires |
-| [paddle](../../../../ext/paddle/README.md) | requires |
-| [robots-txt](../../../../ext/robots-txt/README.md) | requires |
-| [ses](../../../../ext/ses/README.md) | requires |
-| [sitemap-xml](../../../../ext/sitemap-xml/README.md) | requires |
-| [stripe](../../../../ext/stripe/README.md) | requires |
+| [access](../../../../ext/access/README.md) | works with |
+| [api-url](../../../../ext/api-url/README.md) | works with |
+| [billing](../../../../ext/billing/README.md) | works with |
+| [bulkmail](../../../../ext/bulkmail/README.md) | works with |
+| [creem](../../../../ext/creem/README.md) | works with |
+| [llm](../../../../ext/llm/README.md) | works with |
+| [llm-search](../../../../ext/llm-search/README.md) | works with |
+| [llms-txt](../../../../ext/llms-txt/README.md) | works with |
+| [oauth-server](../../../../ext/oauth-server/README.md) | works with |
+| [paddle](../../../../ext/paddle/README.md) | works with |
+| [robots-txt](../../../../ext/robots-txt/README.md) | works with |
+| [ses](../../../../ext/ses/README.md) | works with |
+| [sitemap-xml](../../../../ext/sitemap-xml/README.md) | works with |
+| [stripe](../../../../ext/stripe/README.md) | works with |
 
 <!-- /contracts:index -->
 

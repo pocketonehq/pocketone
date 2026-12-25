@@ -57,7 +57,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 |---|---|---|---|---|
 | `kv_list` | Returns the values whose names start with prefix (all of them when it's empty), sorted by name. | yes | `kv` | `prefix` (string) |
 | `kv_get` | Returns one value. | yes | `kv` | `name` (string) |
-| `kv_set` | Stores a string under a name, replacing any value it had. |  | `kv` | `name` (string), `value` (string) |
+| `kv_set` | Stores a JSON value under a name, replacing any value it had. |  | `kv` | `name` (string), `value` (json) |
 | `kv_delete` | Removes a value. |  | `kv` | `name` (string) |
 
 ## litestream/v1

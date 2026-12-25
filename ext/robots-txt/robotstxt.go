@@ -4,7 +4,7 @@
 // switched off in Settings). It provides robotstxt/v1 as the default.
 //
 //	app := pocketbase.New()
-//	extkit.Setup(app, []extkit.Extension{kv.New(), robotstxt.New()}, nil, nil)
+//	extkit.Setup(app, []extkit.Extension{robotstxt.New()}, nil, nil)
 //
 // The app's own robots.txt always wins: a pb_pages route, a pb_public file or a route from pb_hooks or Go answers
 // first, and the generated file only fills a 404.
@@ -47,7 +47,7 @@ const (
 	// AdminPath is PocketBase's admin UI, closed to every crawler.
 	AdminPath = "/_/"
 
-	settingsKey = "_robots-txt/settings" // in kv/v1
+	settingsKey = "_robots-txt/settings" // kv/v1, private to Go
 	storeKey    = "robots-txt"
 )
 
@@ -76,8 +76,7 @@ func (x *Extension) Contracts() extkit.Contracts {
 		Defaults:   extkit.IDs("robotstxt/v1"),
 		// sitemapxml/v1 is read per request (the Sitemap line), so it isn't declared: sitemap-xml works with robotstxt/v1,
 		// and declaring both ways would be an ordering cycle
-		WorksWith: extkit.IDs("settings/v1"),
-		Requires:  extkit.IDs("kv/v1"), // its settings are there
+		WorksWith: extkit.IDs("settings/v1", "kv/v1"),
 	}
 }
 
@@ -135,10 +134,10 @@ func (s Settings) over(base ContentSignal) ContentSignal {
 	return base.apply(c)
 }
 
-// LoadSettings reads the app's robots.txt settings (kv/v1, `_robots-txt/settings`).
+// LoadSettings reads the app's robots.txt settings (kv/v1, private name `_robots-txt/settings`).
 func LoadSettings(app core.App) (Settings, error) {
 	var s Settings
-	if _, err := kvv1.GetObject(app, settingsKey, &s); err != nil {
+	if _, err := kvv1.Get(app, settingsKey, &s); err != nil {
 		return Settings{}, fmt.Errorf("robots-txt: settings: %w", err)
 	}
 	return s, nil
@@ -146,17 +145,23 @@ func LoadSettings(app core.App) (Settings, error) {
 
 // SaveSettings stores the app's robots.txt settings.
 func SaveSettings(app core.App, s Settings) error {
-	return kvv1.SetObject(app, settingsKey, s)
+	if err := kvv1.Set(app, settingsKey, s); err != nil {
+		return err
+	}
+	builderFor(app).forget()
+	return nil
 }
 
-// builder is the app's robotstxt/v1 provider. Rules from pb_hooks live here, one set per JS VM.
+// builder is the app's robotstxt/v1 provider. Settings are cached in memory (only SaveSettings writes them), since
+// the private-path check reads them on every request. Rules from pb_hooks live here, one set per JS VM.
 type builder struct {
 	app  core.App
 	file *extkit.Fallback
 
-	mu   sync.Mutex
-	base ContentSignal // defaults, pocketone.yaml and the host's layers; the admin's settings go on top
-	js   []robotstxtv1.Rule
+	mu       sync.Mutex
+	base     ContentSignal // defaults, pocketone.yaml and the host's layers; the admin's settings go on top
+	settings *Settings
+	js       []robotstxtv1.Rule
 }
 
 func builderFor(app core.App) *builder {
@@ -176,11 +181,23 @@ func builderFor(app core.App) *builder {
 }
 
 func (b *builder) current() Settings {
-	s, err := LoadSettings(b.app)
-	if err != nil {
-		b.app.Logger().Error("robots-txt: can't read settings; using the defaults", "error", err)
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.settings == nil {
+		s, err := LoadSettings(b.app)
+		if err != nil {
+			b.app.Logger().Error("robots-txt: can't read settings; using the defaults", "error", err)
+			return Settings{}
+		}
+		b.settings = &s
 	}
-	return s
+	return *b.settings
+}
+
+func (b *builder) forget() {
+	b.mu.Lock()
+	b.settings = nil
+	b.mu.Unlock()
 }
 
 // settingsRules are the rules the settings add, and the pb_hooks ones (robotstxtv1.AddFunc).

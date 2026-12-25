@@ -4,7 +4,7 @@
 // provides sitemapxml/v1 as the default.
 //
 //	app := pocketbase.New()
-//	extkit.Setup(app, []extkit.Extension{kv.New(), sitemapxml.New(sitemapxml.Config{})}, nil, nil)
+//	extkit.Setup(app, []extkit.Extension{sitemapxml.New(sitemapxml.Config{})}, nil, nil)
 //
 // The app's own sitemap.xml always wins: a pb_pages route, a pb_public file or a route from pb_hooks or Go answers
 // first, and the generated file only fills a 404.
@@ -43,7 +43,7 @@ const (
 	// MiddlewareID answers /sitemap.xml (and /sitemap-N.xml) when nothing else does ([extkit.Fallback]).
 	MiddlewareID = "sitemapXml"
 
-	settingsKey = "_sitemap-xml/settings" // in kv/v1
+	settingsKey = "_sitemap-xml/settings" // kv/v1, private to Go
 	storeKey    = "sitemap-xml"
 
 	// cacheFor is how long the URL list is reused: sources may query the database or run page code.
@@ -76,8 +76,7 @@ func (x *Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
 		Implements: extkit.IDs("sitemapxml/v1"),
 		Defaults:   extkit.IDs("sitemapxml/v1"),
-		Requires:   extkit.IDs("kv/v1"), // its settings are there
-		WorksWith:  extkit.IDs("robotstxt/v1", "settings/v1"),
+		WorksWith:  extkit.IDs("robotstxt/v1", "settings/v1", "kv/v1"),
 	}
 }
 
@@ -108,10 +107,10 @@ type Settings struct {
 	URLs string `json:"urls"`
 }
 
-// LoadSettings reads the app's sitemap.xml settings (kv/v1, `_sitemap-xml/settings`).
+// LoadSettings reads the app's sitemap.xml settings (kv/v1, private name `_sitemap-xml/settings`).
 func LoadSettings(app core.App) (Settings, error) {
 	var s Settings
-	if _, err := kvv1.GetObject(app, settingsKey, &s); err != nil {
+	if _, err := kvv1.Get(app, settingsKey, &s); err != nil {
 		return Settings{}, fmt.Errorf("sitemap-xml: settings: %w", err)
 	}
 	return s, nil
@@ -119,7 +118,7 @@ func LoadSettings(app core.App) (Settings, error) {
 
 // SaveSettings stores the app's sitemap.xml settings.
 func SaveSettings(app core.App, s Settings) error {
-	if err := kvv1.SetObject(app, settingsKey, s); err != nil {
+	if err := kvv1.Set(app, settingsKey, s); err != nil {
 		return err
 	}
 	builderFor(app).forget()

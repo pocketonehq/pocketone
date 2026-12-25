@@ -9,13 +9,12 @@ import (
 
 	robotstxtv1 "pocketone.dev/ext/contracts/robotstxt/v1"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 	robotstxt "pocketone.dev/ext/robots-txt"
 )
 
 func main() {
 	app := pocketbase.New()
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), robotstxt.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{robotstxt.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	robotstxtv1.Add(app, robotstxtv1.Rule{Disallow: "/search", Source: "example"})

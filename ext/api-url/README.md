@@ -21,7 +21,7 @@ It provides the [api-url/v1](../contracts/api-url/v1/README.md) contract.
 API URL is built into `pocketone` and **on by default**. In your own Go build:
 
 ```go
-extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), apiurl.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{settings.New(), apiurl.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/api-url`.
@@ -82,14 +82,13 @@ import (
 	apiurlv1 "pocketone.dev/ext/contracts/api-url/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/settings"
 )
 
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), apiurl.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), apiurl.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
@@ -110,8 +109,8 @@ func main() {
 
 ## How it works
 
-The setting is stored in the app's [key-value store](../kv/README.md) as `_api-url/settings`, so it goes along with
-backups.
+The setting is stored in the app's [key-value store](../kv/README.md) under the private name `_api-url/settings`, so it
+goes along with backups.
 
 ## License
 

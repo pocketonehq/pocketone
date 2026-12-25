@@ -15,7 +15,7 @@ them (Bulk Mail's suppression list, a CRM, your own hooks) never needs to know t
 ## Install
 
 ```go
-extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), bulkmail.New(bulkmail.Config{}), ses.New(ses.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{settings.New(), bulkmail.New(bulkmail.Config{}), ses.New(ses.Config{})}, nil, nil)
 ```
 
 A standard extension: every PocketOne app has it, and it stays idle until the app's mail goes through SES.
@@ -85,7 +85,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 |---|---|
 | [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Turns permanent bounces and complaints into suppressions, credited to the campaign that sent the message, and sends campaigns only once SES's reporting is verified. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | The settings are a page of their own, Settings → Extensions → Amazon SES. |
-| [KV](https://pocketone.dev/docs/extensions/kv) | Required: the settings are stored there. |
+| [KV](https://pocketone.dev/docs/extensions/kv) | The settings are stored in the key-value store. |
 
 ## Example
 
@@ -109,7 +109,6 @@ import (
 	feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/ses"
 	"pocketone.dev/ext/settings"
 )
@@ -117,7 +116,7 @@ import (
 func main() {
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), ses.New(ses.Config{})}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), ses.New(ses.Config{})}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	feedbackv1.OnEvent(app).BindFunc(func(e *feedbackv1.Event) error {

@@ -20,7 +20,6 @@ import (
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
 	"pocketone.dev/ext/jsvm"
-	"pocketone.dev/ext/kv"
 )
 
 func newApp(t *testing.T, setup func(app core.App), more ...extkit.Extension) (*tests.TestApp, http.Handler) {
@@ -36,7 +35,7 @@ func newAppWith(t *testing.T, layer extkit.Config, setup func(app core.App), mor
 		t.Fatal(err)
 	}
 	t.Cleanup(app.Cleanup)
-	if _, err := extkit.Setup(app, append([]extkit.Extension{kv.New(), New()}, more...), func(name string) extkit.Config {
+	if _, err := extkit.Setup(app, append([]extkit.Extension{New()}, more...), func(name string) extkit.Config {
 		if name == Name {
 			return layer
 		}
@@ -157,7 +156,7 @@ func TestRulesSettingsAndPrivate(t *testing.T) {
 		t.Error("an ordinary page is noindex")
 	}
 	var stored Settings
-	if found, err := kvv1.GetObject(app, settingsKey, &stored); err != nil || !found || !stored.BlockAITraining {
+	if found, err := kvv1.Get(app, settingsKey, &stored); err != nil || !found || !stored.BlockAITraining {
 		t.Errorf("kv/v1: %v %v %+v", found, err, stored)
 	}
 	bad := form(t, app)
@@ -380,7 +379,7 @@ func TestDevModeSaysSo(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(dev.Cleanup)
-	if _, err := extkit.Setup(dev, []extkit.Extension{kv.New(), New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(dev, []extkit.Extension{New()}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if !says(dev) {

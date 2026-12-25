@@ -12,7 +12,6 @@ import (
 	embedv1 "pocketone.dev/ext/contracts/llm/embed/v1"
 	searchv1 "pocketone.dev/ext/contracts/llm/search/v1"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 )
 
 // gatedEmbed blocks every Embed call until release is closed; with honorCtx it also returns when ctx ends.
@@ -73,7 +72,7 @@ func startDraining(t *testing.T, honorCtx bool) (core.App, *gatedEmbed) {
 	}
 	t.Cleanup(app.Cleanup)
 	g := &gatedEmbed{fakeEmbed: &fakeEmbed{}, entered: make(chan struct{}, 1), release: make(chan struct{}), honorCtx: honorCtx}
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), gatedExt{g}, New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{gatedExt{g}, New()}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	ss := searchv1.Contract.Must(app)

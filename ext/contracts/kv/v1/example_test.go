@@ -11,9 +11,9 @@ import (
 // app is the app the examples run in: in your code, the core.App your extension or main.go has.
 var app core.App
 
-func ExampleGetObject() {
+func ExampleGet() {
 	var settings struct{ Theme string }
-	found, err := kvv1.GetObject(app, "myapp/settings", &settings)
+	found, err := kvv1.Get(app, "myapp/settings", &settings)
 	if err != nil {
 		return
 	}
@@ -23,8 +23,8 @@ func ExampleGetObject() {
 	fmt.Println(settings.Theme)
 }
 
-func ExampleSetObject() {
-	err := kvv1.SetObject(app, "myapp/settings", map[string]any{"theme": "dark"})
+func ExampleSet() {
+	err := kvv1.Set(app, "myapp/settings", map[string]any{"theme": "dark"})
 	if err != nil {
 		return
 	}

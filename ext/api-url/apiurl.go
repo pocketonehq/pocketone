@@ -35,8 +35,7 @@ func (*Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
 		Implements: extkit.IDs("api-url/v1"),
 		Defaults:   extkit.IDs("api-url/v1"),
-		Requires:   extkit.IDs("kv/v1"), // the setting is there
-		WorksWith:  extkit.IDs("settings/v1"),
+		WorksWith:  extkit.IDs("settings/v1", "kv/v1"),
 	}
 }
 
@@ -56,7 +55,7 @@ type address struct{ app core.App }
 
 func (a address) Get() (string, error) {
 	var s settings
-	_, err := kvv1.GetObject(a.app, settingsName, &s)
+	_, err := kvv1.Get(a.app, settingsName, &s)
 	return s.APIURL, err
 }
 
@@ -91,7 +90,7 @@ func (s section) Save(ctx context.Context, values json.RawMessage) (json.RawMess
 	if err != nil {
 		return nil, err
 	}
-	if err := kvv1.SetObject(s.app, settingsName, settings{APIURL: u}); err != nil {
+	if err := kvv1.Set(s.app, settingsName, settings{APIURL: u}); err != nil {
 		return nil, err
 	}
 	return s.Get(ctx)

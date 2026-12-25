@@ -43,8 +43,7 @@ Rules every extension follows:
   an operation anything else needs becomes a contract. Only paths a standard fixes stay at the root (`/.well-known/*`,
   `/mcp`, and the fallback `/llms.txt`, `/robots.txt`, `/sitemap.xml`, which an app's own files replace).
 - **Never import another extension's module** (tests and examples may). Anything shared, such as helpers, scopes or a
-  client, belongs in the contract package. A helper there works through the contract's provider (`Of`, `Must`); it never
-  does the provider's work itself, such as reading its storage.
+  client, belongs in the contract package.
 - **A contract stands alone:** its package imports no other contract's package. Types two contracts share live in
   `ext/contracts/types/<name>/vN/`, named for what they are (no contract id, imports no contract; Go package
   `<parts>types<vN>`, as `llmcalltypesv1`); dependencies are only what extensions declare

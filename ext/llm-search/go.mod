@@ -35,7 +35,6 @@ require (
 	pocketone.dev/ext/devusers v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/jsvm v0.0.0-00010101000000-000000000000
-	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/llm v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000
 )
@@ -93,5 +92,3 @@ require (
 replace pocketone.dev/ext/access => ../access
 
 replace pocketone.dev/ext/settings => ../settings
-
-replace pocketone.dev/ext/kv => ../kv

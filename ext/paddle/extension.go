@@ -1,7 +1,7 @@
 // Package paddle is payments/v1 for Paddle Billing: billing (ext/billing) sells through Paddle, which is the merchant
 // of record (it collects and files sales tax and VAT and handles disputes). Plain net/http, no Paddle SDK.
 //
-//	extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}, nil, nil)
+//	extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}, nil, nil)
 //
 // Its settings (API key, client-side token, webhook secret) are on Settings → Extensions → Paddle.
 package paddle
@@ -64,8 +64,7 @@ func (*Extension) Name() string { return Name }
 func (*Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
 		Implements: extkit.IDs("payments/v1"),
-		Requires:   extkit.IDs("kv/v1"), // its settings are there
-		WorksWith:  extkit.IDs("settings/v1"),
+		WorksWith:  extkit.IDs("settings/v1", "kv/v1"),
 	}
 }
 
@@ -85,7 +84,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	return nil
 }
 
-// settingsName is where the settings live in the app's key-value store.
+// settingsName is where the settings live in the app's key-value store (private: it holds the keys).
 const settingsName = "_paddle/settings"
 
 // Settings are Paddle's settings, edited on Settings → Extensions → Paddle.
@@ -102,7 +101,7 @@ func (s Settings) sandbox() bool { return strings.HasPrefix(s.APIKey, "pdl_sdbx_
 
 func load(app core.App) (Settings, error) {
 	var s Settings
-	if _, err := kvv1.GetObject(app, settingsName, &s); err != nil {
+	if _, err := kvv1.Get(app, settingsName, &s); err != nil {
 		return Settings{}, err
 	}
 	return s, nil
@@ -187,7 +186,7 @@ func (x section) Save(_ context.Context, values json.RawMessage) (json.RawMessag
 	if err != nil {
 		return nil, err
 	}
-	if err := kvv1.SetObject(x.app, settingsName, next); err != nil {
+	if err := kvv1.Set(x.app, settingsName, next); err != nil {
 		return nil, err
 	}
 	return view(next)

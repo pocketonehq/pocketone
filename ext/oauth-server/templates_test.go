@@ -5,8 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	apitokens "pocketone.dev/ext/api-tokens"
-	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 	"strings"
 	"testing"
 
@@ -32,7 +30,6 @@ func TestOAuthPagesThemedThroughTemplates(t *testing.T) {
 	if err := templates.New(templates.Config{Dir: dir}).Register(app, nil); err != nil {
 		t.Fatal(err)
 	}
-	extkit.MustRegister(app, kv.New())
 	apitokens.MustRegister(app, apitokens.Config{})
 	MustRegister(app, Config{Branding: Branding{Name: "Acme Cloud"}})
 	remotes.MustRegister(app, remotes.Config{})

@@ -41,9 +41,12 @@ import (
 
 const (
 	oauthStoreKey = "oauthServer"
-	// keyName is where the server's HMAC key lives in the app's key-value store (kv/v1). The name is
+	// keyName is where the server's HMAC key lives in the app's key-value store (kv/v1), private to Go. The name is
 	// from when the server was part of ext/api-tokens; it stays so existing apps keep their key.
 	keyName = "_api-tokens/oauth-server"
+	// legacyParam is the _params row the key had before kv/v1; the first load moves it to keyName.
+	// Remove once every app has started on a release with kv/v1.
+	legacyParam = "oauth_server"
 
 	// refreshPrefix starts a refresh token's secret (access tokens are API tokens: pbt_...).
 	refreshPrefix = "pbr_"
@@ -118,7 +121,8 @@ type Server struct {
 	muxErr  error
 	warned  sync.Map // collection name -> true: "can't hold tokens" logged
 
-	keyMu sync.Mutex // one request at a time makes the HMAC key
+	mu     sync.Mutex
+	secret []byte
 
 	limiter *limiter
 
@@ -253,23 +257,30 @@ func (s *Server) allows(c *core.Collection) bool {
 
 // key returns the server's HMAC key (generated once, kept in the app's key-value store).
 func (s *Server) key() []byte {
-	s.keyMu.Lock()
-	defer s.keyMu.Unlock()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.secret != nil {
+		return s.secret
+	}
 	var stored struct {
 		Secret string `json:"secret"`
 	}
-	if _, err := kvv1.GetObject(s.app, keyName, &stored); err != nil {
+	if err := kvv1.MoveParamOnce(s.app, legacyParam, keyName); err != nil {
+		s.app.Logger().Error("oauth-server: move key", "error", err)
+	}
+	if _, err := kvv1.Get(s.app, keyName, &stored); err != nil {
 		// never replace a key we couldn't read: sign with a throwaway one this time and read again on the next call
 		s.app.Logger().Error("oauth-server: read key", "error", err)
 		return []byte(security.RandomString(48))
 	}
 	if stored.Secret == "" {
 		stored.Secret = security.RandomString(48)
-		if err := kvv1.SetObject(s.app, keyName, stored); err != nil {
+		if err := kvv1.Set(s.app, keyName, stored); err != nil {
 			s.app.Logger().Error("oauth-server: save key", "error", err)
 		}
 	}
-	return []byte(stored.Secret)
+	s.secret = []byte(stored.Secret)
+	return s.secret
 }
 
 func (s *Server) sign(parts ...string) string {

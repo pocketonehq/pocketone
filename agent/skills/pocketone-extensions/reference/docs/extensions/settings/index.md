@@ -75,7 +75,6 @@ import (
 	"pocketone.dev/ext/config"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/settings"
 	"pocketone.dev/ext/settings/example/signupalert"
 )
@@ -86,7 +85,7 @@ func main() {
 	}
 	app := pocketbase.New()
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), signupalert.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), signupalert.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	if err := app.Start(); err != nil {

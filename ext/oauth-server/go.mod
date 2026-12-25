@@ -11,7 +11,6 @@ require (
 	pocketone.dev/ext/contracts v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/devusers v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000
-	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/remotes v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/templates v0.0.0-00010101000000-000000000000
 )
@@ -77,5 +76,3 @@ replace pocketone.dev/ext/templates => ../templates
 replace pocketone.dev/ext/api-tokens => ../api-tokens
 
 replace pocketone.dev/ext/settings => ../settings
-
-replace pocketone.dev/ext/kv => ../kv

@@ -46,7 +46,7 @@ func (p *Extension) Register(app core.App, layers extkit.Config) error {
 func (p *Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
 		Implements: extkit.IDs("oauth/v1"),
-		Requires:   extkit.IDs("api-tokens/v1", "api-tokens.issue/v1", "kv/v1"), // its access tokens are API tokens; its key is in kv
-		WorksWith:  extkit.IDs("templates/v1"),                                  // its pages are a template set a project can eject
+		Requires:   extkit.IDs("api-tokens/v1", "api-tokens.issue/v1"), // its access tokens are API tokens
+		WorksWith:  extkit.IDs("templates/v1", "kv/v1"),                // its pages are a template set a project can eject; its key is in kv
 	}
 }

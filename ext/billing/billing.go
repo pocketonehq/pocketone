@@ -235,10 +235,6 @@ func (b *Billing) write(ctx context.Context, p paymentsv1.Processor, pu purchase
 	if err != nil {
 		return written{}, err
 	}
-	settings, err := b.Settings()
-	if err != nil {
-		return written{}, err
-	}
 	var w written
 	var before *billingv1.Item
 	var entBefore map[string]int
@@ -256,7 +252,7 @@ func (b *Billing) write(ctx context.Context, p paymentsv1.Processor, pu purchase
 			var ownerColl, owner, note string
 			var guest *billingv1.GuestEvent
 			if ok {
-				if ownerColl, owner, guest, err = tb.ownerFor(settings, checkout, pu); err != nil {
+				if ownerColl, owner, guest, err = tb.ownerFor(checkout, pu); err != nil {
 					return err
 				}
 			}
@@ -394,7 +390,7 @@ func (b *Billing) unmatched(processor string, pu purchase, sku SKU, ok bool, own
 
 // ownerFor decides who a new item belongs to: its checkout's owner; for a pay-first checkout, the owner with the
 // checkout email (created when the settings allow). "" means not yet.
-func (b *Billing) ownerFor(s Settings, checkout *core.Record, pu purchase) (coll, owner string, guest *billingv1.GuestEvent, err error) {
+func (b *Billing) ownerFor(checkout *core.Record, pu purchase) (coll, owner string, guest *billingv1.GuestEvent, err error) {
 	if checkout != nil && checkout.GetString("owner") != "" {
 		return checkout.GetString("owner_collection"), checkout.GetString("owner"), nil, nil
 	}
@@ -406,6 +402,10 @@ func (b *Billing) ownerFor(s Settings, checkout *core.Record, pu purchase) (coll
 			}
 		}
 		return "", "", nil, nil
+	}
+	s, err := b.Settings()
+	if err != nil {
+		return "", "", nil, err
 	}
 	coll = checkout.GetString("owner_collection")
 	if coll == "" {

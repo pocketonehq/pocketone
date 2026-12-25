@@ -48,11 +48,6 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
-### Upgrading
-
-- **Key-Value Store:** its values are renamed on the first start, a value is a string over HTTP and MCP, and the `kv` and `kv:read` scopes reach every value. Follow [its upgrade steps](ext/kv/CHANGELOG.md).
-- **Turning the Key-Value Store off** (`kv: {enabled: false}`) now turns off the extensions that keep their settings in it: Access, API URL, Billing, Bulk Mail, Creem, LLM, LLM Search, llms.txt, OAuth Server, Paddle, robots.txt, Amazon SES, sitemap.xml and Stripe. Remove the switch if you use any of them. Go builds that register one of these add `kv.New()`.
-
 ### Fixed
 
 - An app that has stopped is freed from memory. Before, any contract call an app made kept it in memory until the process ended, so on a multisite host every stopped or restarted instance added to it.

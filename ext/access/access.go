@@ -14,7 +14,6 @@ import (
 	"fmt"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -28,7 +27,7 @@ import (
 // Name is the extension's key: its pocketone.yaml section and an instance's `extensions.<name>`.
 const Name = "access"
 
-const settingsKey = "_access/settings" // in kv/v1
+const settingsKey = "_access/settings" // kv/v1, private to Go: a kv scope must never let anyone edit the policy
 
 // CacheFor is how long a principal's grants are reused when nothing tells the cache they changed (a row whose
 // filter reads another collection, a default whose collection is a setting). Changes to the caller's own record and
@@ -69,8 +68,7 @@ func (x *Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
 		Implements: extkit.IDs("access/v1"),
 		Defaults:   extkit.IDs("access/v1"),
-		Requires:   extkit.IDs("kv/v1"), // its settings are there
-		WorksWith:  extkit.IDs("settings/v1"),
+		WorksWith:  extkit.IDs("settings/v1", "kv/v1"),
 	}
 }
 
@@ -93,8 +91,7 @@ func (x *Extension) Register(app core.App, cfg extkit.Config) error {
 	}
 	p := &Policy{app: app, yaml: yaml, cache: map[extkit.Principal]cached{}}
 	accessv1.Contract.ProvideDefault(app, p)
-	settingsv1.Add(app, settingsSection{p}) // asks for Info at once
-	p.registered.Store(true)
+	settingsv1.Add(app, settingsSection{p})
 	forget := func(e *core.RecordEvent) error {
 		if e.Record.Collection().IsAuth() {
 			p.forget(extkit.Principal{Collection: e.Record.Collection().Name, ID: e.Record.Id})
@@ -119,8 +116,6 @@ type Policy struct {
 	app  core.App
 	yaml []accessv1.Row
 
-	registered atomic.Bool
-
 	mu    sync.Mutex
 	cache map[extkit.Principal]cached
 }
@@ -140,7 +135,7 @@ type Stored struct {
 
 func (p *Policy) stored() (Stored, error) {
 	var s Stored
-	_, err := kvv1.GetObject(p.app, settingsKey, &s)
+	_, err := kvv1.Get(p.app, settingsKey, &s)
 	return s, err
 }
 
@@ -260,7 +255,7 @@ func (p *Policy) Save(s Stored) error {
 			return err
 		}
 	}
-	if err := kvv1.SetObject(p.app, settingsKey, s); err != nil {
+	if err := kvv1.Set(p.app, settingsKey, s); err != nil {
 		return err
 	}
 	p.forgetAll()
@@ -315,7 +310,7 @@ type settingsSection struct{ p *Policy }
 func (s settingsSection) Info() settingsv1.Info {
 	fields := []settingsv1.Field{}
 	var rows []accessv1.Row
-	if s.p.registered.Load() { // settingsv1.Add asks from Register, before contracts can be looked up
+	if s.p.app.IsBootstrapped() { // settingsv1.Add asks before the database is open
 		rows, _ = s.p.Rows(context.Background())
 	}
 	for _, r := range rows {

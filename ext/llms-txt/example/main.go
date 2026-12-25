@@ -9,13 +9,12 @@ import (
 
 	llmstxtv1 "pocketone.dev/ext/contracts/llmstxt/v1"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 	llmstxt "pocketone.dev/ext/llms-txt"
 )
 
 func main() {
 	app := pocketbase.New()
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), llmstxt.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{llmstxt.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	llmstxtv1.Add(app, llmstxtv1.Section{Heading: "Docs", Content: "- [API](https://pocketbase.io/docs/api-records/): the records API", Source: "example"})

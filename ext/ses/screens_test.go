@@ -8,7 +8,6 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/settings"
 )
 
@@ -19,7 +18,7 @@ func TestChecklistRoutes(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), New(Config{})}, nil, nil); err != nil {
+		if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), New(Config{})}, nil, nil); err != nil {
 			t.Fatal(err)
 		}
 		return app

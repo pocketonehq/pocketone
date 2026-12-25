@@ -42,10 +42,9 @@ set.OAuthServer = oauthserver.New(oauthserver.Config{
 })
 ```
 
-Without the standard set, register it after API tokens, with the [Key-Value Store](../kv/README.md), which keeps its key:
+Without the standard set, register it after API tokens:
 
 ```go
-extkit.MustRegister(app, kv.New())
 apitokens.MustRegister(app, apitokens.Config{})
 oauthserver.MustRegister(app, oauthserver.Config{})
 ```
@@ -233,8 +232,6 @@ package main
 
 import (
 	"log"
-	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"pocketone.dev/ext/api-tokens"
@@ -247,7 +244,6 @@ func main() {
 	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
 
 	// the access tokens the server issues are API tokens: register API tokens first
-	extkit.MustRegister(app, kv.New())
 	apitokens.MustRegister(app, apitokens.Config{})
 	oauthserver.MustRegister(app, oauthserver.Config{
 		Branding: oauthserver.Branding{Accent: "#4f46e5", Footer: "Example OAuth server"},

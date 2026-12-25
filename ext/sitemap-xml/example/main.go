@@ -10,13 +10,12 @@ import (
 
 	sitemapxmlv1 "pocketone.dev/ext/contracts/sitemapxml/v1"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 	sitemapxml "pocketone.dev/ext/sitemap-xml"
 )
 
 func main() {
 	app := pocketbase.New()
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), sitemapxml.New(sitemapxml.Config{})}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{sitemapxml.New(sitemapxml.Config{})}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	sitemapxmlv1.Add(app, sitemapxmlv1.Source{Name: "example", Entries: func(*core.RequestEvent) ([]sitemapxmlv1.Entry, error) {

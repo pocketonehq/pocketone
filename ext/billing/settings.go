@@ -44,7 +44,7 @@ func (s *Settings) defaults() {
 // Settings returns the stored settings with defaults.
 func (b *Billing) Settings() (Settings, error) {
 	s := Settings{Reconcile: true}
-	if _, err := kvv1.GetObject(b.app, settingsName, &s); err != nil {
+	if _, err := kvv1.Get(b.app, settingsName, &s); err != nil {
 		return Settings{}, err
 	}
 	s.defaults()
@@ -76,7 +76,7 @@ func (b *Billing) SaveSettings(s Settings) error {
 		return &extkit.Error{Code: "bad_request", Message: "no collection named " + s.OwnerCollection, Status: 400}
 	}
 	s.defaults()
-	return kvv1.SetObject(b.app, settingsName, s)
+	return kvv1.Set(b.app, settingsName, s)
 }
 
 // checkoutProcessor is the processor that takes new checkouts.

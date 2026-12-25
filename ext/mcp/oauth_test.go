@@ -12,8 +12,6 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
-	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 	"regexp"
 	"strings"
 	"testing"
@@ -45,7 +43,6 @@ func newOAuthEnv(t *testing.T) *oauthEnv {
 	t.Cleanup(app.Cleanup)
 	// mcp first: the authenticator is picked on serve, so registration order doesn't matter
 	MustRegister(app, Config{})
-	extkit.MustRegister(app, kv.New())
 	tk := apitokens.MustRegister(app, apitokens.Config{})
 	oauthserver.MustRegister(app, oauthserver.Config{})
 	if err := app.OnBootstrap().Trigger(&core.BootstrapEvent{App: app}, func(*core.BootstrapEvent) error { return nil }); err != nil {
@@ -378,7 +375,6 @@ func TestSameResource(t *testing.T) {
 
 func TestOAuthIssuerFromOAuthServer(t *testing.T) {
 	h := newHarness(t, Config{}, func(s *Server) {
-		extkit.MustRegister(s.App(), kv.New())
 		apitokens.MustRegister(s.App(), apitokens.Config{})
 		oauthserver.MustRegister(s.App(), oauthserver.Config{Issuer: "https://auth.example.com/"})
 	})

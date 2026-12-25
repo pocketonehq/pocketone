@@ -20,7 +20,6 @@ import (
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
 	"pocketone.dev/ext/jsvm"
-	"pocketone.dev/ext/kv"
 )
 
 func newApp(t *testing.T, public string, setup func(app core.App), more ...extkit.Extension) (*tests.TestApp, http.Handler) {
@@ -33,7 +32,7 @@ func newApp(t *testing.T, public string, setup func(app core.App), more ...extki
 	if public == "" {
 		public = t.TempDir()
 	}
-	if _, err := extkit.Setup(app, append([]extkit.Extension{kv.New(), New(Config{PublicDir: public})}, more...), nil, nil); err != nil {
+	if _, err := extkit.Setup(app, append([]extkit.Extension{New(Config{PublicDir: public})}, more...), nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if setup != nil {

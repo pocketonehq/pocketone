@@ -33,7 +33,7 @@ It's built into `pocketone` and on in every app: a member of the [standard set](
 made with `standard.New()` has it too. On its own:
 
 ```go
-extkit.Setup(app, []extkit.Extension{kv.New(), sitemapxml.New(sitemapxml.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{sitemapxml.New(sitemapxml.Config{})}, nil, nil)
 ```
 
 `Config.PublicDir` is the static files folder it lists (default: `pb_public` next to `pb_data`). The module is
@@ -110,7 +110,7 @@ What it adds to `pb_hooks` and page code: [sitemap.xml JavaScript API](https://p
 | [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | Private paths are left out; the sitemap is empty when the app isn't indexable; robots.txt points at the sitemap when there's one to read. |
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Lists every page; `sitemap: false` (front matter or a `.ts` export) leaves one out; a `[param]` route's `sitemap` function lists its URLs. A `pb_pages/sitemap.xml` answers instead of the generated file. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Shows the form (settings/v1). |
-| [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Required: keeps the settings (kv/v1, `_sitemap-xml/settings`). |
+| [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Keeps the settings (kv/v1, the private name `_sitemap-xml/settings`). |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance answers its own `/sitemap.xml` with its own pages and URLs. |
 
 ### Add URLs from Go
@@ -145,13 +145,12 @@ import (
 
 	sitemapxmlv1 "pocketone.dev/ext/contracts/sitemapxml/v1"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 	sitemapxml "pocketone.dev/ext/sitemap-xml"
 )
 
 func main() {
 	app := pocketbase.New()
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), sitemapxml.New(sitemapxml.Config{})}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{sitemapxml.New(sitemapxml.Config{})}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	sitemapxmlv1.Add(app, sitemapxmlv1.Source{Name: "example", Entries: func(*core.RequestEvent) ([]sitemapxmlv1.Entry, error) {

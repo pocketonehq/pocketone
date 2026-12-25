@@ -14,7 +14,6 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	textv1 "pocketone.dev/ext/contracts/llm/text/v1"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 )
 
 func TestLiveShortIdle(t *testing.T) {
@@ -44,7 +43,7 @@ func TestLiveShortIdle(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer app.Cleanup()
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{New()}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := SaveSettings(app, Settings{Providers: ps}); err != nil {

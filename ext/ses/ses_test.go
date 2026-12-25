@@ -19,7 +19,6 @@ import (
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/settings"
 )
 
@@ -63,7 +62,7 @@ func setup(t *testing.T) (*SES, *[]*feedbackv1.Event) {
 		t.Fatal(err)
 	}
 	t.Cleanup(app.Cleanup)
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), New(Config{})}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), New(Config{})}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	var got []*feedbackv1.Event
@@ -124,7 +123,7 @@ func TestSNSRaisesFeedbackEvents(t *testing.T) {
 	}
 
 	// topic allow-list
-	if err := kvv1.SetObject(s.app, settingsName, Settings{TopicARNs: "arn:aws:sns:us-east-1:1:other"}); err != nil {
+	if err := kvv1.Set(s.app, settingsName, Settings{TopicARNs: "arn:aws:sns:us-east-1:1:other"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.HandleSNS(m); err == nil {

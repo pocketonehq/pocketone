@@ -3,7 +3,7 @@
 // llmstxt/v1 as the default.
 //
 //	app := pocketbase.New()
-//	extkit.Setup(app, []extkit.Extension{kv.New(), llmstxt.New()}, nil, nil)
+//	extkit.Setup(app, []extkit.Extension{llmstxt.New()}, nil, nil)
 //
 // The app's own llms.txt always wins: a pb_pages route, a pb_public file or a route from pb_hooks or Go answers
 // first, and the generated file only fills a 404.
@@ -33,7 +33,7 @@ const (
 	// MiddlewareID is the router middleware that answers /llms.txt when nothing else does ([extkit.Fallback]).
 	MiddlewareID = "llmsTxt"
 
-	settingsKey = "_llms-txt/settings" // in kv/v1
+	settingsKey = "_llms-txt/settings" // kv/v1, private to Go
 	storeKey    = "llms-txt"
 )
 
@@ -53,8 +53,7 @@ func (x *Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
 		Implements: extkit.IDs("llmstxt/v1"),
 		Defaults:   extkit.IDs("llmstxt/v1"),
-		Requires:   extkit.IDs("kv/v1"), // its settings are there
-		WorksWith:  extkit.IDs("settings/v1"),
+		WorksWith:  extkit.IDs("settings/v1", "kv/v1"),
 	}
 }
 
@@ -86,17 +85,17 @@ type Settings struct {
 	Preamble string `json:"preamble"`
 }
 
-// LoadSettings reads the app's llms.txt settings (kv/v1, `_llms-txt/settings`).
+// LoadSettings reads the app's llms.txt settings (kv/v1, private name `_llms-txt/settings`).
 func LoadSettings(app core.App) (Settings, error) {
 	var s Settings
-	if _, err := kvv1.GetObject(app, settingsKey, &s); err != nil {
+	if _, err := kvv1.Get(app, settingsKey, &s); err != nil {
 		return Settings{}, fmt.Errorf("llms-txt: settings: %w", err)
 	}
 	return s, nil
 }
 
 // SaveSettings stores the app's llms.txt settings.
-func SaveSettings(app core.App, s Settings) error { return kvv1.SetObject(app, settingsKey, s) }
+func SaveSettings(app core.App, s Settings) error { return kvv1.Set(app, settingsKey, s) }
 
 // builder is the app's llmstxt/v1 provider. Sections from pb_hooks live here, one set per JS VM: a hooks reload starts
 // a fresh VM that runs every file again, so its sections replace the old VM's.

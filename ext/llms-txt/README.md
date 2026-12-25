@@ -30,7 +30,7 @@ It's built into `pocketone` and on in every app: a member of the [standard set](
 made with `standard.New()` has it too. On its own:
 
 ```go
-extkit.Setup(app, []extkit.Extension{kv.New(), llmstxt.New()}, nil, nil)
+extkit.Setup(app, []extkit.Extension{llmstxt.New()}, nil, nil)
 ```
 
 The module is `pocketone.dev/ext/llms-txt`.
@@ -111,7 +111,7 @@ The file is served as `text/plain` with a five-minute `Cache-Control`, for `GET`
 | [Pages](../pages/README.md) | Adds `## Pages`: every page with its title, private paths and pages with `llms: false` left out (`llmsTxt: false` in `+config` drops it). A `pb_pages/llms.txt` (or a route there) answers instead of the generated file: this extension's middleware runs just inside Pages' and only fills a 404. A Pages `+404` page never replaces the generated file. |
 | [robots.txt](../robots-txt/README.md) | Private paths (robotstxt/v1) are left out of Pages' section. |
 | [Settings](../settings/README.md) | Shows the preamble form (settings/v1). |
-| [Key-Value Store](../kv/README.md) | Required: keeps the preamble (kv/v1, `_llms-txt/settings`). |
+| [Key-Value Store](../kv/README.md) | Keeps the preamble (kv/v1, the private name `_llms-txt/settings`). |
 | [Multisite](../multisite/README.md) | Every instance answers its own `/llms.txt` with its own name, preamble, sections and URLs, and its own `pb_public` or `pb_pages` file wins. `extensions.llms-txt.enabled: false` turns it off for an instance. |
 
 ### Add a section from Go
@@ -150,13 +150,12 @@ import (
 
 	llmstxtv1 "pocketone.dev/ext/contracts/llmstxt/v1"
 	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/kv"
 	llmstxt "pocketone.dev/ext/llms-txt"
 )
 
 func main() {
 	app := pocketbase.New()
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), llmstxt.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{llmstxt.New()}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
 	llmstxtv1.Add(app, llmstxtv1.Section{Heading: "Docs", Content: "- [API](https://pocketbase.io/docs/api-records/): the records API", Source: "example"})

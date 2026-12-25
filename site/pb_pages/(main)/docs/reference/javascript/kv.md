@@ -11,9 +11,9 @@ Everything the [Key-Value Store](/docs/extensions/kv) extension adds to `pb_hook
 ## $kv
 
 The app's key-value store (ext/kv, the kv/v1 contract): named JSON values kept without a collection or a migration,
-in PocketBase's _params, so they ride along in backups. The store is shared with the app's extensions and with
-PocketBase's own settings: start your names with a prefix of your own ("myapp/settings"). Values are any JSON up to
-1 MiB. Every call is local and sync.
+in PocketBase's _params, so they ride along in backups. Names are 1 to 128 characters: letters, digits and
+_ - . : / , starting with a letter or digit; start yours with a prefix of your own ("myapp/settings"). Values are any
+JSON up to 1 MiB. Every call is local and sync.
 
 ### $kv.get()
 
@@ -33,7 +33,7 @@ Returns `any`: the value, or null when the name has none.
 const settings = $kv.get("myapp/settings") ?? { theme: "light" }
 ```
 
-Go: [`kvv1.GetObject`](/docs/contracts/kv/v1#go-getobject).
+Go: [`kvv1.Get`](/docs/contracts/kv/v1#go-get).
 
 ### $kv.set()
 
@@ -52,7 +52,7 @@ Stores a value under a name, replacing any value it had.
 $kv.set("myapp/settings", { theme: "dark", lastRun: new Date().toISOString() })
 ```
 
-Go: [`kvv1.SetObject`](/docs/contracts/kv/v1#go-setobject).
+Go: [`kvv1.Set`](/docs/contracts/kv/v1#go-set).
 
 ### $kv.delete()
 

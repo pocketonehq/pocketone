@@ -14,14 +14,12 @@ import (
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/conformance"
-	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/settings"
 	"pocketone.dev/ext/settings/example/signupalert"
 )
 
 func TestConformance(t *testing.T) {
-	conformance.Run(t, func() extkit.Extension { return signupalert.New() },
-		conformance.Options{Deps: []extkit.Extension{kv.New()}})
+	conformance.Run(t, func() extkit.Extension { return signupalert.New() })
 }
 
 // setup is an app with the extension, given an instance's settings, and its settings/v1.
@@ -38,7 +36,7 @@ func setup(t *testing.T, instance map[string]any) settingsv1.Settings {
 		}
 		return nil
 	}
-	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), signupalert.New()}, layers, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), signupalert.New()}, layers, nil); err != nil {
 		t.Fatal(err)
 	}
 	return settingsv1.Contract.Must(app)

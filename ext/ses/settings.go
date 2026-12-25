@@ -30,7 +30,7 @@ func (st Settings) topics() []string {
 
 func load(app core.App) (Settings, error) {
 	var st Settings
-	if _, err := kvv1.GetObject(app, settingsName, &st); err != nil {
+	if _, err := kvv1.Get(app, settingsName, &st); err != nil {
 		return Settings{}, err
 	}
 	return st, nil
@@ -96,7 +96,7 @@ func (x section) Save(_ context.Context, values json.RawMessage) (json.RawMessag
 			return nil, &extkit.Error{Code: "bad_request", Message: t + " isn't an SNS topic ARN (arn:aws:sns:<region>:<account>:<topic>)", Status: 400}
 		}
 	}
-	if err := kvv1.SetObject(x.s.app, settingsName, st); err != nil {
+	if err := kvv1.Set(x.s.app, settingsName, st); err != nil {
 		return nil, err
 	}
 	return x.view(st)
