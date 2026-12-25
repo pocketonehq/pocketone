@@ -1,0 +1,8 @@
+.sql textarea{min-height:120px}
+pre.err{white-space:pre-wrap;overflow-wrap:anywhere}
+.recent ul{list-style:none;margin:8px 0;padding:0}
+.recent li{display:flex;gap:8px;margin:4px 0}
+.recent li button:first-child{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent ul:not(:empty)+p{display:none}
+.scroll td{white-space:pre-wrap}
+th button{border:0;padding:0;font-weight:inherit;color:inherit}

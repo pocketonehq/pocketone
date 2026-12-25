@@ -1,0 +1,83 @@
+// Recent queries, sorting, the rest of a long result, and the CSV. Queries run without this.
+const form = document.querySelector('.sql'), box = document.getElementById('query')
+
+form.addEventListener('submit', ({ submitter }) => {
+  const buttons = [...form.querySelectorAll('button')], was = submitter.textContent
+  // after the form is read, so the button that was pressed is still sent
+  setTimeout(() => { for (const b of buttons) b.disabled = true; submitter.textContent = 'Working…' })
+  // back to this page as it was left
+  addEventListener('pageshow', () => { for (const b of buttons) b.disabled = false; submitter.textContent = was }, { once: true })
+})
+
+// The last 10 queries that ran, kept in this browser under the same name as in PocketBase's own dashboard.
+const key = 'pbSQLConsoleHistory', recent = document.querySelector('.recent')
+const saved = () => { try { return JSON.parse(localStorage.getItem(key)) || [] } catch { return [] } }
+const loose = (s) => s.replace(/[\s;]/g, '').toUpperCase()
+const without = (query) => saved().filter((q) => loose(q) !== loose(query))
+function keep(list) {
+  localStorage.setItem(key, JSON.stringify(list.slice(0, 10)))
+  draw()
+}
+function button(text, label, click) {
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.textContent = text
+  if (label) b.setAttribute('aria-label', label)
+  b.addEventListener('click', click)
+  return b
+}
+function draw() {
+  recent.querySelector('ul').replaceChildren(...saved().map((q) => {
+    const li = document.createElement('li')
+    li.append(
+      button(q.slice(0, 500), '', () => { box.value = q; recent.open = false; box.focus() }),
+      button('Remove', 'Remove ' + q.slice(0, 80), () => keep(without(q))))
+    return li
+  }))
+}
+recent.hidden = false
+draw()
+if (form.matches('[data-ran]')) keep([box.value, ...without(box.value)])
+
+const data = document.getElementById('result')
+if (data) {
+  const { columns, rows } = JSON.parse(data.textContent)
+  const body = document.querySelector('.scroll tbody'), rest = document.querySelector('.rest'), csv = document.querySelector('.csv')
+  let shown = body.rows.length, sorted = rows, at = -1, down = false
+  const show = () => body.replaceChildren(...sorted.slice(0, shown).map((row) => {
+    const tr = document.createElement('tr')
+    for (const v of row) tr.insertCell().textContent = v === null ? 'NULL' : v.length > 2000 ? v.slice(0, 2000) + '…' : v
+    return tr
+  }))
+  const compare = (a, b) => (a === b ? 0 : a === null ? -1 : b === null ? 1 : a.localeCompare(b))
+
+  const heads = [...document.querySelectorAll('.scroll thead th')]
+  heads.forEach((th, i) => {
+    th.replaceChildren(button(columns[i], '', () => {
+      down = at === i && !down
+      at = i
+      sorted = rows.toSorted((a, b) => (down ? compare(b[i], a[i]) : compare(a[i], b[i])))
+      heads.forEach((other, j) => {
+        other.firstChild.textContent = columns[j] + (j !== i ? '' : down ? ' ↓' : ' ↑')
+        if (j === i) other.setAttribute('aria-sort', down ? 'descending' : 'ascending')
+        else other.removeAttribute('aria-sort')
+      })
+      show()
+    }))
+  })
+  if (rest) {
+    rest.hidden = false
+    rest.addEventListener('click', () => { shown = rows.length; rest.remove(); show() })
+  }
+  if (csv) {
+    csv.hidden = false
+    csv.addEventListener('click', () => {
+      const text = [columns, ...sorted].map((row) => row.map((v) => '"' + String(v).replaceAll('"', '""') + '"').join(',')).join('\n')
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
+      a.download = `export_${new Date().toISOString().replace(/[-:.]/g, '')}.csv`
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    })
+  }
+}
