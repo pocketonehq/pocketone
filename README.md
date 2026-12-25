@@ -58,7 +58,7 @@ no runtime overhead.
 
 | Extension | What it does | Default |
 |---|---|---|
-| **[Litestream](ext/litestream/README.md)** | Point-in-time restore: puts your database back as it was at any second of the last 72 hours, from Settings → Extensions → Litestream or `pocketone litestream restore`. | On; `--litestream=false` turns it off |
+| **[Litestream](ext/litestream/README.md)** | Point-in-time restore: puts your database back as it was at any second of the last 72 hours, from System → Point-in-time restore or `pocketone litestream restore`. | On; `--litestream=false` turns it off |
 | **[Settings](ext/settings/README.md)** | One API for the settings your extensions keep (Litestream's bucket, Bulk Mail's sender). | On |
 | **[Key-Value Store](ext/kv/README.md)** | Named JSON values for your app's settings and state (`$kv` in page code), with no collection or migration. | On |
 | **[Pages](ext/pages/README.md)** (formerly PocketPages) | Server-rendered pages from a `pb_pages` folder. | On when `pb_pages` exists |
@@ -71,7 +71,7 @@ no runtime overhead.
 | **[Bulk Mail](ext/bulkmail/README.md)** | Campaigns to your app's own users, with audiences from a collection, a view or SQL. | On; sends nothing until you start a campaign |
 | **[S3 Redirect](ext/s3redirect/README.md)** | File downloads as short-lived signed S3 redirects. | On when S3 file storage is on |
 | **[S3 Fallback](ext/s3-fallback/README.md)** | A default bucket for uploads and backups when an app hasn't set its own S3; on a multisite host, each instance gets its own folder. | Off until the `storage` section |
-| **[LLM](ext/llm/README.md)** | Cloud models for your app: text, pictures, speech, transcription, music, video and embeddings from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API. | On; does nothing until you add a provider in Settings → Extensions → LLM |
+| **[LLM](ext/llm/README.md)** | Cloud models for your app: text, pictures, speech, transcription, music, video and embeddings from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API. | On; does nothing until you add a provider in AI → Providers |
 | **[LLM Chat](ext/llm-chat/README.md)** | Stored conversations with a language model, with history and summaries. | On (needs LLM) |
 | **[Cache](ext/cache/README.md)** | Cache buckets for every app in the process from one shared store. | On |
 | **[Templates](ext/templates/README.md)** | Theme an extension's own pages (the OAuth sign-in screens). | On |

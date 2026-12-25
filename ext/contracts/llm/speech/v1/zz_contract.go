@@ -64,7 +64,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Speech, g *extkit.Guard[Speec
 	},
 	extkit.Op[Speech]{
 		Name:   "models",
-		Desc:   "Lists the speech models of every provider in Settings → Extensions → LLM.",
+		Desc:   "Lists the speech models of every provider in AI → Providers.",
 		Method: "GET",
 		Path:   "models",
 		In:     reflect.TypeOf(llmcalltypesv1.ModelsInput{}),

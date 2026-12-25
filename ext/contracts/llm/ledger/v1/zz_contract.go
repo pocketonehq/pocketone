@@ -32,7 +32,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Ledger, g *extkit.Guard[Ledge
 },
 	extkit.Op[Ledger]{
 		Name:   "remaining",
-		Desc:   "Is, for each limit in Settings → Extensions → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first.",
+		Desc:   "Is, for each limit in AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first.",
 		Method: "GET",
 		Path:   "remaining",
 		Owned:  "subject",

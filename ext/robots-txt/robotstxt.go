@@ -104,7 +104,7 @@ func (x *Extension) Register(app core.App, cfg extkit.Config) error {
 	return nil
 }
 
-// Settings are what the app's admins set in Settings → Extensions → robots.txt, as stored ([Form] is the page's).
+// Settings are what the app's admins set in Site → robots.txt, as stored ([Form] is the page's).
 type Settings struct {
 	// NoIndex keeps search engines out of the whole app (staging, previews): X-Robots-Tag: noindex on every response
 	// and an empty sitemap. robots.txt still lets crawlers in, so they see the header.
@@ -411,7 +411,7 @@ func BindJS(app core.App, rt js.Runtime) {
 	})
 }
 
-// Form is what Settings → Extensions → robots.txt shows and saves. Each choice is one drop-down, so two
+// Form is what Site → robots.txt shows and saves. Each choice is one drop-down, so two
 // settings can't disagree; [Settings] is how they're kept.
 type Form struct {
 	SearchEngines    string `json:"searchEngines"` // SearchList, SearchAsk or SearchHide
@@ -433,7 +433,7 @@ const (
 	AIBlock = "block" // [Settings.BlockAITraining]
 )
 
-// settingsSection is the form in Settings → Extensions.
+// settingsSection is the form in Site → robots.txt.
 type settingsSection struct{ b *builder }
 
 func (s settingsSection) Info() settingsv1.Info {

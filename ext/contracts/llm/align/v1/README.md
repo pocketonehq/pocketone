@@ -8,7 +8,7 @@ summary: "Forced alignment: audio and the exact words spoken in it in, the time 
 A model says when each line and each word of a known text is said in its audio. Nothing is transcribed or guessed:
 every word that comes back is one you sent, in order. For captions timed to a narration, karaoke-style highlighting,
 or finding a phrase in a recording. Every call names its model as `provider/model`: a provider the app's admins added
-in Settings → Extensions → LLM, a slash, and that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, the
+in AI → Providers, a slash, and that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, the
 errors) are in [`types/llm/call/v1`](../../../types/llm/call/v1/README.md).
 
 A wire contract at `/api/_c/llm.align/v1` ([align.go](align.go)), one provider. The

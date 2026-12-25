@@ -29,7 +29,7 @@ type Align interface {
 	//
 	//op: POST align
 	Align(ctx context.Context, a extkit.Auth, in AlignInput) (Result, error)
-	// Models lists the alignment models of every provider in Settings → Extensions → LLM.
+	// Models lists the alignment models of every provider in AI → Providers.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)

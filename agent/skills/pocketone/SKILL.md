@@ -76,7 +76,7 @@ them for collections, rules and filters, the Web API, auth, files, and hooks; re
 two differ for a PocketOne app, PocketOne's docs win. What changes:
 
 - **Litestream is on by default.** The database is replicated with Litestream into `pb_data/litestream/`; restore from
-  Settings → Extensions → Litestream, `pocketone litestream restore`, or `pocketone remote litestream restore --at -2h`. `--litestream=false` turns it off.
+  System → Point-in-time restore, `pocketone litestream restore`, or `pocketone remote litestream restore --at -2h`. `--litestream=false` turns it off.
 - **Dev mode catches mail.** With `serve --dev` and no SMTP, mail goes to an inbox at http://127.0.0.1:8025 instead
   of `sendmail` (Mail Trap).
 - **`pb_pages` is served** when the folder exists next to `pb_data` (`--pagesDir` picks another).

@@ -54,7 +54,7 @@ declare namespace contracts.llm.image.v1 {
  */
 declare function onLlmImageGenerate(handler: (e: contracts.CallEvent<contracts.llm.image.v1.GenerateInput>) => void): void;
 /**
- * Models lists the image models of every provider in Settings → Extensions → LLM.
+ * Models lists the image models of every provider in AI → Providers.
  *
  * Runs on every models call to llm.image/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
  * refuse.

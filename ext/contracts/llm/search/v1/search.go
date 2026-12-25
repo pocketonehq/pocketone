@@ -1,5 +1,5 @@
 // Package searchv1 is the llm.search/v1 contract: named buckets of content an app searches. An app makes the bucket it
-// needs (Ensure); its admins fill it in the dashboard, Settings → Extensions → Search. A bucket holds sources, each one tracked unit
+// needs (Ensure); its admins fill it in the dashboard, AI → Search. A bucket holds sources, each one tracked unit
 // however many documents it brings: a file, pasted text, a folder, a zip, a web page, a Git repository or one of the
 // app's collections, or a folder on the server. Adding a source of the same name again replaces it: unchanged documents cost nothing, missing
 // ones go. URL, repository and collection sources keep themselves current. The provider splits each document into
@@ -457,5 +457,5 @@ var (
 	ErrInvalidName = &extkit.Error{Code: "bad_request", Status: 400, Message: "a bucket name is letters, digits, - and _, at most 64, starting with a letter or digit"}
 	ErrTooLarge    = &extkit.Error{Code: "too_large", Status: 413, Message: "over the bucket's limit"}
 	ErrNotText     = &extkit.Error{Code: "bad_request", Status: 400, Message: "only text files (Markdown, text, code) or a zip of them can be added"}
-	ErrNoModel     = &extkit.Error{Code: "not_configured", Status: 503, Message: "no embedding model: add an AI provider with embedding models in Settings → Extensions → LLM"}
+	ErrNoModel     = &extkit.Error{Code: "not_configured", Status: 503, Message: "no embedding model: add an AI provider with embedding models in AI → Providers"}
 )

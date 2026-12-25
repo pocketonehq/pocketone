@@ -46,7 +46,7 @@ base is one page or ten thousand.
 ## 1. Make a bucket
 
 A bucket is a knowledge base: content that's searched together. Your app makes the bucket it needs, once at startup.
-The description is what your admins see in Settings → Extensions → Search, so say what belongs there:
+The description is what your admins see in AI → Search, so say what belongs there:
 
 ```ts
 // pb_hooks/search.pb.js
@@ -61,11 +61,11 @@ onBootstrap((e) => {
 })
 ```
 
-Calling it again changes nothing, so your admins' changes stick. You can also make a bucket in Settings → Extensions → Search.
+Calling it again changes nothing, so your admins' changes stick. You can also make a bucket in AI → Search.
 
 ## 2. Add your content
 
-In the dashboard, open **Settings → Extensions → Search**. The **Buckets** tab lists every bucket. Open yours and add
+In the dashboard, open **AI → Search**. The **Buckets** tab lists every bucket. Open yours and add
 **sources**. Each one is a single row you can refresh, replace or remove, however many documents it brings:
 
 - **Drop files, folders or zips** on it (Markdown, text or code inside), or choose files.

@@ -27,7 +27,7 @@ import (
 //contract:title:usage AI usage
 //contract:allows:usage See AI usage, and what's left of its limits
 type Ledger interface {
-	// Remaining is, for each limit in Settings → Extensions → LLM that counts the subject's calls, how much is used and left in
+	// Remaining is, for each limit in AI → Limits that counts the subject's calls, how much is used and left in
 	// its current window, the tightest first.
 	//
 	//op: GET remaining perm=usage owned=subject

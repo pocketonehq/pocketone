@@ -69,7 +69,7 @@ declare function onLlmMusicGet(handler: (e: contracts.CallEvent<contracts.llm.mu
  */
 declare function onLlmMusicContent(handler: (e: contracts.CallEvent<contracts.llm.music.v1.Llmcalltypesv1ContentInput>) => void): void;
 /**
- * Models lists the music models of every provider in Settings → Extensions → LLM.
+ * Models lists the music models of every provider in AI → Providers.
  *
  * Runs on every models call to llm.music/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
  * refuse.

@@ -1,5 +1,5 @@
 // Command example is a PocketBase app with stored chats: the llm extension answers, llm-chat keeps the
-// conversations. Add a provider and a text default in Settings → Extensions → LLM, run `go run . serve`, and ask over HTTP as a
+// conversations. Add a provider and a text default in AI → Providers, run `go run . serve`, and ask over HTTP as a
 // superuser:
 //
 //	POST /api/_c/llm.chat/v1/new  {"title": "Support"}            -> {"id": "..."}

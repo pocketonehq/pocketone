@@ -48,7 +48,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Embed, g *extkit.Guard[Embed]
 	},
 	extkit.Op[Embed]{
 		Name:   "models",
-		Desc:   "Lists the embedding models of every provider in Settings → Extensions → LLM.",
+		Desc:   "Lists the embedding models of every provider in AI → Providers.",
 		Method: "GET",
 		Path:   "models",
 		In:     reflect.TypeOf(llmcalltypesv1.ModelsInput{}),

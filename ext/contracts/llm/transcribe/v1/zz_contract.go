@@ -48,7 +48,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Transcribe, g *extkit.Guard[T
 	},
 	extkit.Op[Transcribe]{
 		Name:   "models",
-		Desc:   "Lists the transcription models of every provider in Settings → Extensions → LLM.",
+		Desc:   "Lists the transcription models of every provider in AI → Providers.",
 		Method: "GET",
 		Path:   "models",
 		In:     reflect.TypeOf(llmcalltypesv1.ModelsInput{}),

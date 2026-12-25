@@ -17,7 +17,7 @@ Its files are in [`ext/pages/starters/ask`](https://github.com/pocketonehq/pocke
 Ask your docs a question and get a short answer with links to the pages it came from. The docs are Markdown files in
 `pb_pages/docs/`, served as pages and kept in an [LLM Search](https://pocketone.dev/docs/extensions/llm/guides/search)
 bucket that's read again whenever they change. Each answer is one model call, counted for the visitor, so the limits in
-Settings → Extensions → LLM keep a public copy from running up a bill.
+AI → Limits keep a public copy from running up a bill.
 
 ```bash
 pocketone pages create mydocs --starter ask
@@ -28,10 +28,10 @@ pocketone serve --dir ./pb_data
 
 Then, in the dashboard (http://127.0.0.1:8090/_/):
 
-1. **Settings → Extensions → LLM:** add a provider with chat and embedding models (Vultr has both), and a limit for **all guests
+1. **AI → Providers:** add a provider with chat and embedding models (Vultr has both), and a limit for **all guests
    together**, such as $1 a day. Answers to visitors who aren't signed in are refused until there is one.
 2. Open http://127.0.0.1:8090 and ask something. The first question after a start waits a moment while the docs are
-   embedded; **Settings → Extensions → Search** in the dashboard shows the `docs` bucket and its progress.
+   embedded; **AI → Search** in the dashboard shows the `docs` bucket and its progress.
 
 Make it yours:
 

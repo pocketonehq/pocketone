@@ -163,10 +163,10 @@ ones that reached a provider.
 
 The same four operations are the `llm.ledger/v1` contract, at `/api/_c/llm.ledger/v1/remaining`, `spent`, `summary`
 and `calls`, with the options as query parameters (`?window=day`). `remaining` and `spent` need the `llm:usage` scope,
-which every account holds by default (Settings → Extensions → Access), and answer a caller about themselves, so a
+which every account holds by default (Access → Who can do what), and answer a caller about themselves, so a
 frontend can show "4 left" with the user's own token; naming someone else's `subject` needs `llm:usage@all`, which
 superusers hold. `summary` and `calls` need the `llm` scope (or `llm:read`), which only superusers hold unless a row in
-Settings → Extensions → Access gives it. Guests can't ask over HTTP, since the operation sees credentials, not the guest cookie: answer them from page code with `$llm.for(ctx)`.
+Access → Who can do what gives it. Guests can't ask over HTTP, since the operation sees credentials, not the guest cookie: answer them from page code with `$llm.for(ctx)`.
 
 ## The rows
 

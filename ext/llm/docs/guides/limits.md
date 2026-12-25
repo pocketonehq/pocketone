@@ -24,7 +24,7 @@ In the dashboard, open **AI → Limits**. It has a section each for the whole ap
 **Add limit** in the section of the people it's for, fill it in and press **Save**.
 Limits apply from the next call, with no restart.
 
-![Settings → Extensions → LLM: the Limits tab with four limits: the whole app $25 a month and 20 video calls a month, all guests together $1 a day, and each guest $0.10 a day](limits-settings.webp)
+![AI → Limits: the Limits tab with four limits: the whole app $25 a month and 20 video calls a month, all guests together $1 a day, and each guest $0.10 a day](limits-settings.webp)
 
 Each limit reads as a sentence, such as "$25.00 a month". One that many callers share, on the whole app or all guests
 together, also shows how much of it is used and left.

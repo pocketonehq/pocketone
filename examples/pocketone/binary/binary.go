@@ -315,7 +315,7 @@ func Main(o Options) {
 	// S3 redirects: with S3 file storage on, downloads redirect to a signed bucket URL after the access check
 	set.S3Redirect = s3redirect.New(s3redirect.Config{Enabled: &s3Redirect, TTL: s3RedirectTTL})
 	// point-in-time restore: on by default (--litestream=false turns it off); history in pb_data/litestream/, restore from
-	// Settings → Extensions → Litestream or `pocketone litestream restore`
+	// System → Point-in-time restore or `pocketone litestream restore`
 	set.Litestream = litestream.New(litestream.Config{Enabled: &litestreamEnabled, Retention: litestreamRetention, SnapshotInterval: litestreamCfg.SnapshotInterval})
 
 	// ---------------------------------------------------------------
