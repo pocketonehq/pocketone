@@ -48,9 +48,17 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+## v0.0.1-alpha.18 (2026-12-24)
+
 ### Fixed
 
 - An app that has stopped is freed from memory. Before, any contract call an app made kept it in memory until the process ended, so on a multisite host every stopped or restarted instance added to it.
+
+### Extensions
+
+- [JSVM](ext/jsvm/CHANGELOG.md#023-2026-12-24) 0.2.2 → 0.2.3
+- [Pocker](ext/pocker/CHANGELOG.md#017-2026-12-24) 0.1.6 → 0.1.7
+- [Sandbox](ext/sandbox/CHANGELOG.md#007-2026-12-24) 0.0.6 → 0.0.7
 
 ## v0.0.1-alpha.17 (2026-12-24)
 
