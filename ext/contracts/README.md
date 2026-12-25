@@ -50,7 +50,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`mail.feedback.ses/v1`](mail/feedback/ses/v1/README.md) | wire | Where Amazon SNS delivers SES bounce and complaint notifications; raised as mail.feedback/v1 events. | ses |  |  | @benallfree |
 | [`mail.feedback/v1`](mail/feedback/v1/README.md) | wire | Mail providers' reports (bounces, complaints, unsubscribes) raised as events any extension can act on, whichever provider sent them. | ses |  | bulkmail | @benallfree |
 | [`mail.suppression/v1`](mail/suppression/v1/README.md) | wire | Addresses an app must not send bulk mail to, the topics each unsubscribed from, and the unsubscribe and preferences links in every bulk message. | bulkmail (default) |  |  | @benallfree |
-| [`mcp/v1`](mcp/v1/README.md) | internal | The app's MCP endpoint at /mcp, with every provided contract's operations as tools. | mcp (default) |  | wasm | @benallfree |
+| [`mcp/v1`](mcp/v1/README.md) | internal | The app's MCP endpoint at /mcp, with every provided contract's operations as tools. | mcp (default) |  |  | @benallfree |
 | [`oauth/v1`](oauth/v1/README.md) | wire | The app's OAuth 2.1 authorization server, so the CLI and MCP clients can sign in. | oauth-server |  | mcp | @benallfree |
 | [`payments/v1`](payments/v1/README.md) | internal | What a payment processor does for an app (checkout, portal, subscriptions, refunds, webhooks), one interface for Stripe, Paddle, Creem and the rest. | creem, paddle, stripe |  | billing | @benallfree |
 | [`remote/v1`](remote/v1/README.md) | wire | Remote control of an app: whoami, status, restart, logs. The base every client starts from. | docker, remotes (default) | deploy |  | @benallfree |

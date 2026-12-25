@@ -9,7 +9,6 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
-	"pocketone.dev/ext/extkit"
 )
 
 // sessionStorage is the web's Storage: any key, text values, items as properties, and not in a worker.
@@ -59,42 +58,39 @@ type memStore struct {
 	m  map[string]string
 }
 
-func (s *memStore) List(_ context.Context, _ extkit.Auth, in kvv1.ListInput) (l kvv1.Listing, _ error) {
+func (s *memStore) List(_ context.Context, prefix string) (l []kvv1.Entry, _ error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for k, v := range s.m {
-		if strings.HasPrefix(k, in.Prefix) {
-			l.Entries = append(l.Entries, kvv1.Entry{Name: k, Value: v})
+		if strings.HasPrefix(k, prefix) {
+			l = append(l, kvv1.Entry{Name: k, Value: v})
 		}
 	}
-	slices.SortFunc(l.Entries, func(a, b kvv1.Entry) int { return strings.Compare(a.Name, b.Name) })
+	slices.SortFunc(l, func(a, b kvv1.Entry) int { return strings.Compare(a.Name, b.Name) })
 	return l, nil
 }
 
-func (s *memStore) Get(_ context.Context, _ extkit.Auth, in kvv1.Key) (kvv1.Entry, error) {
+func (s *memStore) Get(_ context.Context, name string) (string, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	v, ok := s.m[in.Name]
-	if !ok {
-		return kvv1.Entry{}, kvv1.ErrNotFound
-	}
-	return kvv1.Entry{Name: in.Name, Value: v}, nil
+	v, ok := s.m[name]
+	return v, ok, nil
 }
 
-func (s *memStore) Set(_ context.Context, _ extkit.Auth, in kvv1.SetInput) (kvv1.Entry, error) {
+func (s *memStore) Set(_ context.Context, name, value string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if len(in.Value) > 100 {
-		return kvv1.Entry{}, kvv1.ErrTooLarge
+	if len(value) > 100 {
+		return kvv1.ErrTooLarge
 	}
-	s.m[in.Name] = in.Value
-	return kvv1.Entry{Name: in.Name, Value: in.Value}, nil
+	s.m[name] = value
+	return nil
 }
 
-func (s *memStore) Delete(_ context.Context, _ extkit.Auth, in kvv1.Key) error {
+func (s *memStore) Delete(_ context.Context, name string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	delete(s.m, in.Name)
+	delete(s.m, name)
 	return nil
 }
 
