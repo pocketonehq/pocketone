@@ -1,4 +1,5 @@
-// Storage (HTML Standard): text kept under keys, over a store with keys(), get(key), set(key, value) and delete(key).
+// Storage (HTML Standard): text kept under keys, over a store with keys(), get(key), set(key, value), delete(key) and
+// clear().
 // get gives undefined for a key that isn't there; set throws a QuotaExceededError when the item doesn't fit.
 "use strict"
 const STORE = Symbol("store")
@@ -26,7 +27,7 @@ class Storage {
 		need(arguments, 1, "removeItem")
 		this[STORE].delete(String(k))
 	}
-	clear() { for (const k of this[STORE].keys()) this[STORE].delete(k) }
+	clear() { this[STORE].clear() }
 	get [Symbol.toStringTag]() { return "Storage" }
 }
 
@@ -73,6 +74,29 @@ class Memory {
 		this.#items.delete(k)
 		this.#size -= k.length + old.length
 	}
+	clear() {
+		this.#items.clear()
+		this.#size = 0
+	}
 }
 
-module.exports = { Storage, makeStorage, sessionStorage: makeStorage(new Memory()) }
+// localStorage: in the app's key-value store
+const local = native("localStorage")
+const call = (op, k, text) => {
+	const r = local(op, k, text)
+	if (!r.code) return r
+	if (r.code === "too_large") throw new (require("internal/errors").DOMException)(r.message, "QuotaExceededError")
+	throw new Error(r.message)
+}
+const kept = {
+	keys: () => JSON.parse(call("keys").value),
+	get(k) {
+		const r = call("get", k)
+		return r.found ? r.value : undefined
+	},
+	set(k, text) { call("set", k, text) },
+	delete(k) { call("delete", k) },
+	clear() { call("clear") },
+}
+
+module.exports = { Storage, sessionStorage: makeStorage(new Memory()), localStorage: makeStorage(kept) }

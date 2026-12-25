@@ -47,3 +47,5 @@ replace ganigeorgiev.com/pocketbase/pocketbase => ../..
 replace pocketone.dev/ext/extkit => ../extkit
 
 replace pocketone.dev/ext/jsvm => ../jsvm
+
+replace pocketone.dev/ext/contracts => ../contracts

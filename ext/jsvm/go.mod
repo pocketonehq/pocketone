@@ -19,6 +19,7 @@ require (
 	golang.org/x/net v0.65.0
 	golang.org/x/sys v0.51.0
 	golang.org/x/text v0.45.0
+	pocketone.dev/ext/contracts v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/devusers v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000
 	pocketone.dev/quickjs v0.1.0
@@ -58,3 +59,5 @@ replace ganigeorgiev.com/pocketbase/pocketbase => ../..
 replace pocketone.dev/ext/extkit => ../extkit
 
 replace pocketone.dev/ext/devusers => ../devusers
+
+replace pocketone.dev/ext/contracts => ../contracts

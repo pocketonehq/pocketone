@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"net/http"
 	"os"
@@ -630,5 +631,111 @@ func TestTimeLimit(t *testing.T) {
 	}
 	if err := kvv1.SetInt(app, "n", 2); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// localStorage (ext/jsvm) keeps its items here. In a record hook, and in a runInTransaction callback, they're part of the
+// transaction: a write from outside it would wait for it forever.
+func TestLocalStorageInTransactions(t *testing.T) {
+	app := newApp(t)
+	dir := filepath.Join(t.TempDir(), "pb_hooks")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	hooks := `
+	const record = (title) => { const r = new Record($app.findCollectionByNameOrId("demo2")); r.set("title", title + " " + $security.randomString(12)); return r }
+	const tasks = {
+		sync(fail) { $app.runInTransaction((tx) => {
+			localStorage.setItem("k", "in")
+			tx.save(record("plain"))
+			if (localStorage.k !== "in" || localStorage.length !== 1) throw new Error("not read back")
+			if (fail) throw new Error("undo")
+		}) },
+		async async(fail) { await $app.runInTransaction.async(async (tx) => {
+			await sleep.async(5)
+			localStorage.setItem("k", "in")
+			await tx.save.async(record("plain"))
+			if (localStorage.k !== "in") throw new Error("not read back")
+			if (fail) throw new Error("undo")
+		}) },
+		nested(fail) { $app.runInTransaction((tx) => {
+			tx.runInTransaction((tx2) => { localStorage.setItem("k", "in") })
+			if (localStorage.k !== "in") throw new Error("not read back")
+			if (fail) throw new Error("undo")
+		}) },
+		hook(fail) { $app.runInTransaction((tx) => { tx.save(record(fail ? "hook fail" : "hook")) }) },
+		outside(fail) {
+			$app.runInTransaction((tx) => { tx.save(record("plain")) })
+			localStorage.setItem("k", "in")
+			if (fail) localStorage.clear()
+		},
+		aux(fail) { $app.auxRunInTransaction((tx) => {
+			localStorage.setItem("k", "in")
+			if (fail) localStorage.removeItem("k")
+		}) },
+	}
+	onRecordCreateExecute((e) => {
+		const title = e.record.get("title")
+		if (!title.startsWith("hook")) return e.next()
+		e.next()
+		localStorage.setItem("k", "in")
+		if (title.startsWith("hook fail")) throw new Error("undo")
+	}, "demo2")
+	onBackupCreate(async (e) => {
+		const [name, fail] = e.name.split(":")
+		await tasks[name](fail === "true")
+	})`
+	if err := os.WriteFile(filepath.Join(dir, "main.pb.js"), []byte(hooks), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := jsvm.Register(app, jsvm.Config{HooksDir: dir}); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.OnBootstrap().Trigger(&core.BootstrapEvent{App: app}, func(*core.BootstrapEvent) error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"sync", "async", "nested", "hook", "outside", "aux"} {
+		for _, fail := range []bool{true, false} {
+			done := make(chan error, 1)
+			go func() {
+				e := &core.BackupEvent{Name: fmt.Sprintf("%s:%v", name, fail)}
+				e.App = app
+				done <- app.OnBackupCreate().Trigger(e)
+			}()
+			select {
+			case err := <-done:
+				undone := fail && name != "outside" && name != "aux"
+				if (err != nil) != undone || (undone && !strings.Contains(err.Error(), "undo")) {
+					t.Fatalf("%s, fail %v: %v", name, fail, err)
+				}
+			case <-time.After(10 * time.Second):
+				t.Fatalf("%s, fail %v: hung", name, fail)
+			}
+			if v, found, err := kvv1.GetString(app, "localStorage/k"); err != nil || found == fail || (found && v != "in") {
+				t.Fatalf("%s, fail %v: after it %q %v %v", name, fail, v, found, err)
+			}
+			if err := kvv1.Delete(app, "localStorage/k"); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	// many at once: a hook in one transaction, others waiting for the database
+	errs := make(chan error, 40)
+	for i := range 40 {
+		go func() {
+			e := &core.BackupEvent{Name: []string{"sync", "async", "hook", "outside"}[i%4] + ":false"}
+			e.App = app
+			errs <- app.OnBackupCreate().Trigger(e)
+		}()
+	}
+	for range 40 {
+		select {
+		case err := <-errs:
+			if err != nil {
+				t.Error(err)
+			}
+		case <-time.After(20 * time.Second):
+			t.Fatal("hung")
+		}
 	}
 }

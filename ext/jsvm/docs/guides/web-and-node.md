@@ -106,6 +106,29 @@ routerAdd("POST", "/mirror", async (e) => {
 
 `pipeline` waits until the last piece is written, and throws if any step fails.
 
+## Remember a small value
+
+`localStorage` keeps text in the app's [key-value store](/docs/extensions/kv), so it's still there after a restart. This
+job asks an API only for what changed since its last run:
+
+```ts
+// pb_hooks/sync.pb.ts
+cronAdd("sync", "*/10 * * * *", async () => {
+  const since = localStorage.getItem("lastSync") ?? "2026-01-01T00:00:00Z"
+  const now = new Date().toISOString()
+
+  const res = await fetch(`https://api.github.com/repos/pocketonehq/pocketone/commits?since=${since}`)
+  if (!res.ok) throw new Error(`GitHub answered ${res.status}`)
+  const commits = await res.json()
+  console.log(`${commits.length} commits since ${since}`)
+
+  localStorage.setItem("lastSync", now)
+})
+```
+
+Every visitor shares `localStorage`, unlike in a browser, so don't keep one user's data in it. Use it inside a hook, a
+route or a job, not at the top of a hook file: the database isn't open there yet.
+
 ## Check a webhook's signature
 
 Services that call your app, such as Stripe or GitHub, sign what they send with a secret you both know. This checks

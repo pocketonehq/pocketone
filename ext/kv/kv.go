@@ -199,25 +199,5 @@ declare var $kv: {
    * @go kvv1.List
    */
   list(prefix?: string): KvEntry[]
-  /**
-   * The store as a browser's localStorage: strings under keys, kept as the values named "localStorage/<key>". For a
-   * package that expects the global one, set it at the top of a hook file: globalThis.localStorage = $kv.localStorage.
-   * Everyone who uses the app shares it, so never keep one visitor's data in it.
-   * @example
-   * $kv.localStorage.setItem("theme", "dark")
-   * const theme = $kv.localStorage.getItem("theme") // null when there is none
-   */
-  readonly localStorage: Storage
-}
-
-/** Text kept under keys, as a browser's localStorage. */
-interface Storage {
-  readonly length: number
-  key(index: number): string | null
-  getItem(key: string): string | null
-  setItem(key: string, value: string): void
-  removeItem(key: string): void
-  clear(): void
-  [key: string]: any
 }
 `

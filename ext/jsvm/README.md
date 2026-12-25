@@ -226,11 +226,21 @@ Globals, as in browsers and Node:
 | Other threads | `Worker`, `MessageChannel`, `MessagePort` ([Workers](docs/index.md#workers)) |
 | WebAssembly | `WebAssembly` ([WebAssembly](wasm/docs/index.md)) |
 | Files | `navigator.storage.getDirectory()`, the web file system |
-| Text under keys | `sessionStorage`, kept in memory until the app stops or its hooks reload |
+| Text under keys | `localStorage`, kept in the app's [key-value store](../kv/README.md); `sessionStorage`, kept in memory until the app stops or its hooks reload |
 | The rest | `Event`, `EventTarget`, `CustomEvent`, `DOMException`, `performance`, `navigator.userAgent`, `self`, and Node's `Buffer`, `process`, `global` and `setImmediate` |
 
-A hook file can declare its own variable by any of these names. In a browser, `sessionStorage` belongs to one visitor;
-here every visitor shares it, so don't keep one user's data in it. Workers don't have it.
+A hook file can declare its own variable by any of these names.
+
+In a browser, `localStorage` and `sessionStorage` belong to one visitor. Here every visitor shares them, so don't keep one
+user's data in them. Workers have neither. `localStorage`:
+
+- keeps an item as the value `localStorage/<key>` in whatever provides [`kv/v1`](../contracts/kv/v1/README.md), so its
+  items are in the app's backups. With the [Key-Value Store](../kv/README.md), an item holds up to 1 MiB of text; a larger
+  one throws a `QuotaExceededError`.
+- throws when the app has no key-value store, and at the top level of a hook file, which runs before the database is
+  open. Use it in a hook, a route or a job.
+- is part of the transaction it's used in: a hook's, or a `$app.runInTransaction` callback's. If that rolls back, so do
+  its changes.
 
 Built-in modules, by `import` or `require()`, as `fs` or `node:fs`:
 

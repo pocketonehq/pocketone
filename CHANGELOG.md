@@ -52,6 +52,11 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 - **Key-Value Store:** only code in the app reaches it: its HTTP API, `pocketone remote kv`, MCP tools and token scopes are gone. Follow [its upgrade steps](ext/kv/CHANGELOG.md).
 - **Turning the Key-Value Store off** (`kv: {enabled: false}`) now turns off the extensions that keep their settings in it: Access, API URL, Billing, Bulk Mail, Creem, LLM, LLM Search, llms.txt, OAuth Server, Paddle, robots.txt, Amazon SES, sitemap.xml and Stripe. Remove the switch if you use any of them. Go builds that register one of these add `kv.New()`.
+- The WASM extension (`ext/wasm`, `$wasm`) is gone. PocketOne's JS engine now has the standard `WebAssembly` API and Node's `node:wasi`, which run the same `.pb.wasm` files. Before upgrading an app that uses `$wasm`:
+  1. Add the helper from [WebAssembly](ext/jsvm/wasm/docs/index.md#a-helper-for-your-app) as `pb_hooks/lib/wasm.ts`, and replace `await $wasm.run.async("name", input)` with `runJSON("name", input)` when the input and the output are JSON, or `run("name", text)` when they're text; `$wasm.call.async("name", "fn", input)` becomes `runJSON("name", input, "fn")`. A failed call throws an `Error` with the program's stderr in its message; there's no `WasmError`.
+  2. A program now runs on the app's JS thread, with the app's time and memory limits. Move one that takes long into a `Worker`.
+  3. Remove a `wasm` section from `pocketone.yaml`; the app doesn't start with it.
+  4. In Go, `set.WASM` is gone. The MCP tool `wasm_list_modules` is gone too.
 
 ### Changed
 
@@ -77,11 +82,6 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - An answer's `passages` (from `enrich` on `$llm.text` and LLM Chat calls) are search hits with neutral fields: `index` (the bucket), `id` (the document), `title` (source and document), `heading`, `text`, `url`, `record` and `score`, instead of `bucket`, `source` and `document`. In Go they're `searchtypesv1.Hit`, and `searchv1.RecordRef` is `searchtypesv1.RecordRef`.
 - PITR is now [Litestream](ext/litestream/README.md), with its own page, contract and names: rename the `pitr` section in `pocketone.yaml` and follow the steps in [its changelog](ext/litestream/CHANGELOG.md).
 - The Backups extension (`ext/backups`) and its contract, restore/v1, are gone, and with them restoring to a moment from PocketBase's backups. Restore a backup on Settings → Backups. Remove a `backups` section and a `restore/v1` line under `providers` from `pocketone.yaml`; the app doesn't start with either. In Go, `set.Backups` is gone.
-- The WASM extension (`ext/wasm`, `$wasm`) is gone. PocketOne's JS engine now has the standard `WebAssembly` API and Node's `node:wasi`, which run the same `.pb.wasm` files. Before upgrading an app that uses `$wasm`:
-  1. Add the helper from [WebAssembly](ext/jsvm/wasm/docs/index.md#a-helper-for-your-app) as `pb_hooks/lib/wasm.ts`, and replace `await $wasm.run.async("name", input)` with `runJSON("name", input)` when the input and the output are JSON, or `run("name", text)` when they're text; `$wasm.call.async("name", "fn", input)` becomes `runJSON("name", input, "fn")`. A failed call throws an `Error` with the program's stderr in its message; there's no `WasmError`.
-  2. A program now runs on the app's JS thread, with the app's time and memory limits. Move one that takes long into a `Worker`.
-  3. Remove a `wasm` section from `pocketone.yaml`; the app doesn't start with it.
-  4. In Go, `set.WASM` is gone. The MCP tool `wasm_list_modules` is gone too.
 - Go code with contracts of its own: `contractgen` now needs a `//contract:title <name>` and a `//contract:allows <text>` line for each token scope a contract's operations have, naming it and saying what it allows ([What it allows](ext/contracts/ADDING.md#access-and-scopes)). Its error names the lines to add. Contracts already generated keep working.
 - Go code with an extension of its own that adds cron jobs: add them with `extkit.Cron(app, Name, "job", schedule, fn)`, which names them `__p1_ext_<name>_<job>__`. The shared conformance test now fails any other name.
 

@@ -379,6 +379,16 @@ interface Storage {
 /** @group PocketOne */
 declare var Storage: { prototype: Storage };
 /**
+ * Text kept in the app's key-value store, up to 1 MiB an item. Everyone who uses the app shares it, so never keep one
+ * visitor's data in it. It throws when the app has no key-value store, and at the top level of a hook file, before the
+ * database is open. Workers don't have it.
+ * @example
+ * localStorage.setItem("lastSync", new Date().toISOString())
+ * const last = localStorage.getItem("lastSync") // null when there is none
+ * @group PocketOne
+ */
+declare var localStorage: Storage;
+/**
  * Text kept in memory until the app stops or its hooks reload. Everyone who uses the app shares it, so never keep one
  * visitor's data in it. Workers don't have it.
  * @example

@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
 	"reflect"
@@ -158,6 +159,8 @@ type VM struct {
 	wasmInterpret bool    // run it without compiling (tests)
 	// WasmCacheDir is the folder compiled WebAssembly is kept in (nil = it isn't kept).
 	WasmCacheDir func() (string, error)
+	// App is the app whose key-value store keeps localStorage (nil = there is none).
+	App core.App
 	// StorageDir is the folder of the web's file system, navigator.storage ("" = there is none).
 	StorageDir string
 	fileLocks  *fileLocks // shared with its workers
