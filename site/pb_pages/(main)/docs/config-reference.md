@@ -353,6 +353,16 @@ Which extension provides a contract when several do.
 
 Owned by [Standard Set](/docs/extensions/standard).
 
+#### `quickjs:`
+
+How a single app's hooks run on the QuickJS engine. On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.quickjs`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `strict` | bool |  | Run hook files (*.pb.js, *.pb.cjs, *.pb.cts) in strict mode. On unless false. With false, assigning a variable that was never declared makes a global that every request shares; a file or function that starts with "use strict" is still strict. ES modules are always strict. |
+
+Owned by [JSVM](/docs/extensions/jsvm).
+
 #### `rate_limits:`
 
 Default rate limits for every instance (per instance: extensions.firewall.rate_limits). Turns the firewall on.
