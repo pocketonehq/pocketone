@@ -1,5 +1,5 @@
 // Command example runs one PocketOne app with point-in-time restore: Litestream copies data.db continuously into
-// pb_data/litestream/, and the commands below work on it. Register ext/settings too for the dashboard page.
+// pb_data/litestream/, and the commands below work on it. The dashboard page needs ext/settings and ext/superdash.
 //
 //	go run ./example serve
 //	go run ./example litestream status

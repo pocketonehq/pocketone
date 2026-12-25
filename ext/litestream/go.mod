@@ -15,6 +15,8 @@ require (
 	pocketone.dev/ext/devusers v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/pocker v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/superdash v0.0.0-00010101000000-000000000000
 )
 
 require (
@@ -57,6 +59,7 @@ require (
 	github.com/spf13/pflag v1.1.0 // indirect
 	github.com/tetratelabs/wazero v1.12.0 // indirect
 	github.com/wasilibs/go-re2 v1.3.0 // indirect
+	github.com/yuin/goldmark v1.8.7 // indirect
 	golang.org/x/crypto v0.62.0 // indirect
 	golang.org/x/image v0.49.0 // indirect
 	golang.org/x/net v0.65.0 // indirect
@@ -70,17 +73,13 @@ require (
 	pocketone.dev/ext/config v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/jsvm v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/multisite v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/pages v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/sandbox v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/quickjs v0.1.0 // indirect
 	pocketone.dev/wazero v0.1.3 // indirect
 )
 
 replace ganigeorgiev.com/pocketbase/pocketbase => ../..
-
-replace (
-	pocketone.dev/ext/pocker => ../pocker
-	pocketone.dev/ext/sandbox => ../sandbox
-)
 
 replace pocketone.dev/ext/devusers => ../devusers
 
@@ -95,3 +94,57 @@ replace pocketone.dev/ext/config => ../config
 replace pocketone.dev/ext/contracts => ../contracts
 
 replace pocketone.dev/ext/jsvm => ../jsvm
+
+replace pocketone.dev/ext/access => ../access
+
+replace pocketone.dev/ext/pocker => ../pocker
+
+replace pocketone.dev/ext/sandbox => ../sandbox
+
+replace pocketone.dev/ext/bulkmail => ../bulkmail
+
+replace pocketone.dev/ext/deploy => ../deploy
+
+replace pocketone.dev/ext/mcp => ../mcp
+
+replace pocketone.dev/ext/pages => ../pages
+
+replace pocketone.dev/ext/remotes => ../remotes
+
+replace pocketone.dev/ext/s3-fallback => ../s3-fallback
+
+replace pocketone.dev/ext/s3redirect => ../s3redirect
+
+replace pocketone.dev/ext/api-tokens => ../api-tokens
+
+replace pocketone.dev/ext/settings => ../settings
+
+replace pocketone.dev/ext/standard => ../standard
+
+replace pocketone.dev/ext/templates => ../templates
+
+replace pocketone.dev/ext/cache => ../cache
+
+replace pocketone.dev/ext/llm => ../llm
+
+replace pocketone.dev/ext/uicache => ../uicache
+
+replace pocketone.dev/ext/llm-chat => ../llm-chat
+
+replace pocketone.dev/ext/kv => ../kv
+
+replace pocketone.dev/ext/llm-search => ../llm-search
+
+replace pocketone.dev/ext/llms-txt => ../llms-txt
+
+replace pocketone.dev/ext/api-url => ../api-url
+
+replace pocketone.dev/ext/robots-txt => ../robots-txt
+
+replace pocketone.dev/ext/sitemap-xml => ../sitemap-xml
+
+replace pocketone.dev/ext/ses => ../ses
+
+replace pocketone.dev/ext/oauth-server => ../oauth-server
+
+replace pocketone.dev/ext/superdash => ../superdash

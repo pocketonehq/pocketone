@@ -26,7 +26,7 @@ const DefaultS3Prefix = "litestream"
 // settingsParam is the app's _params row holding Litestream's settings (like PocketBase's own "settings" row).
 const settingsParam = "pitr_settings"
 
-// Settings are one app's Litestream settings, edited by its superusers (Settings → Extensions → Litestream).
+// Settings are one app's Litestream settings, edited by its superusers (System → Point-in-time restore).
 type Settings struct {
 	S3 S3Settings `json:"s3"`
 }
