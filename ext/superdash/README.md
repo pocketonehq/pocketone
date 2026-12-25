@@ -9,9 +9,8 @@ summary: "A dashboard at /_/ that superusers and your app's own users sign in to
 # Superdash
 
 Superdash replaces the dashboard at `/_/` with one that superusers and your app's own users can both sign in to. This
-is an early version: it has the sign-in page and a home page, and plugins, which are folders of Pages files, add the
-rest. PocketBase's dashboard, with
-collections, logs and settings, is at `/_classic/`.
+is an early version. Its pages come from plugins, which are folders of Pages files, so an extension or your app can add
+its own. PocketBase's dashboard is at `/_classic/`.
 
 ## Install
 
@@ -67,15 +66,12 @@ Superdash's own, for superusers only:
 
 | Item | Tabs |
 |---|---|
-| Collections | No tabs: a list of every collection by name, with the system ones below yours. Each has the tabs [Data](#records), [Schema](#schema) and [Rules](#rules). |
+| Collections | No tabs: a list of every collection by name, with the system ones below yours. Each has the tabs [Data](#records), [Schema](#schema) and [Rules](#rules), and auth collections also have [Sign-in](#sign-in-options). |
 | Database | Diagram, Export, Import, API preview, SQL console |
 | Mail | Sender and server |
 | Site | Application |
 | Access | Superusers |
 | System | Requests, Logs, Scheduled jobs, Backups, File storage |
-
-Of these, Collections works. Of the extensions' pages, [robots.txt](../robots-txt/README.md) works. The others say what
-they will hold and link to the page in PocketBase's dashboard that does it for now.
 
 ### Records
 
@@ -105,12 +101,54 @@ request hooks run and a migration is written when automigrate is on.
   queries that still have the old name.
 - Deleting a field deletes the indexes on it. PocketBase refuses while one of the collection's rules uses it.
 - Deleting a collection, or all its records, asks you to type its name.
-- Sign-in options and email templates of auth collections are still in PocketBase's dashboard.
+- **Hide collection controls** (Site > Application) hides New collection, the Schema, Rules and Sign-in tabs, and Import and
+  Export, against accidents on a live app. Records have to be unlocked before you change them.
 
 ### Rules
 
 Each [API rule](https://pocketone.dev/docs/api-rules) is one of three: superusers only, anyone, or a filter that has to be
 true. An empty filter isn't saved, since PocketBase takes one as anyone.
+
+### Sign-in options
+
+An auth collection's Sign-in tab has its password, OAuth2, one-time password and multi-factor options, the login alert,
+its emails and how long its tokens last.
+
+- Each OAuth2 provider has a page of its own. A saved client secret is never shown. Leave it empty to keep it. For Apple,
+  the page can make the secret from your key.
+- Each email can be sent to you as a test.
+- Ending every token of a kind asks first. For sign-in tokens, that signs everyone in the collection out.
+
+### Database
+
+- **Diagram** shows the collections and their relations, and every collection's API rules side by side.
+- **Export** copies or downloads collections as JSON. **Import** shows every change, and the data it would delete, before
+  you confirm it.
+- **API preview** shows how to call each collection's API: who can call it, code for the JavaScript and Dart SDKs and curl,
+  the parameters from the collection's own fields, and example responses. Link to a collection's calls with
+  `/_/api-preview/<collection>`.
+- **SQL console** asks before a query that may change something.
+
+### Settings
+
+- **Application** has the app's name, URL and accent color.
+- **Requests** has rate limits, batch requests, the proxy headers the app trusts and the IP addresses superusers can use.
+  It asks before limiting superusers, since you can lock yourself out.
+- **Mail** has the sender and SMTP server, and sends any of a collection's emails to an address as a test.
+- **File storage** keeps uploads on the app's disk or in S3, and tests the connection. Changing it doesn't move the files
+  you have.
+- **Superusers** adds and deletes superusers, changes their email or password, and signs them out everywhere. When you
+  change your own, you stay signed in in that browser and are signed out everywhere else.
+
+### Backups, jobs and logs
+
+- **Backups** makes, downloads, uploads, deletes and restores backups, and sets a schedule and S3 storage. A long backup
+  goes on after you leave the page. Restoring asks you to type the backup's name, replaces all data and restarts the app.
+- **Scheduled jobs** lists every job with its schedule: yours, the extensions' and PocketBase's. Run now starts one outside
+  its schedule.
+- **Logs** searches with words or a filter such as `data.status >= 400`, by level and time. Click a bar in the chart to see
+  only its time. Requests by superusers are left out until you include them. Download one entry or several as JSON. Log
+  settings says how long logs are kept, and can delete them all.
 
 ### Add your own pages
 
@@ -143,13 +181,15 @@ export default {
 - **`heading` is the sidebar item.** Plugins that name the same one share it: `Collections`, `Database`, `Mail`, `AI`,
   `Site`, `Billing`, `Access` and `System` have a fixed place, and one of your own goes last under Features. `order`
   places your tabs among the item's: lower first, 100 when you leave it out.
+- **`menu` can be a function of `ctx`**, for tabs that depend on who is signed in or on the app's settings.
 - **The header, sidebar, heading and tabs are drawn around your page.** Headings, paragraphs, links, forms and tables
   get the dashboard's look; put a wide table in `<div class="scroll">`. Load scripts and styles from files:
   inline ones don't run.
 - **A page that isn't a tab** sets its own title with `meta('title', 'Order 1003')`, and names the pages above it in
   `data.parents`, a list of `{ label, href }`. Tabs of its own come from `data.tabs`, a list of `{ label, href, current }`.
 - **An extension's plugin is the same folder**, embedded in its Go module
-  ([dashboard.plugin/v1](../contracts/dashboard/plugin/v1/README.md)).
+  ([dashboard.plugin/v1](../contracts/dashboard/plugin/v1/README.md)). Test it with
+  [superdashtest](superdashtest), which signs in, opens pages and sends forms.
 
 All the folders work as one, and the app's files win. `pb_pages/_superdash/robots-txt/index.ets` replaces that page,
 and `pb_pages/_superdash/+layout.ets` replaces the layout around every page. The one file the app can't replace is the
