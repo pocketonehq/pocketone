@@ -55,7 +55,6 @@ func New(t *testing.T, layers extkit.Config, more ...extkit.Extension) *Site {
 		t.Fatal(err)
 	}
 	t.Cleanup(app.Cleanup)
-	app.Settings().Logs.MaxDays = 1 // so logged has them
 	cheapPasswords(t, app)
 	if err := devusers.Ensure(app); err != nil {
 		t.Fatal(err)
@@ -115,35 +114,43 @@ func cheapPasswords(t *testing.T, app core.App) {
 
 // Do sends a request. as is from SignedIn, or nil for someone who isn't.
 func (s *Site) Do(method, path string, form url.Values, as func(*http.Request)) *http.Response {
-	req := httptest.NewRequest(method, path, strings.NewReader(form.Encode()))
-	if form != nil {
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	}
-	if as != nil {
-		as(req)
-	}
-	rec := httptest.NewRecorder()
-	s.Handler.ServeHTTP(rec, req)
-	return s.logged(rec.Result())
+	s.T.Helper()
+	return s.answer(func() *http.Request {
+		req := httptest.NewRequest(method, path, strings.NewReader(form.Encode()))
+		if form != nil {
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		}
+		if as != nil {
+			as(req)
+		}
+		return req
+	})
 }
 
-// logged prints what the app logged when a page failed: the page itself only says that it did.
-func (s *Site) logged(res *http.Response) *http.Response {
+// answer runs a request. When a page fails it only says that it did, so the request runs again with the app's logs on, to
+// print why. They are off until then: PocketBase logs requests in the background, which races with a saved setting.
+func (s *Site) answer(make func() *http.Request) *http.Response {
 	s.T.Helper()
-	if res.StatusCode < 500 {
-		return res
+	rec := httptest.NewRecorder()
+	s.Handler.ServeHTTP(rec, make())
+	if rec.Code < 500 {
+		return rec.Result()
 	}
+	if logs := &s.App.Settings().Logs; logs.MaxDays == 0 {
+		logs.MaxDays = 1
+	}
+	s.Handler.ServeHTTP(httptest.NewRecorder(), make())
 	if h, ok := s.App.Logger().Handler().(*logger.BatchHandler); ok {
 		_ = h.WriteAll(context.WithValue(context.Background(), logger.BlockKey, true))
 	}
 	var logs []*core.Log
-	if err := s.App.LogQuery().AndWhere(dbx.NewExp("level >= 8 AND message LIKE 'pages:%'")).OrderBy("rowid DESC").Limit(1).All(&logs); err != nil {
+	if err := s.App.LogQuery().AndWhere(dbx.NewExp("message LIKE 'pages:%'")).OrderBy("rowid DESC").Limit(1).All(&logs); err != nil {
 		s.T.Log(err)
 	}
 	for _, l := range logs {
-		s.T.Logf("logged: %s %s", l.Message, l.Data)
+		s.T.Logf("%s %s", l.Message, l.Data)
 	}
-	return res
+	return rec.Result()
 }
 
 // Body is what a response says.
@@ -341,12 +348,12 @@ func (s *Site) Send(path string, as func(*http.Request), f *Form) *http.Response
 		}
 	}
 	w.Close()
-	req := httptest.NewRequest("POST", path, &b)
-	req.Header.Set("Content-Type", w.FormDataContentType())
-	as(req)
-	rec := httptest.NewRecorder()
-	s.Handler.ServeHTTP(rec, req)
-	return s.logged(rec.Result())
+	return s.answer(func() *http.Request {
+		req := httptest.NewRequest("POST", path, bytes.NewReader(b.Bytes()))
+		req.Header.Set("Content-Type", w.FormDataContentType())
+		as(req)
+		return req
+	})
 }
 
 // Saved fails the test unless a form was taken and the browser sent on to another page. The result is the last part of
