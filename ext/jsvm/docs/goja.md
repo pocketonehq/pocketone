@@ -84,5 +84,5 @@ JavaScript file without `"use strict"`.
 
 ## Run hooks on goja
 
-In an app you run yourself, `jsvm: goja` runs your hooks on goja, without PocketOne's JS features ([Going back to
-goja](index.md#going-back-to-goja)).
+In an app you run yourself, `jsvm: goja` runs your hooks on goja, without PocketOne's JS features
+([Going back to goja](index.md#going-back-to-goja)).
