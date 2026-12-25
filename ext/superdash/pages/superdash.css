@@ -1,6 +1,8 @@
 /* The dashboard's look, for its own pages and every plugin's. A page's accent color comes from the app's settings. */
-:root{--bg:#f4f4f6;--card:#fff;--fg:#16161a;--muted:#62626d;--line:#d9d9e0;--err:#b3261e;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--bg:#121214;--card:#1c1c20;--fg:#ececf1;--muted:#a3a3ae;--line:#37373f;--err:#ff8a80}}
+/* Colors that differ in the dark are light-dark(light, dark), never a prefers-color-scheme rule, which the header's choice
+   can't change. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f6,#121214);--card:light-dark(#fff,#1c1c20);--fg:light-dark(#16161a,#ececf1);--muted:light-dark(#62626d,#a3a3ae);--line:light-dark(#d9d9e0,#37373f);--err:light-dark(#b3261e,#ff8a80)}
+[data-scheme=light]{color-scheme:light}[data-scheme=dark]{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 h1{font-size:20px;margin:0 0 4px}
@@ -17,6 +19,9 @@ button.primary{margin-top:20px;padding:11px 20px;border:0;background:var(--accen
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line)}
 header strong{margin-right:auto}
 header a{text-decoration:none}
+.scheme{display:flex;gap:4px}
+.scheme [aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.credits{display:flex;flex-wrap:wrap;gap:4px 18px;padding:12px 20px;font-size:13px}
 .shell{display:flex;align-items:flex-start}
 nav ul{list-style:none;margin:0;padding:0}
 nav a{text-decoration:none}
@@ -87,7 +92,7 @@ form:not(:has(.kind [value=view]:checked)) .for-view,form:has(.kind [value=view]
 [hidden]{display:none!important}
 .copy{display:flex;gap:8px}
 .chart{margin:14px 0}.chart svg{width:100%;height:160px;display:block}
-.chart .bar{fill:var(--accent)}.chart .hit{fill:transparent}.chart g:hover .hit{fill:var(--line)}
+.chart .bar{fill:var(--accent)}.chart .hit{fill:transparent}.chart g:hover .hit,.chart .in .hit{fill:var(--line)}
 .chart figcaption{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:4px}
 .unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 input[type=color]{width:80px;height:42px;padding:4px}

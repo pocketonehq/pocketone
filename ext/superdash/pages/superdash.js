@@ -64,6 +64,17 @@ for (const input of document.querySelectorAll('[data-reveal]')) {
   if (focused) input.focus() // moving it took the focus away
 }
 
+// Light, Dark and Auto in the header, without loading the page again: it may have changes that aren't saved.
+document.querySelector('.scheme')?.addEventListener('submit', async (e) => {
+  e.preventDefault()
+  const { value } = e.submitter
+  const res = await fetch(e.target.action, { method: 'POST', body: new URLSearchParams({ scheme: value }), redirect: 'manual' })
+  if (res.type !== 'opaqueredirect') return
+  if (value) document.documentElement.dataset.scheme = value
+  else delete document.documentElement.dataset.scheme
+  for (const b of e.target.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === e.submitter))
+})
+
 // The rest is what any page can use. Every page works without it, except where its own text says so.
 
 // <form data-unsaved>: leaving it with changes asks first

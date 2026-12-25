@@ -10,7 +10,7 @@ import (
 
 func TestConformance(t *testing.T) {
 	const why = "it is the dashboard: it takes over PocketBase's own dashboard address"
-	routes := map[string]string{superdash.LogoutPath: why, superdash.ClassicPath + "{path...}": why}
+	routes := map[string]string{superdash.LogoutPath: why, superdash.ColorSchemePath: why, superdash.ClassicPath + "{path...}": why}
 	for _, path := range []string{"", "/{path...}", "/otp", "/code", "/forgot", "/oauth2", "/oauth2/{collection}/{provider}",
 		"/confirm-verification", "/confirm-password-reset", "/confirm-email-change", "/pbinstall", "/pbinstall/backup"} {
 		routes[superdash.LoginPath+path] = why

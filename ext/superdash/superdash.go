@@ -157,7 +157,10 @@ func (d *dash) serve(e *core.RequestEvent) error {
 		e.Request.Body = http.MaxBytesReader(e.Response, e.Request.Body, apis.DefaultMaxBodySize)
 	}
 	if !d.site.Static(path) {
-		page := map[string]any{"nonce": pageHeaders(e), "plugins": d.plugins(), "classic": classicPath(), "allowMap": func() { allowMap(e) }}
+		page := map[string]any{
+			"nonce": pageHeaders(e), "plugins": d.plugins(), "classic": classicPath(), "scheme": colorScheme(e), "allowMap": func() { allowMap(e) },
+			"pocketbase": pocketBaseVersion, "pocketone": pocketOneVersion(),
+		}
 		e.Set("superdash", page) // for pages/_private/superdash.ts
 	}
 	return d.site.Serve(e)
@@ -224,6 +227,7 @@ type PageData struct {
 	AppName string
 	Accent  string // the dashboard's accent color (Settings), "" for the default
 	Nonce   string // for the page's inline style
+	Scheme  string // "light" or "dark" when the browser has chosen one, else ""
 
 	Error  string            // what went wrong
 	Errors map[string]string // the same by input
@@ -289,7 +293,7 @@ func (d *dash) signedIn(e *core.RequestEvent) bool {
 // render writes a page of the template set.
 func (d *dash) render(e *core.RequestEvent, page string, status int, data PageData) error {
 	meta := d.app.Settings().Meta
-	data.AppName, data.Accent, data.Nonce = meta.AppName, meta.AccentColor, pageHeaders(e)
+	data.AppName, data.Accent, data.Nonce, data.Scheme = meta.AppName, meta.AccentColor, pageHeaders(e), colorScheme(e)
 	if t, ok := templatesv1.Contract.Of(d.app); ok {
 		return t.Render(e, TemplateSet, page, status, data)
 	}

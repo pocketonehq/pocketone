@@ -11,4 +11,5 @@
 .map .leaflet-bar a.leaflet-disabled{color:var(--muted);opacity:.6}
 .map .leaflet-control-attribution{font-size:11px}
 .map .leaflet-control-attribution a{color:inherit;text-decoration:underline}
-@media (prefers-color-scheme:dark){.map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}}
+@media (prefers-color-scheme:dark){:root:not([data-scheme=light]) .map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}}
+:root[data-scheme=dark] .map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}

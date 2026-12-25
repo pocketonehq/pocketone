@@ -140,6 +140,9 @@
       css.rel = 'stylesheet'
       css.href = new URL(source.dataset.css, location).href
       doc.head.append(css)
+      const page = document.documentElement, scheme = () => doc.documentElement.setAttribute('data-scheme', page.dataset.scheme ?? '')
+      scheme()
+      new MutationObserver(scheme).observe(page, { attributeFilter: ['data-scheme'] }) // the header's Light, Dark and Auto
       if (!still) {
         body.contentEditable = 'true'
         body.role = 'textbox'

@@ -29,7 +29,7 @@ const pluginFile = "+plugin"
 var pluginName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
 // reserved are the names under /_/ that Superdash or the files of PocketBase's dashboard use.
-var reserved = []string{"login", "logout", "assets", "extensions", "extensions.js", "fonts", "images", "libs"}
+var reserved = []string{"login", "logout", "color-scheme", "assets", "extensions", "extensions.js", "fonts", "images", "libs"}
 
 // sources are Superdash's own files and those of the app's extensions, or an error when two can't live side by side.
 func sources(app core.App) ([]pagesv1.Source, error) {

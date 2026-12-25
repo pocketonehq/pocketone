@@ -43,7 +43,7 @@ func (d *dash) routes(r *router.Router[*core.RequestEvent]) {
 	for path, handler := range map[string]func(*core.RequestEvent) error{
 		LoginPath: d.login, otpPath: d.sendOTP, codePath: d.useOTP, forgotPath: d.forgot, LogoutPath: d.logout,
 		verificationPath: d.confirmVerification, passwordResetPath: d.confirmPasswordReset, emailChangePath: d.confirmEmailChange,
-		setupPath: d.setup,
+		setupPath: d.setup, ColorSchemePath: d.setColorScheme,
 	} {
 		r.POST(path, handler).BindFunc(sameOrigin)
 	}

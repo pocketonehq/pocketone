@@ -82,7 +82,7 @@ function menu(ctx: pages.Context) {
 
 /** What the layout draws: the app, the account, the sidebar, and where this page is in it. */
 export function dashboard(ctx: pages.Context) {
-  const { nonce, classic } = ctx.req.event.get('superdash')
+  const { nonce, classic, scheme, pocketbase, pocketone } = ctx.req.event.get('superdash')
   const meta = ctx.app.settings().meta
   const sidebar = menu(ctx)
   const item = sidebar.flatMap((s) => s.items).find((i) => i.current)
@@ -90,6 +90,9 @@ export function dashboard(ctx: pages.Context) {
   return {
     nonce,
     classic,
+    scheme,
+    pocketbase,
+    pocketone,
     appName: meta.appName,
     accent: meta.accentColor || '#1055c9',
     account: ctx.auth!.getString('email') || ctx.auth!.getString('username') || ctx.auth!.id,

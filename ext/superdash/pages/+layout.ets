@@ -7,7 +7,7 @@ const onTab = d.tab?.current === 'page' && !ctx.error
 const flash = ctx.flash()
 -%>
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"<% if (d.scheme) { %> data-scheme="<%= d.scheme %>"<% } %>><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title><%= title ? title + ' - ' : '' %><%= d.appName %></title>
 <style nonce="<%= d.nonce %>">:root{--accent:<%= d.accent %>}</style>
 <link rel="stylesheet" href="<%= asset('/superdash.css') %>">
@@ -16,6 +16,11 @@ const flash = ctx.flash()
 <header>
 <strong><a href="/_/"><%= d.appName %></a></strong>
 <span class="muted"><%= d.account %> (<%= d.accountType %>)</span>
+<form method="post" action="/_/color-scheme" class="scheme" aria-label="Color scheme">
+<% for (const [value, label] of [['light', 'Light'], ['dark', 'Dark'], ['', 'Auto']]) { -%>
+<button name="scheme" value="<%= value %>" aria-pressed="<%= value === d.scheme %>"<% if (!value) { %> title="Follow the computer"<% } %>><%= label %></button>
+<% } -%>
+</form>
 <form method="post" action="/_/logout"><button>Sign out</button></form>
 </header>
 <div class="shell">
@@ -54,4 +59,11 @@ const flash = ctx.flash()
 <% if (flash) { %><p class="done" role="status"><%= flash %></p><% } -%>
 <%- slot() %>
 </main></div>
+<% if (d.superuser) { -%>
+<footer class="credits muted">
+<a href="https://pocketone.dev/docs" target="_blank" rel="noopener">Docs</a>
+<% if (d.pocketone) { %><a href="https://github.com/pocketonehq/pocketone/releases" target="_blank" rel="noopener">PocketOne <%= d.pocketone %></a><% } %>
+<a href="https://ganigeorgiev.com/pocketbase/pocketbase/releases" target="_blank" rel="noopener">PocketBase <%= d.pocketbase %></a>
+</footer>
+<% } -%>
 </body></html>
