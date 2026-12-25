@@ -33,3 +33,4 @@ iframe.rich{display:block;width:100%;height:320px;resize:vertical;border:1px sol
 .files li{display:flex;gap:10px;align-items:center;margin:6px 0}
 .files span{overflow-wrap:anywhere}
 .files img{width:32px;height:32px;object-fit:cover;border-radius:4px}
+thead td{border-top:0}
