@@ -27,7 +27,7 @@ Somebody can also pay first and get an account after, which is how a lot of peop
 
 **PocketBase v0.43.0.** Apps pass Go contexts with `app.WithContext(ctx)` now, and an OAuth2 sign-in that finishes from a different IP gets a confirmation page instead of an error. If you have a custom Go build, there are some renames (`SaveWithContext(ctx, m)` becomes `WithContext(ctx).Save(m)` and so on).
 
-**Go contexts in JS.** Since PocketBase went all in on contexts, so did the JS side. `new TimeoutContext(30)` and `new CancelContext()` stop work early, and they work everywhere: `$app.withContext(ctx)`, `fn.async(ctx, ...)` and `$llm.withContext(ctx)`. `AbortController`, `AbortSignal` and `asyncWith` are gone.
+**Go contexts in JS.** Since PocketBase went all in on contexts, so did the JS side. `new TimeoutContext(30)` and `new CancelContext()` stop work early, and they work everywhere: `$app.withContext(ctx)`, `fn.async(ctx, ...)` and `$llm.withContext(ctx)`. They replace `asyncWith`. For `fetch` and other web APIs, use `AbortController` and `AbortSignal`.
 
 **Bulk Mail.** Recipients get checked again right before a campaign sends, so somebody you deleted after you queued it doesn't get the email. There's a Links URL setting for apps whose Application URL doesn't reach the API, and an option to unverify accounts when their address bounces or complains.
 
