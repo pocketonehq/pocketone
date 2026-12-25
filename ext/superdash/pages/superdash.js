@@ -1,12 +1,13 @@
-// Going to PocketBase's own dashboard. Browsers may keep its extensions.js for two weeks, and an old one has no way back.
-const toStock = (form) => fetch('/_/extensions.js', { cache: 'reload' }).finally(() => form.submit())
-document.querySelector('header [action="/_/switch"]')?.addEventListener('submit', (e) => {
-  e.preventDefault()
-  toStock(e.target)
-})
-
 // Links made for PocketBase's own dashboard look like /_/#/..., and what's after # doesn't reach the server.
 {
+  // Going to PocketBase's own dashboard. Browsers may keep its extensions.js for two weeks, and an old one has no way back.
+  const fresh = () => fetch('/_/extensions.js', { cache: 'reload' }).catch(() => {})
+  document.querySelector('header [action="/_/switch"]')?.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    await fresh()
+    e.target.requestSubmit(e.submitter) // submit() would leave out the button's value
+  }, { once: true })
+
   const query = (values) => {
     const set = Object.entries(values).filter(([, v]) => v)
     return set.length ? '?' + new URLSearchParams(set) : ''
@@ -49,7 +50,7 @@ document.querySelector('header [action="/_/switch"]')?.addEventListener('submit'
     form.append(input)
     document.documentElement.append(form)
     if (token) form.submit()
-    else toStock(form)
+    else fresh().then(() => form.submit())
   }
   addEventListener('hashchange', followHash)
   followHash()

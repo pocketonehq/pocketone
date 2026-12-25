@@ -152,7 +152,7 @@ func TestSwitch(t *testing.T) {
 	t.Parallel()
 	s := superdashtest.New(t, nil)
 	super := s.SignedIn(devusers.SuperuserEmail)
-	s.Page("/_/", super, 200, []string{`action="/_/switch"`, "Go back to the old superadmin"}, nil)
+	s.Page("/_/", super, 200, []string{`action="/_/switch"`, `name="to" value="stock"`, "Go back to the old superadmin"}, nil)
 	to := func(which string) *http.Cookie {
 		t.Helper()
 		res := s.Do("POST", superdash.SwitchPath, url.Values{"to": {which}}, nil)
