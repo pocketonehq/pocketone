@@ -90,7 +90,7 @@ func TestGoRefKV(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatal("kv/v1 not read:", err)
 	}
-	for _, want := range []string{"# kvv1", "### GetObject\n", `<a id="errnotfound"></a>`, "](#getobject)", "Example:\n\n```go"} {
+	for _, want := range []string{"# kvv1", "### GetObject\n", `<a id="errnoprovider"></a>`, "](#getobject)", "Example:\n\n```go"} {
 		if !strings.Contains(p.Page, want) {
 			t.Errorf("page lacks %q", want)
 		}
