@@ -1056,7 +1056,7 @@ func (r *request) rtObject(t *Table) js.Object {
 	set("authToken", func() (string, error) { return r.authToken() })
 	set("authRecordJSON", func() string { return r.authRecordJSON() })
 	set("isFiles", func(v any) bool { return len(filesOf(v)) > 0 })
-	set("apiSend", func(opts map[string]any) (map[string]any, error) { return r.apiSend(opts) })
+	set("apiSend", js.Blocking{Funcs: func(opts map[string]any) (map[string]any, error) { return r.apiSend(opts) }})
 	set("sdkBaseURL", sdkBaseURL)
 	set("setWrapped", func(s string) { r.wrapped = s })
 	set("wrapped", func() string { return r.wrapped })

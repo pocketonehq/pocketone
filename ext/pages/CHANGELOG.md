@@ -15,6 +15,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 - Fixed: `ctx.pb()` calls come from the visitor's IP address whichever proxy header the app trusts. With one such as
   `Fly-Client-IP`, rate limits and the superuser IP list saw the proxy's address.
+- Fixed: other pages and hooks run while a page waits for `ctx.pb()`. A slow call, such as a long query, held them up.
 
 ## 0.3.0 (2026-12-24)
 

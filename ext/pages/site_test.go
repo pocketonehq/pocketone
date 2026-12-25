@@ -248,3 +248,40 @@ func TestPBTrustedProxy(t *testing.T) {
 		t.Errorf("%d: the API saw %q", rec.Code, ip)
 	}
 }
+
+// Other pages run while one waits for the API.
+func TestPBWaits(t *testing.T) {
+	h, p := newServer(t, writeTree(t, map[string]string{
+		"slow.ejs":  "<% ctx.pb().collection('demo2').getList(1, 1) %>slow",
+		"quick.ejs": "quick",
+	}))
+	asked, answer := make(chan struct{}), make(chan struct{})
+	p.app.OnRecordsListRequest("demo2").BindFunc(func(e *core.RecordsListRequestEvent) error {
+		close(asked)
+		<-answer
+		return e.Next()
+	})
+	get := func(path string) chan string {
+		out := make(chan string, 1)
+		go func() {
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+			out <- rec.Body.String()
+		}()
+		return out
+	}
+	slow := get("/slow")
+	<-asked
+	select {
+	case got := <-get("/quick"):
+		if got != "quick" {
+			t.Errorf("quick: %q", got)
+		}
+	case <-time.After(10 * time.Second):
+		t.Error("the quick page waited for the slow one")
+	}
+	close(answer)
+	if got := <-slow; got != "slow" {
+		t.Errorf("slow: %q", got)
+	}
+}
