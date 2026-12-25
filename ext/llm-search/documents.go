@@ -99,7 +99,10 @@ func (s *service) addDoc(b, src *core.Record, in docIn, o addOpts) (*core.Record
 	for i, p := range pieces {
 		hashes[i] = sha(embedText(p))
 	}
-	model := s.knownModel()
+	model, err := s.knownModel()
+	if err != nil {
+		return nil, false, err
+	}
 	reuse := s.vectorsByHash(model, hashes)
 	file, err := filesystem.NewFileFromBytes([]byte(in.text), sourceName(name))
 	if err != nil {

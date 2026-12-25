@@ -266,8 +266,8 @@ import (
 // Name is the extension's name.
 const Name = "signup-alert"
 
-// settingsName is where the settings live in the app's key-value store. The leading _ keeps them private to Go.
-const settingsName = "_signup-alert/settings"
+// settingsName is where the settings live in the app's key-value store.
+const settingsName = "signup-alert/settings"
 
 // Settings are what the app's superusers change, or what pocketone.yaml or a multisite host sets for them.
 type Settings struct {
@@ -293,7 +293,7 @@ func (*Extension) Name() string { return Name }
 
 // Contracts implements extkit.Declarer.
 func (*Extension) Contracts() extkit.Contracts {
-	return extkit.Contracts{WorksWith: extkit.IDs("settings/v1", "kv/v1")}
+	return extkit.Contracts{Requires: extkit.IDs("kv/v1"), WorksWith: extkit.IDs("settings/v1")}
 }
 
 // Register implements extkit.Extension.
@@ -356,7 +356,7 @@ func (s section) load() (Settings, error) {
 		return s.fixed, nil
 	}
 	cur := s.fixed // the defaults, until someone saves
-	_, err := kvv1.Get(s.app, settingsName, &cur)
+	_, err := kvv1.GetObject(s.app, settingsName, &cur)
 	return cur, err
 }
 
@@ -385,7 +385,7 @@ func (s editable) Save(_ context.Context, values json.RawMessage) (json.RawMessa
 	if err != nil {
 		return nil, &extkit.Error{Code: "bad_request", Message: err.Error(), Status: http.StatusBadRequest}
 	}
-	if err := kvv1.Set(s.app, settingsName, next); err != nil {
+	if err := kvv1.SetObject(s.app, settingsName, next); err != nil {
 		return nil, err
 	}
 	return view(next)
@@ -472,8 +472,10 @@ What each part does:
   switch in `ShowIf` (Litestream's S3 fields do). `Info` is called when you register, before the database is
   open, and again each time the settings are listed, so fields may depend on the app's data once
   `app.IsBootstrapped()`.
-- **Storage** is yours. Use the [kv/v1](../ext/contracts/kv/v1/README.md) helpers, which need no collection or
-  migration. Start the name with `_` when the settings hold a secret: the key-value API and `$kv` can't read those.
+- **Storage** is yours. The app's key-value store ([kv/v1](../ext/contracts/kv/v1/README.md)) needs no collection or
+  migration: declare it in `Requires`, and read and write with `kvv1.GetObject` and `kvv1.SetObject`. Start the name
+  with your extension's. Superusers and API tokens with the `kv` or `kv:read` scope can read everything in the store,
+  secrets included.
 - **Secrets** never leave the server. `Get` returns the field empty with `<key>Set: true` beside it, and an empty value
   in `Save` or `Test` means the saved one, and `null` (the form's **Remove**) means none: `settingsv1.Secret` works out
   which. A field's `OnRemove` tells the admin what stops working without it. Keep the saved secret only while the address it's sent to is the same, as

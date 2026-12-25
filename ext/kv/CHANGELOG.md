@@ -6,9 +6,24 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Upgrading
+
+- **Values are renamed on the first start.** A value's row in `_params` is now its plain name (`storytime/settings`), not `kv:storytime/settings`. This happens by itself. A name that's already a row there keeps its old one: a value you stored as `settings` is now named `kv:settings`, since `settings` is PocketBase's own.
+- **Going back to an earlier release:** it won't find the renamed values, extensions' settings included. Take a backup before upgrading and restore it if you go back.
+- **Over HTTP, the CLI and MCP a value is a string.** Send `"value": "{\"minutes\":15}"` where you sent `"value": {"minutes":15}`, and parse the `value` you get back. `$kv` still takes and returns the value itself.
+- **Check who has the `kv` and `kv:read` scopes.** They now reach every value, extensions' API keys and PocketBase's own settings included. Names starting with `_` used to be refused.
+- **Go code:** `kvv1.Get` and `kvv1.Set` are `kvv1.GetObject` and `kvv1.SetObject`, and call the app's kv/v1 provider: declare `Requires: extkit.IDs("kv/v1")`, register `kv.New()`, and don't call them in `Register`. `Lookup`, `SetRaw`, `MoveParam`, `MoveParamOnce`, `ParamID` and the private-name helpers are gone.
+
+### Added
+
+- `kvv1.GetString`, `SetString`, `GetInt` and `SetInt`, for Go code that stores plain strings and numbers.
+
 ### Changed
 
+- Another extension can provide kv/v1, and everything then reads and writes through it. Before, extensions wrote to `_params` whatever the provider was.
+- Names can be any text, and a value any string up to 1 MiB.
 - `$kv` calls are part of the transaction they're made in, `$app.runInTransaction`'s or a hook's: a rollback undoes them. Before, a write there waited forever.
+- In Go, a call made with `app.WithContext(ctx)` lasts no longer than `ctx`.
 
 ## 0.0.1 (2026-11-24)
 

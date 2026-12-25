@@ -94,7 +94,10 @@ func (s *service) sourceStats(bucketID string) map[string]sourceStats {
 // embeddedBy counts a bucket's chunks with the app's model's vectors, grouped by a documents column (d.src, d.id).
 func (s *service) embeddedBy(bucketID, column string) map[string]int {
 	out := map[string]int{}
-	model := s.knownModel()
+	model, err := s.knownModel()
+	if err != nil {
+		s.app.Logger().Warn("llm-search: count embedded chunks", "error", err)
+	}
 	if model == "" {
 		return out
 	}

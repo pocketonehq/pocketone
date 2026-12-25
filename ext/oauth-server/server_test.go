@@ -15,6 +15,8 @@ import (
 	"net/url"
 	apitokens "pocketone.dev/ext/api-tokens"
 	remoteclient "pocketone.dev/ext/contracts/remote/v1/remoteclient"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	"regexp"
 	"strings"
 	"testing"
@@ -73,6 +75,7 @@ func newEnvTokens(t *testing.T, cfg Config, tcfg apitokens.Config) *env {
 	}
 	t.Cleanup(app.Cleanup)
 	fastPasswords(t, app)
+	extkit.MustRegister(app, kv.New())
 	tk := apitokens.MustRegister(app, tcfg)
 	srv := MustRegister(app, cfg)
 	remotes.MustRegister(app, remotes.Config{})

@@ -12,6 +12,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	textv1 "pocketone.dev/ext/contracts/llm/text/v1"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 )
 
 // A provider that accepts text calls and never answers: Complete fails with the timeout code in about the idle
@@ -37,7 +38,7 @@ func TestCompleteStalledProvider(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer app.Cleanup()
-	if _, err := extkit.Setup(app, []extkit.Extension{New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), New()}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := SaveSettings(app, Settings{Providers: []Provider{{Name: "stall", Type: TypeOpenAI,

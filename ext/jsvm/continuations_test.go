@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"pocketone.dev/ext/extkit/js"
 )
 
@@ -367,7 +368,7 @@ func TestAppIsFreed(t *testing.T) {
 	}
 }
 
-// Two transactions whose hooks await in turn each keep their own $app.
+// Requests that await in turn each keep their $app.
 func TestAppOfInterleavedAwaits(t *testing.T) {
 	vm, _, h := gatedApp(t, VMConfig{}, `
 		routerAdd("GET", "/{id}", async (e) => {
@@ -382,6 +383,41 @@ func TestAppOfInterleavedAwaits(t *testing.T) {
 	}
 	for i, v := range all {
 		v.want(t, fmt.Sprintf("r%d", i))
+	}
+}
+
+// Two transactions open at once (one on each database), whose hooks await in turn: each hook's $app is its own
+// transaction's after every await.
+func TestAppOfInterleavedTransactions(t *testing.T) {
+	vm, _, h := gatedApp(t, VMConfig{}, `
+		let turns = [], bad = []
+		onRecordValidate(async (e) => {
+			const id = e.record.get("title"), own = e.app
+			for (let i = 0; i < 20; i++) {
+				turns.push(id)
+				if (!same($app, own) || !$app.isTransactional()) bad.push(id + i)
+				await sleep.async(2)
+			}
+			if (!same($app, own)) bad.push(id + " end")
+			e.next()
+		}, "demo2")
+		const rec = (tx, title) => new Record(tx.findCollectionByNameOrId("demo2"), { title })
+		routerAdd("GET", "/data", async (e) => { await $app.runInTransaction.async((tx) => { tx.validate(rec(tx, "data")) }); return e.string(200, "ok") })
+		routerAdd("GET", "/aux", async (e) => { await $app.auxRunInTransaction.async((tx) => { tx.validate(rec(tx, "aux")) }); return e.string(200, "ok") })`)
+	if err := vm.Run(func(rt js.Runtime) error {
+		return rt.Set("same", func(a, b core.App) bool { return a == b })
+	}); err != nil {
+		t.Fatal(err)
+	}
+	a, b := visitURL(h, "/data"), visitURL(h, "/aux")
+	a.want(t, "ok")
+	b.want(t, "ok")
+	r, err := vm.RunString(`[bad.join() || "none", turns.filter((x, i) => i && x !== turns[i - 1]).length > 1].join(" ")`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := r.Export(); got != "none true" {
+		t.Fatalf("got another $app at, and took turns: %v", got)
 	}
 }
 

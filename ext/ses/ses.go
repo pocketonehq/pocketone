@@ -2,7 +2,7 @@
 // them as mail.feedback/v1 events, so whatever acts on feedback (Bulk Mail's suppression list, a CRM, pb_hooks)
 // never needs to know about SES.
 //
-//	extkit.Setup(app, []extkit.Extension{settings.New(), bulkmail.New(bulkmail.Config{}), ses.New(ses.Config{})}, nil, nil)
+//	extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), bulkmail.New(bulkmail.Config{}), ses.New(ses.Config{})}, nil, nil)
 //
 // Its endpoint is mail.feedback.ses/v1 (POST /api/_c/mail.feedback.ses/v1/sns); its settings (the SNS topics it
 // accepts, the API URL) are on Settings → Extensions → Amazon SES.
@@ -48,7 +48,8 @@ func (*Extension) Name() string { return Name }
 func (*Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
 		Implements: extkit.IDs("mail.feedback/v1", "mail.feedback.ses/v1"),
-		WorksWith:  extkit.IDs("settings/v1", "kv/v1", "api-url/v1"),
+		Requires:   extkit.IDs("kv/v1"), // its settings are there
+		WorksWith:  extkit.IDs("settings/v1", "api-url/v1"),
 	}
 }
 

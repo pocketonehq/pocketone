@@ -12,10 +12,12 @@ import (
 	accessv1 "pocketone.dev/ext/contracts/access/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/conformance"
+	"pocketone.dev/ext/kv"
 )
 
 func TestConformance(t *testing.T) {
-	conformance.Run(t, func() extkit.Extension { return New() })
+	conformance.Run(t, func() extkit.Extension { return New() },
+		conformance.Options{Deps: []extkit.Extension{kv.New()}})
 }
 
 type world struct {
@@ -43,7 +45,7 @@ func newWorld(t *testing.T) *world {
 	layer := extkit.Config{{"rows": []map[string]any{
 		{"who": "users", "where": "role = 'billing_admin'", "grant": []string{"billing:refunds", "billing:read@all"}},
 	}}}
-	if _, err := extkit.Setup(app, []extkit.Extension{New()}, func(name string) extkit.Config {
+	if _, err := extkit.Setup(app, []extkit.Extension{kv.New(), New()}, func(name string) extkit.Config {
 		if name == Name {
 			return layer
 		}

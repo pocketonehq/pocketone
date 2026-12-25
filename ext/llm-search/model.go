@@ -2,6 +2,7 @@ package llmsearch
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"pocketone.dev/ext/contracts/types/llm/call/v1"
@@ -14,46 +15,35 @@ import (
 	"pocketone.dev/ext/extkit"
 )
 
-// modelKey is the kv/v1 value that holds the app's embedding model (private: Go only).
+// modelKey is the kv/v1 value that holds the app's embedding model.
 const modelKey = "_llm_search/model"
 
 // knownModel is the app's embedding model as stored, without picking one ("" when none is).
-func (s *service) knownModel() string {
-	s.mu.Lock()
-	m := s.model
-	s.mu.Unlock()
-	if m != "" {
-		return m
+func (s *service) knownModel() (string, error) {
+	var m string
+	if _, err := kvv1.GetObject(s.app, modelKey, &m); err != nil {
+		return "", fmt.Errorf("llm-search: read the embedding model: %w", err)
 	}
-	var stored string
-	if _, err := kvv1.Get(s.app, modelKey, &stored); err != nil || stored == "" {
-		return ""
-	}
-	s.mu.Lock()
-	s.model = stored
-	s.mu.Unlock()
-	return stored
+	return m, nil
 }
 
 // currentModel is the app's embedding model, picking one from llm.embed/v1's models the first time. It returns
 // searchv1.ErrNoModel when there's none to pick.
 func (s *service) currentModel(ctx context.Context) (string, error) {
-	if m := s.knownModel(); m != "" {
-		return m, nil
+	m, err := s.knownModel()
+	if err != nil || m != "" {
+		return m, err // never pick over a model that couldn't be read
 	}
-	m, err := s.pickModel(ctx)
+	m, err = s.pickModel(ctx)
 	if err != nil {
 		return "", err
 	}
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	if err := kvv1.Set(s.app, modelKey, m); err != nil {
+	if err := kvv1.SetObject(s.app, modelKey, m); err != nil {
 		return "", err
 	}
-	s.mu.Lock()
-	s.model = m
-	s.mu.Unlock()
 	return m, nil
 }
 
@@ -118,13 +108,10 @@ func (s *service) SetModel(ctx context.Context, a extkit.Auth, in searchv1.Model
 	} else if _, _, ok := llmcalltypesv1.SplitModel(m); !ok {
 		return searchv1.Status{}, badRequest("name the model as provider/model")
 	}
-	if m != s.knownModel() {
-		if err := kvv1.Set(s.app, modelKey, m); err != nil {
+	if known, err := s.knownModel(); err != nil || m != known { // choosing one again repairs a value that can't be read
+		if err := kvv1.SetObject(s.app, modelKey, m); err != nil {
 			return searchv1.Status{}, err
 		}
-		s.mu.Lock()
-		s.model = m
-		s.mu.Unlock()
 		// every chunk whose vector came from another model is embedded again; keywords still find it meanwhile
 		if _, err := s.app.DB().Update(DocumentsCollection, dbx.Params{"status": StatusQueued, "error": ""},
 			dbx.NewExp("chunks > 0")).Execute(); err != nil {
