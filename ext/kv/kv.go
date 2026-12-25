@@ -72,69 +72,70 @@ func publicList(app core.App, prefix string) ([]kvv1.Entry, error) {
 	return out, nil
 }
 
-func (s store) List(_ context.Context, _ extkit.Auth, in kvv1.ListInput) (kvv1.Listing, error) {
-	entries, err := publicList(s.app, in.Prefix)
+func (s store) List(ctx context.Context, _ extkit.Auth, in kvv1.ListInput) (kvv1.Listing, error) {
+	entries, err := publicList(extkit.AppFor(ctx, s.app), in.Prefix)
 	if err != nil {
 		return kvv1.Listing{}, err
 	}
 	return kvv1.Listing{Entries: entries}, nil
 }
 
-func (s store) Get(_ context.Context, _ extkit.Auth, in kvv1.Key) (kvv1.Entry, error) {
+func (s store) Get(ctx context.Context, _ extkit.Auth, in kvv1.Key) (kvv1.Entry, error) {
 	if err := public(in.Name); err != nil {
 		return kvv1.Entry{}, err
 	}
-	e, found, err := kvv1.Lookup(s.app, in.Name)
+	e, found, err := kvv1.Lookup(extkit.AppFor(ctx, s.app), in.Name)
 	if err == nil && !found {
 		err = kvv1.ErrNotFound
 	}
 	return e, err
 }
 
-func (s store) Set(_ context.Context, _ extkit.Auth, in kvv1.SetInput) (kvv1.Entry, error) {
+func (s store) Set(ctx context.Context, _ extkit.Auth, in kvv1.SetInput) (kvv1.Entry, error) {
 	if err := public(in.Name); err != nil {
 		return kvv1.Entry{}, err
 	}
-	return kvv1.SetRaw(s.app, in.Name, in.Value)
+	return kvv1.SetRaw(extkit.AppFor(ctx, s.app), in.Name, in.Value)
 }
 
-func (s store) Delete(_ context.Context, _ extkit.Auth, in kvv1.Key) error {
+func (s store) Delete(ctx context.Context, _ extkit.Auth, in kvv1.Key) error {
 	if err := public(in.Name); err != nil {
 		return err
 	}
-	return kvv1.Delete(s.app, in.Name)
+	return kvv1.Delete(extkit.AppFor(ctx, s.app), in.Name)
 }
 
 // BindJS implements [extkit.JSBinder]: $kv in the app's page code and pb_hooks. Every call is local and sync (one
 // SQLite read or write), so none needs an Async form. Like the wire API, it never reaches private names.
+// Inside a transaction, a call is part of it.
 func (*Extension) BindJS(app core.App, rt js.Runtime) {
 	n := rt.NewObject()
 	// get(name): the value's JSON, or "" when there is none
-	_ = n.Set("get", js.Blocking{Funcs: func(name string) (string, error) {
+	_ = n.Set("get", js.Blocking{Funcs: func(ctx context.Context, name string) (string, error) {
 		if err := public(name); err != nil {
 			return "", jsErr("get", err)
 		}
-		e, found, err := kvv1.Lookup(app, name)
+		e, found, err := kvv1.Lookup(extkit.AppFor(ctx, app), name)
 		if err != nil || !found {
 			return "", jsErr("get", err)
 		}
 		return string(e.Value), nil
 	}})
-	_ = n.Set("set", js.Blocking{Funcs: func(name, value string) error {
+	_ = n.Set("set", js.Blocking{Funcs: func(ctx context.Context, name, value string) error {
 		if err := public(name); err != nil {
 			return jsErr("set", err)
 		}
-		_, err := kvv1.SetRaw(app, name, json.RawMessage(value))
+		_, err := kvv1.SetRaw(extkit.AppFor(ctx, app), name, json.RawMessage(value))
 		return jsErr("set", err)
 	}})
-	_ = n.Set("delete", js.Blocking{Funcs: func(name string) error {
+	_ = n.Set("delete", js.Blocking{Funcs: func(ctx context.Context, name string) error {
 		if err := public(name); err != nil {
 			return jsErr("delete", err)
 		}
-		return jsErr("delete", kvv1.Delete(app, name))
+		return jsErr("delete", kvv1.Delete(extkit.AppFor(ctx, app), name))
 	}})
-	_ = n.Set("list", js.Blocking{Funcs: func(prefix string) (string, error) {
-		entries, err := publicList(app, prefix)
+	_ = n.Set("list", js.Blocking{Funcs: func(ctx context.Context, prefix string) (string, error) {
+		entries, err := publicList(extkit.AppFor(ctx, app), prefix)
 		if err != nil {
 			return "", jsErr("list", err)
 		}
@@ -203,7 +204,8 @@ type KvEntry = {
  * The app's key-value store (ext/kv, the kv/v1 contract): named JSON values kept without a collection or a migration,
  * in PocketBase's _params, so they ride along in backups. Names are 1 to 128 characters: letters, digits and
  * _ - . : / , starting with a letter or digit; start yours with a prefix of your own ("myapp/settings"). Values are any
- * JSON up to 1 MiB. Every call is local and sync.
+ * JSON up to 1 MiB. Every call is local and sync. Inside a transaction (a $app.runInTransaction callback, a hook that
+ * runs in one) a call is part of it: it reads what the transaction wrote, and a rollback undoes it.
  */
 declare var $kv: {
   /**
@@ -221,6 +223,11 @@ declare var $kv: {
    * @param value - anything JSON.stringify takes, up to 1 MiB as JSON
    * @example
    * $kv.set("myapp/settings", { theme: "dark", lastRun: new Date().toISOString() })
+   * @example
+   * $app.runInTransaction((txApp) => {
+   *   txApp.save(record)
+   *   $kv.set("myapp/last", record.id) // undone if the transaction fails
+   * })
    * @go kvv1.Set
    */
   set(name: string, value: any): void

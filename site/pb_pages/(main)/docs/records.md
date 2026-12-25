@@ -206,7 +206,8 @@ err := app.RunInTransaction(func(txApp core.App) error {
 })
 ```
 
-Inside the function, use `txApp` for everything; `$app` would wait for the transaction's own lock. Keep it short:
+Inside the function, use `txApp` for everything you save: `$app.save()` throws in JavaScript, and in Go `app.Save` waits
+forever for the transaction's own lock. `$kv` and `$bulkmail.send` are part of the transaction by themselves. Keep it short:
 SQLite allows one writer at a time, so a long transaction holds up every other save.
 
 ## Queries and raw SQL

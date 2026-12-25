@@ -208,6 +208,23 @@ Two things to watch:
 - After a call that waits, other requests may have run in between, so a global may have changed.
 - A transaction holds SQLite's write lock, so keep it short across `await`s.
 
+### Transactions
+
+Inside `$app.runInTransaction`, save with the callback's app. `$kv` and `$bulkmail.send` are part of the transaction by
+themselves:
+
+```js
+$app.runInTransaction((txApp) => {
+  txApp.save(order)
+  $kv.set("shop/last-order", order.id)
+  $bulkmail.send("receipt", { to: order.get("email"), key: order.id })
+}) // if it fails, nothing is saved or sent
+```
+
+The same goes for hooks that `txApp.save(order)` sets off: they run inside the transaction. `$app.save()` in the callback
+throws, since it would wait for the transaction to end. Work the callback starts but doesn't await runs outside the
+transaction once that has ended.
+
 ### Timers
 
 `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` and `queueMicrotask` work as in browsers and Node.js, so

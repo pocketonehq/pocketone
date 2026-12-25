@@ -14,19 +14,26 @@ import (
 )
 
 // IsSuppressed reports whether email may not receive campaign mail.
-func (bm *BulkMail) IsSuppressed(email string) (bool, error) {
+func (bm *BulkMail) IsSuppressed(email string) (bool, error) { return isSuppressed(bm.app, email) }
+
+// isSuppressed, suppress, unsuppress and unsubscribe take the app to work with: a transaction's, to be part of it.
+func isSuppressed(app core.App, email string) (bool, error) {
 	e := NormalizeEmail(email)
 	if e == "" {
 		return false, nil
 	}
 	var n int
-	err := bm.app.DB().Select("COUNT(*)").From(SuppressionsCollection).Where(dbx.HashExp{"email": e}).Row(&n)
+	err := app.DB().Select("COUNT(*)").From(SuppressionsCollection).Where(dbx.HashExp{"email": e}).Row(&n)
 	return n > 0, err
 }
 
 // Suppress adds email to the suppression list (or updates its reason). It fires no hooks; the unsubscribe and
 // feedback paths do.
 func (bm *BulkMail) Suppress(email, reason, source, campaignId string) (*core.Record, error) {
+	return suppress(bm.app, email, reason, source, campaignId)
+}
+
+func suppress(app core.App, email, reason, source, campaignId string) (*core.Record, error) {
 	e := NormalizeEmail(email)
 	if e == "" {
 		return nil, errors.New("invalid email")
@@ -36,9 +43,9 @@ func (bm *BulkMail) Suppress(email, reason, source, campaignId string) (*core.Re
 	default:
 		return nil, errors.New("invalid reason")
 	}
-	rec, err := bm.app.FindFirstRecordByData(SuppressionsId, "email", e)
+	rec, err := app.FindFirstRecordByData(SuppressionsId, "email", e)
 	if err != nil {
-		col, cerr := bm.app.FindCollectionByNameOrId(SuppressionsId)
+		col, cerr := app.FindCollectionByNameOrId(SuppressionsId)
 		if cerr != nil {
 			return nil, cerr
 		}
@@ -48,21 +55,27 @@ func (bm *BulkMail) Suppress(email, reason, source, campaignId string) (*core.Re
 	rec.Set("reason", reason)
 	rec.Set("source", source)
 	rec.Set("campaign", campaignId)
-	return rec, bm.app.Save(rec)
+	return rec, app.Save(rec)
 }
 
 // Unsuppress removes email from the suppression list.
-func (bm *BulkMail) Unsuppress(email string) error {
-	rec, err := bm.app.FindFirstRecordByData(SuppressionsId, "email", NormalizeEmail(email))
+func (bm *BulkMail) Unsuppress(email string) error { return unsuppress(bm.app, email) }
+
+func unsuppress(app core.App, email string) error {
+	rec, err := app.FindFirstRecordByData(SuppressionsId, "email", NormalizeEmail(email))
 	if err != nil {
 		return nil
 	}
-	return bm.app.Delete(rec)
+	return app.Delete(rec)
 }
 
 // Unsubscribe suppresses email and fires OnUnsubscribe (source: link, one-click, js, ...).
 func (bm *BulkMail) Unsubscribe(email, campaignId, source string) error {
-	return bm.suppressWithHook(bm.OnUnsubscribe, email, ReasonUnsubscribed, source, campaignId)
+	return bm.unsubscribe(bm.app, email, campaignId, source)
+}
+
+func (bm *BulkMail) unsubscribe(app core.App, email, campaignId, source string) error {
+	return suppressWithHook(app, bm.OnUnsubscribe, email, ReasonUnsubscribed, source, campaignId)
 }
 
 // Feedback records a provider's bounce or complaint and fires OnFeedback. A permanent bounce suppresses the address
@@ -89,7 +102,7 @@ func (bm *BulkMail) Feedback(email, reason, source, campaignId string) error {
 			return nil
 		}
 	}
-	if err := bm.suppressWithHook(bm.OnFeedback, email, reason, source, campaignId); err != nil {
+	if err := suppressWithHook(bm.app, bm.OnFeedback, email, reason, source, campaignId); err != nil {
 		return err
 	}
 	if reason == ReasonComplained && campaignId != "" {
@@ -133,15 +146,15 @@ func (bm *BulkMail) unverify(email string) error {
 	return nil
 }
 
-func (bm *BulkMail) suppressWithHook(h interface {
+func suppressWithHook(app core.App, h interface {
 	Trigger(*SuppressEvent, ...func(*SuppressEvent) error) error
 }, email, reason, source, campaignId string) error {
-	e := &SuppressEvent{App: bm.app, Email: NormalizeEmail(email), Reason: reason, Source: source, CampaignId: campaignId}
+	e := &SuppressEvent{App: app, Email: NormalizeEmail(email), Reason: reason, Source: source, CampaignId: campaignId}
 	if e.Email == "" {
 		return errors.New("invalid email")
 	}
 	return h.Trigger(e, func(e *SuppressEvent) error {
-		rec, err := bm.Suppress(e.Email, e.Reason, e.Source, e.CampaignId)
+		rec, err := suppress(app, e.Email, e.Reason, e.Source, e.CampaignId)
 		e.Suppression = rec
 		return err
 	})

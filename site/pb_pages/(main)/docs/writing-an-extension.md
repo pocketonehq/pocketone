@@ -42,6 +42,8 @@ func (p *Extension) Register(app core.App, cfg extkit.Config) error {
 // optional: a $hello global in the app's JS hooks
 func (p *Extension) BindJS(app core.App, rt js.Runtime) { /* rt.Set("$hello", ...) */ }
 
+// (a Go function there that takes a ctx first uses extkit.AppFor(ctx, app), so it's part of its caller's transaction)
+
 // optional: its TypeScript declarations, added to each app's types.d.ts
 func (p *Extension) TypeScript() string { return `declare var $hello: { greet(name: string): string };` }
 ```

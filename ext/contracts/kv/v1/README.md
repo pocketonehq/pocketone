@@ -27,7 +27,7 @@ e, found, err := kvv1.Lookup(app, "storytime/settings") // the raw entry, with c
 
 Declare `WorksWith: extkit.IDs("kv/v1")` when you do.
 
-**From page code and pb_hooks**, the provider gives `$kv` (sync, local):
+**From page code and pb_hooks**, the provider gives `$kv` (sync, local; inside a transaction, part of it):
 
 ```js
 const settings = $kv.get("storytime/settings") ?? defaults // the parsed value, or null

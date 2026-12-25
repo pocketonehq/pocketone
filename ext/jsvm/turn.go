@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 	"pocketone.dev/ext/extkit"
 	lib "pocketone.dev/quickjs"
@@ -313,12 +314,19 @@ func (vm *VM) swapApp(v JSValue) JSValue {
 	return old
 }
 
+// currentApp is the global $app, for the caller to free.
+func (vm *VM) currentApp() JSValue {
+	g := C.JS_GetGlobalObject(vm.ctx)
+	defer vm.free_(g)
+	return C.avm_get_str(vm.ctx, g, cApp)
+}
+
 var cApp = mustCString("$app")
 
-// withApp runs f, a handler, with $app set to app (which it takes), as do the continuations f leaves behind until the
-// returned handlerApp is over.
-func (vm *VM) withApp(app JSValue, f func()) *handlerApp {
-	a := &handlerApp{v: app, refs: 1}
+// withApp runs f, a handler, with $app set to v (app's JS value, which it takes), as do the continuations f leaves behind until
+// the returned handlerApp is over.
+func (vm *VM) withApp(app core.App, v JSValue, f func()) *handlerApp {
+	a := &handlerApp{v: v, app: app, refs: 1}
 	defer vm.release(a)
 	vm.inApp(a, f)
 	return a

@@ -42,8 +42,9 @@ const (
 type nativeFn func(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue
 
 type entry struct {
-	blocking bool // it may wait: called without the turn (turn.go)
-	next     bool // a hook event's next()
+	blocking bool         // it may wait: called without the turn (turn.go)
+	check    func() error // nil, or run before a plain call: its error is thrown instead (tx.go)
+	next     bool         // a hook event's next()
 	v        reflect.Value
 	bytes    int64
 	kind     kind

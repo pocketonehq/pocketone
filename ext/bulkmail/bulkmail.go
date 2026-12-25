@@ -97,7 +97,9 @@ type BulkMail struct {
 	// OnFeedback fires for each bounce or complaint reported by a provider.
 	OnFeedback *hook.Hook[*SuppressEvent]
 
-	mu       sync.Mutex
+	settingsMu sync.Mutex // held while loading or saving the settings; before mu
+	mu         sync.Mutex // never held during a write, which may wait for a transaction that needs it
+
 	settings *Settings
 	vars     map[string]map[string]any // campaign id -> resolved vars
 	wake     chan struct{}
@@ -189,6 +191,9 @@ func Register(app core.App, cfg Config) (*BulkMail, error) {
 		}
 		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: "bulkmail", FS: ui})
 		bm.bindScreens(se)
+		if _, err := bm.Settings(); err != nil { // makes the signing secret now, not in a transaction that first needs it
+			return err
+		}
 		bm.StartSender()
 		return se.Next()
 	})
@@ -262,10 +267,13 @@ func (bm *BulkMail) Limits() (rate float64, daily int, sentToday int, err error)
 
 // Settings returns a copy of the stored settings, generating the signing secret on first use.
 func (bm *BulkMail) Settings() (Settings, error) {
-	bm.mu.Lock()
-	defer bm.mu.Unlock()
-	if bm.settings != nil {
-		return *bm.settings, nil
+	if s := bm.cachedSettings(); s != nil {
+		return *s, nil
+	}
+	bm.settingsMu.Lock()
+	defer bm.settingsMu.Unlock()
+	if s := bm.cachedSettings(); s != nil { // loaded meanwhile
+		return *s, nil
 	}
 
 	s := &Settings{UnverifyOnBounce: true, ComplaintUnsubscribesAll: true} // the defaults, until saved otherwise
@@ -281,8 +289,20 @@ func (bm *BulkMail) Settings() (Settings, error) {
 			return Settings{}, err
 		}
 	}
-	bm.settings = s
+	bm.cacheSettings(s)
 	return *s, nil
+}
+
+func (bm *BulkMail) cachedSettings() *Settings {
+	bm.mu.Lock()
+	defer bm.mu.Unlock()
+	return bm.settings
+}
+
+func (bm *BulkMail) cacheSettings(s *Settings) {
+	bm.mu.Lock()
+	defer bm.mu.Unlock()
+	bm.settings = s
 }
 
 // SaveSettings stores s. An empty Secret keeps the stored one (the API never returns it).
@@ -295,12 +315,12 @@ func (bm *BulkMail) SaveSettings(s Settings) error {
 		s.Secret = cur.Secret
 	}
 
-	bm.mu.Lock()
-	defer bm.mu.Unlock()
+	bm.settingsMu.Lock()
+	defer bm.settingsMu.Unlock()
 	if err := bm.saveLocked(&s); err != nil {
 		return err
 	}
-	bm.settings = &s
+	bm.cacheSettings(&s)
 	return nil
 }
 

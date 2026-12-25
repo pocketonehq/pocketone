@@ -232,7 +232,7 @@ func TestSendInsideTransaction(t *testing.T) {
 		t.Fatal("a committed send didn't go out")
 	}
 
-	// from JS, with the transaction's app
+	// from JS: part of the transaction it's called in
 	vm := jsVM(t, func(rt js.Runtime) {
 		BindJS(app, rt)
 		_ = rt.Set("$app", app)
@@ -241,7 +241,7 @@ func TestSendInsideTransaction(t *testing.T) {
 		let inside
 		try {
 			$app.runInTransaction((txApp) => {
-				inside = $bulkmail.send("welcome", { to: "js@example.test", app: txApp })
+				inside = $bulkmail.send("welcome", { to: "js@example.test" })
 				throw new Error("rollback")
 			})
 		} catch (_) {}
@@ -252,6 +252,29 @@ func TestSendInsideTransaction(t *testing.T) {
 	}
 	if n := len(templateSends(t, app, tpl.Id)); n != 1 {
 		t.Fatalf("js rollback kept %d sends", n-1)
+	}
+
+	// the suppression calls are part of it too
+	if _, err := bm.Suppress("was@example.test", ReasonManual, "test", ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := vm.RunString(`
+		try {
+			$app.runInTransaction(() => {
+				$bulkmail.suppress("a@example.test")
+				$bulkmail.unsubscribe("b@example.test")
+				$bulkmail.unsuppress("was@example.test")
+				const is = ["a", "b", "was"].map((n) => $bulkmail.isSuppressed(n + "@example.test")).join()
+				throw new Error(is === "true,true,false" ? "rollback" : "in the transaction: " + is)
+			})
+		} catch (err) { if (!String(err).includes("rollback")) throw err }
+	`); err != nil {
+		t.Fatal(err)
+	}
+	for email, want := range map[string]bool{"a@example.test": false, "b@example.test": false, "was@example.test": true} {
+		if got, err := bm.IsSuppressed(email); err != nil || got != want {
+			t.Errorf("after the rollback, %s suppressed: %v %v", email, got, err)
+		}
 	}
 }
 

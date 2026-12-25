@@ -1,12 +1,14 @@
 package bulkmail
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
 )
 
@@ -21,8 +23,10 @@ import (
 //	$bulkmail.suppress(email, [reason]), .unsuppress(email), .isSuppressed(email)
 //	$bulkmail.unsubscribe(email, [campaignId])                 -> suppresses and fires OnUnsubscribe
 //	$bulkmail.unsubscribeURL(email, [campaignId]), .settingsURL(email)
-//	$bulkmail.send(template, {to, key, vars, hold, app})       -> {queued, skipped}
+//	$bulkmail.send(template, {to, key, vars, hold})            -> {queued, skipped}
 //	$bulkmail.limits()                                         -> {rate, daily, sentToday}
+//
+// Inside a transaction, send and the suppression calls are part of it.
 //
 // To react to bulk mail activity from JS, use the regular record hooks on its collections, for example
 // onRecordAfterCreateSuccess(e => …, "_bulkmail_suppressions") or onRecordAfterUpdateSuccess(…, "_bulkmail_sends").
@@ -96,7 +100,7 @@ func BindJS(app core.App, rt js.Runtime) {
 			}
 			return map[string]any{"count": n, "suppressed": sup, "sample": sample}, nil
 		},
-		"suppress": func(email, reason string) (*core.Record, error) {
+		"suppress": func(ctx context.Context, email, reason string) (*core.Record, error) {
 			bm, err := get()
 			if err != nil {
 				return nil, err
@@ -104,28 +108,28 @@ func BindJS(app core.App, rt js.Runtime) {
 			if reason == "" {
 				reason = ReasonManual
 			}
-			return bm.Suppress(email, reason, "js", "")
+			return suppress(extkit.AppFor(ctx, bm.app), email, reason, "js", "")
 		},
-		"unsuppress": func(email string) error {
+		"unsuppress": func(ctx context.Context, email string) error {
 			bm, err := get()
 			if err != nil {
 				return err
 			}
-			return bm.Unsuppress(email)
+			return unsuppress(extkit.AppFor(ctx, bm.app), email)
 		},
-		"isSuppressed": func(email string) (bool, error) {
+		"isSuppressed": func(ctx context.Context, email string) (bool, error) {
 			bm, err := get()
 			if err != nil {
 				return false, err
 			}
-			return bm.IsSuppressed(email)
+			return isSuppressed(extkit.AppFor(ctx, bm.app), email)
 		},
-		"unsubscribe": func(email, campaignID string) error {
+		"unsubscribe": func(ctx context.Context, email, campaignID string) error {
 			bm, err := get()
 			if err != nil {
 				return err
 			}
-			return bm.Unsubscribe(email, campaignID, "js")
+			return bm.unsubscribe(extkit.AppFor(ctx, bm.app), email, campaignID, "js")
 		},
 		"unsubscribeURL": func(email, campaignID string) (string, error) {
 			bm, err := get()
@@ -141,20 +145,17 @@ func BindJS(app core.App, rt js.Runtime) {
 			}
 			return bm.SettingsURL(email), nil
 		},
-		"send": func(template string, opts map[string]any) (map[string]any, error) {
+		"send": func(ctx context.Context, template string, opts map[string]any) (map[string]any, error) {
 			bm, err := get()
 			if err != nil {
 				return nil, err
 			}
-			in := SendInput{To: opts["to"]}
+			in := SendInput{To: opts["to"], App: extkit.AppFor(ctx, bm.app)}
 			if k, ok := opts["key"]; ok && k != nil {
 				in.Key = toString(k)
 			}
 			if v, ok := opts["vars"].(map[string]any); ok {
 				in.Vars = v
-			}
-			if a, ok := opts["app"].(core.App); ok { // a transaction's app: $app.runInTransaction((txApp) => ...)
-				in.App = a
 			}
 			if in.Hold, err = parseHold(opts["hold"]); err != nil {
 				return nil, err

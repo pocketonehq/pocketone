@@ -378,7 +378,7 @@ func TestAppSwapsEndInAnyOrder(t *testing.T) {
 	res := make(chan error, 2)
 	run := func(app, code string) {
 		var err error
-		derr := vm.Do(func() { vm.withApp(vm.str(app), func() { err = vm.evalHere(code, app+".js") }) })
+		derr := vm.Do(func() { vm.withApp(nil, vm.str(app), func() { err = vm.evalHere(code, app+".js") }) })
 		res <- errors.Join(derr, err)
 	}
 	go run("A", `eq($app, "A"); sync(0, 1); eq($app, "A"); eq(during("$app"), "root")`)

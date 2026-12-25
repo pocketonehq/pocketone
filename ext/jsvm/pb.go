@@ -152,7 +152,7 @@ func (vm *VM) runHandler(h *jsRef, app core.App, args ...any) error {
 		}
 		var s settled
 		var wait chan settled
-		inHandler = vm.withApp(appV, func() { s, wait = vm.callHere(h.v, in, anyType) })
+		inHandler = vm.withApp(app, appV, func() { s, wait = vm.callHere(h.v, in, anyType) })
 		if wait != nil {
 			ch = wait
 		} else {

@@ -120,6 +120,10 @@ routerAdd("GET", "/post/{slug}", async (e) => {
 - After an `await`, other requests may have run, but `$app` is still the handler's own (the transaction's, in a
   transaction), as `e.app` is. Work the handler leaves behind when it returns gets the app's `$app`. Keep transactions
   short across `await`s (they hold SQLite's write lock).
+- In a `$app.runInTransaction((txApp) => ...)` callback, `$app` is the app outside the transaction, as in PocketBase, and
+  PocketOne's own calls (`$kv`, `$bulkmail.send`) are part of the transaction. A plain `$app.save()` there, which would
+  wait for the transaction forever, throws; use `txApp.save()`. `$app.save.async()` and SQL written through `$app.db()`
+  aren't checked and still wait.
 - Requests can share a promise (`cache ??= load()`). If the client whose request started the work leaves, the work goes
   on for the others that wait for it. If none does, it stops at its next `await` and goes on when a later request awaits
   the promise. A shared promise that waits for a `setTimeout` is the exception: the timer goes with the request that set
@@ -271,6 +275,19 @@ Extensions plug in through `Config.Extensions` with the engine-neutral types in
 - `OnLoad(rt, root, file, content)`: wrap loading each hook file.
 
 `js.Run(app, fn)` runs Go code on the app's VM; a `js.Func` kept from JS can be called from any goroutine.
+
+**Transactions.** The context the engine gives a Go function also carries the transaction the calling JS runs in: a
+`$app.runInTransaction` callback's, a hook's or a migration's. Read and write the database through `extkit.AppFor`, and
+your calls are part of it, with nothing to pass from JS:
+
+```go
+n.Set("log", js.Blocking{Funcs: func(ctx context.Context, note string) error {
+	return save(extkit.AppFor(ctx, app), note) // the transaction's app, or app outside one
+}})
+```
+
+It holds for the length of the call: background work uses `app`. Don't join a call that talks to another service, which a
+rollback can't undo and which would hold the write lock while it waits.
 
 To make your extension's calls cancellable, give the Go function a `ctx context.Context` first parameter. JS passes
 the other arguments and the engine fills in the context, which is cancelled when the request is given up.

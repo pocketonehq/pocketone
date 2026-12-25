@@ -7,7 +7,17 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Added
+
+- A Go function that takes a `context.Context` gets the transaction its caller runs in with it: `extkit.AppFor(ctx, app)` is the app to read and write with.
+
+### Changed
+
+- `$app.save()`, `$app.delete()`, `$app.runInTransaction()` and the collection and view writes throw when called through an app outside the transaction the code runs in. Before, they waited forever and held up every other write. Use the transaction's app. The `.async` forms aren't checked.
+
 ### Fixed
+
+- In a function Go calls back while a plain call runs (`runInTransaction`'s callback in a hook, say), `$app` is the handler's own, as in the rest of the handler. Before, it was the app's.
 
 - `jsvm.Register` stops the VM it started when a hook or migration file fails to load. Before, the VM stayed in memory.
 - Closing a VM frees it even when Go code still holds JS values from it. Before, all of its memory (about 0.4 MB) stayed allocated, most often after a hook file failed to load.

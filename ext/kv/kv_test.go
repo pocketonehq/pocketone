@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
@@ -333,5 +334,150 @@ func TestMoveParam(t *testing.T) {
 		if _, err := kvv1.MoveParam(app, from, "x"); err == nil {
 			t.Errorf("moved %q", from)
 		}
+	}
+}
+
+// $kv is part of the transaction its caller runs in: a runInTransaction callback's (sync, async, nested, in a function Go
+// calls back) or a hook's. A call outside it isn't, even while one is open.
+func TestJSTransaction(t *testing.T) {
+	app := newApp(t)
+	c := core.NewBaseCollection("probes")
+	c.Fields.Add(&core.TextField{Name: "result", Max: 10000})
+	if err := app.Save(c); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(t.TempDir(), "pb_hooks")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "main.pb.js"), []byte(`
+		const add = (tx, result) => tx.save(new Record(tx.findCollectionByNameOrId("probes"), { result }))
+		const undo = (n) => { if (n === "undone") throw new Error("undo") }
+		const expectUndo = (err) => { if (!String(err).includes("undo")) throw err }
+		const refused = (name, f) => {
+			try { f() } catch (err) {
+				if (String(err).includes("outside the transaction")) return
+				throw err
+			}
+			throw new Error(name + " wasn't refused")
+		}
+		onRecordCreateExecute((e) => {
+			$kv.set("hook/" + e.record.get("result"), 1)
+			e.next()
+		}, "probes")
+		const tasks = {
+			sync(n) { $app.runInTransaction((tx) => {
+				add(tx, n)
+				$kv.set("sync/" + n, 1)
+				if ($kv.get("sync/" + n) !== 1 || $kv.list("sync/" + n).length !== 1) throw new Error("not read back")
+				$kv.set("sync/gone", 1); $kv.delete("sync/gone")
+				undo(n)
+			}) },
+			async async(n) { await $app.runInTransaction.async(async (tx) => {
+				await sleep.async(5)
+				$kv.set("async/" + n, 1)
+				await new Promise((done) => setTimeout(done, 5))
+				$kv.set("timer/" + n, 1)
+				undo(n)
+			}) },
+			nested(n) { $app.runInTransaction((tx) => {
+				tx.runInTransaction((tx2) => { $kv.set("inner/" + n, 1) })
+				$kv.set("outer/" + n, 1)
+				undo(n)
+			}) },
+			callback(n) { $app.runInTransaction((tx) => {
+				callMe(() => { $kv.set("callback/" + n, 1) })
+				undo(n)
+			}) },
+			aux(n) { $app.auxRunInTransaction((tx) => { $kv.set("aux/" + n, 1); $app.save(new Record($app.findCollectionByNameOrId("probes"), { result: "aux" + n })) }) },
+			auxInside(n) { $app.runInTransaction((tx) => {
+				$app.auxRunInTransaction(() => { $kv.set("auxInside/" + n, 1) })
+				undo(n)
+			}) },
+			ownContext(n) { $app.runInTransaction((tx) => {
+				withCtx(new TimeoutContext(5), "ctx/" + n)
+				undo(n)
+			}) },
+		}
+		cronAdd("run", "0 0 1 1 *", async () => {
+			for (const n of ["kept", "undone"]) {
+				for (const name of Object.keys(tasks)) {
+					try { await tasks[name](n) } catch (err) { try { expectUndo(err) } catch (_) { throw new Error(name + ": " + err) } }
+				}
+			}
+
+			// outside, while a transaction is open
+			let seen, opened
+			const open = new Promise((r) => { opened = r })
+			const tx = $app.runInTransaction.async(async () => { $kv.set("overlap", 1); opened(); await sleep.async(50) })
+			await open
+			seen = $kv.get("overlap")
+			await tx
+			if (seen !== null || $kv.get("overlap") !== 1) throw new Error("overlap: saw " + seen)
+
+			// left behind by a callback: runs once the transaction is over, so outside it
+			let later
+			$app.runInTransaction(() => { later = sleep.async(30).then(() => $kv.set("later", 1)) })
+			await later
+
+			// a context made in a transaction doesn't keep it
+			let ctx
+			$app.runInTransaction(() => { ctx = new TimeoutContext(5); withCtx(ctx, "ctx/first") })
+			withCtx(ctx, "ctx/second")
+
+			// a write through the app outside the transaction, which would hang
+			$app.runInTransaction((tx) => {
+				const r = new Record(tx.findCollectionByNameOrId("probes"), { result: "x" })
+				refused("save", () => $app.save(r))
+				refused("runInTransaction", () => $app.runInTransaction(() => {}))
+				refused("delete", () => $app.delete(r))
+				if ($app.findCollectionByNameOrId("probes").name !== "probes") throw new Error("reads must work")
+				tx.save(r)
+			})
+			$app.save(new Record($app.findCollectionByNameOrId("probes"), { result: "after" }))
+			$kv.set("done", 1)
+		})`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := jsvm.Register(app, jsvm.Config{HooksDir: dir, OnInit: func(rt js.Runtime) {
+		kv.New().BindJS(app, rt)
+		_ = rt.Set("callMe", js.Blocking{Funcs: func(f func() error) error { return f() }})
+		_ = rt.Set("withCtx", js.Blocking{Funcs: func(ctx context.Context, name string) error {
+			return kvv1.Set(extkit.AppFor(ctx, app), name, 1)
+		}})
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.OnBootstrap().Trigger(&core.BootstrapEvent{App: app}, func(*core.BootstrapEvent) error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	ran := make(chan struct{})
+	go func() {
+		defer close(ran)
+		for _, j := range app.Cron().Jobs() {
+			if j.Id() == "run" {
+				j.Run()
+			}
+		}
+	}()
+	select {
+	case <-ran:
+	case <-time.After(20 * time.Second):
+		t.Fatal("hung")
+	}
+	l, err := kvv1.List(app, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, e := range l {
+		if e.Name != "settings" {
+			names = append(names, e.Name)
+		}
+	}
+	want := "async/kept,aux/kept,aux/undone,auxInside/kept,callback/kept,ctx/first,ctx/kept,ctx/second,done," +
+		"hook/after,hook/auxkept,hook/auxundone,hook/kept,hook/x,inner/kept,later,outer/kept,overlap,sync/kept,timer/kept"
+	if got := strings.Join(names, ","); got != want {
+		t.Fatalf("stored\n%s, want\n%s", got, want)
 	}
 }

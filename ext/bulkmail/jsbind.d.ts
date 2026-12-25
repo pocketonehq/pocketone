@@ -59,15 +59,13 @@ declare var $bulkmail: {
    * from it), an email address, a filter (`{ collection, filter, params }`, params bound as `{:name}`), or an array of
    * these. A `key` makes it once per (template, key, address): a repeat queues nothing and counts as skipped. `vars`
    * merge over the template's defaults; `hold` ("10m", "2h"; default none) delays the sends, cancelable under the
-   * template's Sends. It only writes rows: inside `$app.runInTransaction`, pass `app: txApp` and a rollback sends
-   * nothing. Throws when the template isn't transactional and the postal address isn't set.
+   * template's Sends. It only writes rows: inside a transaction it's part of it, and a rollback sends nothing. Throws when the template isn't transactional and the postal address isn't set.
    */
   send(template: string, opts: {
     to: bulkmail.To;
     key?: string;
     vars?: { [name: string]: any };
     hold?: string | number;
-    app?: CoreApp;
   }): { queued: number; skipped: number };
   /** Sending limits: messages per second, per day, and sent today. */
   limits(): { rate: number; daily: number; sentToday: number };

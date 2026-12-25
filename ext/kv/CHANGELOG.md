@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Changed
+
+- `$kv` calls are part of the transaction they're made in, `$app.runInTransaction`'s or a hook's: a rollback undoes them. Before, a write there waited forever.
+
 ## 0.0.1 (2026-11-24)
 
 ### Added

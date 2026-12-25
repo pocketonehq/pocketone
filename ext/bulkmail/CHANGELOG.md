@@ -6,6 +6,18 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Upgrading
+
+- `$bulkmail.send` has no `app` option any more: it's part of the transaction it's called in. Remove `app: txApp` from your calls; one left in is ignored.
+
+### Changed
+
+- `$bulkmail.suppress`, `unsuppress`, `isSuppressed` and `unsubscribe` are part of the transaction they're called in. Before, a write there waited forever.
+
+### Fixed
+
+- Saving Bulk Mail's settings while a transaction called `$bulkmail.send` could leave both waiting forever.
+
 ## 0.2.0 (2026-12-24)
 
 ### Upgrading

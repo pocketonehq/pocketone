@@ -226,7 +226,7 @@ func nativeDone(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 // A function whose first parameter is a context.Context gets one of its own (JS passes the other arguments, or a Go
 // context as the parent): cancelled when the call this code runs for is given up and when the VM closes. When JS
 // passes the parent (a TimeoutContext, a CancelContext), the promise rejects with its cause as soon as it ends,
-// without waiting for the Go function to return.
+// without waiting for the Go function to return. The context carries the transaction the code is part of (tx.go).
 func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 	h := C.avm_handle_of(vm.a, args[0])
 	if h == 0 || vm.handles[h].kind != kindFn {
@@ -278,7 +278,7 @@ func nativeAsync(vm *VM, this JSValue, args []JSValue, ctor bool) JSValue {
 	var unlink []func() bool
 	unlinkOwner := func() bool { return true }
 	if withCtx {
-		ctx, c := context.WithCancelCause(parent)
+		ctx, c := context.WithCancelCause(vm.txCtx(parent))
 		cancel = c
 		unlink = append(unlink, context.AfterFunc(vm.base, func() { c(context.Cause(vm.base)) }))
 		in[0] = reflect.ValueOf(ctx)

@@ -252,8 +252,9 @@ onRecordAfterUpdateSuccess((e) => {
   every call sends.
 - `vars` fill `{{name}}` placeholders, over the template's default vars.
 - `hold` ("10m", "2h"; default now) holds the sends that long; until then **Cancel** on the template's page stops one.
-- `send` returns `{queued, skipped}`. Called inside a transaction (pass the transaction's app as `app`), it sends
-  nothing if the transaction rolls back.
+- `send` returns `{queued, skipped}`. Called inside a transaction (`$app.runInTransaction`, a hook that runs
+  in one), it's part of it: nothing is sent if the transaction rolls back. So are `suppress`, `unsuppress`,
+  `isSuppressed` and `unsubscribe`. Start, pause, resume and cancel campaigns after the transaction.
 - It throws for an unknown template, a template that can't render, or a marketing template while the postal address
   is missing. Suppressed addresses and addresses unsubscribed from the template's topic are skipped with a reason.
 - Template sends go out first, ahead of campaigns, under the same rate and daily limit. A template that isn't

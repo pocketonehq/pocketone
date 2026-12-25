@@ -127,7 +127,15 @@ your page code decides what, if anything, they see.
   The `kv:` prefix keeps your names apart from PocketBase's own rows (its `settings`) and from rows other extensions
   keep there. Read and write through `$kv` or the helpers, never the table.
 - **Transactions:** the Go helpers take any `core.App`, so inside `app.RunInTransaction` pass the transaction's app and
-  the write is part of it. `$kv`, like `$app`, writes through the main app.
+  the write is part of it. In JavaScript, `$kv` is part of the transaction it's called in, a `$app.runInTransaction`
+  callback's or a hook's:
+
+  ```js
+  $app.runInTransaction((txApp) => {
+    txApp.save(record)
+    $kv.set("storytime/last", record.id) // undone if the transaction fails
+  })
+  ```
 - **Turning it off:** `kv: {enabled: false}` in `pocketone.yaml` removes `$kv` and the API. The Go helpers keep
   working, since they need nothing but the database.
 

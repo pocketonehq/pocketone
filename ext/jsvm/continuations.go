@@ -6,6 +6,7 @@ import (
 	"sync/atomic"
 	"unsafe"
 
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	lib "pocketone.dev/quickjs"
 	"pocketone.dev/quickjs/libc"
 )
@@ -32,9 +33,19 @@ type origin struct {
 
 // handlerApp is the $app of one handler run (the transaction's, in a transaction), nil standing for the app's own.
 type handlerApp struct {
-	v    JSValue
-	refs int
-	over atomic.Bool // the handler returned: its transaction may have ended, so what still runs gets the app's own
+	v     JSValue
+	app   core.App    // v's app; in a runInTransaction callback the transaction's, though $app isn't
+	outer *handlerApp // a runInTransaction callback's: the one around it, for what still runs once it's over
+	refs  int
+	over  atomic.Bool // the handler returned: its transaction may have ended, so what still runs gets the app's own
+}
+
+// live is a, or once that's over the nearest one around it that isn't.
+func (a *handlerApp) live() *handlerApp {
+	for a != nil && a.over.Load() {
+		a = a.outer
+	}
+	return a
 }
 
 func (vm *VM) release(a *handlerApp) {
@@ -43,6 +54,7 @@ func (vm *VM) release(a *handlerApp) {
 	}
 	if a.refs--; a.refs == 0 {
 		vm.free_(a.v)
+		vm.release(a.outer)
 	}
 }
 
@@ -55,9 +67,7 @@ func (a *handlerApp) hold() *handlerApp {
 
 // inApp runs f with $app set to a's.
 func (vm *VM) inApp(a *handlerApp, f func()) {
-	if a != nil && a.over.Load() {
-		a = nil
-	}
+	a = a.live()
 	if a == vm.app {
 		f()
 		return

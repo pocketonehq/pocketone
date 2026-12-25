@@ -953,7 +953,8 @@ err := app.RunInTransaction(func(txApp core.App) error {
 })
 ```
 
-Inside the function, use `txApp` for everything; `$app` would wait for the transaction's own lock. Keep it short:
+Inside the function, use `txApp` for everything you save: `$app.save()` throws in JavaScript, and in Go `app.Save` waits
+forever for the transaction's own lock. `$kv` and `$bulkmail.send` are part of the transaction by themselves. Keep it short:
 SQLite allows one writer at a time, so a long transaction holds up every other save.
 
 ## Queries and raw SQL
@@ -1451,7 +1452,15 @@ your page code decides what, if anything, they see.
   The `kv:` prefix keeps your names apart from PocketBase's own rows (its `settings`) and from rows other extensions
   keep there. Read and write through `$kv` or the helpers, never the table.
 - **Transactions:** the Go helpers take any `core.App`, so inside `app.RunInTransaction` pass the transaction's app and
-  the write is part of it. `$kv`, like `$app`, writes through the main app.
+  the write is part of it. In JavaScript, `$kv` is part of the transaction it's called in, a `$app.runInTransaction`
+  callback's or a hook's:
+
+  ```js
+  $app.runInTransaction((txApp) => {
+    txApp.save(record)
+    $kv.set("storytime/last", record.id) // undone if the transaction fails
+  })
+  ```
 - **Turning it off:** `kv: {enabled: false}` in `pocketone.yaml` removes `$kv` and the API. The Go helpers keep
   working, since they need nothing but the database.
 
@@ -2516,6 +2525,23 @@ error (`too many JS calls are waiting` in the request log) and open connections 
 Two things to watch:
 - After a call that waits, other requests may have run in between, so a global may have changed.
 - A transaction holds SQLite's write lock, so keep it short across `await`s.
+
+### Transactions
+
+Inside `$app.runInTransaction`, save with the callback's app. `$kv` and `$bulkmail.send` are part of the transaction by
+themselves:
+
+```js
+$app.runInTransaction((txApp) => {
+  txApp.save(order)
+  $kv.set("shop/last-order", order.id)
+  $bulkmail.send("receipt", { to: order.get("email"), key: order.id })
+}) // if it fails, nothing is saved or sent
+```
+
+The same goes for hooks that `txApp.save(order)` sets off: they run inside the transaction. `$app.save()` in the callback
+throws, since it would wait for the transaction to end. Work the callback starts but doesn't await runs outside the
+transaction once that has ended.
 
 ### Timers
 
@@ -16559,7 +16585,7 @@ e, found, err := kvv1.Lookup(app, "storytime/settings") // the raw entry, with c
 
 Declare `WorksWith: extkit.IDs("kv/v1")` when you do.
 
-**From page code and pb_hooks**, the provider gives `$kv` (sync, local):
+**From page code and pb_hooks**, the provider gives `$kv` (sync, local; inside a transaction, part of it):
 
 ```js
 const settings = $kv.get("storytime/settings") ?? defaults // the parsed value, or null
@@ -27299,6 +27325,8 @@ func (p *Extension) Register(app core.App, cfg extkit.Config) error {
 // optional: a $hello global in the app's JS hooks
 func (p *Extension) BindJS(app core.App, rt js.Runtime) { /* rt.Set("$hello", ...) */ }
 
+// (a Go function there that takes a ctx first uses extkit.AppFor(ctx, app), so it's part of its caller's transaction)
+
 // optional: its TypeScript declarations, added to each app's types.d.ts
 func (p *Extension) TypeScript() string { return `declare var $hello: { greet(name: string): string };` }
 ```
@@ -29510,8 +29538,9 @@ onRecordAfterUpdateSuccess((e) => {
   every call sends.
 - `vars` fill `{{name}}` placeholders, over the template's default vars.
 - `hold` ("10m", "2h"; default now) holds the sends that long; until then **Cancel** on the template's page stops one.
-- `send` returns `{queued, skipped}`. Called inside a transaction (pass the transaction's app as `app`), it sends
-  nothing if the transaction rolls back.
+- `send` returns `{queued, skipped}`. Called inside a transaction (`$app.runInTransaction`, a hook that runs
+  in one), it's part of it: nothing is sent if the transaction rolls back. So are `suppress`, `unsuppress`,
+  `isSuppressed` and `unsubscribe`. Start, pause, resume and cancel campaigns after the transaction.
 - It throws for an unknown template, a template that can't render, or a marketing template while the postal address
   is missing. Suppressed addresses and addresses unsubscribed from the template's topic are skipped with a reason.
 - Template sends go out first, ahead of campaigns, under the same rate and daily limit. A template that isn't
@@ -31075,6 +31104,10 @@ routerAdd("GET", "/post/{slug}", async (e) => {
 - After an `await`, other requests may have run, but `$app` is still the handler's own (the transaction's, in a
   transaction), as `e.app` is. Work the handler leaves behind when it returns gets the app's `$app`. Keep transactions
   short across `await`s (they hold SQLite's write lock).
+- In a `$app.runInTransaction((txApp) => ...)` callback, `$app` is the app outside the transaction, as in PocketBase, and
+  PocketOne's own calls (`$kv`, `$bulkmail.send`) are part of the transaction. A plain `$app.save()` there, which would
+  wait for the transaction forever, throws; use `txApp.save()`. `$app.save.async()` and SQL written through `$app.db()`
+  aren't checked and still wait.
 - Requests can share a promise (`cache ??= load()`). If the client whose request started the work leaves, the work goes
   on for the others that wait for it. If none does, it stops at its next `await` and goes on when a later request awaits
   the promise. A shared promise that waits for a `setTimeout` is the exception: the timer goes with the request that set
@@ -31226,6 +31259,19 @@ Extensions plug in through `Config.Extensions` with the engine-neutral types in
 - `OnLoad(rt, root, file, content)`: wrap loading each hook file.
 
 `js.Run(app, fn)` runs Go code on the app's VM; a `js.Func` kept from JS can be called from any goroutine.
+
+**Transactions.** The context the engine gives a Go function also carries the transaction the calling JS runs in: a
+`$app.runInTransaction` callback's, a hook's or a migration's. Read and write the database through `extkit.AppFor`, and
+your calls are part of it, with nothing to pass from JS:
+
+```go
+n.Set("log", js.Blocking{Funcs: func(ctx context.Context, note string) error {
+	return save(extkit.AppFor(ctx, app), note) // the transaction's app, or app outside one
+}})
+```
+
+It holds for the length of the call: background work uses `app`. Don't join a call that talks to another service, which a
+rollback can't undo and which would hold the write lock while it waits.
 
 To make your extension's calls cancellable, give the Go function a `ctx context.Context` first parameter. JS passes
 the other arguments and the engine fills in the context, which is cancelled when the request is given up.
@@ -41690,20 +41736,19 @@ Returns `string`.
 ### $bulkmail.send()
 
 ```ts
-$bulkmail.send(template: string, opts: { to: bulkmail.To; key?: string; vars?: { [name: string]: any }; hold?: string | number; app?: CoreApp; }): { queued: number; skipped: number }
+$bulkmail.send(template: string, opts: { to: bulkmail.To; key?: string; vars?: { [name: string]: any }; hold?: string | number; }): { queued: number; skipped: number }
 ```
 
 Sends a mail template (by name or id) to whoever `to` names: a record (its email field; `{{record.*}}` renders
 from it), an email address, a filter (`{ collection, filter, params }`, params bound as `{:name}`), or an array of
 these. A `key` makes it once per (template, key, address): a repeat queues nothing and counts as skipped. `vars`
 merge over the template's defaults; `hold` ("10m", "2h"; default none) delays the sends, cancelable under the
-template's Sends. It only writes rows: inside `$app.runInTransaction`, pass `app: txApp` and a rollback sends
-nothing. Throws when the template isn't transactional and the postal address isn't set.
+template's Sends. It only writes rows: inside a transaction it's part of it, and a rollback sends nothing. Throws when the template isn't transactional and the postal address isn't set.
 
 | Parameter | Type | |
 |---|---|---|
 | `template` | `string` |  |
-| `opts` | `{ to: bulkmail.To; key?: string; vars?: { [name: string]: any }; hold?: string \| number; app?: CoreApp; }` |  |
+| `opts` | `{ to: bulkmail.To; key?: string; vars?: { [name: string]: any }; hold?: string \| number; }` |  |
 
 Returns `{ queued: number; skipped: number }`.
 
@@ -41756,7 +41801,8 @@ Everything the [Key-Value Store](https://pocketone.dev/docs/extensions/kv) exten
 The app's key-value store (ext/kv, the kv/v1 contract): named JSON values kept without a collection or a migration,
 in PocketBase's _params, so they ride along in backups. Names are 1 to 128 characters: letters, digits and
 _ - . : / , starting with a letter or digit; start yours with a prefix of your own ("myapp/settings"). Values are any
-JSON up to 1 MiB. Every call is local and sync.
+JSON up to 1 MiB. Every call is local and sync. Inside a transaction (a $app.runInTransaction callback, a hook that
+runs in one) a call is part of it: it reads what the transaction wrote, and a rollback undoes it.
 
 ### $kv.get()
 
@@ -41793,6 +41839,13 @@ Stores a value under a name, replacing any value it had.
 
 ```js
 $kv.set("myapp/settings", { theme: "dark", lastRun: new Date().toISOString() })
+```
+
+```js
+$app.runInTransaction((txApp) => {
+  txApp.save(record)
+  $kv.set("myapp/last", record.id) // undone if the transaction fails
+})
 ```
 
 Go: [`kvv1.Set`](https://pocketone.dev/docs/contracts/kv/v1#go-set).

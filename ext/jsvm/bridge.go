@@ -624,7 +624,7 @@ func avmGoGet(ctx *JSContext, h uint32, key string, out *JSValue) (rc int32) {
 	nx := isNext(recv.Type(), key)
 	waits := nx || readsBody(recv, key) || vm.handles[h].blocking || (vm.cfg.Blocking != nil && vm.cfg.Blocking(recv.Type()))
 	if fn := v; waits && isPlainFunc(&fn) {
-		hh, err := vm.newHandle(entry{v: fn, kind: kindFn, bytes: handleBase, blocking: true, next: nx})
+		hh, err := vm.newHandle(entry{v: fn, kind: kindFn, bytes: handleBase, blocking: true, next: nx, check: vm.outsideTx(recv, key)})
 		if err != nil {
 			vm.throw(err)
 			return -1
@@ -779,6 +779,11 @@ func avmGoCall(ctx *JSContext, h uint32, this JSValue, args []JSValue, ctor bool
 	if e.kind == kindNative {
 		return e.native(vm, this, args, ctor)
 	}
+	if e.check != nil {
+		if err := e.check(); err != nil {
+			return vm.throw(err)
+		}
+	}
 	in, err := vm.goArgs(e.v.Type(), args)
 	if err != nil {
 		return vm.throw(err)
@@ -798,11 +803,16 @@ func avmGoCall(ctx *JSContext, h uint32, this JSValue, args []JSValue, ctor bool
 //
 // A function whose first parameter is a context.Context gets the context of the call this code runs for
 // (ownerCtx: cancelled when the call is given up) unless JS passes a Go context itself; JS passes the other arguments.
+// Either way it carries the transaction this code is part of (tx.go).
 func (vm *VM) goArgs(ft reflect.Type, args []JSValue) ([]reflect.Value, error) {
 	if vm.suppliesCtx(ft, args) {
-		return vm.goArgsFrom(ft, 1, args, reflect.ValueOf(vm.ownerCtx(vm.cur)))
+		return vm.goArgsFrom(ft, 1, args, reflect.ValueOf(vm.txCtx(vm.ownerCtx(vm.cur))))
 	}
-	return vm.goArgsFrom(ft, 0, args)
+	in, err := vm.goArgsFrom(ft, 0, args)
+	if err == nil && ft.NumIn() > 0 && ft.In(0) == contextType {
+		in[0] = reflect.ValueOf(vm.txCtx(in[0].Interface().(context.Context)))
+	}
+	return in, err
 }
 
 var contextType = reflect.TypeOf((*context.Context)(nil)).Elem()
@@ -955,9 +965,13 @@ func (vm *VM) callRef(ctx context.Context, r *jsRef, args []reflect.Value, ft re
 	} else if ctx != nil {
 		defer vm.endRequest(o)
 	}
+	ended := func() {}
+	defer func() { ended() }()
 	derr := vm.do(on, goid, func() {
 		vm.cur = o
-		s, wait := vm.callHere(r.v, args, resT)
+		var s settled
+		var wait chan settled
+		ended = vm.inTx(args, func() { s, wait = vm.callHere(r.v, args, resT) })
 		if wait != nil {
 			ch = wait
 		} else {
