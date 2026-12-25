@@ -43,7 +43,7 @@ func TestSuperdashRestore(t *testing.T) {
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
-	s.Page(page, super, 200, []string{"on the server&#39;s disk", "not uploaded files", `name="at" step="1"`, "Keep the history in my own S3 bucket"}, []string{"isn't built yet", "Last restore"})
+	s.Page(page, super, 200, []string{"on the server&#39;s disk", "not uploaded files", `name="at" required step="1"`, "Keep the history in my own S3 bucket"}, []string{"isn't built yet", "Last restore"})
 
 	// the last restore, with the moment just before it
 	last := func(l litestream.LastRestore) {

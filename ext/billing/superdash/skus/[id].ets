@@ -1,15 +1,23 @@
-<% const { path } = require('billing'); const { sku } = data -%>
+<% const ui = require('ui'); const { path } = require('billing'); const { sku } = data -%>
+<% slot('actions', () => { %><%- ui.button({ label: 'Delete', icon: 'trash-2', href: path('billing', 'skus', sku.id, 'delete') }) %><% }) -%>
 <%- include('problem') %>
 <form method="post" class="settings" data-unsaved>
 <input type="hidden" name="was" value="<%= data.was %>">
-<%- include('inputs', { fields: data.fields, values: data.values, errors: data.errors }) %>
-<div class="bar"><button class="primary">Save</button> <a class="button" href="<%= path('billing', 'skus', sku.id, 'delete') %>">Delete</a></div>
+<%- include('skuform') %>
+<%- ui.buttons(ui.button({ label: 'Save', primary: true })) %>
 </form>
 <h2>Prices</h2>
-<div><div data-prices></div><a href="<%= path('billing', 'skus', sku.id, 'prices') %>" data-check>Check prices</a></div>
+<article><div data-prices></div><a href="<%= path('billing', 'skus', sku.id, 'prices') %>" data-check>Check prices</a></article>
 <% if (data.prices.length) { -%>
-<p class="bar"><% for (const p of data.prices) { const at = path('collections', p.skuCollection), name = p.title || p.name -%>
-<a class="button" href="<%= at %>?q=<%= encodeURIComponent(`sku = '${sku.key}'`) %>"><%= name %> prices</a> <a class="button" href="<%= at %>/new">Add a <%= name %> price</a>
-<% } %></p>
+<%- ui.table({
+  columns: ['Processor', { label: 'Its prices', end: true, unseen: true }],
+  rows: data.prices.map((p) => {
+    const at = path('collections', p.skuCollection), name = p.title || p.name
+    return [name, [
+      ui.button({ label: name + ' prices', small: true, href: `${at}?q=${encodeURIComponent(`sku = '${sku.key}'`)}` }), ' ',
+      ui.button({ label: `Add a ${name} price`, icon: 'plus', small: true, href: at + '/new' }),
+    ]]
+  }),
+}) %>
 <% } -%>
 <script src="<%= asset('/billing/prices.js') %>" defer></script>

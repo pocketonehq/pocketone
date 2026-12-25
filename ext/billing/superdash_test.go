@@ -118,8 +118,8 @@ func TestSuperdashOverview(t *testing.T) {
 	if _, err := d.event("gone"); err == nil {
 		t.Fatal("an unknown subscription was read")
 	}
-	d.Page("/_/billing/", d.super, 200, []string{"<strong>Fake</strong>, takes checkouts, test mode", `<strong>1</strong><a href="/_/billing/customers?status=active">Active</a>`,
-		`<strong>0</strong><a href="/_/billing/customers?status=past_due">Past due</a>`, `href="` + d.at + `">buyer@example.com</a>`, "no such subscription"}, []string{"None lately", "not set up"})
+	d.Page("/_/billing/", d.super, 200, []string{`<strong>Fake</strong></dt><dd><span class="badge ok">Ready</span> <span class="badge info">takes checkouts</span> <span class="badge warn">test mode</span></dd>`, `<a href="/_/billing/customers?status=active">Active</a></span><strong>1</strong>`,
+		`<a href="/_/billing/customers?status=past_due">Past due</a></span><strong>0</strong>`, `href="` + d.at + `">buyer@example.com</a>`, "no such subscription"}, []string{"None lately", "not set up"})
 	user := d.SignedIn(devusers.UserEmail)
 	for _, p := range []string{"", "customers", "skus", "skus/new", "events", "settings", "settings/reconcile"} {
 		d.Page("/_/billing/"+p, user, 404, nil, []string{"buyer@example.com"})
@@ -154,7 +154,7 @@ func TestSuperdashCustomers(t *testing.T) {
 	// someone with nothing yet is found too, to give them something
 	d.Page("/_/billing/customers?q="+devusers.UserEmail, d.super, 200, []string{"<h2>Accounts</h2>", ">" + devusers.UserEmail + "</a>", "No items match."}, nil)
 
-	d.Page(d.at, d.super, 200, []string{"<p>instances 3</p>", "Cancel at period end", "Cancel now", "Change quantity", "Sync", "Refund", "2030-01-02 03:04:05",
+	d.Page(d.at, d.super, 200, []string{"<span>instances</span><strong>3</strong>", "Cancel at period end", "Cancel now", "Change quantity", "Sync", "Refund", "2030-01-02 03:04:05",
 		`href="/_/collections/` + d.buyer.Collection().Id + "/records/" + d.buyer.Id + `"`}, []string{">Resume<", ">Revoke<"})
 	d.Page("/_/billing/customers/users/nobody", d.super, 404, nil, nil)
 	d.Page("/_/billing/customers/nothing/nobody", d.super, 404, nil, nil)
@@ -216,7 +216,7 @@ func TestSuperdashActions(t *testing.T) {
 	res := d.post(action("sync"), nil)
 	d.Saved(res)
 	is("past_due", 2, 2)
-	d.Page(d.at, superdashtest.After(d.super, res), 200, []string{"Synced: past due, quantity 2.", `<span class="wrong">past due</span>`}, nil)
+	d.Page(d.at, superdashtest.After(d.super, res), 200, []string{"Synced: past due, quantity 2.", `<span class="badge bad">past due</span>`}, nil)
 
 	d.Page(action("refund"), d.super, 200, []string{"refund the latest payment in full", "doesn&#39;t cancel"}, nil)
 	if len(d.proc.refunds) != 0 {
@@ -259,7 +259,7 @@ func TestSuperdashGrant(t *testing.T) {
 	if d.instances() != 7 {
 		t.Fatalf("instances: %d", d.instances())
 	}
-	d.Page(d.at, d.super, 200, []string{"a &lt;friend&gt;", ">Revoke<", "<p>instances 7</p>"}, nil)
+	d.Page(d.at, d.super, 200, []string{"a &lt;friend&gt;", ">Revoke<", "<span>instances</span><strong>7</strong>"}, nil)
 
 	for _, it := range d.items() {
 		if it.Kind == billingv1.KindManual {
@@ -283,12 +283,12 @@ func TestSuperdashSKUs(t *testing.T) {
 	at := "/_/billing/skus/" + pro.Id
 	d.Page("/_/billing/skus", d.super, 200, []string{"Pro &lt;1&gt;", "instances 1", `href="` + at + `/prices"`, "/billing/prices.", `href="/_/collections/_billing_events">Fake prices`}, nil)
 	d.Page(at, d.super, 200, []string{"Add a Fake price", "?q=sku%20%3D%20&#39;pro&#39;"}, nil)
-	d.Page(at+"/prices", d.super, 200, []string{"sub_pro", "✓ Price sub_pro"}, []string{"✗"})
+	d.Page(at+"/prices", d.super, 200, []string{"sub_pro", `<span class="badge ok">Price sub_pro</span>`}, []string{"badge bad"})
 	other, err := d.App.FindFirstRecordByData(billing.SKUsCollection, "key", "lifetime")
 	if err != nil {
 		t.Fatal(err)
 	}
-	d.Page("/_/billing/skus/"+other.Id+"/prices", d.super, 200, []string{"✗ the SKU is one-time but this price is recurring"}, nil)
+	d.Page("/_/billing/skus/"+other.Id+"/prices", d.super, 200, []string{`<span class="badge bad">Wrong</span> the SKU is one-time but this price is recurring`}, nil)
 	d.Page("/_/billing/skus/nope", d.super, 404, nil, nil)
 
 	const add = "/_/billing/skus/new"
@@ -344,7 +344,7 @@ func TestSuperdashSettings(t *testing.T) {
 	t.Parallel()
 	d := newDash(t)
 	const at, again = "/_/billing/settings", "/_/billing/settings/reconcile"
-	d.Page(at, d.super, 200, []string{"Ready, test mode, takes checkouts, merchant of record", "webhook?provider=fake", "Checkout processor"}, nil)
+	d.Page(at, d.super, 200, []string{`<span class="badge ok">Ready</span> <span class="badge warn">test mode</span> <span class="badge info">takes checkouts</span> <span class="badge">merchant of record</span>`, "webhook?provider=fake", "Checkout processor"}, nil)
 	d.Saved(d.post(at, d.Form(at, d.super).With("proration", "none", "payFirst", "on")))
 	if s, err := billing.For(d.App).Settings(); err != nil || s.Proration != "none" || !s.PayFirst || !s.Reconcile {
 		t.Fatalf("saved: %+v %v", s, err)

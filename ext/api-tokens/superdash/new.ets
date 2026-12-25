@@ -1,37 +1,33 @@
-<% const { form, rows } = data -%>
+<% const ui = require('ui'); const { form, rows } = data -%>
 <link rel="stylesheet" href="<%= asset('/api-tokens/tokens.css') %>">
 <% if (data.token) { -%>
-<p><strong>Copy the new token now.</strong> It won't be shown again.</p>
-<div class="copy token"><input id="token" class="code" value="<%= data.token %>" readonly aria-label="Token" autocomplete="off"><button type="button" data-copy-from="token">Copy</button></div>
+<%- ui.notice('warn', ui.html('<strong>Copy the new token now.</strong>'), " It won't be shown again.") %>
+<%- ui.code(data.token, { id: 'token' }) %>
 <p>It acts as <strong><%= data.record.ownerEmail || data.record.owner %></strong>. Send it as <code>Authorization: Bearer pbt_…</code>.</p>
-<p><a href="/_/api-tokens/">Back to API tokens</a></p>
+<%- ui.buttons(ui.button({ label: 'Back to API tokens', icon: 'arrow-left', href: '/_/api-tokens/' })) %>
 <% } else { -%>
 <%- include('problem') %>
 <form method="post" class="settings new-token" data-unsaved>
-<label for="name">Name</label>
-<input id="name" name="name" value="<%= form.name %>" placeholder="ci" maxlength="200" required>
-<label for="days">Expires in days</label>
-<input type="number" id="days" name="days" value="<%= form.days %>" min="0" step="any" placeholder="Never">
-<label for="ownerCollection">Owner's collection</label>
-<select id="ownerCollection" name="ownerCollection">
-<% for (const c of data.collections) { %><option value="<%= c %>"<% if (c === form.ownerCollection) { %> selected<% } %>><%= c %></option><% } %>
-</select>
-<label for="owner">Owner</label>
-<input id="owner" name="owner" value="<%= form.owner %>" placeholder="Email or id" autocomplete="off" aria-describedby="owner-help">
-<p class="muted help" id="owner-help">The account the token acts as: its email or id. For a superuser's token, empty means you.</p>
-<h2>What can it do?</h2>
-<label class="check"><input type="checkbox" name="full"<% if (form.full) { %> checked<% } %>> Full rights: everything its owner can do</label>
+<fieldset><legend>Token</legend>
+<%- ui.input({ label: 'Name', name: 'name', value: form.name, placeholder: 'ci', maxlength: 200, required: true }) %>
+<%- ui.input({ label: 'Expires in days', name: 'days', type: 'number', value: form.days, min: 0, step: 'any', placeholder: 'Never' }) %>
+</fieldset>
+<fieldset><legend>Owner</legend>
+<%- ui.select({ label: "Owner's collection", name: 'ownerCollection', value: form.ownerCollection, options: data.collections }) %>
+<%- ui.input({ label: 'Owner', name: 'owner', value: form.owner, placeholder: 'Email or id', autocomplete: 'off', help: "The account the token acts as: its email or id. For a superuser's token, empty means you." }) %>
+</fieldset>
+<fieldset><legend>What can it do?</legend>
+<%- ui.toggle({ label: 'Full rights: everything its owner can do', name: 'full', checked: form.full }) %>
 <div class="scopes">
-<p class="muted"><span data-chosen></span>The token can do only what you choose.</p>
+<p><small><span data-chosen></span>The token can do only what you choose.</small></p>
 <% for (const r of rows) { const level = form.levels[r.name] ?? '', both = r.R && r.W, id = 'level.' + r.name, values = (r.W ?? r.R).values -%>
 <div class="scope">
 <div class="about"><label for="<%= id %>"><strong><%= r.title %></strong><% if (r.title !== r.name) { %> <code><%= r.name %></code><% } %></label>
 <% for (const [s, name] of [[r.R, 'Read only'], [r.W, 'Full access']]) { if (!s) continue -%>
-<p class="muted"><%= both ? name + ': ' : '' %><%= s.description %><% if (s.collections?.length) { %> <span class="line">(only accounts in <%= s.collections.join(', ') %>)</span><% } %></p>
+<p><small><%= both ? name + ': ' : '' %><%= s.description %><% if (s.collections?.length) { %> (only accounts in <%= s.collections.join(', ') %>)<% } %></small></p>
 <% } -%>
 <% if (values) { const only = 'only.' + (r.W ?? r.R).name -%>
-<div class="only"><label for="<%= only %>">Only these (<%= values.description || 'values' %>)</label>
-<input id="<%= only %>" name="<%= only %>" value="<%= form.only[(r.W ?? r.R).name] %>" placeholder="Every one. Or list some, separated by commas" autocomplete="off"></div>
+<div class="only"><%- ui.input({ label: `Only these (${values.description || 'values'})`, name: only, value: form.only[(r.W ?? r.R).name], placeholder: 'Every one. Or list some, separated by commas', autocomplete: 'off' }) %></div>
 <% } -%>
 </div>
 <select id="<%= id %>" name="<%= id %>" aria-label="Access to <%= r.title %>">
@@ -43,7 +39,8 @@
 </div>
 <% } -%>
 </div>
-<div class="bar"><button class="primary">Create token</button> <a class="button" href="/_/api-tokens/">Cancel</a></div>
+</fieldset>
+<%- ui.buttons(ui.button({ label: 'Create token', icon: 'key-round', primary: true }), ui.button({ label: 'Cancel', href: '/_/api-tokens/' })) %>
 </form>
 <script src="<%= asset('/api-tokens/new.js') %>" defer></script>
 <% } -%>

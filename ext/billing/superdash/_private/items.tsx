@@ -1,21 +1,19 @@
 // A table of items: subscriptions, orders and manual grants, each linked to its customer.
 import { date } from 'api'
-import { bad, customerHref, words } from './billing'
+import { badge, link, mono, muted, table } from 'ui'
+import { customerHref, tone, words } from './billing'
 
-export default ({ rows, none = 'No items.' }: { rows: any[]; none?: string }) => rows.length === 0 ? <p class="muted">{none}</p> : (
-  <div class="scroll"><table>
-    <thead><tr>{['Customer', 'SKU', 'Kind', 'Status', 'Quantity', 'Processor', 'Renews / ends', 'Updated'].map((h) => <th scope="col">{h}</th>)}</tr></thead>
-    <tbody>{rows.map((it) => (
-      <tr>
-        <td><a href={customerHref(it.owner_collection, it.owner)}>{it.email || it.owner}</a></td>
-        <td>{it.sku}</td>
-        <td>{it.kind}</td>
-        <td>{bad(it.status) ? <span class="wrong">{words(it.status)}</span> : words(it.status)}</td>
-        <td>{it.quantity || 1}</td>
-        <td>{it.processor || <span class="muted">manual</span>}</td>
-        <td>{date(it.ends_at || it.renews_at)}</td>
-        <td>{date(it.updated)}</td>
-      </tr>
-    ))}</tbody>
-  </table></div>
-)
+export default ({ rows, none = 'No items.' }: { rows: any[]; none?: string }) => table({
+  columns: ['Customer', { label: 'SKU', nowrap: true }, 'Kind', 'Status', { label: 'Quantity', numeric: true }, 'Processor', { label: 'Renews / ends', nowrap: true }, { label: 'Updated', nowrap: true }],
+  rows: rows.map((it) => [
+    link(it.email || it.owner, customerHref(it.owner_collection, it.owner)),
+    mono(it.sku),
+    it.kind,
+    badge(words(it.status), tone(it.status)),
+    it.quantity || 1,
+    it.processor || muted('manual'),
+    date(it.ends_at || it.renews_at).slice(0, 16),
+    date(it.updated).slice(0, 16),
+  ]),
+  empty: none,
+})

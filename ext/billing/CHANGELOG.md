@@ -13,6 +13,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
   - A search in Customers also finds accounts that have bought nothing, so you can grant them a SKU.
   - SKUs have a form of their own, and deleting one says how many items have it.
   - An event opens in full, and Events can show one processor's.
+- The Billing pages are built from Superdash's components: statuses are badges, the overview's totals and a customer's entitlements are numbers at a glance, and an item's actions are in a menu on its row.
 
 ## 0.2.0 (2026-12-24)
 

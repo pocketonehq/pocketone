@@ -110,5 +110,5 @@ export const actions: { [name: string]: Action } = {
 
 /** An item's actions, as links to the page that asks first. */
 export const offered = (c: Customer, it: any) => Object.entries(actions).filter(([, a]) => a.when(it))
-  .map(([name, a]) => ({ label: a.label, href: `${customerHref(c.collection, c.id, name)}?item=${encodeURIComponent(it.id)}` }))
+  .map(([name, a]) => ({ label: a.label, danger: a.danger, href: `${customerHref(c.collection, c.id, name)}?item=${encodeURIComponent(it.id)}` }))
 export const processor = (ctx: pages.Context, it: any) => (it.processor ? title(ctx, it.processor) : '')

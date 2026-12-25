@@ -46,6 +46,10 @@ export const words = (status: string) => status.replace(/_/g, ' ')
 /** Statuses someone may have to do something about. */
 export const bad = (status: string) => ['past_due', 'unpaid', 'disputed'].includes(status)
 
+/** The color of a status's badge. */
+export const tone = (status: string): 'ok' | 'bad' | 'warn' | 'info' | undefined =>
+  bad(status) ? 'bad' : ['active', 'paid'].includes(status) ? 'ok' : status === 'trialing' ? 'info' : ['cancelling', 'paused', 'partially_refunded'].includes(status) ? 'warn' : undefined
+
 /** { instances: 2, seats: 5 } as "instances 2, seats 5", for a number of units. */
 export const grants = (g: { [name: string]: number } | null, units = 1) =>
   Object.entries(g ?? {}).map(([name, n]) => `${name} ${typeof n === 'number' ? n * units : JSON.stringify(n)}`).join(', ')

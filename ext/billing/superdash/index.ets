@@ -1,13 +1,16 @@
-<% const { num } = require('api'); const { checkout, processors } = data.procs -%>
+<% const { num } = require('api'), ui = require('ui'); const { checkout, processors } = data.procs -%>
 <% if (!processors.length) { -%>
-<p class="err">No payment processor is installed. Manual grants work. To sell, add a processor extension (Stripe, Paddle, Creem) to this app's build.</p>
-<% } else { -%>
-<p>Payment processors: <% processors.forEach((p, i) => { %><%= i ? '; ' : '' %><strong><%= p.title || p.name %></strong><%= p.name === checkout ? ', takes checkouts' : '' %><%= p.sandbox ? ', test mode' : '' %><% if (!p.configured) { %>, <span class="wrong">not set up</span><% } %><% }) %>. <a href="/_/billing/settings">Settings</a></p>
+<%- ui.notice('warn', "No payment processor is installed. Manual grants work. To sell, add a processor extension (Stripe, Paddle, Creem) to this app's build.") %>
 <% } -%>
-<div class="tiles">
-<% for (const t of data.totals) { %><div class="tile"><strong><%= num(t.n) %></strong><a href="/_/billing/customers?status=<%= t.status %>"><%= t.label %></a></div>
+<%- ui.stats(...data.totals.map((t) => ui.stat(ui.link(t.label, '/_/billing/customers?status=' + t.status), num(t.n)))) %>
+<% if (processors.length) { -%>
+<%- ui.heading('Payment processors', ui.button({ label: 'Settings', icon: 'settings', href: '/_/billing/settings' })) %>
+<%- ui.list(processors.map((p) => [ui.html(`<strong>${ui.escape(p.title || p.name)}</strong>`), [
+  p.configured ? ui.badge('Ready', 'ok') : ui.badge('not set up', 'bad'),
+  p.name === checkout ? [' ', ui.badge('takes checkouts', 'info')] : '',
+  p.sandbox ? [' ', ui.badge('test mode', 'warn')] : '',
+]])) %>
 <% } -%>
-</div>
 <h2>Latest changes</h2>
 <%- include('items', { rows: data.items }) %>
 <h2>Webhook errors</h2>

@@ -1,22 +1,21 @@
-<% const h = data.history -%>
+<% const ui = require('ui'), h = data.history -%>
 <h2>Restore the database</h2>
 <% if (h.failed) { -%>
-<div class="err" role="alert">The history can't be read: <%= h.failed %></div>
+<div role="alert">The history can't be read: <%= h.failed %></div>
 <% } else if (h.restoring) { -%>
 <%- include('restoring') %>
 <% } else if (!h.from) { -%>
-<p class="muted">No history yet. It starts with the first change to the database.</p>
+<%- ui.empty({ title: 'No history yet.', text: 'It starts with the first change to the database.', icon: 'history' }) %>
 <% } else { -%>
 <p>To any second from <%= h.from %> to <%= h.to %>. The history is kept <%= h.place %>. It covers records, collections and settings, not uploaded files.</p>
 <% if (h.last?.error) { -%>
-<div class="err">The last restore, on <%= h.last.done %>, failed: <%= h.last.error %></div>
+<div role="alert">The last restore, on <%= h.last.done %>, failed: <%= h.last.error %></div>
 <% } else if (h.last) { -%>
-<p class="done">Last restore: to <%= h.last.at %>, on <%= h.last.done %>.<% if (h.last.before) { %> <a href="?at=<%= h.last.before %>">Use the time just before it</a><% } %></p>
+<div role="status">Last restore: to <%= h.last.at %>, on <%= h.last.done %>.<% if (h.last.before) { %> <a href="?at=<%= h.last.before %>">Use the time just before it</a><% } %></div>
 <% } -%>
 <form action="/_/litestream/restore" class="settings">
-<label for="at">Restore to (UTC)</label>
-<input type="datetime-local" id="at" name="at" step="1" min="<%= h.min %>" max="<%= h.max %>" value="<%= h.at %>" required>
-<div class="bar"><button>Restore</button></div>
+<%- ui.input({ label: 'Restore to (UTC)', name: 'at', type: 'datetime-local', step: 1, min: h.min, max: h.max, value: h.at, required: true }) %>
+<%- ui.buttons(ui.button({ label: 'Restore', icon: 'history' })) %>
 </form>
 <% } -%>
 <h2>Settings</h2>

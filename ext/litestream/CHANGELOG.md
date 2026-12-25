@@ -10,6 +10,7 @@ Sections named after a PocketOne release are from before extensions had versions
 ### Added
 
 - System → Point-in-time restore in [Superdash](../superdash/README.md): how far back the history goes, restoring to a moment, and where the history is kept. This replaces what the extension showed in PocketBase's dashboard, which is gone. Times are in UTC, and restoring asks on a page of its own first.
+- The Point-in-time restore page is built from Superdash's components.
 
 ## 0.1.0 (2026-12-24)
 

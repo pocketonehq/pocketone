@@ -38,11 +38,11 @@ func site(t *testing.T, cfg apitokens.Config) (*superdashtest.Site, *apitokens.T
 // secretOn is the token the page shows, which has to be there once.
 func secretOn(t *testing.T, page string) string {
 	t.Helper()
-	_, rest, found := strings.Cut(page, `value="`+apitokens.Prefix)
+	_, rest, found := strings.Cut(page, `<pre id="token" tabindex="0">`+apitokens.Prefix)
 	if !found {
 		t.Fatalf("no token in\n%s", page)
 	}
-	random, _, _ := strings.Cut(rest, `"`)
+	random, _, _ := strings.Cut(rest, `<`)
 	secret := apitokens.Prefix + random
 	if strings.Count(page, secret) != 1 {
 		t.Fatal("the token is on the page more than once")

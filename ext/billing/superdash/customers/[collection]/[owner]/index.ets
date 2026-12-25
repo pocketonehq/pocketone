@@ -1,35 +1,30 @@
 <%
-const { date } = require('api')
-const { bad, customerHref, grants, path, words } = require('billing')
+const { date, num } = require('api'), ui = require('ui')
+const { customerHref, path, tone, words } = require('billing')
 const { offered, processor } = require('customer')
 const { c } = data
+const totals = Object.entries(c.totals ?? {})
 -%>
-<% if (c.account) { -%>
-<p class="bar">
-<a class="button primary" href="<%= customerHref(c.collection, c.id, 'grant') %>">Grant a SKU</a>
-<a class="button" href="<%= path('collections', c.collection, 'records', c.id) %>">Open record</a>
-</p>
-<% } else { -%>
-<p class="err">This account was deleted. Its items are still here.</p>
+<% if (c.account) { slot('actions', () => { -%>
+<%- ui.button({ label: 'Open record', icon: 'user', href: path('collections', c.collection, 'records', c.id) }) %>
+<%- ui.button({ label: 'Grant a SKU', icon: 'plus', primary: true, href: customerHref(c.collection, c.id, 'grant') }) %>
+<% }) } else { -%>
+<%- ui.notice('warn', 'This account was deleted. Its items are still here.') %>
 <% } -%>
 <h2>Entitlements</h2>
-<p><%= grants(c.totals) || 'Nothing active.' %></p>
+<% if (totals.length) { %><%- ui.stats(...totals.map(([name, n]) => ui.stat(name, typeof n === 'number' ? num(n) : JSON.stringify(n)))) %><% } else { %><p><small>Nothing active.</small></p><% } -%>
 <h2>Items</h2>
-<% if (!c.items.length) { %><p class="muted">No items.</p><% } else { -%>
-<div class="scroll"><table>
-<thead><tr><th scope="col">SKU</th><th scope="col">Kind</th><th scope="col">Status</th><th scope="col">Quantity</th><th scope="col">Processor</th><th scope="col">Renews / ends</th><th scope="col">Note</th><th scope="col">Actions</th></tr></thead>
-<tbody>
-<% for (const it of c.items) { -%>
-<tr>
-<td><%= it.sku %><% if (!it.active) { %> <span class="muted">(inactive)</span><% } %></td>
-<td><%= it.kind %></td>
-<td><span<% if (bad(it.status)) { %> class="wrong"<% } %>><%= words(it.status) %></span></td>
-<td><%= it.quantity %></td>
-<td><% if (it.processor) { %><%= processor(ctx, it) %><br><span class="muted"><%= it.externalId %></span><% } else { %><span class="muted">manual</span><% } %></td>
-<td><%= date(it.endsAt || it.renewsAt) %></td>
-<td><%= it.note %></td>
-<td><% offered(c, it).forEach((a, i) => { %><%= i ? ' · ' : '' %><a href="<%= a.href %>"><%= a.label %></a><% }) %></td>
-</tr>
-<% } -%>
-</tbody></table></div>
-<% } -%>
+<%- ui.table({
+  columns: [{ label: 'SKU', nowrap: true }, 'Kind', 'Status', { label: 'Quantity', numeric: true }, 'Processor', { label: 'Renews / ends', nowrap: true }, 'Note', { label: 'Actions', end: true, unseen: true }],
+  rows: c.items.map((it) => [offered(c, it), it]).map(([can, it]) => [
+    [ui.mono(it.sku), it.active ? '' : [' ', ui.muted('(inactive)')]],
+    it.kind,
+    ui.badge(words(it.status), tone(it.status)),
+    it.quantity,
+    it.processor ? [processor(ctx, it), ui.html('<br>'), ui.muted(it.externalId)] : ui.muted('manual'),
+    date(it.endsAt || it.renewsAt),
+    it.note,
+    can.length ? ui.menu({ title: 'Actions for ' + it.sku }, ...can.map((a) => ui.button({ label: a.label, href: a.href, danger: a.danger }))) : '',
+  ]),
+  empty: 'No items.',
+}) %>
