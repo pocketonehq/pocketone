@@ -27,8 +27,7 @@ subscription, order or manual grant), `_billing_events` (every webhook) and `_bi
 
 ## Configure
 
-Open **Billing → Settings** in the dashboard. It links to each processor's own page under
-**Settings → Extensions**.
+Open **Billing → Settings** in the dashboard. It links to each processor's own tab, where its keys are.
 
 | Setting | What it does |
 |---|---|
@@ -44,7 +43,7 @@ start with the app's [API URL](../api-url/README.md), else the Application URL.
 
 SKUs live in `_billing_skus`. Add them under **Billing → SKUs**: `key` is the SKU, and `grants` lists what one unit
 grants (`{"instances": 1}`). Each processor keeps its own prices for them, in its own collection (`_stripe_skus`:
-`sku` → `price_id`), linked from that page; a SKU can have several prices at a processor, and the one marked `sells`
+`sku` → `price_id`), linked from that page (**Stripe prices**); a SKU can have several prices at a processor, and the one marked `sells`
 takes new checkouts. Billing → SKUs checks each price at its processor: that it exists and matches the SKU's kind.
 
 ## Use
@@ -81,17 +80,24 @@ after, so you can provision or tear down what was paid for.
 A webhook never trusts its payload. Billing reads the subscription or order back from the processor and writes what
 it finds. Webhooks can arrive twice or out of order and the result is the same.
 
-In the dashboard, **Billing** shows recent changes and webhook errors. Each customer page lists their entitlements
-and items, with actions (cancel, resume, change quantity, sync, refund) and manual grants for comps and support.
+In the dashboard, **Billing** has these tabs, for superusers:
+
+| Tab | What it does |
+|---|---|
+| Overview | How many items are active, trialing, past due, cancelling or paid; which processors are installed and set up; the latest changes and webhook errors. |
+| Customers | Search by email, account, subscription or customer id. A customer's page lists their entitlements and items, with cancel, resume, change quantity, sync and refund, and grants for comps and support. Each action says what it will do before it does it. |
+| SKUs | Add, edit and delete SKUs, and check their prices at each processor. |
+| Events | Every webhook, all or errors only, and what Billing did with it. |
+| Settings | The processors, Reconcile with a dry run, and the settings above. |
 
 ## Integrations
 
 | Extension | How they fit |
 |---|---|
-| [Settings](../settings/README.md) | Billing's settings, on Billing → Settings, and a line with the webhook URL on each processor's page. |
+| [Settings](../settings/README.md) | Billing's settings, on Billing → Settings, and a line with the webhook URL on each processor's page. Without it, Billing → Settings shows only the processors and Reconcile. |
 | [KV](../kv/README.md) | Required: the settings are stored there. |
 | [Contracts](../contracts/README.md) | billing/v1 is what apps call; payments/v1 is what processors provide. |
-| [Superdash](../superdash/README.md) | Its tabs: Billing → Overview, Customers, SKUs, Events, Settings. The pages only say what they will hold so far. |
+| [Superdash](../superdash/README.md) | Its tabs: Billing → Overview, Customers, SKUs, Events, Settings. |
 
 ## Example
 

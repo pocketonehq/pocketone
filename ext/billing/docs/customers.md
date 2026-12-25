@@ -43,25 +43,27 @@ when it returns.
 
 ## The Billing page
 
-The dashboard's **Billing** page is for you and your support team. Open your app's dashboard at
-`https://<your app>/_/` and click **Billing** in the main menu, beside **Collections**, **Logs** and **Settings**:
+The dashboard's **Billing** pages are for you and your support team. Open your app's dashboard at
+`https://<your app>/_/` as a superuser and click **Billing** in the sidebar:
 
-- **Overview**: the latest changes to items, webhook errors, and **Reconcile** (with a dry run).
-- **Customers**: every owner who bought something. A customer's page shows their entitlements and every item with its
-  actions, and a form to grant a SKU.
+- **Overview**: totals, the payment processors, the latest changes to items, and webhook errors.
+- **Customers**: every item, by status or a search. A customer's page shows their entitlements and every item with its
+  actions, and **Grant a SKU**.
 - **SKUs**: your SKUs, their prices at each processor, checked.
 - **Events**: every webhook Billing received and what it did with it.
-- **Settings**: Billing's settings, and links to each processor's.
+- **Settings**: the processors, with a link to each one's settings, **Reconcile** (with a dry run), and Billing's settings.
 
 On a subscription, a superuser can cancel (at the period end or now), resume, and set the quantity. On a paid item,
-**Sync** reads it from the processor again and **Refund** asks the processor to refund it in full. Some processors
+**Sync** reads it from the processor again and **Refund** asks the processor to refund it in full: the order, or a
+subscription's latest payment. Each action opens a page that says what will happen, and nothing changes until you confirm it there. Some processors
 approve refunds themselves, so a refund can stay pending until they do; the item changes when their webhook arrives.
 A partial refund is a call from code: `refund` with an `amount` in minor units (cents).
 
 ## Manual grants
 
-A grant gives a user a SKU without a payment: a comp, a partner, a support credit. On a customer's page, press
-**Grant**, pick the SKU and quantity, and add a note saying why. A grant counts toward entitlements like a
+A grant gives a user a SKU without a payment: a comp, a partner, a support credit. Search for them under **Billing → Customers**
+(accounts that have bought nothing are found too), press **Grant a SKU**, pick the SKU and quantity, and add a note saying
+why. A grant counts toward entitlements like a
 purchase until you **Revoke** it, or until its end date when you set one from code (`endsAt`).
 
 From Go:
@@ -75,5 +77,5 @@ billingv1.Contract.Must(app).Grant(ctx, extkit.Internal, billingv1.GrantInput{
 ## Reconcile
 
 With **Reconcile daily** on, Billing reads every item that hasn't ended from its processor once a day and fixes any
-that drifted, for example after a webhook was missed while your app was down. A superuser can run it on demand with a
-dry run first (`POST /api/_c/billing/v1/reconcile {"dryRun": true}`) to see what it would change.
+that drifted, for example after a webhook was missed while your app was down. A superuser can run it on demand under
+**Billing → Settings → Reconcile**, or from code, with a dry run first (`POST /api/_c/billing/v1/reconcile {"dryRun": true}`) to see what it would change.
