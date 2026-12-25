@@ -1,5 +1,6 @@
+<% const ui = require('ui') -%>
 <%- include('problem') %>
-<form method="post" class="settings" data-unsaved>
+<form method="post" data-unsaved>
 <%- include('inputs', { fields: data.fields, values: data.values, errors: data.errors }) %>
-<button class="primary">Make bucket</button>
+<%- ui.buttons(ui.button({ label: 'Make bucket', primary: true }), ui.button({ label: 'Cancel', href: '/_/llm-search/' })) %>
 </form>

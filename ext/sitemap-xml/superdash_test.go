@@ -17,7 +17,7 @@ func TestSuperdash(t *testing.T) {
 	const at = "/_/sitemap-xml/"
 	s := superdashtest.New(t, nil, kv.New(), settings.New(), sitemapxml.New(sitemapxml.Config{PublicDir: t.TempDir()}))
 	super := s.SignedIn(devusers.SuperuserEmail)
-	s.Page(at, super, 200, []string{`name="skipPublic"`, `<textarea id="urls"`, `<a href="/sitemap.xml">`, "There's no /sitemap.xml now"}, []string{"<pre>"})
+	s.Page(at, super, 200, []string{`name="skipPublic"`, `<textarea id="urls"`, `<a href="/sitemap.xml">`, "There's no /sitemap.xml now"}, []string{"<pre"})
 	s.Page(at, s.SignedIn(devusers.UserEmail), 404, nil, []string{"skipPublic"})
 	if res := s.Do("GET", "/api/_ext/sitemap-xml/file", nil, nil); res.StatusCode != 401 {
 		t.Errorf("a guest's preview: %d", res.StatusCode)
@@ -40,7 +40,7 @@ func TestSuperdash(t *testing.T) {
 // The page shows the app's own file when it has one, and says so.
 func TestSuperdashOwnFile(t *testing.T) {
 	s := superdashtest.New(t, nil, kv.New(), settings.New(), sitemapxml.New(sitemapxml.Config{PublicDir: t.TempDir()}), route{"/sitemap.xml", "my own file"})
-	s.Page("/_/sitemap-xml/", s.SignedIn(devusers.SuperuserEmail), 200, []string{"<pre>my own file</pre>", "Your app serves its own /sitemap.xml"}, nil)
+	s.Page("/_/sitemap-xml/", s.SignedIn(devusers.SuperuserEmail), 200, []string{"<pre tabindex=\"0\">my own file</pre>", "Your app serves its own /sitemap.xml"}, nil)
 }
 
 // route is an app that serves a file of its own.

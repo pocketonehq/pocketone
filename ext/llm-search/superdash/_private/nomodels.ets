@@ -1,14 +1,16 @@
-<%# What's missing while there's no model to choose: list (models.ts), what (embedding or text), then (what waits for one). %>
+<%# What's missing while there's no model to choose: list (models.ts), what (embedding or text), then (what waits for one).
+    No icons: a page also loads this on its own (notice.ts), without the drawings. %>
+<% const ui = require('ui') -%>
 <% if (!list.models.length) { -%>
-<div class="err">
 <% if (list.error) { -%>
-<p>The <%= what %> models couldn't be listed: <%= list.error %>.</p>
+<%- ui.notice('bad', `The ${what} models couldn't be listed: ${list.error}.`) %>
 <% } else if (list.failed.length) { -%>
+<div role="alert">
 <p>There are no <%= what %> models to choose from now. <%= then %></p>
 <%- include('failures', { list }) %>
-<% } else { -%>
-<p>There are no <%= what %> models to choose from yet. Add an AI provider that has them. <%= then %></p>
-<% if (list.setupUrl) { %><a class="button" href="<%= list.setupUrl %>">Add a provider</a><% } -%>
-<% } -%>
 </div>
+<% } else { -%>
+<%- ui.notice('warn', `There are no ${what} models to choose from yet. Add an AI provider that has them. ${then}`,
+  list.setupUrl ? ui.buttons(ui.button({ label: 'Add a provider', href: list.setupUrl })) : '') %>
+<% } -%>
 <% } -%>

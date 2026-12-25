@@ -1,15 +1,12 @@
-<% const { count } = require('api'), Row = require('documentrow'), { documents, model, source } = data -%>
-<link rel="stylesheet" href="<%= asset('/llm-search/style.css') %>">
+<% const { count } = require('api'), row = require('documentrow'), ui = require('ui'), { documents, model, source } = data -%>
 <div data-live>
-<% if (!documents.length) { %><p class="muted">No documents.</p>
+<% if (!documents.length) { %><%- ui.empty({ title: 'No documents.', icon: 'file-text' }) %>
 <% } else { -%>
-<p class="muted"><%= count(data.total, 'document') %></p>
-<div class="scroll"><table>
-<thead><tr><th scope="col">Name</th><% if (!source) { %><th scope="col">Source</th><% } %><th scope="col">Chunks</th><th scope="col">Size</th><th scope="col">Status</th></tr></thead>
-<tbody>
-<% for (const d of documents) { %><%- Row({ d, model, withSource: !source }) %>
-<% } -%>
-</tbody></table></div>
+<p><small><%= count(data.total, 'document') %></small></p>
+<%- ui.table({
+  columns: ['Name', ...(source ? [] : ['Source']), { label: 'Chunks', numeric: true }, { label: 'Size', numeric: true, nowrap: true }, 'Status'],
+  rows: documents.map((d) => row({ d, model, withSource: !source })),
+}) %>
 <%- include('pager', { page: data.page, last: data.last }) %>
 <% } -%>
 </div>

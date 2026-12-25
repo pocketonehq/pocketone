@@ -1,14 +1,8 @@
-.acts{display:flex;gap:6px;justify-content:flex-end}
-.acts .button,.acts button{white-space:nowrap}
-.passage{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 12px 12px;margin:10px 0}
-.passage .bar{margin:6px 0}
-.passage pre{border:0;padding:0;margin:0;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
-.score{margin-left:auto}
-pre.text{white-space:pre-wrap;overflow-wrap:anywhere}
-.asking input,.asking textarea{flex:1 1 320px;width:auto}
-.turn{margin:18px 0}
+/* What only Search's pages have. The rest is the dashboard's kit. */
+.passage pre{margin:0;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.document pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.turns>:first-child{margin-top:16px}
 .answer{overflow-wrap:anywhere}
 .answer.writing{white-space:pre-wrap}
-.drop{border:2px dashed var(--line);border-radius:8px;padding:4px 16px 16px;margin-top:12px}
 .drop.over{border-color:var(--accent)}
-progress{width:100%;max-width:640px;accent-color:var(--accent)}
+progress.whole{width:100%;max-width:640px;height:8px;border-radius:4px}

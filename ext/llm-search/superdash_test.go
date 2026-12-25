@@ -208,7 +208,7 @@ func TestSuperdashSources(t *testing.T) {
 	s := newSite(t)
 	s.bucket("docs")
 	s.add("docs", "a.md", "# Apples\n\nred <b>fruit</b>")
-	s.page("buckets/docs", []string{"a.md", "Waiting for an embedding model", "1 source · 1 document"}, []string{"data-busy"})
+	s.page("buckets/docs", []string{"a.md", "Waiting for an embedding model", "<span>Sources</span><strong>1</strong>", "<span>Documents</span><strong>1</strong>"}, []string{"data-busy"})
 	s.provider()
 	llmsearch.Drain(t, s.App)
 	s.page("buckets/docs", []string{"Ready to search", "New version"}, []string{"data-busy"})
@@ -216,7 +216,7 @@ func TestSuperdashSources(t *testing.T) {
 	s.page("buckets/docs", []string{"data-busy", "Embedding: 0 of 1 chunk"}, nil)
 	s.page("buckets/docs/documents", []string{"2 documents", "a.md", "In line", "Ready"}, nil)
 	s.page("buckets/docs/documents?source=b.md", []string{"1 document", "b.md"}, []string{">a.md<"})
-	s.page("buckets/docs/document?source=a.md&name=a.md", []string{"red &lt;b&gt;fruit&lt;/b&gt;", "1 chunk"}, []string{"<b>fruit", "Open all of it"})
+	s.page("buckets/docs/document?source=a.md&name=a.md", []string{"red &lt;b&gt;fruit&lt;/b&gt;", "<dt>Chunks</dt><dd>1</dd>"}, []string{"<b>fruit", "Open all of it"})
 	for _, path := range []string{"buckets/nope", "buckets/docs/documents?source=nope", "buckets/docs/document?source=a.md&name=nope", "buckets/docs/remove?source=nope"} {
 		s.Page("/_/llm-search/"+path, s.super, 404, nil, nil)
 	}

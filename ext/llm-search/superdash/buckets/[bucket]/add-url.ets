@@ -1,19 +1,15 @@
-<% const kinds = [['', 'Ask its server', 'It\'s a repository when the server says so, and a web page otherwise.'], ['git', 'Git repository', "Its default branch's text files and recent commits (no binaries, lockfiles, node_modules or vendor)."], ['page', 'Web page', "One document: the page's text (HTML as Markdown)."]] -%>
+<%
+const { href } = require('buckets'), ui = require('ui')
+const kinds = [['', 'Ask its server', 'It\'s a repository when the server says so, and a web page otherwise.'], ['git', 'Git repository', "Its default branch's text files and recent commits (no binaries, lockfiles, node_modules or vendor)."], ['page', 'Web page', "One document: the page's text (HTML as Markdown)."]]
+-%>
 <%- include('problem') %>
-<form method="post" class="settings" data-unsaved>
-<label for="url">Address</label>
-<input id="url" name="url" type="url" required value="<%= data.url %>" placeholder="https://pocketone.dev/llms.txt or https://github.com/owner/repo" data-detect="/_/llm-search/detect">
-<fieldset class="group"><legend>Read it as</legend>
-<p class="muted help" data-detected role="status"></p>
-<% for (const [value, label, help] of kinds) { -%>
-<label class="check"><input type="radio" name="kind" value="<%= value %>"<% if (data.kind === value) { %> checked<% } %>> <%= label %></label><p class="muted help"><%= help %></p>
-<% } -%>
-</fieldset>
-<label for="every">Read it again</label>
-<select id="every" name="every">
-<% for (const [value, label] of [['', 'Only when I refresh it'], ['hour', 'Every hour'], ['day', 'Every day'], ['week', 'Every week']]) { %><option value="<%= value %>"<% if (data.every === value) { %> selected<% } %>><%= label %></option><% } %>
-</select>
+<form method="post" data-unsaved>
 <%- include('sure', { name: data.url }) %>
-<button class="primary"><%= data.question ? 'Replace' : 'Add' %></button>
+<%- ui.input({ label: 'Address', name: 'url', type: 'url', required: true, value: data.url, placeholder: 'https://pocketone.dev/llms.txt or https://github.com/owner/repo', 'data-detect': '/_/llm-search/detect' }) %>
+<%- ui.radios({ label: 'Read it as', name: 'kind', value: data.kind,
+  options: kinds.map(([value, label, help]) => ({ value, label: [label, ui.html('<br>'), ui.muted(help)] })),
+  help: ui.html('<span data-detected aria-live="polite"></span>') }) %>
+<%- ui.select({ label: 'Read it again', name: 'every', value: data.every, options: [{ value: '', label: 'Only when I refresh it' }, { value: 'hour', label: 'Every hour' }, { value: 'day', label: 'Every day' }, { value: 'week', label: 'Every week' }] }) %>
+<%- ui.buttons(ui.button({ label: data.question ? 'Replace' : 'Add', primary: true }), ui.button({ label: 'Cancel', href: href(data.b.name, 'add') })) %>
 </form>
 <script src="<%= asset('/llm-search/add.js') %>" defer></script>

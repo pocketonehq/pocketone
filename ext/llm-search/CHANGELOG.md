@@ -12,6 +12,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 - A bucket's documents are listed 100 to a page, and each has a page with its text, chunks, cost and error.
 - **Draw at random** on **Try a search** shows what `$llm.search.sample` returns.
 
+### Changed
+
+- AI → Search in Superdash uses its components: a badge for each status, a bucket's totals as numbers, and numbers right-aligned in the tables.
+
 ## 0.2.0 (2026-12-24)
 
 ### Upgrading

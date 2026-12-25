@@ -1,5 +1,5 @@
 // What Search's pages share: calls to llm.search/v1, addresses, and buckets and sources in words.
-import { count, date, size } from 'api'
+import { count, date } from 'api'
 
 const contract = '/api/_c/llm.search/v1/'
 export const own = '/api/_ext/llm-search/' // this extension's routes for these pages (screens.go)
@@ -103,27 +103,26 @@ export const refreshes: any = {
 }
 export const replaceable = (s: any): boolean => s.kind === 'file' || s.kind === 'zip'
 
-export type State = { text: string; error?: string; bad?: boolean; busy?: boolean }
+/** tone is the color of its badge; without one, something bad is red and something busy blue. */
+export type State = { text: string; error?: string; bad?: boolean; busy?: boolean; tone?: 'ok' | 'warn' | 'info' }
 /** How a source is doing. model is the app's embedding model, '' for none. */
 export function sourceState(s: any, model: string): State {
   if (s.status === 'error') return { text: "Couldn't read it", error: s.error, bad: true }
   if (s.status === 'reading') return { text: 'Reading…', busy: true }
-  if (s.pending && !model) return { text: 'Waiting for an embedding model', error: s.error }
+  if (s.pending && !model) return { text: 'Waiting for an embedding model', error: s.error, tone: 'warn' }
   if (s.pending) return { text: `Embedding: ${s.embedded} of ${count(s.chunks, 'chunk')}`, busy: true, error: s.error }
-  return { text: 'Ready to search', error: s.error }
+  return { text: 'Ready to search', error: s.error, tone: 'ok' }
 }
 /** How a document is doing. */
 export function documentState(d: any, model: string): State {
-  if (d.status === 'ready') return { text: 'Ready' }
+  if (d.status === 'ready') return { text: 'Ready', tone: 'ok' }
   if (d.status === 'error') return { text: 'Failed', error: d.error, bad: true }
-  if (!model) return { text: 'Waiting for an embedding model' }
+  if (!model) return { text: 'Waiting for an embedding model', tone: 'warn' }
   if (d.status === 'embedding' || d.embedded > 0) return { text: `Embedding: ${d.embedded} of ${count(d.chunks, 'chunk')}`, busy: true }
   return { text: 'In line', busy: true }
 }
 export function bucketState(b: any): State {
   if (b.errors) return { text: `${b.errors} failed`, bad: true }
   if (!b.documents) return { text: 'Empty' }
-  return { text: b.pending ? `${count(b.pending, 'document')} waiting to be embedded` : 'Ready to search' }
+  return b.pending ? { text: `${count(b.pending, 'document')} waiting to be embedded`, tone: 'info' } : { text: 'Ready to search', tone: 'ok' }
 }
-
-export const totals = (b: any): string => [count(b.sources, 'source'), count(b.documents, 'document'), count(b.chunks, 'chunk'), size(b.bytes)].join(' · ')

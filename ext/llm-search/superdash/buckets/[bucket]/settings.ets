@@ -1,8 +1,12 @@
-<% const { href } = require('buckets') -%>
+<% const { href } = require('buckets'), ui = require('ui'), { fields, values, errors } = data, limits = (f) => f.key.startsWith('max') -%>
 <%- include('problem') %>
-<form method="post" class="settings" data-unsaved>
+<form method="post" data-unsaved>
 <input type="hidden" name="was" value="<%= data.was %>">
-<%- include('inputs', { fields: data.fields, values: data.values, errors: data.errors }) %>
-<button class="primary">Save</button>
+<%- include('inputs', { fields: fields.filter((f) => !limits(f)), values, errors }) %>
+<fieldset><legend>Limits</legend>
+<%- include('inputs', { fields: fields.filter(limits), values, errors }) %>
+</fieldset>
+<%- ui.buttons(ui.button({ label: 'Save', primary: true })) %>
 </form>
-<p class="bar"><a class="button" href="<%= href(data.b.name, 'delete') %>">Delete bucket</a></p>
+<hr>
+<%- ui.buttons(ui.button({ label: 'Delete bucket', icon: 'trash-2', href: href(data.b.name, 'delete') })) %>
