@@ -55,7 +55,7 @@ module.exports = {
   },
   "jsvm": {
     "path": "/docs/quickjs",
-    "nav": false
+    "nav": true
   },
   "kv": {
     "path": "/docs/kv",

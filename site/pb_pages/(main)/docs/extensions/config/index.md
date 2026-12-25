@@ -69,7 +69,7 @@ app:
   dir: ./pb_data
   hooks_dir: ./pb_hooks
   env_allow: [STRIPE_KEY]
-  js_limits:          # the JS engine's limits for the app
+  js_limits:          # limits on the app's JS; none unless set here
     memory: 128MiB
     task_time: 10s
     await_time: 30m
@@ -123,10 +123,10 @@ The single app, for every command that opens it: data dir, dev mode, encryption,
 | `hooks_pool` | int |  | Only with jsvm: goja: how many JS runtimes are kept ready for hooks. Default 15. The --hooksPool flag wins. |
 | `migrations_dir` | string |  | The migrations folder. Default: pb_migrations next to pb_data. The --migrationsDir flag wins. |
 | `env_allow` | list of string |  | Names from the .env the app and its JS hooks may read. Default none. |
-| `js_limits.memory` | int |  | The app's JS memory: the JS heap plus the Go objects JS holds, such as 128MiB. Default 64MiB. |
-| `js_limits.task_time` | duration |  | JS time one stretch of a task (a request, a hook, a cron job, each part between awaits) may use, Go calls and waits not counted, such as 10s. Default 5s. |
-| `js_limits.task_wall` | duration |  | Wall time one stretch of JS may take, sync Go calls included, such as 60s; an async handler's awaits end a stretch and don't count. Default 30s. |
-| `js_limits.await_time` | duration |  | How long an async handler (a request, a hook, a cron job) may take in all, awaits included, such as 30m; past it, or when the client goes away, the handler stops at its next await. Default 15m. |
+| `js_limits.memory` | int |  | The app's JS memory: the JS heap plus the Go objects JS holds, such as 128MiB. Default no limit. |
+| `js_limits.task_time` | duration |  | JS time one stretch of a task (a request, a hook, a cron job, each part between awaits) may use, Go calls and waits not counted, such as 10s. Default no limit. |
+| `js_limits.task_wall` | duration |  | Wall time one stretch of JS may take, sync Go calls included, such as 60s; an async handler's awaits end a stretch and don't count. Default no limit. |
+| `js_limits.await_time` | duration |  | How long an async handler (a request, a hook, a cron job) may take in all, awaits included, such as 30m; past it, or when the client goes away, the handler stops at its next await. Default no limit. |
 
 #### `server:`
 

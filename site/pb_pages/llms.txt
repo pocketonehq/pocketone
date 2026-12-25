@@ -33,7 +33,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 
 - [Hooks](https://pocketone.dev/docs/hooks): Run your own code when something happens in your app - before or after a record is saved, on an API request, when mail is sent, when the app starts. The hook model, written in TypeScript or Go.
 - [Custom routes](https://pocketone.dev/docs/routes): Add your own API endpoints to your app - path parameters, request bodies, JSON and HTML answers, auth requirements, middleware and errors - in TypeScript or Go.
-- [QuickJS: the JS engine](https://pocketone.dev/docs/quickjs): PocketOne runs pb_hooks on QuickJS, a drop-in replacement for PocketBase's JS engine that adds imports, TypeScript, async handlers, shared globals and hard memory and time limits.
+- [QuickJS](https://pocketone.dev/docs/quickjs): PocketOne runs pb_hooks on QuickJS, with PocketBase's JS API plus imports, TypeScript, async handlers, shared globals and hard memory and time limits.
 - [WASM modules](https://pocketone.dev/docs/wasm): Bring your own WASM: call code written in Go, Rust, C or Zig from your page code, for libraries JavaScript doesn't have and work JavaScript does too slowly.
 
 ## Websites
@@ -370,6 +370,10 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [textproto](https://pocketone.dev/docs/reference/javascript/pocketbase/textproto): The textproto types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [time](https://pocketone.dev/docs/reference/javascript/pocketbase/time): The time types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
 - [url](https://pocketone.dev/docs/reference/javascript/pocketbase/url): The url types PocketOne's JS reaches through $app, the other globals and hook events: each with its members, signatures and linked types.
+
+## QuickJS
+
+- [goja notes](https://pocketone.dev/docs/quickjs/goja): PocketBase runs hooks on goja, PocketOne on QuickJS, which works like Node.js. What that changes for a hook file written for PocketBase.
 
 ## AI in your app: How it works
 

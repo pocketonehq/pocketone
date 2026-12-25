@@ -2932,9 +2932,16 @@ Is a <code><a href="/docs/reference/javascript/pocketbase/context#contextcontext
 
 ### Buffer
 
-A small Node-style Buffer: bytes with utf8, base64, base64url, hex and latin1 conversions.
+A Node-style Buffer: bytes with utf8, base64, base64url, hex and latin1 conversions, and numbers read and written
+at an offset.
 
 Is a <code>Uint8Array</code>.
+
+### GoError
+
+What a failed Go call ($app.findRecordById, $http.send, ...) throws: value is the Go error.
+
+Is a <code>Error</code>.
 
 ## Hooks
 

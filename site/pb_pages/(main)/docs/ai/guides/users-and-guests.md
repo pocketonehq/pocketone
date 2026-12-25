@@ -108,8 +108,9 @@ A visitor who isn't signed in is a guest. Guests are told apart by a cookie, `po
   is counted that way, and so is every call from a client that never keeps cookies, so dropping cookies doesn't get a
   fresh allowance on every call.
 
-A visitor who clears their cookies comes back as a new guest. That's why guest calls need [a limit on all guests
-together](limits.md#guests-need-a-total) before they're answered: it's the only limit a visitor can't reset.
+A visitor who clears their cookies comes back as a new guest. That's why guest calls need
+[a limit on all guests together](/docs/ai/guides/limits#guests-need-a-total) before they're answered: it's the only limit a visitor
+can't reset.
 
 ## When a call is refused
 

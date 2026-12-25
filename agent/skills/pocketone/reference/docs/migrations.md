@@ -123,8 +123,8 @@ What this means for your app:
 
 - **Memory stays flat as history grows.** A 14 MB data import costs memory once, while it runs, instead of on every
   start for the life of the app. Two hundred old migrations cost nothing after they're applied.
-- **Big one-off imports fit.** While a migration runs, the app's memory limit is raised to 512 MiB (instead of the
-  64 MiB that hooks get) and put back before the app serves requests.
+- **Big one-off imports fit.** If the app's JS has a memory limit under 512 MiB, it's raised to that while a
+  migration runs and put back before the app serves requests.
 - **Start-up skips old files.** The app doesn't parse its whole migration history to start.
 - **An old broken file doesn't stop the app.** A syntax error in an applied migration only shows if you run
   `migrate down` past it. A broken file that hasn't run yet still stops `serve`, as before.

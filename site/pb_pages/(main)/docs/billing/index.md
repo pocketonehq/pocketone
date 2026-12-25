@@ -60,8 +60,8 @@ through them. See [Payment processors](/docs/billing/processors).
 ## Not in the stock binary
 
 Billing and its processors are community extensions. The `pocketone` binary you install doesn't include them, so an
-app that sells is a small custom build: a Go `main.go` that adds them to the standard set. [Add Billing to your
-app](install.md) walks through it.
+app that sells is a small custom build: a Go `main.go` that adds them to the standard set.
+[Add Billing to your app](/docs/billing/install) walks through it.
 
 ## Next
 

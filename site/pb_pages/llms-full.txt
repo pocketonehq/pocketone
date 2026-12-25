@@ -37,7 +37,8 @@ Run `pocketone` the way you run `pocketbase`. These are the differences you'll n
 
 ### Hooks with async, import and TypeScript
 
-Your `pb_hooks` run on QuickJS with PocketBase's JS API, so they work unchanged, and they also get:
+Your `pb_hooks` run on QuickJS with PocketBase's JS API, so hook files run unchanged, with [a few
+exceptions](https://pocketone.dev/docs/quickjs/goja), and they also get:
 `async` handlers with `await` (the app keeps serving while one waits), ES module `import` and `node_modules` packages,
 `.pb.ts` TypeScript files, globals shared by every handler, and memory and time limits.
 [QuickJS hooks](https://pocketone.dev/docs/quickjs) walks through each one.
@@ -407,9 +408,9 @@ the same API, the same dashboard and the same `pb_data`, `pb_hooks` and `pb_migr
 
 - **Your API and SDKs.** Collections, records, auth, files and realtime work as in PocketBase. The JS and Dart SDKs
   work unchanged.
-- **Your hooks.** The JS API (`$app`, `routerAdd`, `onRecordCreate`, `cronAdd`, …) is PocketBase's, so existing
-  `pb_hooks` run as they are. They run on [QuickJS](https://pocketone.dev/docs/quickjs), which adds imports, TypeScript and async handlers on
-  top.
+- **Your hooks.** The JS API (`$app`, `routerAdd`, `onRecordCreate`, `cronAdd`, …) is PocketBase's, so your
+  hook files run unchanged, with [a few exceptions](https://pocketone.dev/docs/quickjs/goja). They run on [QuickJS](https://pocketone.dev/docs/quickjs), which
+  adds imports, TypeScript and async handlers.
 - **PocketBase's own tests.** PocketBase's test suite runs unmodified against PocketOne's core on every change and
   every day. See the live results on [PocketBase compatibility](https://pocketone.dev/docs/compatibility).
 
@@ -423,7 +424,7 @@ Everything below is on by default. For each one, here's how you'd handle it in P
 ### Hooks
 
 PocketBase runs `pb_hooks` on goja: CommonJS `require`, synchronous handlers, and a pool of runtimes that each load
-your hook files. PocketOne runs the same JS API on QuickJS, so your hooks keep working, and adds `async`/`await`, ES
+your hook files. PocketOne runs the same JS API on QuickJS, with [a few differences](https://pocketone.dev/docs/quickjs/goja), and adds `async`/`await`, ES
 module `import` with `node_modules` packages, `.pb.ts` TypeScript, globals shared by every handler, and memory and time
 limits. [QuickJS hooks](https://pocketone.dev/docs/quickjs)
 
@@ -1303,8 +1304,8 @@ What this means for your app:
 
 - **Memory stays flat as history grows.** A 14 MB data import costs memory once, while it runs, instead of on every
   start for the life of the app. Two hundred old migrations cost nothing after they're applied.
-- **Big one-off imports fit.** While a migration runs, the app's memory limit is raised to 512 MiB (instead of the
-  64 MiB that hooks get) and put back before the app serves requests.
+- **Big one-off imports fit.** If the app's JS has a memory limit under 512 MiB, it's raised to that while a
+  migration runs and put back before the app serves requests.
 - **Start-up skips old files.** The app doesn't parse its whole migration history to start.
 - **An old broken file doesn't stop the app.** A syntax error in an applied migration only shows if you run
   `migrate down` past it. A broken file that hasn't run yet still stops `serve`, as before.
@@ -2307,13 +2308,13 @@ Source: https://pocketone.dev/docs/quickjs
 
 PocketOne runs your `pb_hooks` and `pb_migrations` on [QuickJS](https://pocketone.dev/docs/extensions/jsvm) instead of goja, the engine
 stock PocketBase uses. It's the same JS API (`$app`, `routerAdd`, `onRecordCreate`, `cronAdd`, `$http`, …), so your
-existing hooks run unchanged. On top of that you get:
+PocketBase hook files run unchanged, with [a few exceptions](https://pocketone.dev/docs/quickjs/goja). On top of that you get:
 
 - **Shared globals.** Top-level helpers and state are visible to every handler.
 - **Imports.** ES modules with `import`/`export`, and `node_modules` packages.
 - **TypeScript.** `.ts` hooks run directly.
 - **Async.** Handlers can `await`, and the app keeps serving other requests while they wait.
-- **Limits.** A runaway script stops with an error instead of taking the app down.
+- **Limits.** Set a memory or time limit, and a runaway script stops with an error instead of taking the app down.
 
 Each app gets one QuickJS VM. The engine is pure Go, so builds need no cgo, as with stock PocketBase.
 
@@ -2332,7 +2333,7 @@ pocketone serve --dir=pb_data
 
 Leave it running. PocketOne watches `pb_hooks`, so each file you add below is picked up without a restart.
 
-## 1. Your PocketBase hooks run unchanged
+## 1. PocketBase hook files run here
 
 Here's a hook written for stock PocketBase, with `require()` inside the handler and the global `$app`:
 
@@ -2354,7 +2355,8 @@ curl http://127.0.0.1:8090/legacy
 # {"shout":"HELLO!","users":0}
 ```
 
-A plain `.pb.js` file is still a CommonJS script, as in PocketBase. Nothing in it needs to change.
+A plain `.pb.js` file is still a CommonJS script, as in PocketBase. One difference to know about: a
+`require()`d file is shared by every request, so don't keep one request's data in its variables ([QuickJS and goja](https://pocketone.dev/docs/quickjs/goja)).
 
 ## 2. Top-level code is shared by every handler
 
@@ -2562,11 +2564,19 @@ the handler picks up again when its result arrives, whether it used `await` or a
 globals, so nothing needs a pool (`--hooksPool` is accepted and ignored).
 
 As in Node.js, the JS itself runs one piece at a time. A handler that computes for a long time holds up the others until it
-finishes or hits its time budget. Keep heavy work out of the request path, or move it into Go.
+finishes, or hits its time limit if you set one. Keep heavy work out of the request path, or move it into Go.
 
 ## 6. Memory and time limits
 
-Each app has a memory cap, and each task has a time budget:
+You can cap the memory an app's JS uses and the time each task takes:
+
+```yaml
+# pocketone.yaml
+app:
+  js_limits:
+    memory: 64MiB
+    task_time: 5s
+```
 
 ```js
 // pb_hooks/limits.pb.js
@@ -2589,9 +2599,11 @@ Both requests fail and the app keeps running:
 
 Calls to `/hits` right after each one answered normally.
 
-These are the limits in the `pocketone` binary:
+An app you run yourself has no limits until you set them, as in PocketBase. A hook that never ends then holds up the
+app's other JS until you restart it, and one that keeps taking memory ends when the system runs out. On a multisite host
+every app has the limits below:
 
-| Limit | What it counts | Default | `js_limits` key |
+| Limit | What it counts | On a multisite host | `js_limits` key |
 |---|---|---|---|
 | Memory | The JS heap plus the Go objects JS holds, for the whole app | 64 MiB | `memory` |
 | JS time | Time spent running JS in one stretch of a task | 5 s | `task_time` |
@@ -2608,7 +2620,7 @@ Time in a hook event's `e.next()` or `await e.next.async()` counts toward no tim
 rest of the request does.
 
 So a handler can await a slow provider call for a minute or two, and a loop of awaits can run for several minutes,
-while a loop that computes without awaiting is still stopped after 5 s:
+while a loop that computes without awaiting is still stopped at the JS time limit:
 
 ```js
 // pb_hooks/long.pb.js
@@ -2628,7 +2640,8 @@ before that call, `e.next()` and `e.next.async()` throw, so put cleanup that mus
 promise) keeps running after the handler returns. Work that another request also waits for, such as a lookup both share
 through one promise, goes on for that request.
 
-Change the limits in `pocketone.yaml` ([pocketone.yaml](https://pocketone.dev/docs/pocketone-yaml)):
+Set limits for your own app in `pocketone.yaml` ([pocketone.yaml](https://pocketone.dev/docs/pocketone-yaml)). Each one you leave out stays
+off:
 
 ```yaml
 app:
@@ -2643,8 +2656,8 @@ With `task_time: 1s`, `/spin` stopped after 1.0 s instead of 5. A custom Go buil
 `jsvm.Config.VM` ([JSVM](https://pocketone.dev/docs/extensions/jsvm#configure)). On a multisite host each app has its own VM and its own
 limits, so one app's runaway script doesn't stop the others.
 
-Migrations get a higher memory limit, 512 MiB, while they run, so a large one-off data import fits; the app's limit
-goes back to 64 MiB before it serves requests. Each migration file is read only when it runs and freed afterwards, so
+Where memory is limited, migrations get 512 MiB while they run, so a large one-off data import fits; the app's own limit
+is back before it serves requests. Each migration file is read only when it runs and freed afterwards, so
 applied migrations take no memory ([Migrations](https://pocketone.dev/docs/migrations#files-load-only-when-they-run)). A custom Go build
 sets this with `jsvm.Config.MigrationMemoryLimit`.
 
@@ -2752,6 +2765,7 @@ contracts, shared globals and async handlers.
 
 ## Next
 
+- [QuickJS and goja](https://pocketone.dev/docs/quickjs/goja): how the engines differ, for hook files written for PocketBase.
 - [JSVM](https://pocketone.dev/docs/extensions/jsvm): every file type, module resolution rule and setting.
 - [Hooks](https://pocketone.dev/docs/hooks) and [Custom routes](https://pocketone.dev/docs/routes): what to write in a hook file.
 - [JavaScript API](https://pocketone.dev/docs/reference/javascript/pocketbase): every global, hook and type.
@@ -3693,8 +3707,8 @@ through them. See [Payment processors](https://pocketone.dev/docs/billing/proces
 ## Not in the stock binary
 
 Billing and its processors are community extensions. The `pocketone` binary you install doesn't include them, so an
-app that sells is a small custom build: a Go `main.go` that adds them to the standard set. [Add Billing to your
-app](install.md) walks through it.
+app that sells is a small custom build: a Go `main.go` that adds them to the standard set.
+[Add Billing to your app](https://pocketone.dev/docs/billing/install) walks through it.
 
 ## Next
 
@@ -4165,7 +4179,7 @@ curl http://127.0.0.1:8090/env
 ## 4. Set an extension's options
 
 Each top-level key is a section owned by one extension. For example, keep three days of point-in-time history, and
-give the app's JS more room:
+limit what the app's JS may use:
 
 ```yaml
 litestream:
@@ -4176,7 +4190,8 @@ app:
     task_time: 10s
 ```
 
-`js_limits` sets the limits of the JS engine your hooks run on (`memory`, `task_time`, `task_wall`, `await_time`);
+`js_limits` sets limits on the JS engine your hooks run on (`memory`, `task_time`, `task_wall`, `await_time`). There are
+none unless you set them;
 [QuickJS hooks](https://pocketone.dev/docs/quickjs#6-memory-and-time-limits) shows what each one counts and stops.
 
 To see every section your binary knows, with each key, run:
@@ -9147,10 +9162,10 @@ The single app, for every command that opens it: data dir, dev mode, encryption,
 | `hooks_pool` | int |  | Only with jsvm: goja: how many JS runtimes are kept ready for hooks. Default 15. The --hooksPool flag wins. |
 | `migrations_dir` | string |  | The migrations folder. Default: pb_migrations next to pb_data. The --migrationsDir flag wins. |
 | `env_allow` | list of string |  | Names from the .env the app and its JS hooks may read. Default none. |
-| `js_limits.memory` | int |  | The app's JS memory: the JS heap plus the Go objects JS holds, such as 128MiB. Default 64MiB. |
-| `js_limits.task_time` | duration |  | JS time one stretch of a task (a request, a hook, a cron job, each part between awaits) may use, Go calls and waits not counted, such as 10s. Default 5s. |
-| `js_limits.task_wall` | duration |  | Wall time one stretch of JS may take, sync Go calls included, such as 60s; an async handler's awaits end a stretch and don't count. Default 30s. |
-| `js_limits.await_time` | duration |  | How long an async handler (a request, a hook, a cron job) may take in all, awaits included, such as 30m; past it, or when the client goes away, the handler stops at its next await. Default 15m. |
+| `js_limits.memory` | int |  | The app's JS memory: the JS heap plus the Go objects JS holds, such as 128MiB. Default no limit. |
+| `js_limits.task_time` | duration |  | JS time one stretch of a task (a request, a hook, a cron job, each part between awaits) may use, Go calls and waits not counted, such as 10s. Default no limit. |
+| `js_limits.task_wall` | duration |  | Wall time one stretch of JS may take, sync Go calls included, such as 60s; an async handler's awaits end a stretch and don't count. Default no limit. |
+| `js_limits.await_time` | duration |  | How long an async handler (a request, a hook, a cron job) may take in all, awaits included, such as 30m; past it, or when the client goes away, the handler stops at its next await. Default no limit. |
 
 #### `autotls:`
 
@@ -29890,7 +29905,7 @@ app:
   dir: ./pb_data
   hooks_dir: ./pb_hooks
   env_allow: [STRIPE_KEY]
-  js_limits:          # the JS engine's limits for the app
+  js_limits:          # limits on the app's JS; none unless set here
     memory: 128MiB
     task_time: 10s
     await_time: 30m
@@ -29944,10 +29959,10 @@ The single app, for every command that opens it: data dir, dev mode, encryption,
 | `hooks_pool` | int |  | Only with jsvm: goja: how many JS runtimes are kept ready for hooks. Default 15. The --hooksPool flag wins. |
 | `migrations_dir` | string |  | The migrations folder. Default: pb_migrations next to pb_data. The --migrationsDir flag wins. |
 | `env_allow` | list of string |  | Names from the .env the app and its JS hooks may read. Default none. |
-| `js_limits.memory` | int |  | The app's JS memory: the JS heap plus the Go objects JS holds, such as 128MiB. Default 64MiB. |
-| `js_limits.task_time` | duration |  | JS time one stretch of a task (a request, a hook, a cron job, each part between awaits) may use, Go calls and waits not counted, such as 10s. Default 5s. |
-| `js_limits.task_wall` | duration |  | Wall time one stretch of JS may take, sync Go calls included, such as 60s; an async handler's awaits end a stretch and don't count. Default 30s. |
-| `js_limits.await_time` | duration |  | How long an async handler (a request, a hook, a cron job) may take in all, awaits included, such as 30m; past it, or when the client goes away, the handler stops at its next await. Default 15m. |
+| `js_limits.memory` | int |  | The app's JS memory: the JS heap plus the Go objects JS holds, such as 128MiB. Default no limit. |
+| `js_limits.task_time` | duration |  | JS time one stretch of a task (a request, a hook, a cron job, each part between awaits) may use, Go calls and waits not counted, such as 10s. Default no limit. |
+| `js_limits.task_wall` | duration |  | Wall time one stretch of JS may take, sync Go calls included, such as 60s; an async handler's awaits end a stretch and don't count. Default no limit. |
+| `js_limits.await_time` | duration |  | How long an async handler (a request, a hook, a cron job) may take in all, awaits included, such as 30m; past it, or when the client goes away, the handler stops at its next await. Default no limit. |
 
 #### `server:`
 
@@ -30671,11 +30686,14 @@ The module is `pocketone.dev/ext/jsvm`.
 - `MigrationMemoryLimit`: the VM's memory limit while a migration file loads and runs (default 512 MiB). Migration
   files are evaluated only when they run, not at every start: one already applied is never parsed again. A file with
   no `migrate()` call, and an ES module (`.mjs`, `.mts`), is still evaluated at start.
-- `VM`: the limits. `MemoryLimit` (JS heap plus the Go objects JS holds, default 64 MiB), `TaskBudget` (JS time per
+- `VM`: the limits. The defaults here are for a host that runs several owners' apps in one process. For an app that is
+  alone in its process, `jsvm.VMConfig{}.OrNoLimits()` turns off the time, memory and recursion limits you leave at 0, or
+  set one to `jsvm.NoLimit`; `standard.Set.Register`, which the `pocketone` binary uses, does this. `MemoryLimit` (JS heap plus the Go objects JS holds, default 64 MiB), `TaskBudget` (JS time per
   stretch, default 5 s), `TaskWall` (wall time per stretch, sync Go calls included, default 30 s), `AwaitLimit` (a
   whole async handler, awaits included, default 15 min), `WaitTimeout` (a handler's synchronous part, queue wait
   included, default 30 s), `QueueSize` (calls waiting to start, default 1024), `MaxAsync` (`.async` calls in flight,
-  default 256; `e.next.async()` doesn't count), `MaxTimers` (timers pending at once, default 1024). Each call waiting
+  default 256; `e.next.async()` doesn't count), `MaxTimers` (timers pending at once, default 1024), `MaxSleep` (the
+  longest `sleep()`, default 10 s), `StackSize` (how deep JS calls may nest, default 5,000; `NoLimit` is 40,000). Each call waiting
   in Go counts 24 KiB toward `MemoryLimit`, plus 8 KiB for each JS function call it waits inside beyond the first few;
   when it's full, the next call that would wait throws and those already waiting go on. A stretch is the JS between two `await`s, so time spent awaiting an `.async` call counts only toward
   `AwaitLimit`. Time in a hook event's `next()` or `next.async()` counts toward none of them, since it lasts as long as
@@ -30698,8 +30716,8 @@ The module is `pocketone.dev/ext/jsvm`.
 
 ## Use
 
-Write hooks and migrations as in PocketBase's [JS docs](https://pocketbase.io/docs/js-overview/); they run unchanged.
-What's new:
+Write hooks and migrations as in PocketBase's [JS docs](https://pocketbase.io/docs/js-overview/); PocketBase's hook files run
+unchanged, with [a few exceptions](https://pocketone.dev/docs/quickjs/goja). What's new:
 
 ```js
 // pb_hooks/main.pb.js
@@ -30779,15 +30797,15 @@ can't be stopped; give it one if it should be.
 
 ### Modules: import and require
 
-Name a file for what it is: `.mjs` is an ES module, `.cjs` is CommonJS. A plain `.js` file is CommonJS, so existing
-PocketBase hooks run unchanged (inside `node_modules`, Node's rule applies: `"type": "module"` in the package's
+Name a file for what it is: `.mjs` is an ES module, `.cjs` is CommonJS. A plain `.js` file is CommonJS, as in
+PocketBase (inside `node_modules`, Node's rule applies: `"type": "module"` in the package's
 `package.json` makes its `.js` files ES modules). TypeScript is written as ES modules, so `.ts` and `.mts` are ES
 modules and `.cts` is the CommonJS exception.
 
 | File | Runs as | Shares through |
 |---|---|---|
 | `pb_hooks/*.pb.mjs`, `*.pb.ts`, `*.pb.mts` | ES module: `import`, `export`, top-level `await`, `import.meta` | `export` / `import`; its top-level names are private |
-| `pb_hooks/*.pb.js`, `*.pb.cjs`, `*.pb.cts` | script in the app's one global scope, with `require()` | globals |
+| `pb_hooks/*.pb.js`, `*.pb.cjs`, `*.pb.cts` | strict-mode script in the app's one global scope, with `require()` | globals |
 | `pb_migrations/*.mjs`, `*.ts`, `*.mts` | ES module | each migration has its own scope either way |
 | `pb_migrations/*.js`, `*.cjs`, `*.cts` | script in its own function scope | |
 
@@ -45433,6 +45451,92 @@ Change is settings to save or test.
 
 ---
 
+Source: https://pocketone.dev/docs/quickjs/goja
+
+# QuickJS and goja: how the engines differ
+
+PocketBase runs `pb_hooks` on goja, which gives each request a JS runtime to itself while it runs. PocketOne runs them on
+[QuickJS](https://pocketone.dev/docs/quickjs), which works like Node.js: one copy of your code serves every request, and other requests run while
+one waits. The JS API is the same, so a hook file written for PocketBase runs unchanged unless it relies on one of the
+differences below.
+
+## Modules are shared by every request
+
+As in Node.js, a file loaded with `require()` is loaded once and shared, and other requests run while a call such as a
+query, `$http.send` or `sleep` waits. So a module's variables are the place for caches, settings and helper functions,
+not for one request's data. This works on goja, but on QuickJS another request can
+change `user` before it's read back:
+
+```js
+// pb_hooks/lib/session.js
+let user = null
+module.exports = {
+  setUser: (u) => { user = u },
+  getUser: () => user,
+}
+```
+
+```js
+// pb_hooks/orders.pb.js
+routerAdd("GET", "/orders", (e) => {
+  const session = require(`${__hooks}/lib/session.js`)
+  session.setUser(e.auth.id)
+  const orders = $app.findRecordsByFilter("orders", "total > 0") // other requests run here
+  return e.json(200, { user: session.getUser(), orders }) // may be another request's user
+})
+```
+
+Pass the value to the functions that need it, or keep it on the request with `e.set("user", id)` and `e.get("user")`.
+Both ways work on either engine.
+
+## JS runs one piece at a time
+
+Also as in Node.js, only one piece of an app's JS runs at any moment, so a loop that computes for 3 seconds holds up the
+app's other JS for 3 seconds. Waiting on a query, `sleep()` or `$http.send` holds up nothing. Move heavy work into Go, or set a
+[time limit](https://pocketone.dev/docs/quickjs#6-memory-and-time-limits).
+
+On a multisite host, each app's JS also has a memory and a time limit, and `sleep()` returns after 10 seconds at most.
+In an app you run yourself there are none, except that recursion stops at about 40,000 nested calls.
+
+## Hook files run in strict mode
+
+PocketBase runs your handlers in strict mode, so assigning a variable you never declared throws a `ReferenceError`.
+PocketOne runs the whole hook file in strict mode, so this also applies at the top of the file, outside any handler: add
+the missing `let` or `const`. As in Node.js, a file you load with `require()` is strict only if it starts with
+`"use strict"`.
+
+## Listing a record's keys
+
+A record is a Go object with fields and methods. goja lists both as its keys, so `Object.keys(record)`, `{...record}` and
+`for (const k in record)` give you some 70 names, most of them methods. On QuickJS methods aren't keys, as with a class in
+JavaScript, so you get only the Go fields, such as `id`. The record's own data isn't among the keys on either engine: use
+`record.publicExport()` or `record.get("name")`.
+
+## Error text and dates
+
+The JavaScript standard says which type of error to throw, such as `TypeError`, but not what its message says. It also
+leaves the format of `toLocaleString()` to each engine, and makes the time zone's name in `String(date)` optional. So each
+engine has its own text, and Node.js's differs from both of these. Check an error's type rather than its message, and use
+`toISOString()` where you need a fixed date format.
+
+| Code | goja | QuickJS |
+|---|---|---|
+| Calling a method that doesn't exist | `Object has no member 'foo'` | `not a function` |
+| Reading a property of `null` | `Cannot read property 'b' of undefined` | `cannot read property 'b' of null` |
+| `JSON.parse("{bad")` | `invalid character 'b' …` | `expecting property name` |
+| `String(new Date(0))` | Ends in `GMT-0800 (PST)` | Ends in `GMT-0800` |
+| `new Date(0).toLocaleString()` | `12/31/1969, 16:00:00` | `12/31/1969, 04:00:00 PM` |
+
+Errors from PocketBase itself, such as `sql: no rows in result set`, have the same text on both.
+
+## Run hooks on goja
+
+In an app you run yourself, `jsvm: goja` runs your hooks on goja, without PocketOne's JS features
+([Going back to goja](https://pocketone.dev/docs/quickjs#going-back-to-goja)).
+
+
+---
+
 Source: https://pocketone.dev/docs/ai/guides/search
 
 # Search and RAG
@@ -45859,8 +45963,9 @@ A visitor who isn't signed in is a guest. Guests are told apart by a cookie, `po
   is counted that way, and so is every call from a client that never keeps cookies, so dropping cookies doesn't get a
   fresh allowance on every call.
 
-A visitor who clears their cookies comes back as a new guest. That's why guest calls need [a limit on all guests
-together](limits.md#guests-need-a-total) before they're answered: it's the only limit a visitor can't reset.
+A visitor who clears their cookies comes back as a new guest. That's why guest calls need
+[a limit on all guests together](https://pocketone.dev/docs/ai/guides/limits#guests-need-a-total) before they're answered: it's the only limit a visitor
+can't reset.
 
 ## When a call is refused
 
@@ -50026,7 +50131,8 @@ module.exports = {
 }
 ```
 
-A stream stays open for at most the app's await time (15 minutes unless `pocketone.yaml` sets `js_limits.await_time`).
+A stream stays open for at most the app's await time: `js_limits.await_time` in `pocketone.yaml` (no limit unless you
+set it), 15 minutes on a multisite host.
 `EventSource` and Datastar reconnect when it ends. To stream record changes, see
 [`ctx.realtime.subscribe()`](https://pocketone.dev/docs/pages/plugins/realtime#listening-to-record-changes).
 
@@ -53982,6 +54088,10 @@ Tests skipped because PocketOne changes what they check on purpose. Everything e
 | Test | Package | Why |
 |---|---|---|
 | `TestHooksBindsCount` | `plugins/jsvm` | Counts JS hook binds: 84 with our `onFilesystemCreate`, 83 upstream |
+
+## Hooks
+
+PocketBase hook files run unchanged on PocketOne's JS engine, with [a few exceptions](https://pocketone.dev/docs/quickjs/goja).
 
 ## Run it yourself
 

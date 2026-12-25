@@ -27,7 +27,8 @@ Run `pocketone` the way you run `pocketbase`. These are the differences you'll n
 
 ### Hooks with async, import and TypeScript
 
-Your `pb_hooks` run on QuickJS with PocketBase's JS API, so they work unchanged, and they also get:
+Your `pb_hooks` run on QuickJS with PocketBase's JS API, so hook files run unchanged, with [a few
+exceptions](https://pocketone.dev/docs/quickjs/goja), and they also get:
 `async` handlers with `await` (the app keeps serving while one waits), ES module `import` and `node_modules` packages,
 `.pb.ts` TypeScript files, globals shared by every handler, and memory and time limits.
 [QuickJS hooks](https://pocketone.dev/docs/quickjs) walks through each one.

@@ -14,6 +14,10 @@ Tests skipped because PocketOne changes what they check on purpose. Everything e
 |---|---|---|
 | `TestHooksBindsCount` | `plugins/jsvm` | Counts JS hook binds: 84 with our `onFilesystemCreate`, 83 upstream |
 
+## Hooks
+
+PocketBase hook files run unchanged on PocketOne's JS engine, with [a few exceptions](https://pocketone.dev/docs/quickjs/goja).
+
 ## Run it yourself
 
 On a scratch checkout (the script rewrites test files):

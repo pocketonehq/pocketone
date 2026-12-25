@@ -82,7 +82,7 @@ curl http://127.0.0.1:8090/env
 ## 4. Set an extension's options
 
 Each top-level key is a section owned by one extension. For example, keep three days of point-in-time history, and
-give the app's JS more room:
+limit what the app's JS may use:
 
 ```yaml
 litestream:
@@ -93,7 +93,8 @@ app:
     task_time: 10s
 ```
 
-`js_limits` sets the limits of the JS engine your hooks run on (`memory`, `task_time`, `task_wall`, `await_time`);
+`js_limits` sets limits on the JS engine your hooks run on (`memory`, `task_time`, `task_wall`, `await_time`). There are
+none unless you set them;
 [QuickJS hooks](https://pocketone.dev/docs/quickjs#6-memory-and-time-limits) shows what each one counts and stops.
 
 To see every section your binary knows, with each key, run:
