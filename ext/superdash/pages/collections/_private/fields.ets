@@ -30,6 +30,7 @@ for (const f of fields) {
 <% if (c.auth && f.name === 'password') { -%>
 <label for="passwordConfirm">password again</label>
 <input type="password" id="passwordConfirm" name="passwordConfirm" autocomplete="new-password">
+<div class="bar"><button type="button" data-make-password hidden>Make one up</button></div>
 <% } -%>
 <% } else if (f.type === 'select' && !R.many(f)) { -%>
 <select <%- attrs + must %>><option value=""></option>
@@ -45,32 +46,35 @@ for (const f of fields) {
   rows.sort((a, b) => v.indexOf(a.id) - v.indexOf(b.id))
   const type = R.many(f) ? 'checkbox' : 'radio'
 -%>
-<div class="options" data-chosen>
+<div class="options" data-chosen="<%= name %>"<% if (type === 'checkbox') { %> data-sort="record"<% } %>>
 <% if (type === 'radio') { %><label class="check"><input type="radio" name="<%= name %>" value=""<% if (!v.length) { %> checked<% } %>> None</label><% } -%>
 <%- include('options', { to, rows, name, type, chosen: v }) %>
 </div>
 <input type="search" data-pick="<%= R.href(to, 'pick') %>" data-name="<%= name %>" data-type="<%= type %>" placeholder="Search <%= to.name %>" aria-label="Search <%= to.name %> to choose from" autocomplete="off">
+<% if (!to.view) { %><p class="muted help">Not there yet? <a href="<%= R.href(to, 'new') %>" target="_blank">Add one to <%= to.name %></a>, then search for it.</p><% } -%>
 <div class="options" data-found aria-live="polite"></div>
 <% } else if (f.type === 'file') {
   const saved = locals.rec ? R.files(ctx, c, f, rec) : []
 -%>
+<% for (const file of saved) { %><input type="hidden" name="<%= name %>.shown" value="<%= file.name %>"><% } -%>
+<div<% if (saved.length > 1) { %> data-sort="file"<% } %>>
 <% for (const file of saved) { -%>
-<input type="hidden" name="<%= name %>.shown" value="<%= file.name %>">
 <label class="check"><input type="checkbox" name="<%= name %>.keep" value="<%= file.name %>"<% if (v.keep.includes(file.name)) { %> checked<% } %>> <a class="file" href="<%= file.url %>" target="_blank" rel="noopener"><% if (file.thumb) { %><img src="<%= file.thumb %>" alt=""><% } %><%= file.name %></a></label>
 <% } -%>
+</div>
 <% if (saved.length) { %><p class="muted help">Untick a file to remove it when you save.<% if (!R.many(f)) { %> A new one takes its place.<% } %></p><% } -%>
-<input type="file" <%- attrs %><% if (R.many(f)) { %> multiple<% } %><% if (f.mimeTypes?.length) { %> accept="<%= f.mimeTypes.join(',') %>"<% } %> aria-label="Add <%= f.name %>">
+<input type="file" data-files <%- attrs %><% if (R.many(f)) { %> multiple<% } %><% if (f.mimeTypes?.length) { %> accept="<%= f.mimeTypes.join(',') %>"<% } %> aria-label="Add <%= f.name %>">
 <% } else if (f.type === 'geoPoint') { -%>
 <div class="pair">
 <label>Longitude <input type="number" step="any" min="-180" max="180" name="<%= name %>.lon" value="<%= v.lon %>"></label>
 <label>Latitude <input type="number" step="any" min="-90" max="90" name="<%= name %>.lat" value="<%= v.lat %>"></label>
 </div>
+<p class="help"><a data-map href="<%= R.mapHref(v) %>" target="_blank" rel="noopener noreferrer">Show it on OpenStreetMap</a></p>
 <% } else if (f.type === 'text' && f.name === 'id') { -%>
 <input <%- attrs %> value="<%= v %>" placeholder="Made for you" autocomplete="off">
 <% } else { const code = f.type === 'json' || f.type === 'editor' -%>
-<textarea <%- attrs + must %> rows="<%= code ? 5 : 1 %>"<% if (code) { %> class="code" spellcheck="false"<% } %><% if (madeUp) { %> placeholder="Made for you when empty"<% } %>>
+<textarea <%- attrs + must %> rows="<%= code ? 5 : 1 %>"<% if (code) { %> class="code" spellcheck="false" <%- f.type === 'json' ? 'data-json' : `data-html="${f.convertURLs ? 'own' : 'full'}" data-css="${asset('/collections/editor.css')}"` %><% } %><% if (madeUp) { %> placeholder="Made for you when empty"<% } %>>
 <%= v %></textarea>
-<% if (f.type === 'editor') { %><p class="muted help">HTML</p><% } -%>
 <% } -%>
 <% if (f.help) { %><p class="muted help" id="<%= name %>-help"><%= f.help %></p><% } -%>
 <% if (error) { %><p class="wrong" id="<%= name %>-error"><%= error %></p><% } -%>

@@ -60,7 +60,7 @@ const number = (s: string) => {
 }
 
 // put adds the field to what's sent.
-function put(ctx: pages.Context, f: Field, raw: Raw, body: any) {
+function put(ctx: pages.Context, f: Field, raw: Raw, body: any, now: Raw) {
   switch (f.type) {
     case 'number': body[f.name] = number(raw); break
     case 'geoPoint': body[f.name] = { lon: number(raw.lon), lat: number(raw.lat) }; break
@@ -81,9 +81,12 @@ function put(ctx: pages.Context, f: Field, raw: Raw, body: any) {
       const added = [...ctx.req.files('field.' + f.name)]
       const shown: string[] = [...(ctx.req.event.request.postForm[`field.${f.name}.shown`] ?? [])]
       const gone = shown.filter((name) => !raw.keep.includes(name))
+      const kept: string[] = raw.keep.filter((name: string) => now.keep.includes(name))
       if (added.length && !many(f)) body[f.name] = added // takes the old one's place
       else {
-        if (gone.length) body[f.name + '-'] = gone
+        if (kept.join('/') !== now.keep.filter((name: string) => kept.includes(name)).join('/')) {
+          body[f.name] = [...kept, ...now.keep.filter((name: string) => !shown.includes(name))] // in another order, with the ones added meanwhile
+        } else if (gone.length) body[f.name + '-'] = gone
         if (added.length) body[f.name + '+'] = added
       }
       break
@@ -122,7 +125,7 @@ export function save(ctx: pages.Context, c: Collection, id?: string): { saved?: 
       prints[f.name] = now.prints[f.name]
     }
     try {
-      put(ctx, f, raw, body)
+      put(ctx, f, raw, body, now.raw[f.name])
     } catch (e: any) {
       errors[f.name] = e.message
     }

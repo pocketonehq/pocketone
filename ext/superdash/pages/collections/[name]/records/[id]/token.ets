@@ -2,6 +2,7 @@
 <% if (data.token) { -%>
 <p>This token signs in as <strong><%= data.name %></strong> for <%= data.minutes %> minutes. It isn't shown again.</p>
 <textarea class="code" rows="4" readonly aria-label="Token"><%= data.token %></textarea>
+<p><button type="button" data-copy="<%= data.token %>">Copy</button></p>
 <p>With the JavaScript SDK:</p>
 <pre>pb.authStore.save(token, null)</pre>
 <% } else { -%>

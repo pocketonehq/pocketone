@@ -1,5 +1,5 @@
 // A field's value in a table. A component, not a partial: a page of records has over a thousand of them.
-import { collections, cut, files, label, list, recordHref, text, type Collection, type Field } from './records'
+import { collections, cut, files, label, list, mapHref, recordHref, text, type Collection, type Field } from './records'
 
 type Props = { ctx: pages.Context; c: Collection; f: Field; rec: any; full?: boolean }
 
@@ -29,8 +29,10 @@ function value({ ctx, c, f, rec, full }: Props) {
     case 'date':
     case 'autodate':
       return v ? <time datetime={v} title={v}>{v.slice(0, 19)}</time> : ''
+    case 'geoPoint':
+      return full ? <a href={mapHref(v)} target="_blank" rel="noopener noreferrer">{v.lat}, {v.lon}</a> : `${v.lat}, ${v.lon}`
     case 'editor':
-      return full ? v : cut(v.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim())
+      return full ? <textarea class="code" rows={5} readonly data-html="full" data-css={ctx.asset('/collections/editor.css')} aria-label={f.name}>{v}</textarea> : cut(v.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim())
     default:
       return short(text(v))
   }
