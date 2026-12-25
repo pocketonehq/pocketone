@@ -525,6 +525,19 @@ npx skills add pocketonehq/pocketone
 
 Or copy a skill folder into your project yourself. The skills live in [`agent/skills/`](https://github.com/pocketonehq/pocketone/tree/main/agent/skills).
 
+### Check that it's installed
+
+- **Claude Code:** type `/pocketone`. The list shows `/pocketone:pocketone` and `/pocketone:pocketone-extensions`. If it doesn't, run `/reload-plugins`.
+- **Other agents:** run `npx skills list` in your project.
+
+### Use it
+
+Ask for what you want, such as "add a contact page to this PocketOne app". The agent loads the skill when your request matches it. To load it yourself in Claude Code, type `/pocketone:pocketone` followed by your request.
+
+### Skills and MCP
+
+Skills teach an agent to write your app's code. [MCP](https://pocketone.dev/docs/mcp) connects an agent to your running app, to read and change its data. Connecting over MCP doesn't install the skills.
+
 ## llms.txt
 
 For agents and tools that read the web:
@@ -3829,8 +3842,8 @@ The name agents see is your app's **Settings → Application → Application nam
 - Admin tools come from the [contracts](https://pocketone.dev/docs/contracts) your app answers. Another MCP server can stand in through
   the [mcp/v1](https://pocketone.dev/docs/contracts/mcp/v1) contract and serve the same tools.
 
-Looking to teach a coding agent how to build with PocketOne? That's a different thing: see
-[LLM skills for coding agents](https://pocketone.dev/docs/agents).
+MCP lets an agent work on a running app. To teach a coding agent to write your app's code, install the
+[LLM skills for coding agents](https://pocketone.dev/docs/agents). An agent that a superuser connects is told about them.
 
 
 ---
@@ -32847,6 +32860,9 @@ Agents are told to prefer the app's own tools: when an app has any, the instruct
 when one fits and fall back to the built-in tools, and the tool list shows them first. Put work that spans
 collections in a custom endpoint (one transaction, the app's checks), not in a chain of built-in tool calls. A wrapper can sit over a stock
 endpoint too, to give it the app's meaning (for example `notes_add_note` over `POST /api/collections/notes/records`).
+
+A superuser's agent is also told where to get the [Agent Skills](https://pocketone.dev/docs/agents) for writing the app's
+code, unless `Config.Instructions` is set.
 
 ### In the logs
 

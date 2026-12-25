@@ -198,6 +198,9 @@ when one fits and fall back to the built-in tools, and the tool list shows them 
 collections in a custom endpoint (one transaction, the app's checks), not in a chain of built-in tool calls. A wrapper can sit over a stock
 endpoint too, to give it the app's meaning (for example `notes_add_note` over `POST /api/collections/notes/records`).
 
+A superuser's agent is also told where to get the [Agent Skills](https://pocketone.dev/docs/agents) for writing the app's
+code, unless `Config.Instructions` is set.
+
 ### In the logs
 
 Without the OAuth server on the app, MCP logs a warning on serve:

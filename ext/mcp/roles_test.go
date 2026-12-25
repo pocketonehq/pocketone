@@ -61,6 +61,24 @@ func TestRoles(t *testing.T) {
 	}
 }
 
+// Only a superuser's agent is told where the Agent Skills are, and not by a server with instructions of its own.
+func TestSkillsPointer(t *testing.T) {
+	instructions := func(h *harness, tok string) string {
+		return h.rpc(tok, "initialize", map[string]any{}).body["result"].(map[string]any)["instructions"].(string)
+	}
+	h := newHarness(t, Config{})
+	if got := instructions(h, h.superuser()); !strings.Contains(got, skillsPointer) {
+		t.Errorf("a superuser isn't told: %q", got)
+	}
+	if got := instructions(h, h.token("users", "test@example.com")); strings.Contains(got, skillsPointer) {
+		t.Errorf("a user is told: %q", got)
+	}
+	own := newHarness(t, Config{Instructions: "Be nice."})
+	if got := instructions(own, own.superuser()); strings.Contains(got, skillsPointer) {
+		t.Errorf("a server with its own instructions says it: %q", got)
+	}
+}
+
 func TestRolesFromJS(t *testing.T) {
 	h := newHarness(t, Config{})
 	vm := jsVM(t, func(rt js.Runtime) { BindJS(h.app, rt) })

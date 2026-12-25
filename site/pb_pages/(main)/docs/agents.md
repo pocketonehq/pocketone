@@ -33,6 +33,19 @@ npx skills add pocketonehq/pocketone
 
 Or copy a skill folder into your project yourself. The skills live in [`agent/skills/`](https://github.com/pocketonehq/pocketone/tree/main/agent/skills).
 
+### Check that it's installed
+
+- **Claude Code:** type `/pocketone`. The list shows `/pocketone:pocketone` and `/pocketone:pocketone-extensions`. If it doesn't, run `/reload-plugins`.
+- **Other agents:** run `npx skills list` in your project.
+
+### Use it
+
+Ask for what you want, such as "add a contact page to this PocketOne app". The agent loads the skill when your request matches it. To load it yourself in Claude Code, type `/pocketone:pocketone` followed by your request.
+
+### Skills and MCP
+
+Skills teach an agent to write your app's code. [MCP](/docs/mcp) connects an agent to your running app, to read and change its data. Connecting over MCP doesn't install the skills.
+
 ## llms.txt
 
 For agents and tools that read the web:

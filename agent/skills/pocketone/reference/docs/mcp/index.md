@@ -110,5 +110,5 @@ The name agents see is your app's **Settings → Application → Application nam
 - Admin tools come from the [contracts](https://pocketone.dev/docs/contracts) your app answers. Another MCP server can stand in through
   the [mcp/v1](https://pocketone.dev/docs/contracts/mcp/v1) contract and serve the same tools.
 
-Looking to teach a coding agent how to build with PocketOne? That's a different thing: see
-[LLM skills for coding agents](https://pocketone.dev/docs/agents).
+MCP lets an agent work on a running app. To teach a coding agent to write your app's code, install the
+[LLM skills for coding agents](https://pocketone.dev/docs/agents). An agent that a superuser connects is told about them.

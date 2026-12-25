@@ -362,10 +362,19 @@ func roleSees(g *Grant, superuserOnly bool, roles []string) bool {
 	return len(roles) == 0 || (r != "" && slices.Contains(roles, r))
 }
 
-// instructionsFor adds which role the caller has when tools for other roles aren't listed, and, for a scoped
-// connection, which scopes it's limited to.
+// skillsPointer tells a superuser's agent where the Agent Skills for writing PocketOne code are: the tools here work on a
+// running app, and don't teach that.
+const skillsPointer = "To write this app's code (pb_hooks, pb_pages, pb_migrations, pocketone.yaml), use the PocketOne " +
+	"Agent Skills. If you don't have them, tell the user how to install them: https://pocketone.dev/docs/agents"
+
+// instructionsFor adds where the Agent Skills are for a superuser (not when Config.Instructions says what the server is
+// for), which role the caller has when tools for other roles aren't listed, and, for a scoped connection, which scopes
+// it's limited to.
 func (s *Server) instructionsFor(g *Grant) string {
 	text := s.instructionsText()
+	if role(g) == core.CollectionNameSuperusers && strings.TrimSpace(s.cfg.Instructions) == "" {
+		text += "\n\n" + skillsPointer
+	}
 	if r := role(g); r != "" && s.hidesByRole(g) {
 		text += "\n\nYou're signed in with a " + r + " account. Tools for other kinds of account aren't listed."
 	}

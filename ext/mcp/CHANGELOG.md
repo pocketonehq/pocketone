@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Added
+
+- An agent a superuser connects is told where to get the [Agent Skills](https://pocketone.dev/docs/agents) for writing the app's code.
+
 ## 0.0.3 (2026-12-20)
 
 - Contract tools are named by MCP (`mcpv1.ToolName`): `<contract>_<op>` without a repeated last word, so `cache_clear`, `api_tokens_verify`, `llm_search_add_url`. A connection limited to a scope's `:read` half sees that contract's read-only tools; contract operations open to signed-in users are listed for them, not only for superusers.
