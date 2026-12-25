@@ -7,11 +7,18 @@
 // A page with more on it calls load and post itself: const { load, post } = settings('ses').
 import { read } from './inputs'
 import { meanwhile, print, refused } from './api'
+import { href, pluginAt } from './superdash'
 
 const api = '/api/_c/settings/v1'
 
+/** Where an extension's settings are: its Settings tab, or its first page. Nothing for one without pages. */
+function settingsPage(ctx: pages.Context, extension: string): string | undefined {
+  const tabs = (pluginAt(ctx, extension).menu ?? []).flatMap((m) => m.tabs)
+  return tabs.length ? href(extension, tabs.some((t) => t.path === 'settings') ? 'settings' : '') : undefined
+}
+
 /** What the extensions say on a page: 'mail' or 'application' for PocketBase's own settings, or extensions/<name>. */
-export function notices(ctx: pages.Context, page: string): { title: string; text: string; copy?: string }[] {
+export function notices(ctx: pages.Context, page: string): { title: string; text: string; copy?: string; href?: string }[] {
   let sections
   try {
     sections = ctx.pb().send(api, {}).sections
@@ -19,7 +26,7 @@ export function notices(ctx: pages.Context, page: string): { title: string; text
     if (e.status === 404) return [] // the app is without ext/settings
     throw e
   }
-  return sections.flatMap((s: any) => (s.notices ?? []).filter((n: any) => n.page === page).map((n: any) => ({ title: s.title, text: n.text, copy: n.copy })))
+  return sections.flatMap((s: any) => (s.notices ?? []).filter((n: any) => n.page === page).map((n: any) => ({ title: s.title, text: n.text, copy: n.copy, href: settingsPage(ctx, s.extension) })))
 }
 
 const page = (extension: string): pages.Handlers => {
