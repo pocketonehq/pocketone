@@ -18,21 +18,19 @@ A `comments` collection with an `html` text field, cleaned before it's saved:
 
 ```ts
 // pb_pages/comments.ts: comments arrive as HTML from a rich text editor
-const { run } = require(__hooks + "/lib/wasm")
+const sanitizeHTML = require(__hooks + "/sanitize-html.pb.wasm")
 
 export async function post(ctx: any) {
   if (!ctx.auth) throw ctx.httpError(401, "Sign in to comment")
   const { html } = ctx.req.body()
   const comment = new Record(ctx.app.findCollectionByNameOrId("comments"))
-  comment.set("html", run("sanitize-html", String(html || "")))
+  comment.set("html", sanitizeHTML.run(String(html || "")))
   ctx.app.save(comment)
   return ctx.res.json(201, { id: comment.id })
 }
 ```
 
 Clean edits too if comments can be edited: the route that saves an edit makes the same call.
-
-`run` is the [helper](../index.md#a-helper-for-your-app) these docs use.
 
 What it does to a hostile comment:
 
@@ -46,7 +44,7 @@ What it does to a hostile comment:
 
 ## The module
 
-The whole program is one call to ammonia's defaults ([`src/main.rs`](../../example/sanitize-html/src/main.rs)):
+The whole program is one call to ammonia's defaults ([`src/main.rs`](../../../wasm/example/sanitize-html/src/main.rs)):
 
 ```rust
 let mut input = String::new();

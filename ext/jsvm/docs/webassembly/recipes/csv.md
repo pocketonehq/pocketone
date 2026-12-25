@@ -23,12 +23,12 @@ interface CsvImport {
   errors: Array<{ line: number; message: string }>
 }
 
-const { run } = require(__hooks + "/lib/wasm")
+const csvReader = require(__hooks + "/csv.pb.wasm")
 
 export async function post(ctx: any) {
   if (!ctx.auth?.isSuperuser()) throw ctx.httpError(403, "Superusers only")
   const csv = new Uint8Array(toBytes(ctx.req.event.request.body))
-  const { rows, errors }: CsvImport = JSON.parse(run("csv", csv))
+  const { rows, errors }: CsvImport = JSON.parse(csvReader.run(csv))
   const contacts = ctx.app.findCollectionByNameOrId("contacts")
   ctx.app.runInTransaction((txApp: any) => {
     for (const row of rows) {
@@ -45,7 +45,7 @@ export async function post(ctx: any) {
 curl -H "Authorization: $TOKEN" --data-binary @contacts.csv http://127.0.0.1:8090/import/contacts
 ```
 
-`run` is the [helper](../index.md#a-helper-for-your-app) these docs use. The file is the request body, sent as it is; `ctx.req.event` is PocketBase's request event, and its `request.body` is the raw body. In a transaction, the import is all or nothing: a row the collection
+The file is the request body, sent as it is; `ctx.req.event` is PocketBase's request event, and its `request.body` is the raw body. In a transaction, the import is all or nothing: a row the collection
 refuses (a blank `name`, a bad email) stops it with that row's error, and nothing is saved. A row with the wrong
 number of fields doesn't stop it; it's skipped and listed with its line number:
 
@@ -55,7 +55,7 @@ number of fields doesn't stop it; it's skipped and listed with its line number:
 
 ## The module
 
-[`src/main.rs`](../../example/csv/src/main.rs):
+[`src/main.rs`](../../../wasm/example/csv/src/main.rs):
 
 ```rust
 let mut reader = csv::ReaderBuilder::new().delimiter(delimiter).from_reader(data);
@@ -68,7 +68,7 @@ for result in reader.records() {
 ```
 
 `run` reads comma-separated files, `tsv` tab-separated and `semicolon` semicolon-separated, which is what spreadsheets
-save in many European locales: `run("csv", csv, "semicolon")`. Every value comes back as a string, as it
+save in many European locales: `csvReader.run(csv, "semicolon")`. Every value comes back as a string, as it
 is in the file; convert numbers and dates in your page code, or let the collection's field types do it.
 
 ## Build

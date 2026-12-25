@@ -19,7 +19,7 @@ upload (a multipart form with an `image` field) and saves the photo with its thu
 
 ```ts
 // pb_pages/photos.ts: an uploaded photo is saved with a 256 px PNG thumbnail in its thumb field
-const { run } = require(__hooks + "/lib/wasm")
+const thumbnail = require(__hooks + "/thumbnail.pb.wasm")
 
 export async function post(ctx: any) {
   if (!ctx.auth) throw ctx.httpError(401, "Sign in to upload")
@@ -32,7 +32,7 @@ export async function post(ctx: any) {
   } finally {
     reader.close()
   }
-  const thumb: { width: number; height: number; png: string } = JSON.parse(run("thumbnail", bytes))
+  const thumb: { width: number; height: number; png: string } = JSON.parse(thumbnail.run(bytes))
   const photo = new Record(ctx.app.findCollectionByNameOrId("photos"))
   photo.set("image", file)
   photo.set("thumb", $filesystem.fileFromBytes(Array.from(Buffer.from(thumb.png, "base64")), "thumb.png"))
@@ -41,13 +41,13 @@ export async function post(ctx: any) {
 }
 ```
 
-`run` is the [helper](../index.md#a-helper-for-your-app) these docs use. `ctx.req.files` gives the files uploaded with this request, ready for a record field. A `Uint8Array` goes to the module
+`ctx.req.files` gives the files uploaded with this request, ready for a record field. A `Uint8Array` goes to the module
 as it is. The module answers with JSON, `{width, height, png}`, the PNG as base64; `$filesystem.fileFromBytes`
 takes the bytes as a plain array, hence `Array.from`.
 
 ## The module
 
-[`src/main.rs`](../../example/thumbnail/src/main.rs) reads the image, scales it to fit, and writes a PNG:
+[`src/main.rs`](../../../wasm/example/thumbnail/src/main.rs) reads the image, scales it to fit, and writes a PNG:
 
 ```rust
 let size = match std::env::args().nth(1).as_deref() {
@@ -60,7 +60,7 @@ let img = image::load_from_memory(&input)
 let thumb = if img.width() > size || img.height() > size { img.thumbnail(size, size) } else { img };
 ```
 
-`run` fits the image in 256×256 and `small` in 64×64, kept in proportion (`run("thumbnail", bytes, "small")` for the
+`run` fits the image in 256×256 and `small` in 64×64, kept in proportion (`thumbnail.run(bytes, "small")` for the
 small one). It also takes the image as base64 text.
 
 ## Build
@@ -80,7 +80,7 @@ cp target/wasm32-wasip1/release/thumbnail.wasm pb_hooks/thumbnail.pb.wasm
 
 - The decoded image has to fit in your app's memory with everything else, 64 MB by default: it takes 3 bytes a pixel,
   so 4000×2666 is 32 MB. An image that doesn't fit throws; raise the
-  [memory limit](/docs/quickjs#6-memory-and-time-limits) for big camera photos.
+  [memory limit](../../index.md#6-memory-and-time-limits) for big camera photos.
 - Other requests wait while it decodes. For photos that take more than a few milliseconds, run it
-  [in a worker](../index.md#long-work-goes-in-a-worker).
+  [in a worker](../../workers.md#run-a-webassembly-program-in-a-worker).
 - PNG and JPEG only. WebP, GIF and others are one Cargo feature each on the `image` crate, and make the module bigger.

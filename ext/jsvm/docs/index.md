@@ -16,8 +16,10 @@ PocketBase hook files run unchanged, with [a few exceptions](goja.md). On top of
 - **Imports.** ES modules with `import`/`export`, and `node_modules` packages.
 - **TypeScript.** `.ts` hooks run directly.
 - **Async.** Handlers can `await`, and the app keeps serving other requests while they wait.
-- **Web and Node APIs.** `fetch`, streams, `WebSocket`, `fs`, `crypto`, `http` and more, so many npm packages run.
-- **Workers.** Long computing runs on its own thread.
+- **[Web and Node APIs](web-apis.md).** `fetch`, streams, `WebSocket`, `fs`, `crypto`, `http` and more.
+- **[npm packages](npm.md).** Many run as they are.
+- **[Workers](workers.md).** Long computing runs on its own thread.
+- **[WebAssembly](webassembly/index.md).** Programs and libraries written in Rust, Go or C.
 - **Limits.** Set a memory or time limit, and a runaway script stops with an error instead of taking the app down.
 
 Each app gets one QuickJS VM. The engine is pure Go, so builds need no cgo, as with stock PocketBase.
@@ -129,10 +131,8 @@ curl "http://127.0.0.1:8090/slug/Hello%20World%21"
 
 - `.mjs` files are ES modules; `.js` and `.cjs` files are CommonJS. Both kinds can load each other.
 - `import` and `require()` find files the same way: relative paths first, then packages in `node_modules`.
-- Node's `fs`, `path`, `crypto`, `http`, `stream`, `zlib`, `util`, `events` and others are built in, and so are web
-  standards such as `fetch`, `URL`, `WebSocket` and `crypto.subtle`. The JSVM extension's page lists
-  [what each one has](/docs/extensions/jsvm#web-standards-and-nodes-modules), and [Web and Node APIs](guides/web-and-node.md)
-  has examples.
+- Node's modules (`node:fs`, `node:crypto`) are built in, and so are web standards such as `fetch`: see [Web and Node
+  APIs](web-apis.md).
 - A module loads once per app, so every file that imports it shares the same instance and its state. If two requests need
   a new module at the same moment, the second one waits until it's loaded.
 
@@ -272,7 +272,7 @@ the handler picks up again when its result arrives, whether it used `await` or a
 globals, so nothing needs a pool (`--hooksPool` is accepted and ignored).
 
 As in Node.js, the JS itself runs one piece at a time. A handler that computes for a long time holds up the others until it
-finishes, or hits its time limit if you set one. Move heavy work into a [worker](#workers), or into Go.
+finishes, or hits its time limit if you set one. Move heavy work into a [worker](workers.md), or into Go.
 
 ## 6. Memory and time limits
 
@@ -415,61 +415,6 @@ isn't tied to any request, so await time and abandoned requests don't stop it, b
 restart (a deploy, a hooks change) ends it. Keep its state on the record, so a job left `running` after a restart can
 be found and started again (by a `cronAdd` job, say).
 
-## Workers
-
-A `Worker` runs a script on its own thread, beside the rest of your app. Use one for work that computes for long, which
-would otherwise hold up every other request and stop after 5 seconds. It's the same `Worker` as in browsers:
-
-```js
-// pb_hooks/lib/primes.mjs
-// runs in the worker
-onmessage = (e) => {
-  let count = 0
-  for (let n = 2; n <= e.data.upTo; n++) {
-    let prime = true
-    for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break }
-    if (prime) count++
-  }
-  postMessage({ count })
-}
-```
-
-```js
-// pb_hooks/primes.pb.mjs
-const countPrimes = (upTo) => new Promise((resolve, reject) => {
-  const worker = new Worker(new URL("./lib/primes.mjs", import.meta.url))
-  worker.onmessage = (e) => { worker.terminate(); resolve(e.data.count) }
-  worker.onerror = (e) => reject(e.error)
-  worker.postMessage({ upTo })
-})
-
-routerAdd("GET", "/primes", async (e) => {
-  return e.json(200, { count: await countPrimes(2_000_000) })
-})
-```
-
-```bash
-curl http://127.0.0.1:8090/primes
-# {"count":148933}
-```
-
-That took 7.9 s, and `/hits` answered in under a millisecond meanwhile. The same loop in the handler itself stops with
-an error after 5 s.
-
-- **A worker gets only what you send it.** `postMessage` copies the value: objects, arrays, dates, maps, typed arrays,
-  files. To hand over a large `ArrayBuffer` without copying it, name it in the second argument:
-  `worker.postMessage(buffer, [buffer])`.
-- **It can't reach your app.** There's no `$app`, `$http`, hooks or other PocketBase API in a worker. Read the records
-  first, send what the worker needs, and save what comes back. It does have the web standards and Node's modules, so it
-  can `fetch`, read files and `import` npm packages.
-- **It ends with the request or job that started it,** or when you call `terminate()`. One started at the top of a hook
-  file runs until the app stops or its hooks reload.
-- **Limits.** A worker may compute for as long as the app's await time (15 minutes by default). There's no limit on how
-  many you start, but they share the app's 64 MiB of memory with your hooks. Each takes about 3 MB, and 13 ms to start
-  and answer.
-- **The script is a file of your app:** a `file:` URL as above, or a path from `pb_hooks` (`new Worker("lib/primes.mjs")`).
-  It can be TypeScript. Scripts from `blob:` and `data:` URLs aren't supported.
-
 ## How it performs
 
 The same hook file, on the `pocketone` binary with each engine (QuickJS, and `--jsvm goja` with its default pool of 15):
@@ -512,7 +457,7 @@ What it shows:
   as load grows. On a host running many apps, that's the difference that counts.
 - **Waiting doesn't hold up other requests.** A plain `sleep(100)` and `await sleep.async(100)` both kept pace with
   goja's pool.
-- **CPU-heavy JS is slower.** Move heavy work into Go or a [worker](#workers).
+- **CPU-heavy JS is slower.** Move heavy work into Go or a [worker](workers.md).
 
 ## Going back to goja
 
@@ -529,7 +474,9 @@ contracts, shared globals and async handlers.
 ## Next
 
 - [QuickJS and goja](goja.md): how the engines differ, for hook files written for PocketBase.
-- [Web and Node APIs](guides/web-and-node.md): `fetch`, files, streams, webhooks, WebSockets and npm packages, by example.
+- [Web and Node APIs](web-apis.md): requests, files, streams, cryptography, WebSockets and workers, by example.
+- [npm packages](npm.md): which ones run, and how to use them.
+- [WebAssembly](webassembly/index.md): run code written in Rust, Go or C.
 - [JSVM](/docs/extensions/jsvm): every file type, module resolution rule and setting.
 - [Hooks](/docs/hooks) and [Custom routes](/docs/routes): what to write in a hook file.
 - [JavaScript API](/docs/reference/javascript/pocketbase): every global, hook and type.

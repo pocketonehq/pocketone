@@ -22,7 +22,7 @@ tinygo version
 
 ## The module
 
-[`example/summary/tinygo`](../../example/summary/tinygo/main.go) is the Go summary, unchanged: `encoding/json`, `os.Args`, stdin and stdout work as they do in Go.
+[`example/summary/tinygo`](../../../wasm/example/summary/tinygo/main.go) is the Go summary, unchanged: `encoding/json`, `os.Args`, stdin and stdout work as they do in Go.
 
 ## Build
 
@@ -36,12 +36,12 @@ tinygo build -target=wasip1 -opt=z -no-debug -scheduler=none -o pb_hooks/summary
 
 ## Call it
 
-With the [helper](../index.md#a-helper-for-your-app) these docs use. The page code is the same as for Go:
+The page code is the same as for Go:
 
 ```ts
 const { title, body } = ctx.req.body()
-const { runJSON } = require(__hooks + "/lib/wasm")
-const out: { text: string } = runJSON("summary", { title, body })
+const summary = require(__hooks + "/summary.pb.wasm")
+const out: { text: string } = summary.runJSON({ title, body })
 ```
 
 ## What's different from Go
@@ -50,4 +50,4 @@ const out: { text: string } = runJSON("summary", { title, body })
 - **Memory starts small:** a TinyGo module starts with 128 KB and grows as it needs, where a Go one starts with 3 MB.
 - **Third-party packages** build when they stay inside what TinyGo supports. Try the build: TinyGo says which import it can't compile.
 
-[Keeping state in JS](../guides/state.md) builds a second TinyGo module, with two functions and the state held by the app.
+[Keeping state in JS](../state.md) builds a second TinyGo module, with two functions and the state held by the app.

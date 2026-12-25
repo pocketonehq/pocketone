@@ -15,7 +15,7 @@ The module stays a pure function, `(state, input) → new state`, which also mak
 
 ## The module
 
-[`example/stats-tinygo`](../../example/stats-tinygo/main.go) keeps running statistics of a series of readings: count, mean, standard deviation, min and max. It uses [Welford's method](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm), so the state is five numbers however many readings it has seen. It has two functions:
+[`example/stats-tinygo`](../../wasm/example/stats-tinygo/main.go) keeps running statistics of a series of readings: count, mean, standard deviation, min and max. It uses [Welford's method](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm), so the state is five numbers however many readings it has seen. It has two functions:
 
 - `add`: `{"state": <state or null>, "values": [...]}` → the new state
 - `report`: a state → `{count, mean, stddev, min, max}`
@@ -54,7 +54,7 @@ func main() {
 }
 ```
 
-Build it with [TinyGo](../languages/tinygo.md):
+Build it with [TinyGo](languages/tinygo.md):
 
 ```bash
 tinygo build -target=wasip1 -opt=z -no-debug -scheduler=none -o pb_hooks/stats.pb.wasm .
@@ -72,18 +72,18 @@ Give the collection a JSON field for the state: here, a `sensors` collection wit
 type Stats = { count: number; mean: number; m2: number; min: number; max: number } // the module's state
 type Report = { count: number; mean: number; stddev: number; min: number; max: number }
 
-const { runJSON } = require(__hooks + "/lib/wasm")
+const stats = require(__hooks + "/stats.pb.wasm")
 
 export async function post(ctx: any) {
   const sensor = ctx.app.findRecordById("sensors", ctx.params.id)
   const { values } = ctx.req.body() as { values: number[] }
 
   const state: Stats | null = JSON.parse(sensor.getString("stats")) // null until the first readings
-  const next: Stats = runJSON("stats", { state, values }, "add")
+  const next: Stats = stats.runJSON({ state, values }, "add")
 
   sensor.set("stats", next)
   ctx.app.save(sensor)
-  const report: Report = runJSON("stats", next, "report")
+  const report: Report = stats.runJSON(next, "report")
   return ctx.res.json(report)
 }
 ```
@@ -96,7 +96,7 @@ curl -X POST localhost:8090/sensors/<id>/readings -H "Content-Type: application/
 The record now holds the state, `{"count":2,"m2":0.125,"max":22,"mean":21.75,"min":21.5}`, and the next readings start from it.
 
 - **An empty JSON field reads as `"null"`**, so `JSON.parse` gives `null` the first time, and the module starts a new series.
-- **`runJSON` is the [helper](../index.md#a-helper-for-your-app) these docs use.** It throws when the module exits with an error, here for readings that aren't numbers.
+- **`runJSON` throws when the module exits with an error**, here for readings that aren't numbers.
 - **Two requests at once for the same sensor** can both read the same state, and the second save drops the first one's readings. If that matters, send a sensor's readings one at a time, or save them as records and fold them into the state from a cron job.
 
 ## State in memory
@@ -105,7 +105,7 @@ State the app can lose on a restart (a cache, a count since start) can stay in m
 
 ```ts
 const store = ctx.app.store()
-const next = runJSON("stats", { state: store.get("load") || null, values: [1] }, "add")
+const next = stats.runJSON({ state: store.get("load") || null, values: [1] }, "add")
 store.set("load", next)
 ```
 

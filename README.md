@@ -78,7 +78,7 @@ no runtime overhead.
 | **[UI Cache](ext/uicache/README.md)** | Dashboard cache headers that let updates through browsers and CDNs. | On |
 | **[Vacuum](ext/vacuum/README.md)** | Compacts your app's SQLite databases on a schedule. | Off until turned on in Settings or `pocketone.yaml` |
 | **[Mail Trap](ext/mailtrap/README.md)** | Mail from an app without SMTP lands in a built-in inbox at http://127.0.0.1:8025 instead of `sendmail`. | On in dev mode with SMTP off |
-| **[JSVM](ext/jsvm/README.md)** | PocketOne's JS engine for `pb_hooks` and page code: QuickJS, one VM per app, hard limits; with `fetch`, web streams, Node's modules, `Worker` and [WebAssembly](ext/jsvm/wasm/docs/index.md). | On; `jsvm: goja` runs PocketBase's own engine |
+| **[JSVM](ext/jsvm/README.md)** | PocketOne's JS engine for `pb_hooks` and page code: QuickJS, one VM per app, hard limits; with `fetch`, web streams, Node's modules, `Worker` and [WebAssembly](ext/jsvm/docs/webassembly/index.md). | On; `jsvm: goja` runs PocketBase's own engine |
 | **[Config](ext/config/README.md)** | The `pocketone.yaml` config file, with secrets in a `.env` beside it. | On when the file exists |
 
 ### Commands and serving

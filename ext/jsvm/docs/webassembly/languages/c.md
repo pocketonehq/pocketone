@@ -17,7 +17,7 @@ Clang with [wasi-sdk](https://github.com/WebAssembly/wasi-sdk) works too: replac
 
 ## The module
 
-[`example/summary/c`](../../example/summary/c/main.c) counts the words of a text and returns the first twelve. C has no JSON in its standard library, so it takes the text as it is (your code can pass a string) and prints JSON:
+[`example/summary/c`](../../../wasm/example/summary/c/main.c) counts the words of a text and returns the first twelve. C has no JSON in its standard library, so it takes the text as it is (your code can pass a string) and prints JSON:
 
 ```c
 static void fail(const char *code, const char *message) {
@@ -52,15 +52,15 @@ zig cc -target wasm32-wasi -Os -s -Wl,-z,stack-size=1048576 \
 
 ## Call it
 
-With the [helper](../index.md#a-helper-for-your-app) these docs use. An API route that saves a post with its summary and word count:
+An API route that saves a post with its summary and word count:
 
 ```ts
 // pb_pages/posts.ts
-const { run } = require(__hooks + "/lib/wasm")
+const summary = require(__hooks + "/summary.pb.wasm")
 
 export async function post(ctx: any) {
   const { body } = ctx.req.body()
-  const out: { text: string; words: number } = JSON.parse(run("summary", String(body ?? "")))
+  const out: { text: string; words: number } = JSON.parse(summary.run(String(body ?? "")))
   const record = new Record(ctx.app.findCollectionByNameOrId("posts"))
   record.load({ body, summary: out.text, words: out.words })
   ctx.app.save(record)

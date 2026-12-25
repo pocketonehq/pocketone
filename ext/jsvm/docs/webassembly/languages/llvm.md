@@ -19,7 +19,7 @@ brew install zig
 
 ## The module
 
-[`example/summary/llvm`](../../example/summary/llvm/summary.ll) does what the [C](c.md) summary does, in IR, and calls wasi-libc's `read`, `write`, `malloc` and `exit` like C would:
+[`example/summary/llvm`](../../../wasm/example/summary/llvm/summary.ll) does what the [C](c.md) summary does, in IR, and calls wasi-libc's `read`, `write`, `malloc` and `exit` like C would:
 
 ```llvm
 target datalayout = "e-m:e-p:32:32-p10:8:8-p20:8:8-i64:64-i128:128-n32:64-S128-ni:1:10:20"
@@ -62,10 +62,10 @@ The flags are the [C](c.md) ones: smallest code, no symbols, a 1 MB stack instea
 
 ## Call it
 
-With the [helper](../index.md#a-helper-for-your-app) these docs use:
+In a page:
 
 ```ts
 const { body } = ctx.req.body()
-const { run } = require(__hooks + "/lib/wasm")
-const out: { text: string; words: number } = JSON.parse(run("summary", String(body ?? "")))
+const summary = require(__hooks + "/summary.pb.wasm")
+const out: { text: string; words: number } = JSON.parse(summary.run(String(body ?? "")))
 ```

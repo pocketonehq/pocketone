@@ -53,5 +53,6 @@ A folder named `(name)` groups files without adding a URL segment: `(marketing)/
 - Every other file, `.js` included, is a [static file](static-content.md), served as-is.
 - Page code can `require()` modules by name from `_private/` folders (nearest first), then `pb_pages/node_modules`, then
   `pb_hooks/node_modules` and the app folder's `node_modules`, then the app's usual module paths.
+  That includes [WebAssembly](/docs/quickjs/webassembly) files, by their full name: `require('markdown.wasm')`.
 - Pages' own file access (routes, static files, includes, assets) never leaves `pb_pages`.
 - A `pb_pages/api/` folder is an error at startup, because `/api/` belongs to PocketBase.

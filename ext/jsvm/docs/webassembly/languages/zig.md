@@ -17,7 +17,7 @@ Zig's standard library changes between versions. The example is written for Zig 
 
 ## The module
 
-[`example/summary/zig`](../../example/summary/zig/src/main.zig):
+[`example/summary/zig`](../../../wasm/example/summary/zig/src/main.zig):
 
 ```zig
 pub fn main(init: std.process.Init) !void {
@@ -46,7 +46,7 @@ Flush the writer before returning: output still in its buffer is lost when the p
 
 ## Build
 
-In [`build.zig`](../../example/summary/zig/build.zig), target WASI and set the stack:
+In [`build.zig`](../../../wasm/example/summary/zig/build.zig), target WASI and set the stack:
 
 ```zig
 const target = b.standardTargetOptions(.{
@@ -64,12 +64,12 @@ cp zig-out/bin/summary.wasm pb_hooks/summary.pb.wasm
 
 ## Call it
 
-With the [helper](../index.md#a-helper-for-your-app) these docs use:
+In a page:
 
 ```ts
 const { title, body } = ctx.req.body()
-const { runJSON } = require(__hooks + "/lib/wasm")
-const out: { text: string } = runJSON("summary", { title, body })
+const summary = require(__hooks + "/summary.pb.wasm")
+const out: { text: string } = summary.runJSON({ title, body })
 ```
 
 ## C libraries

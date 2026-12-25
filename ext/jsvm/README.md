@@ -211,10 +211,13 @@ routerAdd("GET", "/hit", (e) => e.json(200, { hits: bump() }))
   module that throws while it loads is loaded anew by the next `require()`, as in Node.
 - `require()` of an ES module returns its namespace (the same instance `import` gives), as in Node 22, as long as the
   module has no top-level `await`; for one that does, use `await import("./lib/x.mjs")`.
+- A `.wasm` file loads by its full name. A WASI program gives `run` and `runJSON`, which run it with an input and return
+  what it prints, and `module`, the compiled `WebAssembly.Module`. Any other file gives what it exports, as in Node
+  ([WebAssembly](docs/webassembly/index.md)).
 
 ### Web standards and Node's modules
 
-[Web and Node APIs](docs/guides/web-and-node.md) has examples of the common ones.
+[Web and Node APIs](docs/web-apis.md) has examples of the common ones.
 
 Globals, as in browsers and Node:
 
@@ -223,8 +226,8 @@ Globals, as in browsers and Node:
 | Requests | `fetch`, `Headers`, `Request`, `Response`, `FormData`, `WebSocket`, `AbortController`, `AbortSignal` |
 | Data | `Blob`, `File`, `ReadableStream`, `WritableStream`, `TransformStream`, `CompressionStream`, `DecompressionStream`, `TextEncoder`, `TextDecoder` and their streams, `atob`, `btoa`, `structuredClone`, `URL`, `URLSearchParams` |
 | Cryptography | `crypto.subtle`, `crypto.getRandomValues`, `crypto.randomUUID` |
-| Other threads | `Worker`, `MessageChannel`, `MessagePort` ([Workers](docs/index.md#workers)) |
-| WebAssembly | `WebAssembly` ([WebAssembly](wasm/docs/index.md)) |
+| Other threads | `Worker`, `MessageChannel`, `MessagePort` ([Workers](docs/workers.md)) |
+| WebAssembly | `WebAssembly` ([WebAssembly](docs/webassembly/index.md)) |
 | Files | `navigator.storage.getDirectory()`, the web file system |
 | Text under keys | `localStorage`, kept in the app's [key-value store](../kv/README.md); `sessionStorage`, kept in memory until the app stops or its hooks reload |
 | The rest | `Event`, `EventTarget`, `CustomEvent`, `DOMException`, `performance`, `navigator.userAgent`, `self`, and Node's `Buffer`, `process`, `global` and `setImmediate` |

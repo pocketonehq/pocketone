@@ -28,13 +28,13 @@ interface Diff {
   removed: number
 }
 
-const { runJSON } = require(__hooks + "/lib/wasm")
+const diff = require(__hooks + "/diff.pb.wasm")
 
 export async function put(ctx: any) {
   if (!ctx.auth) throw ctx.httpError(401, "Sign in to edit")
   const page = ctx.app.findRecordById("pages", ctx.params.id)
   const { body } = ctx.req.body()
-  const d: Diff = runJSON("diff", { old: page.getString("body"), new: body })
+  const d: Diff = diff.runJSON({ old: page.getString("body"), new: body })
   page.set("body", body)
   ctx.app.save(page)
   if (d.changed) {
@@ -46,7 +46,7 @@ export async function put(ctx: any) {
 }
 ```
 
-`runJSON` is the [helper](../index.md#a-helper-for-your-app) these docs use. The old body is read before the page changes. The revision is saved after the page, so only once the page itself is
+The old body is read before the page changes. The revision is saved after the page, so only once the page itself is
 saved.
 
 What an edit gives:
@@ -61,7 +61,7 @@ What an edit gives:
 
 ## The module
 
-[`src/main.rs`](../../example/diff/src/main.rs):
+[`src/main.rs`](../../../wasm/example/diff/src/main.rs):
 
 ```rust
 let diff = TextDiff::from_lines(&input.old, &input.new);

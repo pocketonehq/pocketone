@@ -9,7 +9,7 @@ Go builds a module with nothing extra to install: `GOOS=wasip1` is a target of t
 
 ## The module
 
-[`example/summary/go`](../../example/summary/go/main.go) is a plain command-line program:
+[`example/summary/go`](../../../wasm/example/summary/go/main.go) is a plain command-line program:
 
 ```go
 func main() {
@@ -47,15 +47,15 @@ GOOS=wasip1 GOARCH=wasm go build -o pb_hooks/summary.pb.wasm .
 
 ## Call it
 
-With the [helper](../index.md#a-helper-for-your-app) these docs use. An API route that saves a post with its summary:
+An API route that saves a post with its summary:
 
 ```ts
 // pb_pages/posts.ts
-const { runJSON } = require(__hooks + "/lib/wasm")
+const summary = require(__hooks + "/summary.pb.wasm")
 
 export async function post(ctx: any) {
   const { title, body } = ctx.req.body()
-  const out: { text: string } = runJSON("summary", { title, body })
+  const out: { text: string } = summary.runJSON({ title, body })
   const record = new Record(ctx.app.findCollectionByNameOrId("posts"))
   record.load({ title, body, summary: out.text })
   ctx.app.save(record)

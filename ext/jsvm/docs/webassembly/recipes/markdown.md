@@ -18,10 +18,11 @@ A `posts` collection with a `body` text field (the Markdown) and an `html` text 
 
 ```ts
 // pb_pages/posts.ts: posts are written in Markdown; html is what your pages show
-const { run } = require(__hooks + "/lib/wasm")
+const sanitizeHTML = require(__hooks + "/sanitize-html.pb.wasm")
+const markdown = require(__hooks + "/markdown.pb.wasm")
 
-function renderPost(markdown: string): string {
-  return run("sanitize-html", run("markdown", markdown || "")) // users wrote it: keep only safe HTML
+function renderPost(text: string): string {
+  return sanitizeHTML.run(markdown.run(text || "")) // users wrote it: keep only safe HTML
 }
 
 export async function post(ctx: any) {
@@ -40,12 +41,10 @@ CommonMark passes raw HTML through, so `<script>` in a post would reach your pag
 through [sanitize-html](sanitize-html.md), which keeps the formatting and drops scripts, event handlers and
 `javascript:` links. Leave it out only for Markdown you wrote yourself.
 
-`run` is the [helper](../index.md#a-helper-for-your-app) these docs use.
-
 ## The module
 
 The Markdown is the module's stdin, as text, and the HTML is its stdout
-([`src/main.rs`](../../example/markdown/src/main.rs)):
+([`src/main.rs`](../../../wasm/example/markdown/src/main.rs)):
 
 ```rust
 let mut input = String::new();

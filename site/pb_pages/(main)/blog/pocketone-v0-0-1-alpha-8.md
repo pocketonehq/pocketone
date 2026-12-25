@@ -39,7 +39,7 @@ const html = await $wasm.run.async('markdown', { text: record.getString('body') 
 
 Each call runs in its own box, with its own memory and time limits, off the app's JS VM. A module can't reach your files, your database or the network. Input goes in, output comes out.
 
-The [WASM docs](/docs/wasm) have a page for each language (C, Go, TinyGo, Rust, Zig and others) with what each one costs per call, plus recipes built on real libraries. Thanks to @octavonu, who built it.
+The [WASM docs](/docs/quickjs/webassembly) have a page for each language (C, Go, TinyGo, Rust, Zig and others) with what each one costs per call, plus recipes built on real libraries. Thanks to @octavonu, who built it.
 
 ## Desktop apps
 

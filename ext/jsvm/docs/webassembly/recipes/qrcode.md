@@ -18,18 +18,16 @@ relation to `users`:
 
 ```ts
 // pb_pages/tickets/[id]/qr.ts: a ticket's QR code, for its owner, as SVG
-const { run } = require(__hooks + "/lib/wasm")
+const qrcode = require(__hooks + "/qrcode.pb.wasm")
 
 export async function get(ctx: any) {
   if (!ctx.auth) throw ctx.httpError(401, "Sign in first")
   const ticket = ctx.app.findRecordById("tickets", ctx.params.id)
   if (ticket.get("owner") !== ctx.auth.id) throw ctx.httpError(403, "Not your ticket")
-  const svg = run("qrcode", `https://example.com/check-in/${ticket.get("code")}`)
+  const svg = qrcode.run(`https://example.com/check-in/${ticket.get("code")}`)
   return ctx.res.json({ svg })
 }
 ```
-
-`run` is the [helper](../index.md#a-helper-for-your-app) these docs use.
 
 A plain `<img src>` doesn't send the user's PocketBase token, so fetch the SVG with it (the JS SDK's `pb.send`)
 and show it from a blob URL (`new Blob([svg], { type: "image/svg+xml" })`). Or draw it once, when the ticket is created, and save it in a protected file field:
@@ -37,7 +35,7 @@ then an `<img>` with a [file token](https://pocketbase.io/docs/files-handling/#p
 
 ## The module
 
-The text is stdin; the SVG is stdout ([`src/main.rs`](../../example/qrcode/src/main.rs)):
+The text is stdin; the SVG is stdout ([`src/main.rs`](../../../wasm/example/qrcode/src/main.rs)):
 
 ```rust
 let code = QrCode::with_error_correction_level(&input, EcLevel::M)

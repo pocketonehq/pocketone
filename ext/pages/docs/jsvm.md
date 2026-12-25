@@ -5,7 +5,7 @@ description: Where page code runs, what it can reach, and using npm packages fro
 
 # JavaScript Runtime
 
-Middleware, handlers, templates and plugins run in PocketBase's JavaScript runtime. It isn't Node.js, but it has many of Node's modules (`fs`, `path`, `crypto`, `http`, `stream`, `zlib`) and web standards such as `fetch`, `URL`, `WebSocket` and streams. The JSVM extension's page has [the full list](/docs/extensions/jsvm#web-standards-and-nodes-modules), and [Web and Node APIs](/docs/quickjs/guides/web-and-node) has examples.
+Middleware, handlers, templates and plugins run in PocketBase's JavaScript runtime. It isn't Node.js, but it has many of Node's modules (`fs`, `path`, `crypto`, `http`, `stream`, `zlib`) and web standards such as `fetch`, `URL`, `WebSocket` and streams. [Web and Node APIs](/docs/quickjs/web-apis) shows how to use them.
 
 Each request runs as one unit under the app's usual JS limits (execution time, memory). Under a multitenant host, that's the instance's sandbox.
 

@@ -39,7 +39,7 @@ npm install --save-dev --save-exact assemblyscript @assemblyscript/wasi-shim
 
 ## The module
 
-[`example/summary/assemblyscript`](../../example/summary/assemblyscript/assembly/index.ts) counts the words of a text and returns the first twelve. AssemblyScript's standard library has no JSON, so, like the [C](c.md) example, it takes the text as it is (your code can pass a string) and prints JSON:
+[`example/summary/assemblyscript`](../../../wasm/example/summary/assemblyscript/assembly/index.ts) counts the words of a text and returns the first twelve. AssemblyScript's standard library has no JSON, so, like the [C](c.md) example, it takes the text as it is (your code can pass a string) and prints JSON:
 
 ```ts
 function fail(code: string, message: string): void {
@@ -68,15 +68,15 @@ cp summary.pb.wasm pb_hooks/
 
 ## Call it
 
-With the [helper](../index.md#a-helper-for-your-app) these docs use. An API route that saves a post with its summary and word count:
+An API route that saves a post with its summary and word count:
 
 ```ts
 // pb_pages/posts.ts
-const { run } = require(__hooks + "/lib/wasm")
+const summary = require(__hooks + "/summary.pb.wasm")
 
 export async function post(ctx: any) {
   const { body } = ctx.req.body()
-  const out: { text: string; words: number } = JSON.parse(run("summary", String(body ?? "")))
+  const out: { text: string; words: number } = JSON.parse(summary.run(String(body ?? "")))
   const record = new Record(ctx.app.findCollectionByNameOrId("posts"))
   record.load({ body, summary: out.text, words: out.words })
   ctx.app.save(record)

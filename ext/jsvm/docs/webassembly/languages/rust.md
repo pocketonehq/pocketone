@@ -15,7 +15,7 @@ rustup target add wasm32-wasip1
 
 ## The module
 
-[`example/summary/rust`](../../example/summary/rust/src/main.rs) is a binary crate with serde for JSON:
+[`example/summary/rust`](../../../wasm/example/summary/rust/src/main.rs) is a binary crate with serde for JSON:
 
 ```rust
 fn fail(code: &str, message: &str) -> ! {
@@ -54,12 +54,12 @@ cp target/wasm32-wasip1/release/summary.wasm pb_hooks/summary.pb.wasm
 
 ## Call it
 
-With the [helper](../index.md#a-helper-for-your-app) these docs use:
+In a page:
 
 ```ts
 const { title, body } = ctx.req.body()
-const { runJSON } = require(__hooks + "/lib/wasm")
-const out: { text: string } = runJSON("summary", { title, body })
+const summary = require(__hooks + "/summary.pb.wasm")
+const out: { text: string } = summary.runJSON({ title, body })
 ```
 
 ## Crates

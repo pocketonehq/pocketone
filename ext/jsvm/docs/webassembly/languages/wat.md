@@ -17,7 +17,7 @@ brew install wabt   # wat2wasm, wasm2wat, and friends
 
 ## The module
 
-[`example/summary/wat`](../../example/summary/wat/summary.wat) takes a text on stdin, like the [C](c.md) one, and prints `{"text", "words"}`. It does by hand what libc and a compiler do for the other languages:
+[`example/summary/wat`](../../../wasm/example/summary/wat/summary.wat) takes a text on stdin, like the [C](c.md) one, and prints `{"text", "words"}`. It does by hand what libc and a compiler do for the other languages:
 
 - **It imports WASI directly:** `args_sizes_get` and `args_get` for the function asked for, `fd_read` for stdin, `fd_write` for stdout and stderr, `proc_exit` to fail.
 - **It lays out its own memory:** fixed addresses for its strings, the arguments, and the input from 64 KB up, growing memory with `memory.grow` as the input needs it.
@@ -58,12 +58,12 @@ wat2wasm summary.wat -o pb_hooks/summary.pb.wasm
 
 ## Call it
 
-With the [helper](../index.md#a-helper-for-your-app) these docs use:
+In a page:
 
 ```ts
 const { body } = ctx.req.body()
-const { run } = require(__hooks + "/lib/wasm")
-const out: { text: string; words: number } = JSON.parse(run("summary", String(body ?? "")))
+const summary = require(__hooks + "/summary.pb.wasm")
+const out: { text: string; words: number } = JSON.parse(summary.run(String(body ?? "")))
 ```
 
 ## What to know
