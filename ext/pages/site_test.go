@@ -230,3 +230,21 @@ func TestPBUploads(t *testing.T) {
 		}
 	}
 }
+
+// Calls to the app's API come from the visitor's address, by whichever proxy header the app trusts.
+func TestPBTrustedProxy(t *testing.T) {
+	h, p := newServer(t, writeTree(t, map[string]string{"index.ejs": "<% ctx.pb().collection('demo2').getList(1, 1) %>ok"}))
+	p.app.Settings().TrustedProxy.Headers = []string{"fly-client-ip"}
+	var ip string
+	p.app.OnRecordsListRequest("demo2").BindFunc(func(e *core.RecordsListRequestEvent) error {
+		ip = e.RealIP()
+		return e.Next()
+	})
+	req := httptest.NewRequest("GET", "/", nil)
+	req.Header.Set("Fly-Client-IP", "192.0.2.7")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if ip != "192.0.2.7" {
+		t.Errorf("%d: the API saw %q", rec.Code, ip)
+	}
+}

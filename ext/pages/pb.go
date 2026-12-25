@@ -101,9 +101,10 @@ func (r *request) apiSend(opts map[string]any) (map[string]any, error) {
 	req := httptest.NewRequestWithContext(r.e.Request.Context(), method, u.RequestURI(), body)
 	req.Host = r.e.Request.Host
 	req.RemoteAddr = r.e.Request.RemoteAddr
-	for _, k := range []string{"X-Forwarded-For", "X-Real-IP", "CF-Connecting-IP", "X-Forwarded-Proto"} {
-		if v := r.e.Request.Header.Get(k); v != "" {
-			req.Header.Set(k, v)
+	// the visitor's address, for the API's rate limits and superuser IPs
+	for _, k := range append([]string{"X-Forwarded-For", "X-Real-IP", "CF-Connecting-IP", "X-Forwarded-Proto"}, r.e.App.Settings().TrustedProxy.Headers...) {
+		if v := r.e.Request.Header.Values(k); len(v) > 0 {
+			req.Header[http.CanonicalHeaderKey(k)] = v
 		}
 	}
 	if hs, ok := opts["headers"].(map[string]any); ok {

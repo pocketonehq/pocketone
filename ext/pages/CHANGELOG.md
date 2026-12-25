@@ -13,6 +13,9 @@ Sections named after a PocketOne release are from before extensions had versions
 - New: `ctx.pb()` sends uploaded files: `ctx.pb().collection('posts').create({ title, photo: ctx.req.files('photo') })`.
 - New for extensions: [`pages/v1`](../contracts/pages/v1/README.md) serves another site made of Pages files, joined from folders built into extensions and one in `pb_pages`. [Superdash](../superdash/README.md) uses it.
 
+- Fixed: `ctx.pb()` calls come from the visitor's IP address whichever proxy header the app trusts. With one such as
+  `Fly-Client-IP`, rate limits and the superuser IP list saw the proxy's address.
+
 ## 0.3.0 (2026-12-24)
 
 ### Upgrading
