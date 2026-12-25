@@ -69,6 +69,15 @@ var parityJS = []string{
 	// functions kept in Go
 	`(() => { $app.store().set("fn", (a) => a + 1); return [typeof $app.store().get("fn"), $app.store().get("fn")(4)] })()`,
 	`(() => { $app.store().set("o", { f: () => "called" }); return $app.store().get("o").f() })()`,
+	// one JS object for each Go object
+	`(() => { const l = $app.findAllRecords("demo2"), r = l[1]; return [l[1] === l[1], l[0] === l[1], l.includes(r), l.indexOf(r), l.lastIndexOf(r), l.find((x) => x.id === r.id) === r, l.filter((x) => x !== r).length] })()`,
+	`(() => { const r = $app.findFirstRecordByFilter("demo2", "id != ''"), c = r.collection(); return [r.collection() === c, c.fields === c.fields, c.fields[0] === c.fields[0], $app.findFirstRecordByFilter("demo2", "id != ''") === r] })()`,
+	`(() => { const r = new Record($app.findCachedCollectionByNameOrId("demo2")); $app.store().set("r", r); return [$app.store().get("r") === r, r instanceof Record] })()`,
+	`(() => { let same; tx((a) => { same = a === a && a.findFirstRecordByFilter("demo2", "id != ''") !== null }); return same })()`,
+	// Go lists are arrays
+	`(() => { const l = $app.findAllRecords("demo2"); return [Object.prototype.toString.call(l), Array.isArray(l), l instanceof Array, Object.prototype.toString.call(l[0]), Object.prototype.toString.call(toBytes("a")), typeof l] })()`,
+	`(() => { const l = $app.findAllRecords("demo2"), n = (x) => [x.length, Array.isArray(x)]; return [n([].concat(l)), n(l.concat([1])), n(l.concat(l)), n([l].flat()), n([1, [l, [l]]].flat(2)), n([1, [l]].flat(3)), n([[l]].flat()), n(l.flat()), n([1, 2].flatMap(() => l)), n(l.flatMap((x) => [x, 1])), n([...l]), n(l.slice(1)), n(Array.from(l)), l.concat([1])[0] === l[0]] })()`,
+	`(() => { const l = $app.findAllRecords("demo2"), ids = l.map((x) => x.id); return [Array.isArray(ids), l.every((x, i) => x.id === ids[i]), l.some((x) => !x), l.reduce((a, x) => a + x.id.length, 0), Object.keys(l), l.length, l.at(-1) === l[l.length - 1], l.entries().next().value[0], l.join().length > 0, [...l].reverse()[0] === l[l.length - 1]] })()`,
 	// depth
 	`(function f(n) { return n ? f(n - 1) + 1 : 0 })(10000)`,
 }

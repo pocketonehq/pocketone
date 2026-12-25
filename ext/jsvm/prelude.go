@@ -30,6 +30,8 @@ const preludeJS = `
 	const arr = Object.create(Array.prototype)
 	Object.defineProperty(arr, "toJSON", { value: function () { return __goJSON(this) } })
 	Object.defineProperty(arr, "toString", { value: function () { return Array.prototype.join.call(this, ",") } })
+	Object.defineProperty(arr, Symbol.toStringTag, { value: "Array" })
+	Object.defineProperty(arr, Symbol.isConcatSpreadable, { value: true })
 
 	// what a failed Go call throws, by the name goja gives it: its message, and the Go error as value
 	class GoError extends Error {}
@@ -75,7 +77,7 @@ const preludeJS = `
 const arrayGuardJS = `
 ((MAX) => {
 	"use strict" // a wrapper called on null or a primitive must not see globalThis or a boxed this
-	const P = Array.prototype, isArray = Array.isArray, spreadable = Symbol.isConcatSpreadable
+	const P = Array.prototype, isArray = Array.isArray, spreadable = Symbol.isConcatSpreadable, goList = __isGoSlice
 	const len = (o) => {
 		if (o == null) return 0
 		const n = Number(o.length)
@@ -105,24 +107,40 @@ const arrayGuardJS = `
 		}
 		if (n > MAX) refuse("concat", n)
 	})
-	// flat walks nested arrays natively: add up every array it will open, in JS (interruptible)
+	// flat walks nested arrays natively: add up every array it will open, in JS (interruptible). True if one is a Go
+	// list, which the native flat doesn't open.
 	const nested = (name, o, depth) => {
-		let n = 0
+		let n = 0, go = false
 		const walk = (a, d) => {
 			const l = len(a)
 			n += l
 			if (n > MAX) refuse(name, n)
 			if (d < 1) return
 			for (let i = 0; i < l; i++) {
-				if (i in a && isArray(a[i])) walk(a[i], d - 1)
+				if (!(i in a) || !isArray(a[i])) continue
+				go ||= goList(a[i])
+				walk(a[i], d - 1)
 			}
 		}
 		walk(o, depth)
+		return go
 	}
-	guard("flat", (o, args) => {
+	const flat = P.flat
+	const flatten = (out, a, d) => {
+		for (let i = 0, l = len(a); i < l; i++) {
+			if (!(i in a)) continue
+			const v = a[i]
+			if (d >= 1 && isArray(v)) flatten(out, v, d - 1)
+			else out.push(v)
+		}
+		return out
+	}
+	const flatW = { flat(...args) {
 		const d = args[0] === undefined ? 1 : Math.trunc(Number(args[0])) || 0
-		nested("flat", o, d)
-	})
+		return nested("flat", this, d) ? flatten([], this, d) : flat.apply(this, args)
+	} }.flat
+	Object.defineProperty(flatW, "length", { value: flat.length })
+	Object.defineProperty(P, "flat", { value: flatW, writable: true, configurable: true, enumerable: false })
 	// flatMap opens each callback result natively, between JS calls: check each one
 	const flatMap = P.flatMap
 	if (typeof flatMap === "function") {
@@ -133,7 +151,7 @@ const arrayGuardJS = `
 			return flatMap.call(this, function (...a) {
 				const r = cb.apply(thisArg, a)
 				if (isArray(r) && len(r) > MAX) refuse("flatMap", len(r))
-				return r
+				return goList(r) ? [...r] : r
 			})
 		} }.flatMap
 		Object.defineProperty(w, "length", { value: flatMap.length })

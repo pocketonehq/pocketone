@@ -88,7 +88,7 @@ func BenchmarkSpeedBridge(b *testing.B) {
 	for _, n := range []int{1, 500} {
 		list := make([]*core.Record, n)
 		for i := range list {
-			list[i] = rec
+			list[i] = rec.Fresh()
 		}
 		globals := map[string]any{
 			"N": n, "record": rec, "records": list,
@@ -102,6 +102,8 @@ func BenchmarkSpeedBridge(b *testing.B) {
 			{"go-string", `() => { for (let i = 0; i < N; i++) echo("hello there") }`},
 			{"record-get", `() => { for (let i = 0; i < N; i++) record.get("text") }`},
 			{"records-stringify", `() => JSON.stringify(records).length`},
+			{"records-walk", `() => { let s = 0; for (let i = 0; i < N; i++) s += records[i].id.length; return s }`},
+			{"records-keep", `() => { const a = []; for (let i = 0; i < N; i++) a.push(records[i]); return a.length }`},
 			{"body-walk", `() => { let s = 0; for (const r of body().items) s += r.views + r.title.length; return s }`},
 			{"result-to-go", `(() => { const data = makeRecords(N); return () => take(data) })()`},
 		} {

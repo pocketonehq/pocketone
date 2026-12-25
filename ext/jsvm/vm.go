@@ -81,6 +81,8 @@ type VM struct {
 
 	// only touched on the loop thread
 	handles []entry
+	// objects is the JS object of each Go pointer and map JS holds, not owned: avmGoFinalize removes it.
+	objects map[identity]JSValue
 	free    []uint32
 	goBytes int64
 
@@ -360,6 +362,7 @@ func New(cfg VMConfig, setup func(vm *VM) error) (*VM, error) {
 		quit:        make(chan struct{}),
 		done:        make(chan struct{}),
 		handles:     make([]entry, 1, 256), // handle 0 = none
+		objects:     map[identity]JSValue{},
 		settles:     map[uint64]chan settled{},
 		settleTypes: map[uint64]reflect.Type{},
 		refs:        map[*jsRef]struct{}{},
@@ -574,11 +577,19 @@ func (vm *VM) waitSettled(ch chan settled) settled {
 
 // ---- handles ----
 
-func (vm *VM) newHandle(e entry) (uint32, error) {
-	vm.collectGo(e.bytes)
-	if vm.goBytes+e.bytes > vm.cfg.MemoryLimit {
+// room makes sure JS may hold n more bytes of Go objects.
+func (vm *VM) room(n int64) error {
+	vm.collectGo(n)
+	if vm.goBytes+n > vm.cfg.MemoryLimit {
 		vm.outOfMemory = true // unreachable JS objects may hold the Go objects: collect after this task
-		return 0, fmt.Errorf("out of memory: Go objects held by JS would exceed %d bytes", vm.cfg.MemoryLimit)
+		return fmt.Errorf("out of memory: Go objects held by JS would exceed %d bytes", vm.cfg.MemoryLimit)
+	}
+	return nil
+}
+
+func (vm *VM) newHandle(e entry) (uint32, error) {
+	if err := vm.room(e.bytes); err != nil {
+		return 0, err
 	}
 	var h uint32
 	if n := len(vm.free); n > 0 {
@@ -636,6 +647,11 @@ func avmGoFinalize(id uintptr, h uint32) {
 	}
 	e := vm.handles[h]
 	vm.handles[h] = entry{}
+	if e.kind == kindObj {
+		if id, ok := identityOf(e.v); ok {
+			delete(vm.objects, id)
+		}
+	}
 	vm.free = append(vm.free, uint32(h))
 	vm.statHandles.Add(-1)
 	if e.bytes != 0 {

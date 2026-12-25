@@ -26,6 +26,9 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Fixed
 
+- A Go object is the same JS object each time JS gets it, so `===`, `includes`, `indexOf`, `Set` and `Map` work with records and other Go objects. Before, `list[0] === list[0]` was `false`.
+- A Go list, such as what `$app.findRecordsByFilter()` returns, counts as an array in `concat`, `flat` and `flatMap`, and in `Object.prototype.toString`. Before, `[].concat(list)` had the list as its one item.
+- A record read from a Go list stays that record when Go reorders the list.
 - In a function Go calls back while a plain call runs (`runInTransaction`'s callback in a hook, say), `$app` is the handler's own, as in the rest of the handler. Before, it was the app's.
 - A function kept in `$app.store()`, on its own or in an object, can be called when read back.
 - Passing Go an object that refers to itself throws an error that says so. Before, it ran out of memory.

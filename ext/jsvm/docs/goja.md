@@ -53,15 +53,12 @@ app's other JS for 3 seconds. Waiting on a query, `sleep()` or `$http.send` hold
 On a multisite host, each app's JS also has a memory and a time limit, and `sleep()` returns after 10 seconds at most.
 In an app you run yourself there are none, except that recursion stops at about 40,000 nested calls.
 
-## Objects from Go
+## Listing a record's keys
 
-| Code | goja | QuickJS |
-|---|---|---|
-| `Object.keys(record)`, `{...record}`, `for (const k in record)` | Lists its methods too | Lists only its Go fields, such as `id` |
-| `list[0] === list[0]`, `record.collection() === record.collection()` | `true` | `false`: compare ids |
-| `Object.prototype.toString.call(list)` | `[object Array]` | `[object Object]`; `Array.isArray(list)` is `true` on both |
-
-For a record's data, use `record.publicExport()` or `record.get("name")`, which are the same on both.
+A record is a Go object with fields and methods. goja lists both as its keys, so `Object.keys(record)`, `{...record}` and
+`for (const k in record)` give you some 70 names, most of them methods. On QuickJS methods aren't keys, as with a class in
+JavaScript, so you get only the Go fields, such as `id`. The record's own data isn't among the keys on either engine: use
+`record.publicExport()` or `record.get("name")`.
 
 ## Error text and dates
 

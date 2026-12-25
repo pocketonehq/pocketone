@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 	"unicode"
+	"unsafe"
 
 	"pocketone.dev/ext/extkit/js"
 )
@@ -178,11 +179,19 @@ func (vm *VM) toJSWith(v reflect.Value, deep bool) (JSValue, error) {
 		}
 		return C.avm_new_func(vm.a, uint32(h), 0), nil
 	}
+	if v.Kind() == reflect.Pointer || v.Kind() == reflect.Map {
+		// v may be a list's element or a field, which Go can change later: JS gets what it holds now
+		v = reflect.ValueOf(v.Interface())
+	}
 	bytes := estimate(v)
 	if deep {
 		if d := handleBase + deepSize(v, vm.cfg.MemoryLimit-vm.goBytes, vm.cfg.Shared); d > bytes {
 			bytes = d
 		}
+	}
+	id, one := identityOf(v)
+	if o, ok := vm.objects[id]; one && ok {
+		return vm.sameObject(o, bytes)
 	}
 	h, err := vm.newHandle(entry{v: v, kind: kindObj, bytes: bytes})
 	if err != nil {
@@ -191,6 +200,45 @@ func (vm *VM) toJSWith(v reflect.Value, deep bool) (JSValue, error) {
 	o := C.avm_new_object(vm.a, uint32(h))
 	if d := deref(v); (d.Kind() == reflect.Slice || d.Kind() == reflect.Array) && C.avm_tag(vm.sliceProto) == C.JS_TAG_OBJECT {
 		C.avm_set_proto(vm.ctx, o, vm.sliceProto)
+	}
+	if one && C.avm_tag(o) == C.JS_TAG_OBJECT {
+		vm.objects[id] = o
+	}
+	return o, nil
+}
+
+// identity is what makes two Go values the same object to JS: a pointer or map of the same type to the same place.
+type identity struct {
+	t reflect.Type
+	p unsafe.Pointer
+}
+
+// identityOf is v's identity; ok is false for values that have none. Go may give different zero-size values one address.
+func identityOf(v reflect.Value) (id identity, ok bool) {
+	switch v.Kind() {
+	case reflect.Pointer:
+		if v.Type().Elem().Size() == 0 {
+			return identity{}, false
+		}
+	case reflect.Map:
+	default:
+		return identity{}, false
+	}
+	return identity{v.Type(), v.UnsafePointer()}, true
+}
+
+// sameObject is o, the JS object vm.objects has for a Go value, so that the value === itself in JS. bytes is what the
+// value is charged now: it may have grown, or be the result of a call that is charged for all it reaches.
+func (vm *VM) sameObject(o JSValue, bytes int64) (JSValue, error) {
+	h := C.avm_handle_of(vm.a, o)
+	C.avm_dup(vm.ctx, o) // before room: a collection must not free it
+	if more := bytes - vm.handles[h].bytes; more > 0 {
+		if err := vm.room(more); err != nil {
+			vm.free_(o)
+			return C.avm_undefined(), err
+		}
+		vm.handles[h].bytes = bytes
+		vm.charge(more)
 	}
 	return o, nil
 }
