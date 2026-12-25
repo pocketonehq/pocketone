@@ -127,6 +127,7 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 	settingsv1.Add(app, settingsSection{v})
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
 		v.reschedule()
+		v.bindPage(e)
 		return e.Next()
 	})
 	app.OnTerminate().BindFunc(func(e *core.TerminateEvent) error {
@@ -145,6 +146,7 @@ type appVacuum struct {
 	cancel context.CancelFunc
 	last   *vacuumv1.Run
 	next   *time.Time
+	busy   bool // a run is going
 }
 
 var _ vacuumv1.Vacuum = (*appVacuum)(nil)
@@ -211,7 +213,9 @@ func (v *appVacuum) reschedule() {
 			case <-appCtx.Done(): // the app is stopping
 				return
 			case <-t.C:
-				v.runOnce()
+				if v.begin() {
+					v.runOnce()
+				}
 				v.mu.Lock()
 				next := time.Now().Add(every)
 				v.next = &next
@@ -221,7 +225,24 @@ func (v *appVacuum) reschedule() {
 	})
 }
 
+// begin claims the next run; false when one is going already. runOnce ends it.
+func (v *appVacuum) begin() bool {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.busy {
+		return false
+	}
+	v.busy = true
+	return true
+}
+
+// runOnce compacts the databases. The caller has the run from begin.
 func (v *appVacuum) runOnce() {
+	defer func() {
+		v.mu.Lock()
+		v.busy = false
+		v.mu.Unlock()
+	}()
 	run := App(v.app)
 	v.mu.Lock()
 	v.last = &run
@@ -270,20 +291,25 @@ func App(app core.App) vacuumv1.Run {
 
 // worthIt reports whether a database has enough free pages to be worth compacting.
 func worthIt(db dbx.Builder) (bool, error) {
-	var pages, free, pageSize int64
-	if err := db.NewQuery("PRAGMA page_count").Row(&pages); err != nil {
+	total, free, err := space(db)
+	if err != nil || total == 0 {
 		return false, err
 	}
-	if err := db.NewQuery("PRAGMA freelist_count").Row(&free); err != nil {
-		return false, err
+	return float64(free)/float64(total) >= MinFreeRatio || free >= MinFreeBytes, nil
+}
+
+// space is how many bytes a database's pages take, and how many of those are free.
+func space(db dbx.Builder) (total, free int64, err error) {
+	var pageSize int64
+	for _, q := range []struct {
+		pragma string
+		into   *int64
+	}{{"page_count", &total}, {"freelist_count", &free}, {"page_size", &pageSize}} {
+		if err := db.NewQuery("PRAGMA " + q.pragma).Row(q.into); err != nil {
+			return 0, 0, err
+		}
 	}
-	if err := db.NewQuery("PRAGMA page_size").Row(&pageSize); err != nil {
-		return false, err
-	}
-	if pages == 0 {
-		return false, nil
-	}
-	return float64(free)/float64(pages) >= MinFreeRatio || free*pageSize >= MinFreeBytes, nil
+	return total * pageSize, free * pageSize, nil
 }
 
 // size is a database's size with its WAL.
