@@ -1,0 +1,99 @@
+---
+owners: ["@benallfree"]
+version: 0.0.1
+title: "Superdash"
+group: authors
+summary: "A dashboard at /_/ that superusers and your app's own users sign in to. An early version: sign-in only."
+---
+
+# Superdash
+
+Superdash replaces the dashboard at `/_/` with one that superusers and your app's own users can both sign in to. This
+is an early version: it has the sign-in page and an empty home page. PocketBase's dashboard, with collections, logs
+and settings, is at `/_classic/`.
+
+## Install
+
+Superdash isn't in the `pocketone` binary. Add it to your own Go build:
+
+```go
+extkit.Setup(app, []extkit.Extension{superdash.New(superdash.Config{})}, nil, nil)
+```
+
+The module is `pocketone.dev/ext/superdash`.
+
+## Configure
+
+| Setting | Default | What it does |
+|---|---|---|
+| `collections` | every auth collection with password sign-in on | The auth collections whose accounts may sign in. Superusers always can. |
+
+In `pocketone.yaml`:
+
+```yaml
+superdash:
+  collections: [staff]
+```
+
+## Use
+
+Open `/_/`, choose the account type (Superuser, or one of your auth collections) and sign in with a password.
+
+- Sign-in follows the collection's own rules: its auth rule, rate limits, the superuser IP allowlist and your
+  `onRecordAuthWithPasswordRequest` hooks.
+- Accounts that need a second step (MFA) can't sign in here yet, and there are no one-time codes or OAuth2 providers.
+  Superusers with MFA can use `/_classic/`.
+- You stay signed in for as long as the collection's auth token lasts. Changing the password signs the account out.
+- `/_classic/` has its own sign-in, for superusers.
+- Links to `/_/#/...`, such as the ones in PocketBase's password reset and email confirmation messages, open in
+  `/_classic/`.
+
+## Integrations
+
+| Extension | How they fit |
+|---|---|
+| [Templates](../templates/README.md) | The pages are the `superdash` template set: `template eject superdash` copies them to `pb_templates/superdash/` to edit. Without Templates the built-in pages are served. |
+| [UI Cache](../uicache/README.md) | Superdash's pages are never cached. The files PocketBase's dashboard loads keep UI Cache's headers. |
+
+## Example
+
+A PocketBase app with Superdash.
+
+```go
+// Command example is a PocketBase app with Superdash at /_/. Run `go run . serve` and open http://127.0.0.1:8090/_/.
+//
+// Logins (ext/devusers, local testing only): superuser admin@example.com / password, and user user@example.com /
+// password (account type "users").
+package main
+
+import (
+	"log"
+
+	"ganigeorgiev.com/pocketbase/pocketbase"
+	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/superdash"
+)
+
+func main() {
+	app := pocketbase.New()
+	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
+	if _, err := extkit.Setup(app, []extkit.Extension{superdash.New(superdash.Config{})}, nil, nil); err != nil {
+		log.Fatal(err)
+	}
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## How it works
+
+PocketBase serves its dashboard from the wildcard route `/_/{path...}`. Superdash registers exact routes for `/_/`,
+`/_/login` and `/_/logout`, which take precedence, so no PocketBase code changes. The sign-in form calls
+PocketBase's own `auth-with-password` endpoint in-process and keeps the token in an HttpOnly, SameSite=Lax cookie
+limited to `/_/`. The API ignores that cookie. Forms posted from another site are refused.
+
+## License
+
+MIT
