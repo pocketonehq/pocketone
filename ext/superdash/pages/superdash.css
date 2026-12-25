@@ -94,3 +94,4 @@ input[type=color]{width:80px;height:42px;padding:4px}
 .tiles{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 18px;min-width:150px}
 .tile strong{display:block;font-size:22px}
+.settings+.bar{margin-top:32px}
