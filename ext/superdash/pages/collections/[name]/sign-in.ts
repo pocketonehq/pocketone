@@ -58,7 +58,7 @@ export default {
     const now = { ...values(coll, [...password, ...fields]), [identity]: coll.passwordAuth.identityFields }
     const all = c.name === superusers || !coll.oauth2.providers.length ? [] : known(ctx)
     return {
-      parents: crumbs(), tabs: tabs(c, 'Sign-in'), c, coll, password, fields, identity, choices: identityFields(coll), values: now, was: print(now), errors: {}, more: [], problem: '',
+      parents: crumbs(), tabs: tabs(ctx, c, 'Sign-in'), c, coll, password, fields, identity, choices: identityFields(coll), values: now, was: print(now), errors: {}, more: [], problem: '',
       oauth2: c.name !== superusers,
       providers: coll.oauth2.providers.map((p: any) => {
         const its = all.find((k) => k.name === p.name)

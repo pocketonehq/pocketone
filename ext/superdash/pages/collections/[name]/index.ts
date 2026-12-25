@@ -26,5 +26,5 @@ export const load = (ctx: pages.Context) => {
     const all = Object.entries({ q: search, sort, page: 1, ...change }).filter(([k, v]) => v && !(k === 'page' && v === 1))
     return '?' + all.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
   }
-  return { parents: crumbs(), tabs: tabs(c, 'Data'), c, columns: columns(c), search, sort, page, perPage, link, problem, rows: found.items, total: found.totalItems, last: found.totalPages }
+  return { parents: crumbs(), tabs: tabs(ctx, c, 'Data'), c, columns: columns(c), search, sort, page, perPage, link, problem, rows: found.items, total: found.totalItems, last: found.totalPages }
 }

@@ -7,7 +7,7 @@ export default {
     const c = collection(ctx)
     const coll = full(ctx, c)
     ctx.meta('title', c.name)
-    return { parents: crumbs(), tabs: tabs(c, 'Schema'), c, coll, names: Object.fromEntries(collections(ctx).map((x) => [x.id, x.name])),
+    return { parents: crumbs(), tabs: tabs(ctx, c, 'Schema'), c, coll, names: Object.fromEntries(collections(ctx).map((x) => [x.id, x.name])),
       name: coll.name, query: coll.viewQuery, was: print([coll.name, coll.viewQuery]), errors: {}, more: [], problem: '' }
   },
   post(ctx) {

@@ -1,12 +1,13 @@
+import { locked } from '../_private/superdash'
+
 export default {
-  menu: [
+  menu: (ctx) => [
     {
       heading: 'Database',
       order: 10,
       tabs: [
         { label: 'Diagram', path: 'diagram' },
-        { label: 'Export', path: 'export' },
-        { label: 'Import', path: 'import' },
+        ...(locked(ctx) ? [] : [{ label: 'Export', path: 'export' }, { label: 'Import', path: 'import' }]),
       ],
     },
   ],

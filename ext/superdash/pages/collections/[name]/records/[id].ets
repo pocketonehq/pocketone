@@ -13,8 +13,10 @@ const dates = c.fields.filter((f) => f.type === 'autodate')
 </tbody></table></div>
 <% } else { -%>
 <form method="post" enctype="multipart/form-data" class="settings" data-unsaved>
+<fieldset<% if (data.locked) { %> disabled<% } %>>
 <%- include('fields', { c, fields: formFields(c, false), raw: data.raw, errors: data.errors, prints: data.prints, rec }) %>
-<div class="bar"><button class="primary">Save</button>
+</fieldset>
+<div class="bar"><% if (data.locked) { %><a class="button primary" href="?unlock=1">Unlock</a><% } else { %><button class="primary">Save</button><% } %>
 <a class="button" href="<%= R.href(c, 'new') %>?from=<%= encodeURIComponent(rec.id) %>">Duplicate</a>
 <a class="button" href="<%= R.href(c, 'delete') %>?id=<%= encodeURIComponent(rec.id) %>">Delete</a></div>
 </form>

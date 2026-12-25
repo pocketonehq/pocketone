@@ -340,3 +340,24 @@ func TestSchemaCollections(t *testing.T) {
 	}
 	s.Refused(s.Do("POST", "/_/collections/tags/delete-collection", url.Values{"name": {"tags"}}, super), "things_copy") // a relation points to it
 }
+
+// "Hide collection controls" takes away what changes the collections, and a record has to be unlocked first.
+func TestHideControls(t *testing.T) {
+	t.Parallel()
+	s := superdashtest.New(t, nil)
+	super := s.SignedIn(devusers.SuperuserEmail)
+	things := everyField(s)
+	at := "/_/collections/things/records/" + s.Add(things.Name, map[string]any{"title": "One"}).Id
+	controls := []string{"New collection", "/collections/things/schema", "/_/schema/import", "/_/schema/export", "Unlock"}
+	page := func(path string) string { return s.Body(s.Do("GET", path, nil, super)) }
+	all := page("/_/collections/") + page("/_/collections/things") + page(at) + page("/_/schema/diagram")
+	s.App.Settings().Meta.HideControls = true
+	hidden := page("/_/collections/") + page("/_/collections/things") + page(at) + page("/_/schema/diagram")
+	for _, c := range controls {
+		if strings.Contains(all, c) != (c != "Unlock") || strings.Contains(hidden, c) != (c == "Unlock") {
+			t.Errorf("%q: shown %v, and %v with the controls hidden", c, strings.Contains(all, c), strings.Contains(hidden, c))
+		}
+	}
+	s.Page(at, super, 200, []string{"<fieldset disabled>"}, []string{">Save<"})
+	s.Page(at+"?unlock=1", super, 200, []string{">Save<"}, []string{"<fieldset disabled>", "Unlock"})
+}

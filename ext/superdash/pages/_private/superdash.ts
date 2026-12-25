@@ -11,6 +11,9 @@ const sections = [
   { label: 'Settings', items: ['Site', 'Billing', 'Access', 'System'] },
 ]
 
+/** Whether the app hides what changes its collections (Site > Application), against accidents on a live app. */
+export const locked = (ctx: pages.Context): boolean => ctx.app.settings().meta.hideControls
+
 const isSuperuser = (ctx: pages.Context) => ctx.auth!.isSuperuser()
 
 /** The plugin in folder name. One without a +plugin.ts has no place in the sidebar, and is for superusers. */
@@ -36,16 +39,17 @@ function menu(ctx: pages.Context) {
   let longest = 0
   let exact = false
   for (const name of [...ctx.req.event.get('superdash').plugins].map((f: string) => f.split('/')[0])) {
-    let plugin: Named
+    let plugin: Named, items: superdash.MenuItem[]
     try {
       plugin = pluginAt(ctx, name)
       if (!allowed(plugin, ctx)) continue
+      items = (typeof plugin.menu === 'function' ? plugin.menu(ctx) : plugin.menu) ?? []
     } catch (e) {
       // a broken plugin is left out, so the rest of the dashboard works
       ctx.log.error(`superdash: ${name}/+plugin.ts failed:`, String(e))
       continue
     }
-    for (const { heading, order = 100, tabs } of plugin.menu ?? []) {
+    for (const { heading, order = 100, tabs } of items) {
       const links = tabs.map(({ label, path }): Tab => {
         const tab: Tab = { label, href: href(name, path) }
         const at = path ? `/_/${name}/${path}` : `/_/${name}`

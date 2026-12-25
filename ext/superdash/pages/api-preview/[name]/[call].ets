@@ -32,7 +32,7 @@ const at = data.languages.indexOf(lang)
 <% } -%>
 </ul></nav>
 <%- code({ id: 'code', text: call.code[at], lang: lang.slug, copy: true }) %>
-<p class="muted help">It uses the app's address, <%= url %>, from the <a href="/_/application/">application settings</a>.<% if (lang.docs) { %> <a href="<%= lang.docs %>" target="_blank" rel="noopener noreferrer"><%= lang.label %> SDK docs</a><% } %></p>
+<p class="muted help">It uses the address this dashboard is open at.<% if (lang.docs) { %> <a href="<%= lang.docs %>" target="_blank" rel="noopener noreferrer"><%= lang.label %> SDK docs</a><% } %></p>
 
 <% for (const e of call.endpoints) { -%>
 <section>

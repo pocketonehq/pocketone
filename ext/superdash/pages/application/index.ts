@@ -9,7 +9,7 @@ const fields: Input[] = [
   { key: 'meta.accentColor', label: 'Accent color', type: 'color', options: colors.map((value) => ({ value })), help: "The color of the dashboard's buttons. Their text is white, so pick a dark one." },
   {
     key: 'meta.hideControls', label: 'Hide collection controls', type: 'bool',
-    help: "Guards a live app against accidental changes in PocketBase's dashboard at /_classic/: the buttons that add and change collections are hidden, and a record has to be unlocked before it's saved. The pages here stay as they are.",
+    help: "Guards a live app against accidental changes: the buttons that add, change, import and export collections are hidden, and a record has to be unlocked before it's changed.",
   },
 ]
 

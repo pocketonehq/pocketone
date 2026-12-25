@@ -9,7 +9,7 @@ export const load = (ctx: pages.Context) => {
   const asked = ctx.req.query('code')
   const lang = languages.find((l) => l.slug === asked) ?? languages[0]
   // 127.0.0.1 as in PocketBase's own dashboard: some clients can't reach the app at localhost
-  const url = ctx.app.settings().meta.appURL.replace(/\/+$/, '').replace('//localhost', '//127.0.0.1')
+  const url = ctx.req.url.origin.replace('//localhost', '//127.0.0.1')
   ctx.meta('title', found.label)
   return {
     parents: [{ label: 'API preview', href: at('', '', asked) }, { label: c.name, href: at(c.name, 'list', asked) }],

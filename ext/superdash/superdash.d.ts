@@ -3,7 +3,7 @@ declare namespace superdash {
   /** What a plugin's `+plugin.ts` exports. */
   interface Plugin {
     /** The plugin's places in the sidebar. Without any, its pages only have their addresses. */
-    menu?: MenuItem[];
+    menu?: MenuItem[] | ((ctx: pages.Context) => MenuItem[]);
     /** Whether the signed-in account may open the plugin's pages and see it in the sidebar. Default: superusers only. */
     allow?: (ctx: pages.Context) => boolean;
   }

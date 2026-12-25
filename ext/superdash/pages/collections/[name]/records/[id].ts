@@ -1,6 +1,7 @@
 // One record: change it, and for an account, the things an admin does for its owner.
 import { api, collection, crumbs, href, label, record, recordHref, refusal } from '../../_private/records'
 import { filled, save } from '../../_private/form'
+import { locked } from 'superdash'
 import { isMe, staySignedIn } from 'session'
 
 export default {
@@ -9,7 +10,7 @@ export default {
     const rec = record(ctx, c)
     ctx.meta('title', label(c, rec))
     const linked = c.auth ? ctx.pb().collection('_externalAuths').getFullList({ filter: ctx.pb().filter('collectionRef={:c} && recordRef={:id}', { c: c.id, id: rec.id }) }) : []
-    return { parents: crumbs([c.name, href(c)]), c, rec, linked, errors: {}, ...(c.view ? {} : filled(c, rec, ctx.app.findRecordById(c.name, rec.id))) }
+    return { parents: crumbs([c.name, href(c)]), c, rec, linked, locked: locked(ctx) && ctx.req.query('unlock') === undefined, errors: {}, ...(c.view ? {} : filled(c, rec, ctx.app.findRecordById(c.name, rec.id))) }
   },
   post(ctx) {
     const { c, rec } = ctx.data

@@ -37,7 +37,6 @@ func TestAPIPreview(t *testing.T) {
 	if err := s.App.Save(things); err != nil {
 		t.Fatal(err)
 	}
-	s.App.Settings().Meta.AppURL = "https://shop.example/"
 	s.App.Settings().Batch.Enabled = false
 	super, user := s.SignedIn(devusers.SuperuserEmail), s.SignedIn(devusers.UserEmail)
 	const at = apiPreview + "things"
@@ -64,7 +63,7 @@ func TestAPIPreview(t *testing.T) {
 
 	page := text(s.Page(at+"/create", super, 200, nil, nil))
 	for _, w := range []string{
-		"new PocketBase('https://shop.example')", "pb.collection('things').create(body)", `"photo": new File([...], 'test1.txt')`, `"tags": [`, `"pin": "123456789"`,
+		"new PocketBase('http://example.com')", "pb.collection('things').create(body)", `"photo": new File([...], 'test1.txt')`, `"tags": [`, `"pin": "123456789"`,
 		"title (required)", "code (optional)", "POST /api/collections/things/records", `"collectionName": "things"`, `"photo": "test1_`,
 	} {
 		if !strings.Contains(page, w) {
@@ -80,7 +79,7 @@ func TestAPIPreview(t *testing.T) {
 		links := callLink.FindAllStringSubmatch(s.Page(apiPreview+c+"/list", super, 200, nil, nil), -1)
 		for _, l := range links {
 			for _, code := range []string{"js", "dart", "curl"} {
-				page := s.Page(strings.Split(l[1], "?")[0]+"?code="+code, super, 200, []string{"https://shop.example"}, []string{"undefined", "[object ", "⟦"})
+				page := s.Page(strings.Split(l[1], "?")[0]+"?code="+code, super, 200, []string{"http://example.com"}, []string{"undefined", "[object ", "⟦"})
 				for _, a := range answers.FindAllStringSubmatch(page, -1) {
 					if !json.Valid([]byte(text(a[2]))) {
 						t.Errorf("%s: %s isn't JSON:\n%s", l[1], a[1], a[2])

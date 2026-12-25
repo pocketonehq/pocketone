@@ -1,15 +1,15 @@
 // What the Schema and Rules pages share. A collection is changed through PocketBase's API, so its checks and the app's
 // request hooks run, and a migration is written when the app writes them.
 import { cut } from 'api'
+import { locked } from 'superdash'
 import { href, type Collection } from './records'
 export { meanwhile, print, refused } from 'api'
 
-export const tabs = (c: { name: string; auth: boolean }, current: string) =>
-  [['Data', href(c)], ['Schema', href(c, 'schema')], ['Rules', href(c, 'rules')], ...(c.auth ? [['Sign-in', href(c, 'sign-in')]] : [])].map(([label, href]) => ({ label, href, current: label === current ? 'page' : undefined }))
+export const tabs = (ctx: pages.Context, c: { name: string; auth: boolean }, current: string) =>
+  locked(ctx) && current === 'Data' ? undefined : [['Data', href(c)], ['Schema', href(c, 'schema')], ['Rules', href(c, 'rules')], ...(c.auth ? [['Sign-in', href(c, 'sign-in')]] : [])].map(([label, href]) => ({ label, href, current: label === current ? 'page' : undefined }))
 
 /** The collection with everything in it, as PocketBase's API has it. */
 export const full = (ctx: pages.Context, c: { id: string }): any => ctx.pb().collections.getOne(c.id)
-
 
 export const rules: { name: string; label: string; help: string; auth?: true; anyone?: string; nobody?: string }[] = [
   { name: 'listRule', label: 'List and search', help: 'Which records a list has. The others are left out.' },

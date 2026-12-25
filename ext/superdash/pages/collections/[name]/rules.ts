@@ -8,7 +8,7 @@ export default {
     const coll = full(ctx, c)
     ctx.meta('title', c.name)
     return {
-      parents: crumbs(), tabs: tabs(c, 'Rules'), c, coll, rules: rulesOf(c), errors: {}, more: [], problem: '',
+      parents: crumbs(), tabs: tabs(ctx, c, 'Rules'), c, coll, rules: rulesOf(c), errors: {}, more: [], problem: '',
       typed: Object.fromEntries(rulesOf(c).map(({ name }) => [name, { who: coll[name] === null ? 'superusers' : coll[name] === '' ? 'anyone' : 'some', rule: coll[name] ?? '', print: print(coll[name]) }])),
     }
   },
