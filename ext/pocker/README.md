@@ -65,6 +65,10 @@ extensions), each taking what an instance's `extensions.<name>` takes. It is eve
 section for an extension the instances don't run stops startup. The top-level sections of `pocketone.yaml` configure
 a single app; on a multisite host they don't reach the instances.
 
+`quickjs` is a section too, for the JS engine: an instance whose hooks fail in
+[strict mode](../jsvm/docs/goja.md#hook-files-run-in-strict-mode) runs without it with
+`extensions: { quickjs: { strict: false } }`. Only the host sets it; nothing in an instance's folder can.
+
 An instance overrides any limit in its own `limits` (missing fields keep the default):
 
 ```yaml

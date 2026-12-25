@@ -198,18 +198,24 @@ func startApp(opts appOptions, inst Instance) (r *runningApp, err error) {
 	// the instance's own settings for an extension are what its owner typed: one that isn't a map stops the start,
 	// rather than running the extension on pocker's defaults without saying so
 	var settingsErr error
-	plan, err := opts.Standard.Prepare(app, func(name string) extkit.Config {
+	settings := func(name string) extkit.Config {
 		own, err := extkit.Layer(inst.ExtensionConfig(name))
 		if err != nil && settingsErr == nil {
 			settingsErr = fmt.Errorf("instance settings for %s: %w", name, err)
 		}
 		return extkit.Config{opts.IsolateConfig[name], own} // pocker's isolate_config, then the instance's own
-	})
+	}
+	engine := settings(jsvm.Section.Name()) // the JS engine isn't in the set, so its settings are read here
+	plan, err := opts.Standard.Prepare(app, settings)
 	if err == nil {
 		err = settingsErr
 	}
 	if err != nil {
 		return nil, fmt.Errorf("standard: %w", err)
+	}
+	var quickjs jsvm.Settings
+	if err := engine.Decode(&quickjs); err != nil {
+		return nil, fmt.Errorf("instance settings for quickjs: %w", err)
 	}
 	jsExt := append(hookExtensions(sb, dev, openInstanceLog(dir)), opts.Standard.JSExtensions(app)...)
 	execLimit, sleepLimit := sb.Limits()
@@ -220,7 +226,8 @@ func startApp(opts appOptions, inst Instance) (r *runningApp, err error) {
 		// the sandbox (OnInit, Modules, HTTPClient, hidden members)
 		Extensions: jsExt,
 		// one JS VM per instance, with hard limits: memory (JS heap plus Go objects JS holds), wall time per call
-		VM: jsvm.VMConfig{TaskWall: execLimit, MaxSleep: sleepLimit},
+		VM:      jsvm.VMConfig{TaskWall: execLimit, MaxSleep: sleepLimit},
+		QuickJS: quickjs,
 		OnInit: func(rt js.Runtime) {
 			opts.Standard.BindJS(app, rt)
 			if opts.InitJS != nil {

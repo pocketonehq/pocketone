@@ -31,6 +31,8 @@ func TestAppFromConfig(t *testing.T) {
     task_time: 2m
     task_wall: 10m
     await_time: 1h
+quickjs:
+  strict: false
 `
 	if err := os.WriteFile(path, []byte(yaml), 0o644); err != nil {
 		t.Fatal(err)
@@ -58,6 +60,9 @@ func TestAppFromConfig(t *testing.T) {
 		js.VM.AwaitLimit != time.Hour {
 		t.Errorf("VM: %+v", js.VM)
 	}
+	if js.QuickJS.Strict == nil || *js.QuickJS.Strict {
+		t.Errorf("QuickJS: %+v", js.QuickJS)
+	}
 	if a.JSEngine != standard.JSEngineGoja {
 		t.Errorf("JSEngine: %q", a.JSEngine)
 	}
@@ -70,7 +75,7 @@ func TestAppFromConfigDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if a.JSEngine != standard.JSEngineQuickJS || a.JS.HooksPoolSize != 15 || a.JS.VM.MemoryLimit != 0 ||
+	if a.JSEngine != standard.JSEngineQuickJS || a.JS.HooksPoolSize != 15 || a.JS.VM.MemoryLimit != 0 || a.JS.QuickJS.Strict != nil ||
 		a.PocketBase.DefaultDataDir != "" {
 		t.Errorf("defaults: %+v", a)
 	}

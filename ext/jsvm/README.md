@@ -88,6 +88,9 @@ The module is `pocketone.dev/ext/jsvm`.
   to Go throw a `RangeError` past `MemoryLimit / 16` elements: QuickJS doesn't check `TaskBudget` inside those loops,
   and a sparse array (`new Array(1e9)`) or array-like costs no memory, so the cap is what stops them. No dense array
   that long fits in `MemoryLimit`.
+- `QuickJS`: `Settings{Strict: &off}` runs hook files without strict mode
+  ([Hook files run in strict mode](docs/goja.md#hook-files-run-in-strict-mode)). The `pocketone` binary reads it from
+  `pocketone.yaml`'s `quickjs: { strict: false }`, and Pocker from an instance's `extensions.quickjs`.
 - `Extensions`: values that extend it (below).
 
 ## Use
@@ -181,7 +184,7 @@ modules and `.cts` is the CommonJS exception.
 | File | Runs as | Shares through |
 |---|---|---|
 | `pb_hooks/*.pb.mjs`, `*.pb.ts`, `*.pb.mts` | ES module: `import`, `export`, top-level `await`, `import.meta` | `export` / `import`; its top-level names are private |
-| `pb_hooks/*.pb.js`, `*.pb.cjs`, `*.pb.cts` | strict-mode script in the app's one global scope, with `require()` | globals |
+| `pb_hooks/*.pb.js`, `*.pb.cjs`, `*.pb.cts` | strict-mode script (unless `quickjs: { strict: false }`) in the app's one global scope, with `require()` | globals |
 | `pb_migrations/*.mjs`, `*.ts`, `*.mts` | ES module | each migration has its own scope either way |
 | `pb_migrations/*.js`, `*.cjs`, `*.cts` | script in its own function scope | |
 

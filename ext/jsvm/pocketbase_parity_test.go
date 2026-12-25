@@ -177,6 +177,62 @@ func TestHookFilesAreStrict(t *testing.T) {
 	t.Log(err)
 }
 
+// With `strict: false` hook files run what strict mode refuses: undeclared variables, at the top of a file and in a
+// handler, and old syntax. ES modules stay strict.
+func TestHookFilesNotStrict(t *testing.T) {
+	files := map[string]string{
+		"pb_hooks/a.pb.js":  "counter = 0\nvar mode = 010",
+		"pb_hooks/b.pb.cts": `total = 5 as number`,
+		"pb_hooks/m.pb.mjs": `globalThis.inModule = () => { try { fromModule = 1; return "assigned" } catch (e) { return e.name } }`,
+		"pb_hooks/z.pb.js": `routerAdd("GET", "/loose", (e) => {
+			counter++
+			undeclared = 1
+			return e.json(200, { got: [counter, mode, total, undeclared, (function () { return typeof this })(), inModule()] })
+		})`,
+	}
+	off := false
+	_, h, err := esmAppSet(t, Settings{Strict: &off}, files, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct{ Got []any }
+	if code := getJSON(t, h, "/loose", &got); code != 200 || fmt.Sprint(got.Got) != "[1 8 5 1 object ReferenceError]" {
+		t.Fatalf("%d %+v", code, got)
+	}
+	on := true
+	for _, set := range []Settings{{}, {Strict: &on}} {
+		if _, _, err := esmAppSet(t, set, files, nil); err == nil {
+			t.Fatalf("%+v: the files loaded in strict mode", set)
+		}
+	}
+}
+
+// With `strict: false`, "use strict" still turns strict mode on for one file or one handler, so an app can move over
+// piece by piece.
+func TestUseStrictWithStrictOff(t *testing.T) {
+	off := false
+	try := `(() => { try { %s = 1; return "assigned" } catch (e) { return e.name } })()`
+	_, h, err := esmAppSet(t, Settings{Strict: &off}, map[string]string{
+		"pb_hooks/a.pb.js":  "// a comment first\n\"use strict\"\nvar file = () => " + fmt.Sprintf(try, "a1"),
+		"pb_hooks/b.pb.cts": "'use strict'\nvar cts: any = () => " + fmt.Sprintf(try, "b1"),
+		"pb_hooks/z.pb.js": `routerAdd("GET", "/one", (e) => { "use strict"; return e.json(200, { got: [file(), cts(), ` + fmt.Sprintf(try, "z1") + `] }) })
+			routerAdd("GET", "/other", (e) => e.json(200, { got: [` + fmt.Sprintf(try, "z2") + `] }))`,
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]string{"/one": "[ReferenceError ReferenceError ReferenceError]", "/other": "[assigned]"} {
+		var got struct{ Got []any }
+		if code := getJSON(t, h, path, &got); code != 200 || fmt.Sprint(got.Got) != want {
+			t.Errorf("%s: %d %v, want %s", path, code, got.Got, want)
+		}
+	}
+	_, _, err = esmAppSet(t, Settings{Strict: &off}, map[string]string{"pb_hooks/bad.pb.js": "\"use strict\"\ncounter = 0"}, nil)
+	if err == nil || !strings.Contains(err.Error(), "bad.pb.js:2") {
+		t.Errorf("an undeclared variable at the top of a \"use strict\" file: %v", err)
+	}
+}
+
 // With no limits a script outlasts every default; one that never ends doesn't keep the VM from closing.
 func TestNoLimits(t *testing.T) {
 	vm := newVM(t, VMConfig{}.OrNoLimits())

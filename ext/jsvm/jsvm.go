@@ -462,7 +462,7 @@ func (p *plugin) registerHooks() error {
 				runErr = p.vm.evalModuleHere(code, label, dir)
 			default:
 				p.vm.mods.base[label] = dir
-				runErr = p.vm.evalHook(code, label)
+				runErr = p.vm.evalHook(code, label, p.config.QuickJS.strict())
 			}
 			for _, m := range mappers {
 				runErr = m(runErr)

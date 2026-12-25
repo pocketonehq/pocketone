@@ -35,7 +35,8 @@ const (
 type App struct {
 	// PocketBase is dir, dev, encryption_env and query_timeout as the defaults of PocketBase's own flags.
 	PocketBase pocketbase.Config
-	// JS is hooks_dir, migrations_dir, hooks_pool and js_limits (memory, task_time, task_wall, await_time).
+	// JS is hooks_dir, migrations_dir, hooks_pool and js_limits (memory, task_time, task_wall, await_time),
+	// and the quickjs section (strict).
 	JS jsvm.Config
 	// JSEngine is jsvm: JSEngineQuickJS (the default) or JSEngineGoja.
 	JSEngine string
@@ -46,6 +47,7 @@ type App struct {
 // readable by the app.
 func AppFromConfig(cfg *config.Config) (App, error) {
 	a, _ := config.App.Get()
+	quickjs, _ := jsvm.Section.Get()
 	resolve := func(p string) string { return p }
 	if cfg != nil {
 		if err := cfg.AllowEnv(a.EnvAllow); err != nil {
@@ -77,6 +79,7 @@ func AppFromConfig(cfg *config.Config) (App, error) {
 			HooksDir:      resolve(a.HooksDir),
 			MigrationsDir: resolve(a.MigrationsDir),
 			HooksPoolSize: pool,
+			QuickJS:       quickjs,
 			VM: jsvm.VMConfig{ // 0: no limit (Set.Register)
 				MemoryLimit: int64(a.JSLimits.Memory),
 				TaskBudget:  a.JSLimits.TaskTime,

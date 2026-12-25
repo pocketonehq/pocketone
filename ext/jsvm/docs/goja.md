@@ -55,6 +55,41 @@ PocketOne runs the whole hook file in strict mode, so this also applies at the t
 the missing `let` or `const`. As in Node.js, a file you load with `require()` is strict only if it starts with
 `"use strict"`.
 
+If you can't change the code yet, turn strict mode off for the app:
+
+```yaml
+# pocketone.yaml
+quickjs:
+  strict: false
+```
+
+A variable you assign without declaring it is then a global that every request shares, so one request can read another's
+value. ES modules (`.pb.mjs`, `.pb.ts`, `.pb.mts`) are always strict.
+
+`"use strict"` still works with `strict: false`, so you can fix and test one piece at a time. Put it on the first line of
+a file for the whole file, or first in a handler for that handler:
+
+```js
+// pb_hooks/orders.pb.js
+routerAdd("GET", "/orders", (e) => {
+  "use strict"
+  total = 0 // ReferenceError: 'total' is not defined
+  return e.json(200, { total })
+})
+```
+
+When every file runs with it, remove `strict: false`.
+
+On a multisite host, the host sets it for one app, in its instances file:
+
+```yaml
+# instances.yaml
+instances:
+  - id: shop
+    hosts: [shop.example.com]
+    extensions: { quickjs: { strict: false } }
+```
+
 ## Listing a record's keys
 
 A record is a Go object with fields and methods. goja lists both as its keys, so `Object.keys(record)`, `{...record}` and

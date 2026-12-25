@@ -52,17 +52,17 @@ func TestPockerIsolateConfig(t *testing.T) {
 	}
 }
 
-// A section for an extension the instances don't run is refused.
+// A section for an extension the instances don't run is refused; quickjs, the engine they all run on, is known.
 func TestPockerIsolateConfigUnknownSection(t *testing.T) {
 	t.Cleanup(sandbox.UninstallEgressPolicy) // the host installs it process-wide; it blocks loopback for later tests
 	srv := &pocker.Server{Config: pocker.DefaultConfig(), Standard: standard.New()}
 	srv.Config.PBRoot = t.TempDir()
-	srv.Config.IsolateConfig = map[string]map[string]any{"app": {"dev": true}}
+	srv.Config.IsolateConfig = map[string]map[string]any{"app": {"dev": true}, "quickjs": {"strict": false}}
 	srv.Source = sourcetest.New()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	err := srv.Run(ctx)
-	if err == nil || !strings.Contains(err.Error(), `isolate_config: unknown section "app"`) {
+	if err == nil || !strings.Contains(err.Error(), `isolate_config: unknown section "app"`) || !strings.Contains(err.Error(), "quickjs") {
 		t.Fatalf("err = %v", err)
 	}
 }

@@ -9,7 +9,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Upgrading
 
-- Hook files (`*.pb.js`, `*.pb.cjs`, `*.pb.cts`) run in strict mode. If one fails with `ReferenceError: 'name' is not defined`, declare that variable with `let` or `const`.
+- Hook files (`*.pb.js`, `*.pb.cjs`, `*.pb.cts`) run in strict mode. If one fails with `ReferenceError: 'name' is not defined`, declare that variable with `let` or `const`, or turn strict mode off with `quickjs: { strict: false }`.
 - `require("events")` and `import "events"` now give Node's module, as in Node, also when an npm package of that name is
   installed. For the package, write `require("events/")`.
 - On Windows, `process.platform` is `win32`, as in Node; it was `windows`.
@@ -18,6 +18,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Added
 
+- `quickjs: { strict: false }` in `pocketone.yaml` runs an app's hook files without strict mode, except a file or handler that starts with `"use strict"` ([Hook files run in strict mode](docs/goja.md#hook-files-run-in-strict-mode)). In Go, `jsvm.Config.QuickJS`.
 - `fetch`, with `Headers`, `Request`, `Response`, `FormData`, `Blob`, `File`, `AbortController` and `AbortSignal`, and
   `WebSocket`.
 - Workers: `new Worker("lib/work.mjs")` runs a script on its own thread, for work that computes for longer than a request

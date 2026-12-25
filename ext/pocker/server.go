@@ -18,6 +18,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/jsvm"
 )
 
 // Server wires a [Config], an [InstanceSource] and a [Manager] into one HTTP server.
@@ -180,7 +181,7 @@ func (s *Server) RegisterHost(h *multisite.Host) error {
 	}
 	// isolate_config: a section for an extension the instances don't run is a typo, not a no-op
 	for name := range s.Config.IsolateConfig {
-		known := standardNames[name]
+		known := standardNames[name] || name == jsvm.Section.Name() // the JS engine every instance runs
 		for _, p := range s.Extensions {
 			if _, ok := p.(extkit.Extension); ok && p.Name() == name {
 				known = true
@@ -276,7 +277,7 @@ func (s *Server) onEvent(source InstanceSource, log *slog.Logger) func(Event) {
 // instanceExtensionNames lists the extensions every instance runs: the standard set's, then the PocketOne extensions
 // among s.Extensions.
 func instanceExtensionNames(s *Server) []string {
-	var out []string
+	out := []string{jsvm.Section.Name()}
 	for _, e := range s.Standard.Extensions() {
 		out = append(out, e.Name())
 	}

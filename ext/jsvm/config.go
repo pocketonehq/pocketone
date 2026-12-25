@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"time"
 
+	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
 )
 
@@ -35,6 +36,10 @@ type Config struct {
 	// TypesDir, neither is written.
 	TypesDir string
 
+	// QuickJS is the engine's settings for this app: the `quickjs` section of pocketone.yaml on a single app, an
+	// instance's `extensions.quickjs` on a multisite host.
+	QuickJS Settings
+
 	// VM sets the engine's limits (memory, CPU and wall time per task, queue, async calls).
 	VM VMConfig
 
@@ -42,6 +47,17 @@ type Config struct {
 	// js.HookFiler, js.MigrationFiler, js.Moduler, js.Loader, js.Binder).
 	Extensions []any
 }
+
+// Settings are how the engine runs an app's code.
+type Settings struct {
+	Strict *bool `yaml:"strict" json:"strict,omitempty" doc:"Run hook files (*.pb.js, *.pb.cjs, *.pb.cts) in strict mode. On unless false. With false, assigning a variable that was never declared makes a global that every request shares; a file or function that starts with \"use strict\" is still strict. ES modules are always strict."`
+}
+
+func (s Settings) strict() bool { return s.Strict == nil || *s.Strict }
+
+// Section is the `quickjs` section of a single app's pocketone.yaml. A multisite host reads the same settings from
+// pocker's isolate_config and each instance's `extensions.quickjs`.
+var Section = extkit.NewSection("quickjs", Settings{}, "How a single app's hooks run on the QuickJS engine. On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.quickjs`.")
 
 // NoLimit turns a VMConfig limit off: PocketBase's own engine has no memory or time limits, and an app that is alone in
 // its process needs none (standard.Set.Register sets this for every limit left at 0). A StackSize of NoLimit is

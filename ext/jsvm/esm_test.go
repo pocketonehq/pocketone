@@ -102,6 +102,12 @@ func esmApp(t *testing.T, extra map[string]string) (core.App, http.Handler, erro
 // esmAppWith registers an app whose pb_hooks/pb_migrations hold base plus extra.
 func esmAppWith(t *testing.T, base, extra map[string]string) (core.App, http.Handler, error) {
 	t.Helper()
+	return esmAppSet(t, Settings{}, base, extra)
+}
+
+// esmAppSet is esmAppWith with engine settings.
+func esmAppSet(t *testing.T, set Settings, base, extra map[string]string) (core.App, http.Handler, error) {
+	t.Helper()
 	saved := core.AppMigrations
 	t.Cleanup(func() { core.AppMigrations = saved })
 	app, err := tests.NewTestApp()
@@ -118,7 +124,7 @@ func esmAppWith(t *testing.T, base, extra map[string]string) (core.App, http.Han
 		files[k] = v
 	}
 	writeFiles(t, dir, files)
-	err = Register(app, Config{HooksDir: filepath.Join(dir, "pb_hooks"), MigrationsDir: filepath.Join(dir, "pb_migrations"), TypesDir: dir})
+	err = Register(app, Config{HooksDir: filepath.Join(dir, "pb_hooks"), MigrationsDir: filepath.Join(dir, "pb_migrations"), TypesDir: dir, QuickJS: set})
 	if err != nil {
 		return app, nil, err
 	}
