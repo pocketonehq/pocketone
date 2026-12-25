@@ -354,7 +354,13 @@ func TestAccounts(t *testing.T) {
 	check(s, want{at + "/nope", super, 404, nil, nil}, want{at + "/toString", super, 404, nil, nil}, want{"/_/collections/things/records/x/signout", super, 404, nil, nil})
 
 	res = s.Do("POST", at+"/token", url.Values{"minutes": {"5"}}, super)
-	m := regexp.MustCompile(`aria-label="Token">([^<]+)<`).FindStringSubmatch(s.Body(res))
+	page = s.Body(res)
+	for _, w := range []string{"import PocketBase from", "package:pocketbase/pocketbase.dart", "http://example.com", "js-sdk", "dart-sdk"} {
+		if !strings.Contains(page, w) {
+			t.Errorf("the token's page lacks %q in\n%s", w, page)
+		}
+	}
+	m := regexp.MustCompile(`aria-label="Token">([^<]+)<`).FindStringSubmatch(page)
 	if m == nil {
 		t.Fatalf("no token: %d", res.StatusCode)
 	}

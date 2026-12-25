@@ -44,7 +44,7 @@ const { c, coll, errors } = data, sorts = !c.view && !data.locked
 <% if (!coll.system) { %><p class="muted help">It's in the address of its API, so apps and code that use the old name stop working when you change it.</p><% } -%>
 <% if (c.view) { -%>
 <label for="query">Query</label>
-<textarea id="query" name="query" class="code" rows="8" required spellcheck="false" data-words="sql"<% if (errors.viewQuery) { %> aria-invalid="true" aria-describedby="query-error"<% } %>>
+<textarea id="query" name="query" class="code" data-code="sql" rows="8" required spellcheck="false" data-words="sql"<% if (errors.viewQuery) { %> aria-invalid="true" aria-describedby="query-error"<% } %>>
 <%= data.query %></textarea>
 <% if (errors.viewQuery) { %><p class="wrong" id="query-error"><%= errors.viewQuery %></p><% } -%>
 <% } -%>
@@ -59,7 +59,8 @@ const { c, coll, errors } = data, sorts = !c.view && !data.locked
 <% if (!coll.system) { %><a class="button" href="<%= R.href(c, 'delete-collection') %>">Delete collection</a><% } %>
 </div>
 <details><summary>As JSON</summary><button type="button" data-copy-from="json">Copy</button>
-<pre id="json"><%= JSON.stringify(coll, null, 2) %></pre></details>
+<pre id="json" data-code="json"><%= JSON.stringify(coll, null, 2) %></pre></details>
 <script src="<%= asset('/collections/records.js') %>"></script>
 <script src="<%= asset('/collections/words.js') %>" defer></script>
 <script src="<%= asset('/collections/sort.js') %>" defer></script>
+<%- include('code') %>

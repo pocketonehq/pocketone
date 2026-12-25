@@ -34,8 +34,9 @@ const dates = c.fields.filter((f) => f.type === 'autodate')
 <p>Signs in with <% data.linked.forEach((l, i) => { %><% if (i) { %>, <% } %><a href="<%= R.recordHref({ name: '_externalAuths' }, l.id) %>"><%= l.provider %></a><% }) %>. Delete one there to unlink it.</p>
 <% } } -%>
 <details><summary>As JSON</summary><button type="button" data-copy-from="json">Copy</button> <a class="button" href="<%= R.href(c, 'download') %>?id=<%= encodeURIComponent(rec.id) %>">Download</a>
-<pre id="json"><%= JSON.stringify({ ...rec, expand: undefined }, null, 2) %></pre></details>
+<pre id="json" data-code="json"><%= JSON.stringify({ ...rec, expand: undefined }, null, 2) %></pre></details>
 <script src="<%= asset('/collections/records.js') %>"></script>
 <script src="<%= asset('/collections/sort.js') %>" defer></script>
 <script src="<%= asset('/collections/form.js') %>" defer></script>
 <script src="<%= asset('/collections/editor.js') %>" defer></script>
+<%- include('code') %>

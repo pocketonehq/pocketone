@@ -5,7 +5,7 @@
 <p>Paste the JSON of an <a href="/_/schema/export">export</a>, or choose its file. Nothing changes until you've reviewed it.</p>
 <form method="post" enctype="multipart/form-data" class="settings" data-unsaved>
 <label for="json">Collections</label>
-<textarea id="json" name="json" class="code" rows="14" spellcheck="false" autocomplete="off" autocapitalize="off">
+<textarea id="json" name="json" class="code" data-code="json" rows="14" spellcheck="false" autocomplete="off" autocapitalize="off">
 <%= text %></textarea>
 <label for="file">Or a JSON file, which is used instead of the text</label>
 <input type="file" id="file" name="file" accept=".json,application/json">
@@ -46,3 +46,4 @@
 <div class="bar"><% if (changes.length) { %><button name="action" value="import" class="<%= lost.length ? 'danger' : 'primary' %>">Import</button> <% } %><button name="action" value="edit" formnovalidate>Back to the JSON</button></div>
 </form>
 <% } -%>
+<%- include('code') %>

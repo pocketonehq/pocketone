@@ -9,7 +9,7 @@ export default {
     const name = ctx.params.email
     if (!Object.hasOwn(emails, name)) throw ctx.httpError(404)
     const { label, path, placeholders } = emails[name]
-    const fields: Input[] = [{ key: path + '.subject', label: 'Subject', type: 'text', required: true }, { key: path + '.body', label: 'Message (HTML)', type: 'code', required: true }]
+    const fields: Input[] = [{ key: path + '.subject', label: 'Subject', type: 'text', required: true }, { key: path + '.body', label: 'Message (HTML)', type: 'code', code: 'html', required: true }]
     const now = values(coll, fields)
     ctx.meta('title', label)
     return { parents: above(c), c, coll, name, placeholders, fields, values: now, was: print(now), errors: {}, more: [], problem: '', to: ctx.auth!.email() }

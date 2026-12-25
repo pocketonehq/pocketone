@@ -2,7 +2,7 @@
 // PocketBase's own dashboard.
 {
   const key = 'pbPinnedCollections', box = document.querySelector('[data-find]')
-  const rows = [...document.querySelectorAll('tr[data-id]')].map((tr) => ({ tr, home: tr.parentElement, text: `${tr.textContent} ${tr.dataset.id}`.toLowerCase() }))
+  const rows = [...document.querySelectorAll('tr[data-id]')].map((tr) => ({ tr, home: tr.parentElement, text: [...[...tr.cells].map((td) => td.firstChild.textContent), tr.dataset.id].join(' ').toLowerCase() }))
   const pins = document.querySelector('.pins tbody')
   const saved = () => { try { return JSON.parse(localStorage.getItem(key)) || [] } catch { return [] } }
 

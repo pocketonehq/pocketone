@@ -81,7 +81,7 @@ for (const f of fields) {
 <% } else if (f.type === 'text' && f.name === 'id') { -%>
 <input <%- attrs %> value="<%= v %>" placeholder="Made for you" autocomplete="off">
 <% } else { const code = f.type === 'json' || f.type === 'editor' -%>
-<textarea <%- attrs + must %> rows="<%= code ? 5 : 1 %>"<% if (code) { %> class="code" spellcheck="false" <%- f.type === 'json' ? 'data-json' : `data-html="${f.convertURLs ? 'own' : 'full'}" data-css="${asset('/collections/editor.css')}"` %><% } %><% if (madeUp) { %> placeholder="Made for you when empty"<% } %>>
+<textarea <%- attrs + must %> rows="<%= code ? 5 : 1 %>"<% if (code) { %> class="code" spellcheck="false" <%- f.type === 'json' ? 'data-json data-code="json"' : `data-code="html" data-html="${f.convertURLs ? 'own' : 'full'}" data-css="${asset('/collections/editor.css')}"` %><% } %><% if (madeUp) { %> placeholder="Made for you when empty"<% } %>>
 <%= v %></textarea>
 <% } -%>
 <% if (f.help) { %><p class="muted help" id="<%= name %>-help"><%= f.help %></p><% } -%>

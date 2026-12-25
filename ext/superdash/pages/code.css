@@ -1,0 +1,13 @@
+/* Colors for code (code.js), readable on a card and on the page, in light and dark. */
+:root{--code-keyword:light-dark(#7b2cbf,#d0a6ff);--code-string:light-dark(#0b6b3a,#8fd6a8);--code-number:light-dark(#9a4b00,#f0b27a);--code-name:light-dark(#0b5cad,#8cc4ff)}
+.code-place{position:relative;height:0}
+.code-layer{position:absolute;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;pointer-events:none;user-select:none;-webkit-user-select:none}
+textarea.colored{color:transparent;caret-color:var(--fg)}
+textarea.colored::selection{color:transparent;background:color-mix(in srgb,var(--accent) 25%,transparent)}
+:is(.code-layer,[data-code]) .keyword{color:var(--code-keyword)}
+:is(.code-layer,[data-code]) .string{color:var(--code-string)}
+:is(.code-layer,[data-code]) .number{color:var(--code-number)}
+:is(.code-layer,[data-code]) .name{color:var(--code-name)}
+:is(.code-layer,[data-code]) .comment{color:var(--muted)}
+/* The system's own colors are on both texts then. */
+@media (forced-colors:active){.code-layer{display:none}}

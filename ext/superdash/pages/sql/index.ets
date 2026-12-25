@@ -3,7 +3,7 @@
 <form method="post" class="sql"<% if (result) { %> data-ran<% } %>>
 <input type="hidden" name="asked" value="<%= data.asked %>">
 <label for="query">Query</label>
-<textarea id="query" name="query" class="code" rows="8" required spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="EXPLAIN QUERY PLAN SELECT * FROM users WHERE verified = true">
+<textarea id="query" name="query" class="code" data-code="sql" rows="8" required spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="EXPLAIN QUERY PLAN SELECT * FROM users WHERE verified = true">
 <%= query %></textarea>
 <% if (confirm) { -%>
 <input type="hidden" name="confirmed" value="<%= confirm %>">
@@ -35,3 +35,4 @@
 <script type="application/json" id="result"><%- JSON.stringify({ columns: result.columns.map((c) => c.name), rows }).replace(/</g, '\\u003c') %></script>
 <% } -%>
 <script src="<%= asset('/sql/sql.js') %>" defer></script>
+<%- include('code') %>

@@ -30,6 +30,15 @@ const about = (id, o) => [o.help && id + '-help', errors[o.name] && id + '-error
 <input type="<%= o.kind === 'date' ? 'datetime-local' : o.kind === 'text' ? 'text' : 'number' %>"<% if (o.kind !== 'text') { %> step="<%= o.kind === 'whole' ? 1 : 'any' %>"<% } %> <%- attrs %> value="<%= v %>" autocomplete="off">
 <% } } -%>
 <% if (o.help) { %><p class="muted help" id="<%= id %>-help"><%= o.help %></p><% } -%>
+<% if (o.more) { -%>
+<details><summary><%= o.more.title %></summary>
+<p><%= o.more.text %></p>
+<ul>
+<% for (const [code, means] of o.more.rows) { %><li><code><%= code %></code>: <%= means %></li>
+<% } -%>
+</ul>
+<p><%= o.more.end %></p></details>
+<% } -%>
 <% if (o.usual) { %><div class="bar" data-add-to="<%= id %>" hidden>Add <% for (const [label, lines] of Object.entries(o.usual)) { %><button type="button" data-lines="<%= lines %>"><%= label %></button> <% } %></div><% } -%>
 <% if (error) { %><p class="wrong" id="<%= id %>-error"><%= error %></p><% } -%>
 <% } -%>

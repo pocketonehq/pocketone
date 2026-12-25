@@ -42,3 +42,4 @@ const wrong = errors[identity]
 <h2>Tokens</h2>
 <p><a href="<%= href(c, 'sign-in', 'tokens') %>">How long tokens last</a>, and ending every token there is.</p>
 <script src="<%= asset('/collections/words.js') %>" defer></script>
+<%- include('code') %>

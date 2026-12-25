@@ -15,3 +15,4 @@
 <%- include('result') %>
 <div class="bar"><button name="action" value="test" data-stay>Send test email</button></div>
 </form>
+<%- include('code') %>

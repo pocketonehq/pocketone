@@ -44,7 +44,7 @@ function methods(coll: any): Input[] {
     { key: '', label: 'Multi-factor authentication (MFA)', type: 'heading' },
     { key: 'mfa.enabled', label: 'Ask for two different methods', type: 'bool', help: 'An account signs in with any two of the methods that are on: password, one-time password or OAuth2.' },
     { key: 'mfa.duration', label: 'Seconds between the first and the second, at most', type: 'number', min: 1, showIf: 'mfa.enabled' },
-    { key: 'mfa.rule', label: 'Only when this is true', type: 'code', showIf: 'mfa.enabled', help: "A rule about the account, such as email != ''. Empty asks everyone." },
+    { key: 'mfa.rule', label: 'Only when this is true', type: 'code', code: 'filter', showIf: 'mfa.enabled', help: "A rule about the account, such as email != ''. Empty asks everyone." },
     { key: '', label: 'Login alert', type: 'heading' },
     { key: 'authAlert.enabled', label: 'Email an account when someone signs in to it from a new location', type: 'bool' },
   ]

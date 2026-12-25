@@ -2,7 +2,8 @@
 import { list } from './records'
 
 type Kind = 'whole' | 'number' | 'bool' | 'lines' | 'text' | 'date' | 'collection'
-type Option = { name: string; label: string; kind: Kind; help?: string; start?: any; usual?: { [label: string]: string } }
+type Option = { name: string; label: string; kind: Kind; help?: string; start?: any; usual?: { [label: string]: string }; more?: More }
+type More = { title: string; text: string; rows: [code: string, means: string][]; end?: string } // opened under the option
 
 const pattern: Option = { name: 'pattern', label: 'Pattern', kind: 'text', help: 'A regular expression the value must match, such as ^[a-z0-9]+$' }
 const domains: Option[] = [
@@ -21,6 +22,24 @@ const files = {
   Archives: 'application/zip application/x-7z-compressed application/x-rar-compressed',
 }
 
+const thumbs: More = { title: 'Formats', text: 'A size in pixels, with a letter at the end for some:', rows: [
+  ['100x50', 'fills 100 by 50, cut to fit around the center'],
+  ['100x50t', 'the same, keeping the top'],
+  ['100x50b', 'the same, keeping the bottom'],
+  ['100x50f', 'the whole picture, made small enough to fit in 100 by 50'],
+  ['0x50', '50 high, and as wide as that makes it'],
+  ['100x0', '100 wide, and as high as that makes it'],
+], end: 'A thumbnail is made the first time one is asked for, with ?thumb=100x50 after the address of the file.' }
+
+// JSONField.PrepareValue in core/field_json.go
+const conversion: More = { title: 'How text is converted', text: "A form can only send text, so text sent for this field is read as JSON when it looks like it. That's also done in a JSON request:", rows: [
+  ['true, false, null', 'become those values'],
+  ['12.5', 'becomes a number'],
+  ['[1,2,3]', 'becomes a list'],
+  ['{"a":1}', 'becomes an object'],
+  ['"12.5"', 'text in double quotes becomes the text inside them'],
+], end: 'Any other text is kept as text, and so is empty text and anything above that isn\'t valid JSON. To keep text such as 12.5 or true as it is, send it in double quotes, or inside an object: {"data": "12.5"}.' }
+
 export const types: { [type: string]: { label: string; required?: string; options: Option[] } } = {
   text: { label: 'Plain text', options: [
     { name: 'min', label: 'Shortest length', kind: 'whole' }, { name: 'max', label: 'Longest length', kind: 'whole', help: '5,000 when empty.' }, pattern,
@@ -36,11 +55,11 @@ export const types: { [type: string]: { label: string; required?: string; option
   select: { label: 'Choice', options: [{ name: 'values', label: 'Choices', kind: 'lines', help: 'One on each line.' }, maxSelect('choices')] },
   file: { label: 'File', options: [maxSelect('files'), { name: 'maxSize', label: 'Largest file in bytes', kind: 'whole', help: '5 MB when empty.' },
     { name: 'mimeTypes', label: 'Types of file', kind: 'lines', help: 'One on each line, such as image/png. Any type when empty.', usual: files },
-    { name: 'thumbs', label: 'Sizes of thumbnail', kind: 'lines', help: 'One on each line, such as 100x100. See the file field in the docs for cropping.' },
+    { name: 'thumbs', label: 'Sizes of thumbnail', kind: 'lines', help: 'One on each line, such as 480x720. 100x100 is always there.', more: thumbs },
     { name: 'protected', label: 'Protected: opening a file needs a token and the View rule', kind: 'bool' }] },
   relation: { label: 'Relation', options: [{ name: 'collectionId', label: 'To records of', kind: 'collection' }, { name: 'minSelect', label: 'Fewest it can have', kind: 'whole' }, maxSelect('of them'),
     { name: 'cascadeDelete', label: 'Delete this record when the one it points to is deleted', kind: 'bool' }] },
-  json: { label: 'JSON', options: [{ name: 'maxSize', label: 'Largest size in bytes', kind: 'whole', help: '1 MB when empty.' }] },
+  json: { label: 'JSON', options: [{ name: 'maxSize', label: 'Largest size in bytes', kind: 'whole', help: '1 MB when empty.', more: conversion }] },
   geoPoint: { label: 'Place on a map', options: [] },
   password: { label: 'Password', options: [{ name: 'min', label: 'Shortest length', kind: 'whole' }, { name: 'max', label: 'Longest length', kind: 'whole', help: '71 at most.' }, pattern,
     { name: 'cost', label: 'Bcrypt cost', kind: 'whole', help: '10 when empty.' }] },

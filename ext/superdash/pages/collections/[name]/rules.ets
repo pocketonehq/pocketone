@@ -20,7 +20,7 @@
 <% if (r.anyone !== '') { %><label class="check"><input type="radio" name="who.<%= r.name %>" value="anyone"<% if (t.who === 'anyone') { %> checked<% } %>> <%= r.anyone ?? 'Anyone, signed in or not' %></label><% } %>
 <label class="check"><input type="radio" name="who.<%= r.name %>" value="some"<% if (t.who === 'some') { %> checked<% } %>> When this is true:</label>
 </div>
-<textarea id="<%= id %>" name="<%= id %>" class="code" rows="2" spellcheck="false" aria-label="<%= r.label %> rule"<% if (error) { %> aria-invalid="true"<% } %>>
+<textarea id="<%= id %>" name="<%= id %>" class="code" data-code="filter" rows="2" spellcheck="false" aria-label="<%= r.label %> rule"<% if (error) { %> aria-invalid="true"<% } %>>
 <%= t.rule %></textarea>
 <% if (error) { %><p class="wrong" id="<%= id %>-error"><%= error %></p><% } -%>
 </fieldset>
@@ -39,3 +39,4 @@
 </ul></details>
 <script src="<%= asset('/collections/records.js') %>"></script>
 <script src="<%= asset('/collections/words.js') %>" defer></script>
+<%- include('code') %>

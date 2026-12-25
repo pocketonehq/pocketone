@@ -8,9 +8,10 @@
 <label class="check"><input type="checkbox" name="unique"<% if (data.unique) { %> checked<% } %>> Unique: no two records can have the same</label>
 <details<% if (data.sql) { %> open<% } %>><summary>Write it as SQL</summary>
 <label for="sql">SQL, used instead of the above</label>
-<textarea id="sql" name="sql" class="code" data-words="sql" rows="4" spellcheck="false" placeholder="CREATE INDEX `idx_name` ON `<%= data.c.name %>` (`field` DESC) WHERE `field` != ''">
+<textarea id="sql" name="sql" class="code" data-code="sql" data-words="sql" rows="4" spellcheck="false" placeholder="CREATE INDEX `idx_name` ON `<%= data.c.name %>` (`field` DESC) WHERE `field` != ''">
 <%= data.sql %></textarea></details>
 <button class="primary">Add index</button>
 </form>
 <script src="<%= asset('/collections/records.js') %>"></script>
 <script src="<%= asset('/collections/words.js') %>" defer></script>
+<%- include('code') %>

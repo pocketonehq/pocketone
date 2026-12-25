@@ -30,7 +30,7 @@ function draw() {
   recent.querySelector('ul').replaceChildren(...saved().map((q) => {
     const li = document.createElement('li')
     li.append(
-      button(q.slice(0, 500), '', () => { box.value = q; recent.open = false; box.focus() }),
+      button(q.slice(0, 500), '', () => { box.value = q; box.dispatchEvent(new Event('input', { bubbles: true })); recent.open = false; box.focus() }),
       button('Remove', 'Remove ' + q.slice(0, 80), () => keep(without(q))))
     return li
   }))

@@ -14,7 +14,7 @@
 <% } -%>
 </fieldset>
 <div class="for-view"><label for="query">Query</label>
-<textarea id="query" name="query" class="code" rows="6" spellcheck="false" data-words="sql" placeholder="SELECT id, title FROM posts"<% if (errors.viewQuery) { %> aria-invalid="true" aria-describedby="query-error"<% } %>>
+<textarea id="query" name="query" class="code" data-code="sql" rows="6" spellcheck="false" data-words="sql" placeholder="SELECT id, title FROM posts"<% if (errors.viewQuery) { %> aria-invalid="true" aria-describedby="query-error"<% } %>>
 <%= data.query %></textarea>
 <% if (errors.viewQuery) { %><p class="wrong" id="query-error"><%= errors.viewQuery %></p><% } -%>
 </div>
@@ -26,3 +26,4 @@
 </form>
 <script src="<%= asset('/collections/records.js') %>"></script>
 <script src="<%= asset('/collections/words.js') %>" defer></script>
+<%- include('code') %>

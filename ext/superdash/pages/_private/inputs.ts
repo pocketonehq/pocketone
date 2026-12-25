@@ -9,6 +9,7 @@ export type Input = {
   key: string // the input's name; appsettings.ts takes a path, such as smtp.host
   label: string
   type: 'text' | 'textarea' | 'code' | 'lines' | 'secret' | 'bool' | 'number' | 'select' | 'url' | 'email' | 'color' | 'readonly' | 'heading'
+  code?: 'sql' | 'filter' | 'json' | 'html' // colors a code input, on a page that has include('code')
   help?: string
   placeholder?: string
   options?: { value: string; label?: string }[] // of a select; the suggested ones of a color

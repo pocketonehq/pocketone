@@ -32,7 +32,7 @@ function value({ ctx, c, f, rec, full }: Props) {
     case 'geoPoint':
       return full ? <a href={mapHref(v)} target="_blank" rel="noopener noreferrer">{v.lat}, {v.lon}</a> : `${v.lat}, ${v.lon}`
     case 'editor':
-      return full ? <textarea class="code" rows={5} readonly data-html="full" data-css={ctx.asset('/collections/editor.css')} aria-label={f.name}>{v}</textarea> : cut(v.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim())
+      return full ? <textarea class="code" rows={5} readonly data-code="html" data-html="full" data-css={ctx.asset('/collections/editor.css')} aria-label={f.name}>{v}</textarea> : cut(v.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim())
     default:
       return short(text(v))
   }

@@ -18,7 +18,7 @@ for (const f of fields) {
 <% for (const o of at === '' || options.some((o) => o.value === at) ? options : [...options, { value: at }]) { %><option value="<%= o.value %>"<% if (o.value === at) { %> selected<% } %>><%= o.label || o.value %></option><% } %>
 </select>
 <% } else if (['textarea', 'code', 'lines'].includes(f.type)) { -%>
-<textarea <%- attrs %> rows="4" placeholder="<%= f.placeholder %>"<% if (f.type === 'code') { %> class="code" spellcheck="false"<% } %>>
+<textarea <%- attrs %> rows="4" placeholder="<%= f.placeholder %>"<% if (f.type === 'code') { %> class="code" spellcheck="false"<% if (f.code) { %> data-code="<%= f.code %>"<% } } %>>
 <%= f.type === 'lines' ? (v ?? []).join('\n') : v %></textarea>
 <% } else if (f.type === 'secret') { -%>
 <input type="password" <%- attrs %> autocomplete="new-password" placeholder="<%= saved ? 'Set. Type to replace it.' : f.placeholder || 'Not set' %>">

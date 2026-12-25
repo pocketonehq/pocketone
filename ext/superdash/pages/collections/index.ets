@@ -8,7 +8,7 @@
 <thead><tr><th scope="col">Name</th><th scope="col">Type</th></tr></thead>
 <tbody>
 <% for (const c of rows) { -%>
-<tr data-id="<%= c.id %>"><td><a href="/_/collections/<%= c.name %>"><%= c.name %></a></td><td><%= c.type %></td></tr>
+<tr data-id="<%= c.id %>"><td><a href="/_/collections/<%= c.name %>"><%= c.name %></a></td><td><%= c.type %><% if (data.noProviders(c)) { %> <a class="warning" href="/_/collections/<%= c.name %>/sign-in">OAuth2 is on without a provider</a><% } %></td></tr>
 <% } -%>
 </tbody></table></div></section>
 <% } -%>
