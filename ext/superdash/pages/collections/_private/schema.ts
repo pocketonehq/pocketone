@@ -4,8 +4,8 @@ import { cut } from 'api'
 import { href, type Collection } from './records'
 export { meanwhile, print, refused } from 'api'
 
-export const tabs = (c: { name: string }, current: string) =>
-  [['Data', href(c)], ['Schema', href(c, 'schema')], ['Rules', href(c, 'rules')]].map(([label, href]) => ({ label, href, current: label === current ? 'page' : undefined }))
+export const tabs = (c: { name: string; auth: boolean }, current: string) =>
+  [['Data', href(c)], ['Schema', href(c, 'schema')], ['Rules', href(c, 'rules')], ...(c.auth ? [['Sign-in', href(c, 'sign-in')]] : [])].map(([label, href]) => ({ label, href, current: label === current ? 'page' : undefined }))
 
 /** The collection with everything in it, as PocketBase's API has it. */
 export const full = (ctx: pages.Context, c: { id: string }): any => ctx.pb().collections.getOne(c.id)
@@ -25,7 +25,8 @@ export const rulesOf = (c: { type: string }) => rules.filter((r) => (c.type === 
 /** The errors no input of the page shows, as sentences. */
 export function others(coll: any, errors: { [path: string]: string }): string[] {
   return Object.entries(errors).map(([path, message]) => {
-    const [top, at] = path.split('.')
+    const [top, at, index] = path.split('.')
+    if (top === 'oauth2' && at === 'providers' && coll.oauth2.providers[index]) return `Provider ${coll.oauth2.providers[index].name}: ${message}`
     const rule = rules.find((r) => r.name === top)
     const about = rule ? `${rule.label} rule` : top === 'fields' && coll.fields[at] ? `Field ${coll.fields[at].name}` : top === 'indexes' && coll.indexes[at] ? `Index ${indexName(coll.indexes[at])}` : top
     return `${about}: ${message}`

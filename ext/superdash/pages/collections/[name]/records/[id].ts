@@ -1,6 +1,7 @@
 // One record: change it, and for an account, the things an admin does for its owner.
 import { api, collection, crumbs, href, label, record, recordHref, refusal } from '../../_private/records'
 import { filled, save } from '../../_private/form'
+import { isMe, staySignedIn } from 'session'
 
 export default {
   load(ctx) {
@@ -28,7 +29,9 @@ export default {
             return done(`A password reset email is on its way to ${rec.email}.`)
           case 'signout':
             api(ctx, c).update(rec.id, { 'tokenKey:autogenerate': '' })
-            return done('Signed out everywhere.')
+            if (!isMe(ctx, c, rec.id)) return done('Signed out everywhere.')
+            staySignedIn(ctx)
+            return done('Signed out everywhere else.')
           default:
             throw ctx.httpError(400)
         }
@@ -39,7 +42,10 @@ export default {
       }
     }
     const { saved, ...again } = save(ctx, c, rec.id)
-    if (saved) return done('Saved.')
+    if (saved) {
+      if (isMe(ctx, c, rec.id)) staySignedIn(ctx)
+      return done('Saved.')
+    }
     ctx.res.status(400)
     return again
   },

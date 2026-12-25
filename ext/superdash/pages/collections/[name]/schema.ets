@@ -52,5 +52,4 @@ const { c, coll, errors } = data
 <% if (!c.view) { %><a class="button" href="<%= R.href(c, 'delete-all') %>">Delete all records</a><% } %>
 <% if (!coll.system) { %><a class="button" href="<%= R.href(c, 'delete-collection') %>">Delete collection</a><% } %>
 </div>
-<% if (c.auth) { %><p class="muted">Sign-in options and email templates aren't here yet. Change them in <a href="/_classic/#/collections">PocketBase's dashboard</a>.</p><% } -%>
 <script src="<%= asset('/collections/records.js') %>"></script>
