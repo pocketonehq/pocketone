@@ -1,8 +1,4 @@
-<%- include('stub', {
-  about: 'Where uploaded files are kept.',
-  has: [
-    "The app's disk, or S3",
-    'Test the connection',
-  ],
-  now: '/_classic/#/settings/storage',
-}) %>
+<p>Uploaded files are kept <% if (data.inS3) { %>in S3 storage<% } else { %>on the app's disk<% } %>. The disk is faster, and easier to manage and back up. S3-compatible storage is for when the disk is too small.</p>
+<p>Changing this doesn't move the files the app has already. Copy them from <% if (data.inS3) { %><strong>S3 storage</strong> to <strong>the app's disk</strong><% } else { %><strong>the app's disk</strong> to <strong>S3 storage</strong><% } %> yourself, with a tool such as <a href="https://github.com/rclone/rclone" target="_blank" rel="noopener noreferrer">rclone</a> or <a href="https://github.com/peak/s5cmd" target="_blank" rel="noopener noreferrer">s5cmd</a>.</p>
+<%- include('appsettings', { buttons: data.inS3 ? '<button name="action" value="test" data-stay data-show-if="s3.enabled">Test the connection</button>' : '' }) %>
+<% if (!data.problem) { %><script src="<%= asset('/storage/test.js') %>" defer></script><% } -%>
