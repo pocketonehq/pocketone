@@ -119,6 +119,8 @@ type VM struct {
 	settles     map[uint64]chan settled
 	settleTypes map[uint64]reflect.Type
 	refs        map[*jsRef]struct{}
+	held        map[uint64]JSValue // what Go holds as js.Value, by id: one left when the runtime is freed keeps all of it in memory
+	heldID      uint64
 
 	// cur is the call whose JS is running now (nil outside handlers); async Go calls started now belong to it.
 	cur *owner
@@ -355,6 +357,7 @@ func New(cfg VMConfig, setup func(vm *VM) error) (*VM, error) {
 		settles:     map[uint64]chan settled{},
 		settleTypes: map[uint64]reflect.Type{},
 		refs:        map[*jsRef]struct{}{},
+		held:        map[uint64]JSValue{},
 		timers:      map[int64]*jsTimer{},
 		waitingOn:   map[uint64]*stack{},
 		waitsFor:    map[uint64]*loading{},
@@ -393,6 +396,10 @@ func (vm *VM) teardown() {
 		vm.free_(r.v)
 	}
 	vm.refs = nil
+	for _, v := range vm.held { // Go hasn't collected these yet
+		vm.free_(v)
+	}
+	vm.held = nil
 	for _, o := range vm.origins {
 		vm.release(o.app)
 	}
