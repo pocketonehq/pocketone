@@ -1,4 +1,4 @@
-// Changes or deletes an index.
+// Changes an index.
 import { collection, crumbs, href } from '../../_private/records'
 import { full, indexName, meanwhile, notView, others, refused } from '../../_private/schema'
 
@@ -13,16 +13,16 @@ export default {
   },
   post(ctx) {
     const { c, coll, saved } = ctx.data
-    const body = ctx.req.body(), sql = (body.sql ?? '').replace(/\r\n?/g, '\n').trim(), remove = body.action === 'delete'
+    const body = ctx.req.body(), sql = (body.sql ?? '').replace(/\r\n?/g, '\n').trim()
     const again = (e: any) => (ctx.res.status(400), { sql, ...e })
     if ((body.was ?? '').replace(/\r\n?/g, '\n') !== saved) return again({ problem: meanwhile })
-    const indexes = coll.indexes.flatMap((x: string) => (x !== saved ? [x] : remove ? [] : [sql]))
+    const indexes = coll.indexes.map((x: string) => (x === saved ? sql : x))
     try {
       ctx.pb().collections.update(c.id, { indexes })
     } catch (e) {
       const { problem, errors } = refused(e)
       return again({ problem, more: others({ ...coll, indexes }, errors) })
     }
-    return ctx.res.redirect(href(c, 'schema'), { status: 303, flash: remove ? 'Deleted the index.' : 'Saved.' })
+    return ctx.res.redirect(href(c, 'schema'), { status: 303, flash: 'Saved.' })
   },
 } satisfies pages.Handlers

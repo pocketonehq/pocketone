@@ -24,12 +24,12 @@ const dates = c.fields.filter((f) => f.type === 'autodate')
 <% } -%>
 <% if (c.auth) { -%>
 <h2>Account</h2>
-<form method="post" class="bar">
-<% if (rec.email && !rec.verified) { %><button name="action" value="verify">Send verification email</button><% } %>
-<% if (rec.email) { %><button name="action" value="reset">Send password reset email</button><% } %>
-<button name="action" value="signout">Sign out everywhere</button>
+<div class="bar">
+<% if (rec.email && !rec.verified) { %><a class="button" href="<%= R.recordHref(c, rec.id) %>/verify">Send verification email</a><% } %>
+<% if (rec.email) { %><a class="button" href="<%= R.recordHref(c, rec.id) %>/reset">Send password reset email</a><% } %>
+<a class="button" href="<%= R.recordHref(c, rec.id) %>/signout">Sign out everywhere</a>
 <a class="button" href="<%= R.recordHref(c, rec.id) %>/token">Make a sign-in token</a>
-</form>
+</div>
 <% if (data.linked.length) { -%>
 <p>Signs in with <% data.linked.forEach((l, i) => { %><% if (i) { %>, <% } %><a href="<%= R.recordHref({ name: '_externalAuths' }, l.id) %>"><%= l.provider %></a><% }) %>. Delete one there to unlink it.</p>
 <% } } -%>

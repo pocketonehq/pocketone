@@ -2,7 +2,7 @@
 import { blank, options, shown, typed, types } from './fieldtypes'
 import { locked } from 'superdash'
 import { api, collection, collections, crumbs, href, many } from './records'
-import { full, meanwhile, mentions, notView, others, print, records, refused, renaming } from './schema'
+import { asking, full, meanwhile, notView, others, print, records, refused, renaming } from './schema'
 
 export function load(ctx: pages.Context, id?: string) {
   const c = notView(ctx, collection(ctx))
@@ -23,22 +23,26 @@ export function post(ctx: pages.Context, id?: string) {
   const { c, coll, f, was } = ctx.data
   const body = ctx.req.body()
   const { field, raw, errors } = typed(ctx, f)
-  const again = (e: any) => (ctx.res.status(400), { name: field.name, raw, was, after: body.after, placed: body.placed, errors, ...e })
+  const kept = { name: field.name, raw, was, after: body.after, placed: body.placed, errors }
+  const again = (e: any) => (ctx.res.status(400), { ...kept, ...e })
   if (Object.keys(errors).length) return again({ problem: "This wasn't saved. Check the options below." })
   if (id && body.was !== was) return again({ problem: meanwhile })
 
-  if (id && many(f) && !many(field) && !body.lose) {
-    const lose = api(ctx, c).getList(1, 1, { filter: `${f.name}:length > 1` }).totalItems
-    if (lose) return again({ lose, problem: `This wasn't saved. ${records(lose)} in ${c.name} ${lose === 1 ? 'has' : 'have'} more than one in ${f.name}. Tick the box above the button to lose all but the last.` })
+  // both are asked at once, and an answer to one stays while the other is asked
+  const change = id && field.name !== f.name && /^\w+$/.test(field.name) ? renaming(coll, f.name, field.name) : undefined
+  const lose = id && many(f) && !many(field) ? api(ctx, c).getList(1, 1, { filter: `${f.name}:length > 1` }).totalItems : 0
+  if ((lose && !body.lose) || (change && body.confirm !== print([f.name, field.name]))) {
+    const ask = { lose, agreed: !!body.lose, rename: change && asking(ctx, c, 'field', f.name, field.name, change) }
+    if (!lose || body.lose) return { ...kept, ...ask }
+    return again({ ...ask, problem: `This wasn't saved. ${records(lose)} in ${c.name} ${lose === 1 ? 'has' : 'have'} more than one in ${f.name}. Tick the box at the end of the form to lose all but the last.` })
   }
 
   const fields = coll.fields.filter((x: any) => x.id !== id)
   let at = coll.fields.findIndex((x: any) => x.id === id)
   if (!id || body.after !== body.placed) at = fields.findIndex((x: any) => x.id === body.after) + 1
   fields.splice(at, 0, field)
-  const renamed = id && field.name !== f.name && /^\w+$/.test(field.name)
   try {
-    ctx.pb().collections.update(c.id, { fields, ...(renamed ? renaming(coll, f.name, field.name) : {}) })
+    ctx.pb().collections.update(c.id, { fields, ...change })
   } catch (e) {
     const { problem, errors: all } = refused(e)
     const mine: any = {}, more: any = {}
@@ -49,6 +53,5 @@ export function post(ctx: pages.Context, id?: string) {
     }
     return again({ problem, errors: mine, more: others({ ...coll, fields }, more) })
   }
-  const left = renamed ? mentions(ctx, f.name) : []
-  return ctx.res.redirect(href(c, 'schema'), { status: 303, flash: (id ? 'Saved.' : `Added ${field.name}.`) + (left.length ? ` These still mention ${f.name}, so check them: ${left.join(', ')}.` : '') })
+  return ctx.res.redirect(href(c, 'schema'), { status: 303, flash: id ? 'Saved.' : `Added ${field.name}.` })
 }

@@ -3,11 +3,13 @@ package superdash_test
 import (
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/dbutils"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 
 	"pocketone.dev/ext/devusers"
@@ -66,6 +68,82 @@ func TestRules(t *testing.T) {
 	if res := s.Do("POST", at, f.With("who.listRule", "anyone"), user); res.StatusCode != 404 {
 		t.Errorf("a user changed the rules: %d", res.StatusCode)
 	}
+}
+
+// asked fails the test unless the page came back asking first, with has in it. The result is the page.
+func asked(s *superdashtest.Site, res *http.Response, has ...string) string {
+	s.T.Helper()
+	page := s.Body(res)
+	for _, w := range append(has, `role="alert"`, "Nothing is saved yet", `name="confirm"`) {
+		if res.StatusCode != http.StatusOK || !strings.Contains(page, w) {
+			s.T.Fatalf("status %d, want 200 with %q in\n%s", res.StatusCode, w, page)
+		}
+	}
+	return page
+}
+
+// confirmed is the form of a page that asks, sent with the button that confirms it.
+func confirmed(s *superdashtest.Site, page string) *superdashtest.Form {
+	s.T.Helper()
+	m := regexp.MustCompile(`name="confirm" value="([^"]+)"`).FindStringSubmatch(page)
+	if m == nil {
+		s.T.Fatalf("no button to confirm with in\n%s", page)
+	}
+	return superdashtest.ReadForm(s.T, page).Set("confirm", m[1])
+}
+
+func indexNames(c *core.Collection) (names []string) {
+	for _, sql := range c.Indexes {
+		names = append(names, dbutils.ParseIndex(sql).IndexName)
+	}
+	return names
+}
+
+// On https the changed rules are shown before they're saved, the way PocketBase's own dashboard does it.
+func TestRulesAsk(t *testing.T) {
+	t.Parallel()
+	s := superdashtest.New(t, nil)
+	everyField(s)
+	super := s.SignedIn(devusers.SuperuserEmail)
+	const at = "/_/collections/things/rules"
+	proxied := func(proto string) func(*http.Request) {
+		return func(r *http.Request) { super(r); r.Header.Set("X-Forwarded-Proto", proto) }
+	}
+	for name, to := range map[string]struct {
+		path string
+		as   func(*http.Request)
+	}{"TLS": {"https://example.com" + at, super}, "a proxy with TLS": {at, proxied("https")}} {
+		c := s.Collection("things")
+		c.ListRule, c.ViewRule = nil, types.Pointer("done = true")
+		if err := s.App.Save(c); err != nil {
+			t.Fatal(err)
+		}
+		post := func(v url.Values) *http.Response { return s.Do("POST", to.path, v, to.as) }
+		s.Saved(post(s.Form(at, super).With())) // nothing changed
+		page := asked(s, post(s.Form(at, super).With("who.listRule", "anyone", "rule.viewRule", "title != '<b>'")),
+			"<strong>List and search</strong><br>Old: Superusers only<br>New: Anyone, signed in or not",
+			"<strong>View</strong><br>Old: <code>done = true</code><br>New: <code>title != &#39;&lt;b&gt;&#39;</code>")
+		if strings.Contains(page, "<strong>Create</strong>") {
+			t.Errorf("%s: shows a rule that stays", name)
+		}
+		// something else than what was asked about asks again
+		asked(s, post(confirmed(s, page).With("who.deleteRule", "anyone")), "<strong>Delete</strong>")
+		if c := s.Collection("things"); c.ListRule != nil || rule(c.ViewRule) != "=done = true" || c.DeleteRule != nil {
+			t.Fatalf("%s: saved before it was confirmed", name)
+		}
+		// and so does someone else's change meanwhile
+		c.ViewRule = types.Pointer("done = false")
+		if err := s.App.Save(c); err != nil {
+			t.Fatal(err)
+		}
+		page = s.Refused(post(confirmed(s, page).With()), "Someone else changed this")
+		page = asked(s, post(superdashtest.ReadForm(t, page).With()), "Old: <code>done = false</code>")
+		s.Saved(post(confirmed(s, page).With()))
+		if c := s.Collection("things"); rule(c.ListRule) != "=" || rule(c.ViewRule) != "=title != '<b>'" {
+			t.Errorf("%s: rules: %s %s", name, rule(c.ListRule), rule(c.ViewRule))
+		}
+	}
+	s.Saved(s.Do("POST", at, s.Form(at, super).With("who.listRule", "superusers"), proxied("http")))
 }
 
 func TestSchemaFields(t *testing.T) {
@@ -177,8 +255,25 @@ func TestSchemaRename(t *testing.T) {
 	r := s.Add("things", map[string]any{"title": "kept", "price": 1})
 	super := s.SignedIn(devusers.SuperuserEmail)
 	at := "/_/collections/things/fields/" + c.Fields.GetByName("title").GetId()
-	res := s.Do("POST", at, s.Form(at, super).With("name", "headline"), super)
+	page := asked(s, s.Do("POST", at, s.Form(at, super).With("name", "headline", "option.max", "55"), super),
+		"field <strong>title</strong> to <strong>headline</strong>", "<li>tags (List and search rule)</li><li>things (List and search rule)</li>")
+	if f := s.Collection("things").Fields.GetByName("title").(*core.TextField); f.Max != 0 {
+		t.Error("something was saved before it was confirmed")
+	}
+	// another name than the one asked about asks again, and someone else's change is still noticed
+	asked(s, s.Do("POST", at, confirmed(s, page).With("name", "heading"), super), "<strong>heading</strong>")
+	other := s.Collection("things")
+	other.Fields.GetByName("title").(*core.TextField).Min = 1
+	if err := s.App.Save(other); err != nil {
+		t.Fatal(err)
+	}
+	page = s.Refused(s.Do("POST", at, confirmed(s, page).With(), super), "Someone else changed this")
+	page = asked(s, s.Do("POST", at, superdashtest.ReadForm(t, page).With(), super), "<strong>headline</strong>")
+	res := s.Do("POST", at, confirmed(s, page).With(), super)
 	s.Saved(res)
+	if f := s.Collection("things").Fields.GetByName("headline").(*core.TextField); f.Max != 55 {
+		t.Error("what was typed with the new name is lost")
+	}
 	c = s.Collection("things")
 	if want := `=headline != "title" && @request.body.headline:isset = false && tag.name != 'title' && @collection.things.headline ?= headline // title`; rule(c.ListRule) != want {
 		t.Errorf("the rule\n%s\nwant\n%s", rule(c.ListRule), want)
@@ -189,16 +284,7 @@ func TestSchemaRename(t *testing.T) {
 	if got := s.Record("things", r.Id).GetString("headline"); got != "kept" {
 		t.Errorf("the value: %q", got)
 	}
-	// told about the rule of another collection
-	req := func(r *http.Request) {
-		super(r)
-		for _, c := range res.Cookies() {
-			r.AddCookie(c)
-		}
-	}
-	if page := s.Body(s.Do("GET", "/_/collections/things/schema", nil, req)); !strings.Contains(page, "still mention title, so check them: tags (List and search rule), things (List and search rule)") {
-		t.Errorf("no warning in\n%s", page)
-	}
+	s.Page("/_/collections/things/schema", superdashtest.After(super, res), 200, []string{"Saved."}, []string{"still mention"}) // said before
 
 	// deleting: refused while a rule uses it, and takes its index with it
 	check(s, want{at + "/delete", super, 200, []string{"the 1 record", "idx_title"}, []string{"idx_price"}})
@@ -223,7 +309,7 @@ func TestSchemaRename(t *testing.T) {
 		t.Fatal(err)
 	}
 	at = "/_/collections/users/fields/" + u.Fields.GetByName("handle").GetId()
-	s.Saved(s.Do("POST", at, s.Form(at, super).With("name", "nick"), super))
+	s.Saved(s.Do("POST", at, confirmed(s, asked(s, s.Do("POST", at, s.Form(at, super).With("name", "nick"), super))).With(), super))
 	u = s.Collection("users")
 	if !slices.Equal(u.PasswordAuth.IdentityFields, []string{"email", "nick"}) || u.OAuth2.MappedFields.Username != "nick" || len(u.OAuth2.Providers) != 1 || u.OAuth2.Providers[0].ClientSecret != "keep me" {
 		t.Errorf("sign-in options: %v %v %v", u.PasswordAuth, u.OAuth2.MappedFields, u.OAuth2.Providers)
@@ -249,9 +335,27 @@ func TestSchemaIndexes(t *testing.T) {
 	mine := at + "/indexes/idx_mine"
 	f := s.Form(mine, super)
 	s.Saved(s.Do("POST", mine, f.With("sql", "CREATE INDEX `idx_mine` ON `things` (`done`)"), super))
-	s.Refused(s.Do("POST", mine, f.With("action", "delete"), super), "Someone else changed this")
-	s.Saved(s.Do("POST", mine, s.Form(mine, super).With("action", "delete"), super))
-	if c := s.Collection("things"); len(c.Indexes) != 1 {
+	s.Refused(s.Do("POST", mine, f.With(), super), "Someone else changed this")
+
+	// deleting asks, about the index as it is now
+	del := mine + "/delete"
+	check(s, want{mine, super, 200, []string{`href="` + del + `"`}, nil}, want{del, super, 200, []string{"(`done`)"}, []string{"unique"}},
+		want{del, s.SignedIn(devusers.UserEmail), 404, nil, nil}, want{at + "/indexes/nope/delete", super, 404, nil, nil},
+		want{at + "/indexes/" + indexNames(c)[0] + "/delete", super, 200, []string{"unique index"}, nil})
+	s.Do("POST", mine, s.Form(mine, super).With("action", "delete"), super)
+	f = s.Form(del, super)
+	c = s.Collection("things")
+	c.AddIndex("idx_mine", false, "price", "")
+	if err := s.App.Save(c); err != nil {
+		t.Fatal(err)
+	}
+	s.Refused(s.Do("POST", del, f.With(), super), "Someone else changed this index")
+	s.Refused(s.Do("POST", del, nil, super), "Someone else changed this index")
+	if c := s.Collection("things"); len(c.Indexes) != 2 {
+		t.Errorf("deleted without asking: %v", c.Indexes)
+	}
+	s.Saved(s.Do("POST", del, s.Form(del, super).With(), super))
+	if c := s.Collection("things"); len(c.Indexes) != 1 || c.GetIndex("idx_mine") != "" {
 		t.Errorf("indexes: %v", c.Indexes)
 	}
 }
@@ -304,8 +408,18 @@ func TestSchemaCollections(t *testing.T) {
 
 	// renamed
 	at := "/_/collections/things/schema"
-	f := s.Form(at, super)
-	s.Saved(s.Do("POST", at, f.With("name", "items"), super))
+	page := asked(s, s.Do("POST", at, s.Form(at, super).With("name", "items"), super), "collection <strong>things</strong> to <strong>items</strong>", "<li>titles (query)</li>")
+	if strings.Contains(page, "things (View rule)") {
+		t.Error("it asks to check a rule that is changed with the name")
+	}
+	if n, _ := s.App.CountRecords("things"); n != 1 {
+		t.Error("renamed before it was confirmed")
+	}
+	asked(s, s.Do("POST", at, confirmed(s, page).With("name", "stuff"), super), "<strong>stuff</strong>")
+	s.Saved(s.Do("POST", at, confirmed(s, page).With(), super))
+	if q := s.Collection("titles").ViewQuery; !strings.Contains(q, "things") {
+		t.Errorf("the query it said to check has the new name: %s", q)
+	}
 	if c := s.Collection("items"); rule(c.ViewRule) != "=@collection.items.title ?= title" {
 		t.Errorf("renamed: %s", rule(c.ViewRule))
 	}

@@ -11,6 +11,7 @@
 .list-options details[open]{flex:0 0 100%}
 .columns .choices{margin-bottom:8px}
 .columns .check{margin:4px 0}
+[data-by-hand=on]:has([id="field.verified"]:checked) .sure,[data-by-hand=off]:not(:has([id="field.verified"]:checked)) .sure{display:none}
 .recent ul{list-style:none;margin:8px 0;padding:0;max-width:640px}
 .recent li{display:flex;gap:8px;margin:4px 0}
 .recent li button:first-child{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

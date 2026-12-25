@@ -17,8 +17,10 @@ for (const f of fields) {
 <% if (group) { %><fieldset class="group"<% if (described) { %> aria-describedby="<%= described %>"<% } %>><legend><%= title %></legend>
 <% } else if (f.type !== 'bool') { %><label for="<%= name %>"><%= title %></label>
 <% } -%>
-<% if (f.type === 'bool') { -%>
+<% if (f.type === 'bool') { const F = require('./form'), asks = locals.rec && F.byHand(c, f), was = asks && prints[f.name] === F.print(f, true) -%>
+<% if (asks) { %><div data-by-hand="<%= was ? 'on' : 'off' %>"><% } -%>
 <label class="check"><input type="checkbox" <%- attrs %><% if (v) { %> checked<% } %>> <%= title %></label>
+<% if (asks) { %><label class="check sure"><input type="checkbox" name="<%= F.sure %>"<% if (raw[F.sure]) { %> checked<% } %>> <%= was ? 'Yes, mark this account as not verified by hand' : 'Yes, mark this account as verified by hand, without the email' %></label></div><% } -%>
 <% } else if (f.type === 'number') { -%>
 <input type="number" step="any" <%- attrs %> value="<%= v %>">
 <% } else if (f.type === 'email' || f.type === 'url') { -%>

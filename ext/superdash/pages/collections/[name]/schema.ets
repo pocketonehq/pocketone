@@ -4,6 +4,7 @@ const { c, coll, errors } = data, sorts = !c.view && !data.locked
 -%>
 <link rel="stylesheet" href="<%= asset('/collections/collections.css') %>">
 <%- include('problem') %>
+<%- include('rename') %>
 <% if (c.view) { -%>
 <p class="muted">A view's records come from a SQL query, and its fields from the query's columns.</p>
 <% } -%>
@@ -35,7 +36,7 @@ const { c, coll, errors } = data, sorts = !c.view && !data.locked
 <% } else { %><p class="muted">No indexes.</p><% } -%>
 <% } -%>
 <h2>Collection</h2>
-<form method="post" class="settings" data-unsaved>
+<form method="post" class="settings" id="edit" data-unsaved>
 <input type="hidden" name="was" value="<%= data.was %>">
 <label for="name">Name</label>
 <input id="name" name="name" value="<%= data.name %>" required autocomplete="off"<% if (coll.system) { %> readonly<% } %><% if (errors.name) { %> aria-invalid="true" aria-describedby="name-error"<% } %>>

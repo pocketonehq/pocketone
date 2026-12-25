@@ -4,7 +4,8 @@ const { c, coll, f, raw, errors } = data
 const about = (id, o) => [o.help && id + '-help', errors[o.name] && id + '-error'].filter(Boolean).join(' ')
 -%>
 <%- include('problem') %>
-<form method="post" class="settings" data-unsaved>
+<%- include('rename') %>
+<form method="post" class="settings" id="edit" data-unsaved>
 <input type="hidden" name="was" value="<%= data.was %>"><input type="hidden" name="placed" value="<%= data.placed %>">
 <p class="muted"><%= require('./fieldtypes').typeLabel(f.type) %><% if (f.system) { %>. PocketBase needs this field, so it can't be renamed or deleted.<% } %></p>
 <label for="name">Name</label>
@@ -36,7 +37,7 @@ const about = (id, o) => [o.help && id + '-help', errors[o.name] && id + '-error
 <select id="after" name="after"><option value="">First</option>
 <% for (const x of coll.fields) { if (x.id === f.id) continue %><option value="<%= x.id %>"<% if (x.id === data.after) { %> selected<% } %>>After <%= x.name %></option><% } %>
 </select>
-<% if (data.lose) { %><label class="check"><input type="checkbox" name="lose" required> Keep only the last one in <%= data.lose === 1 ? 'that record' : `those ${data.lose} records` %>. This can't be undone.</label><% } -%>
+<% if (data.lose) { %><label class="check"><input type="checkbox" name="lose" required<% if (data.agreed) { %> checked<% } %>> Keep only the last one in <%= data.lose === 1 ? 'that record' : `those ${data.lose} records` %>. This can't be undone.</label><% } -%>
 <div class="bar"><button class="primary"><%= f.id ? 'Save' : 'Add field' %></button>
 <% if (f.id && !f.system && !data.locked) { %><a class="button" href="<%= require('./records').href(c, 'new-field') %>?from=<%= encodeURIComponent(f.id) %>">Duplicate</a><% } %>
 <% if (f.id && !f.system) { %><a class="button" href="<%= require('./records').href(c, 'fields', f.id, 'delete') %>">Delete field</a><% } %></div>

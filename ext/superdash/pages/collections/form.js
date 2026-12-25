@@ -80,6 +80,18 @@
     })
   }
 
+  // A change that's asked about: the browser wants its box ticked before it sends the form, so picked files and a typed
+  // password stay.
+  for (const box of document.querySelectorAll('[data-by-hand]')) {
+    const [change, sure] = box.querySelectorAll('input')
+    const update = () => {
+      sure.required = change.checked !== (box.dataset.byHand === 'on')
+      if (!sure.required) sure.checked = false
+    }
+    form.addEventListener('change', update)
+    update()
+  }
+
   // What's typed is kept in this browser until it's saved, for a page that's closed or signed out before that. Passwords and
   // files aren't.
   if (form?.dataset.draft && !form.querySelector('fieldset:disabled')) {
@@ -88,7 +100,7 @@
     if (said === 'Saved.') localStorage.removeItem(key)
     if (said === 'Added.') localStorage.removeItem(key.replace(/\/.*/, '/')) // of the page it was added on
 
-    const inputs = () => [...form.elements].filter((el) => el.name && !['hidden', 'password', 'file', 'submit'].includes(el.type) && el.localName !== 'fieldset')
+    const inputs = () => [...form.elements].filter((el) => el.name && !el.closest('.sure') && !['hidden', 'password', 'file', 'submit'].includes(el.type) && el.localName !== 'fieldset')
     const ticks = (el) => el.type === 'checkbox' || el.type === 'radio'
     const read = () => JSON.stringify(inputs().filter((el) => !ticks(el) || el.checked).map((el) =>
       [el.name, el.value, ...(ticks(el) && el.closest('[data-chosen]') ? [el.type, el.closest('label').querySelector('span')?.textContent.trim() ?? ''] : [])]))

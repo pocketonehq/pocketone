@@ -108,13 +108,17 @@ export function filled(c: Collection, rec: any, stored?: core.Record) {
   return { raw, prints: Object.fromEntries(c.fields.map((f) => [f.name, print(f, raw[f.name])])) }
 }
 
+/** Whether changing the field of a saved record is asked about, with a box named sure. Superusers are always verified. */
+export const byHand = (c: Collection, f: Field) => c.auth && f.name === 'verified' && c.name !== '_superusers'
+export const sure = 'sure.verified'
+
 /** Saves the form: the saved record, or what was typed and what's wrong with it. */
 export function save(ctx: pages.Context, c: Collection, id?: string): { saved?: any; raw?: any; prints?: any; problem?: string; errors?: any } {
   ctx.req.files('') // reads the form
   const postForm = ctx.req.event.request.postForm
   // a new record is compared with an empty one, whatever the form started with
   const now = id ? filled(c, record(ctx, c, id), ctx.app.findRecordById(c.name, id)) : filled(c, {})
-  const typed: any = {}, prints: any = {}, errors: any = {}, body: any = {}
+  const typed: any = { [sure]: postForm[sure]?.[0] === 'on' }, prints: any = {}, errors: any = {}, body: any = {}
   for (const f of formFields(c, !id)) {
     const raw = (typed[f.name] = submitted(ctx, f))
     const shown = id ? (postForm[`field.${f.name}.print`]?.[0] ?? '') : now.prints[f.name]
@@ -129,12 +133,17 @@ export function save(ctx: pages.Context, c: Collection, id?: string): { saved?: 
     } catch (e: any) {
       errors[f.name] = e.message
     }
+    if (id && byHand(c, f) && raw !== now.raw[f.name] && !typed[sure]) errors[f.name] = 'Tick the box to change this by hand.'
     if (f.type === 'password') {
       typed[f.name] = '' // never sent back to the page
       if (c.auth && f.name === 'password') body.passwordConfirm = postForm.passwordConfirm?.[0] ?? ''
     }
   }
-  if (Object.keys(errors).length) return { raw: typed, prints, errors, problem: "This wasn't saved. Check the fields below." }
+  // a page can't be sent back with these filled in
+  const lost = [formFields(c, !id).some((f) => f.type === 'file' && ctx.req.files('field.' + f.name).length) && 'Pick the files again.',
+    c.fields.some((f) => f.type === 'password' && body[f.name]) && 'Type the password again.'].filter(Boolean)
+  const why = (problem: string) => [problem, ...lost].join(' ')
+  if (Object.keys(errors).length) return { raw: typed, prints, errors, problem: why("This wasn't saved. Check the fields below.") }
   try {
     const records = api(ctx, c)
     return { saved: id ? records.update(id, body) : records.create(body) }
@@ -142,6 +151,6 @@ export function save(ctx: pages.Context, c: Collection, id?: string): { saved?: 
     const { message, fields } = refusal(e)
     if (fields.passwordConfirm) fields.password ??= fields.passwordConfirm
     for (const f of c.fields) if (f.type === 'file') fields[f.name] ??= fields[f.name + '+'] ?? fields[f.name + '-']
-    return { raw: typed, prints, errors: fields, problem: message }
+    return { raw: typed, prints, errors: fields, problem: why(message) }
   }
 }

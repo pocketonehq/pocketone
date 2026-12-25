@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
@@ -327,15 +328,30 @@ func TestAccounts(t *testing.T) {
 	}
 
 	at := "/_/collections/users/records/" + id
-	act := func(action string) *http.Response { return s.Do("POST", at, url.Values{"action": {action}}, super) }
+	sent := s.App.TestMailer.TotalSend()
+	// each is a page that asks, and only its form does it
 	for _, action := range []string{"verify", "reset"} {
-		if res := act(action); res.StatusCode != 303 {
-			t.Errorf("%s: %d\n%s", action, res.StatusCode, s.Body(res))
+		page := at + "/" + action
+		check(s, want{at, super, 200, []string{`href="` + page + `"`}, []string{`name="action"`}}, want{page, super, 200, []string{"<strong>new@example.com</strong>"}, nil}, want{page, s.SignedIn(devusers.UserEmail), 404, nil, nil})
+		s.Do("POST", at, url.Values{"action": {action}}, super)
+		s.Refused(s.Do("POST", page, nil, super), "Nothing was sent")
+		s.Refused(s.Do("POST", page, url.Values{"email": {"old@example.com"}}, super), "Nothing was sent")
+		if n := s.App.TestMailer.TotalSend(); n != sent {
+			t.Fatalf("%s: %d emails before it was confirmed", action, n-sent)
 		}
+		s.Saved(s.Do("POST", page, s.Form(page, super).With(), super))
+		for range 100 { // PocketBase sends them in the background
+			if s.App.TestMailer.TotalSend() > sent {
+				break
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		if n := s.App.TestMailer.TotalSend(); n != sent+1 {
+			t.Errorf("%s: %d emails", action, n-sent)
+		}
+		sent = s.App.TestMailer.TotalSend()
 	}
-	if res := act("nope"); res.StatusCode != 400 {
-		t.Errorf("an unknown action: %d", res.StatusCode)
-	}
+	check(s, want{at + "/nope", super, 404, nil, nil}, want{at + "/toString", super, 404, nil, nil}, want{"/_/collections/things/records/x/signout", super, 404, nil, nil})
 
 	res = s.Do("POST", at+"/token", url.Values{"minutes": {"5"}}, super)
 	m := regexp.MustCompile(`aria-label="Token">([^<]+)<`).FindStringSubmatch(s.Body(res))
@@ -348,9 +364,12 @@ func TestAccounts(t *testing.T) {
 	if res := s.Do("POST", at+"/token", url.Values{"minutes": {"0"}}, super); res.StatusCode != 400 {
 		t.Errorf("a token for no time: %d", res.StatusCode)
 	}
-	if res := act("signout"); res.StatusCode != 303 {
-		t.Errorf("signout: %d", res.StatusCode)
+	s.Do("POST", at, url.Values{"action": {"signout"}}, super)
+	s.Page(at+"/signout", super, 200, []string{"new@example.com", "every device"}, []string{"stay signed in"})
+	if _, err := s.App.FindAuthRecordByToken(m[1], core.TokenTypeAuth); err != nil {
+		t.Error("signed out before it was confirmed")
 	}
+	s.Saved(s.Do("POST", at+"/signout", nil, super))
 	if _, err := s.App.FindAuthRecordByToken(m[1], core.TokenTypeAuth); err == nil {
 		t.Error("the token still works after signing out everywhere")
 	}
@@ -369,4 +388,72 @@ func TestAccounts(t *testing.T) {
 	}
 	check(s, want{at, super, 200, []string{`/_/collections/_externalAuths/records/` + link.Id + `">github</a>`}, nil},
 		want{"/_/collections/_externalAuths/records/" + link.Id, super, 200, []string{"github"}, nil})
+}
+
+// Changing verified by hand needs its box ticked. Adding a record doesn't, nor does a superuser, who always is.
+func TestVerifiedByHand(t *testing.T) {
+	t.Parallel()
+	s := superdashtest.New(t, nil)
+	u := s.Collection("users")
+	u.Fields.Add(&core.FileField{Name: "papers", MaxSelect: 2, MaxSize: 1 << 20})
+	if err := s.App.Save(u); err != nil {
+		t.Fatal(err)
+	}
+	super := s.SignedIn(devusers.SuperuserEmail)
+	const add, box, sure = "/_/collections/users/new", "field.verified", "sure.verified"
+	s.Page(add, super, 200, []string{box}, []string{sure})
+	f := s.Form(add, super).Set("field.email", "new@example.com").Set("field.password", "longenough1").Set(box, "on")
+	id := s.Saved(s.Send(add, super, f.Set("passwordConfirm", "longenough1")))
+	at := "/_/collections/users/records/" + id
+	verified := func() bool { return s.Record("users", id).Verified() }
+	if !verified() {
+		t.Fatal("not added as verified")
+	}
+
+	s.Page(at, super, 200, []string{`data-by-hand="on"`, "not verified by hand"}, nil)
+	s.Saved(s.Send(at, super, s.Form(at, super).Set("field.name", "Renamed"))) // nothing to ask
+	f = s.Form(at, super).Set("field.name", "Again").Set("field.password", "longenough2").Set("passwordConfirm", "longenough2").Attach("field.papers", "a.txt", []byte("a"))
+	delete(f.Values, box)
+	page := s.Refused(s.Send(at, super, f), "Tick the box to change this by hand.")
+	for _, w := range []string{"Pick the files again.", "Type the password again.", `value="Again"`, `data-by-hand="on"`} {
+		if !strings.Contains(strings.ReplaceAll(page, ">\nAgain<", `value="Again"`), w) {
+			t.Errorf("lacks %q in\n%s", w, page)
+		}
+	}
+	if r := s.Record("users", id); !r.Verified() || r.GetString("name") != "Renamed" || strings.Contains(page, "longenough2") {
+		t.Error("something was saved before it was confirmed, or the password is on the page")
+	}
+	s.Saved(s.Send(at, super, superdashtest.ReadForm(t, page).Set(sure, "on")))
+	if verified() || s.Record("users", id).GetString("name") != "Again" {
+		t.Error("not changed once it was confirmed")
+	}
+
+	// with the box ticked right away, the files and the password are saved too
+	s.Page(at, super, 200, []string{`data-by-hand="off"`, "as verified by hand"}, nil)
+	s.Saved(s.Send(at, super, s.Form(at, super).Set(box, "on").Set(sure, "on").Set("field.password", "longenough3").Set("passwordConfirm", "longenough3").Attach("field.papers", "a.txt", []byte("a"))))
+	if r := s.Record("users", id); !r.Verified() || !r.ValidatePassword("longenough3") || len(r.GetStringSlice("papers")) != 1 {
+		t.Errorf("saved: %v", r.FieldsData())
+	}
+
+	// verified by its owner meanwhile: a form that doesn't touch it neither asks nor changes it back
+	r := s.Record("users", id)
+	r.SetVerified(false)
+	if err := s.App.Save(r); err != nil {
+		t.Fatal(err)
+	}
+	f = s.Form(at, super).Set("field.name", "Third")
+	r.SetVerified(true)
+	if err := s.App.Save(r); err != nil {
+		t.Fatal(err)
+	}
+	s.Saved(s.Send(at, super, f))
+	if !verified() {
+		t.Error("changed back")
+	}
+
+	me, err := s.App.FindAuthRecordByEmail(core.CollectionNameSuperusers, devusers.SuperuserEmail)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Page("/_/collections/_superusers/records/"+me.Id, super, 200, []string{box}, []string{sure})
 }

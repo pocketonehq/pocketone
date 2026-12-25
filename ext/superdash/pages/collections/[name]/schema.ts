@@ -1,7 +1,7 @@
 // A collection's fields and their order, its indexes and name, and a view's query.
 import { collection, collections, crumbs, href } from '../_private/records'
 import { locked } from 'superdash'
-import { full, meanwhile, mentions, others, print, refused, rulesOf, tabs, tryQuery } from '../_private/schema'
+import { asking, full, meanwhile, others, print, refused, rulesOf, tabs, tryQuery } from '../_private/schema'
 
 export default {
   load(ctx) {
@@ -34,6 +34,7 @@ export default {
     // the rules of its own that name it, as @collection.<name> or <name>_via_<field>
     if (name !== coll.name && /^\w+$/.test(name)) {
       for (const r of rulesOf(coll)) if (coll[r.name]) change[r.name] = coll[r.name].replace(new RegExp(`(@collection\\.)${coll.name}\\b|\\b${coll.name}(?=_via_)`, 'g'), (_: string, before = '') => before + name)
+      if (body.confirm !== print([coll.name, name])) return { name, query, rename: asking(ctx, c, 'collection', coll.name, name, change) }
     }
     try {
       ctx.pb().collections.update(c.id, change)
@@ -41,7 +42,6 @@ export default {
       const { problem, errors } = refused(e)
       return again({ problem, errors, more: others(coll, Object.fromEntries(Object.entries(errors).filter(([k]) => !['name', 'viewQuery'].includes(k)))) })
     }
-    const left = name === coll.name ? [] : mentions(ctx, coll.name)
-    return ctx.res.redirect(href({ name }, 'schema'), { status: 303, flash: 'Saved.' + (left.length ? ` These still mention ${coll.name}, so check them: ${left.join(', ')}.` : '') })
+    return ctx.res.redirect(href({ name }, 'schema'), { status: 303, flash: 'Saved.' })
   },
 } satisfies pages.Handlers

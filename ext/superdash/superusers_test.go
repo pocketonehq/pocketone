@@ -53,7 +53,10 @@ func TestSuperusers(t *testing.T) {
 	them := signIn("new@example.com", "longenough1")
 
 	// someone else's: signed out, renamed, a new password
-	res := s.Do("POST", other, url.Values{"action": {"signout"}}, super)
+	s.Do("POST", other, url.Values{"action": {"signout"}}, super) // it's a page of its own, which asks
+	check(s, want{at, them, 200, nil, nil}, want{other + "/signout", super, 200, []string{"new@example.com", "every device"}, []string{"stay signed in"}},
+		want{mine + "/signout", super, 200, []string{"stay signed in"}, nil}, want{other + "/signout", user, 404, nil, nil})
+	res := s.Do("POST", other+"/signout", nil, super)
 	s.Saved(res)
 	check(s, want{at, them, 401, nil, nil}, want{other, superdashtest.After(super, res), 200, []string{"Signed out everywhere."}, []string{"This is the account"}})
 	f := s.Form(other, super)
@@ -82,13 +85,13 @@ func TestSuperusers(t *testing.T) {
 			t.Errorf("the session cookie is %v, not like %v", c, old)
 		}
 	}
-	res = s.Do("POST", mine, url.Values{"action": {"signout"}}, super)
+	res = s.Do("POST", mine+"/signout", nil, super)
 	s.Saved(res)
 	check(s, want{at, super, 401, nil, nil})
 	super = superdashtest.After(nil, res)
 	check(s, want{mine, super, 200, []string{"Signed out everywhere else."}, nil})
 	// and from the record's page
-	res = s.Do("POST", "/_/collections/_superusers/records/"+me.Id, url.Values{"action": {"signout"}}, super)
+	res = s.Do("POST", "/_/collections/_superusers/records/"+me.Id+"/signout", nil, super)
 	s.Saved(res)
 	super = superdashtest.After(nil, res)
 	check(s, want{at, super, 200, nil, nil})

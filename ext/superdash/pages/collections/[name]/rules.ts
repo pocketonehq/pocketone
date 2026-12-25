@@ -1,6 +1,9 @@
 // Who can do what with a collection's records through the API.
 import { collection, crumbs, href } from '../_private/records'
-import { full, meanwhile, others, print, refused, rulesOf, tabs } from '../_private/schema'
+import { full, meanwhile, others, print, refused, rulesOf, tabs, type rules } from '../_private/schema'
+
+// A rule as text: who can when it isn't a filter.
+const said = (r: (typeof rules)[number], v: string | null) => (v ? { rule: v } : { who: v === null ? r.nobody ?? 'Superusers only' : r.anyone || 'Anyone, signed in or not' })
 
 export default {
   load(ctx) {
@@ -34,6 +37,9 @@ export default {
       ctx.res.status(400)
       return { typed, errors, problem: "This wasn't saved. Check the rules below." }
     }
+    // like PocketBase's own dashboard, only an app on https asks, since that is usually a live one
+    const changed = rulesOf(c).filter(({ name }) => name in change).map((r) => ({ label: r.label, from: said(r, coll[r.name]), to: said(r, change[r.name]) }))
+    if (changed.length && ctx.req.url.origin.startsWith('https:') && body.confirm !== print(changed)) return { typed, changed, confirm: print(changed) }
     try {
       if (Object.keys(change).length) ctx.pb().collections.update(c.id, change)
     } catch (e) {

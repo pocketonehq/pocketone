@@ -257,7 +257,14 @@ func TestSeveralToOne(t *testing.T) {
 	if !strings.Contains(page, `name="lose"`) || !strings.Contains(page, `value="typed"`) || s.Collection("things").Fields.GetByName("some").(*core.SelectField).MaxSelect != 3 {
 		t.Errorf("it didn't ask:\n%s", page)
 	}
-	s.Saved(s.Do("POST", at, superdashtest.ReadForm(t, page).With("lose", "on"), super))
+	// renamed at the same time, it asks both, and each answer stays while the other is asked
+	page = s.Refused(s.Do("POST", at, superdashtest.ReadForm(t, page).With("name", "only"), super), "<strong>only</strong>")
+	s.Refused(s.Do("POST", at, confirmed(s, page).With(), super), "more than one in some")
+	page = asked(s, s.Do("POST", at, confirmed(s, page).With("name", "some_one", "lose", "on"), super), "<strong>some_one</strong>", `name="lose" required checked`)
+	if s.Record("things", a.Id).GetString("some") == "y" {
+		t.Error("saved before it was confirmed")
+	}
+	s.Saved(s.Do("POST", at, confirmed(s, page).With("name", "some"), super))
 	if s.Record("things", a.Id).GetString("some") != "y" || s.Record("things", b.Id).GetString("some") != "z" {
 		t.Error("the last one isn't what's left")
 	}
@@ -324,7 +331,14 @@ func TestOIDCMoved(t *testing.T) {
 	if page := move("https://new.example.com/b"); strings.Contains(page, "_externalAuths") {
 		t.Error("it's the same server")
 	}
-	if page := move("https://third.example.com/a"); !strings.Contains(page, "1 account is linked by an id from new.example.com") {
-		t.Errorf("no warning in\n%s", page)
+	page := asked(s, s.Do("POST", at, s.Form(at, super).With("authURL", "https://third.example.com/a", "clientSecret", "new secret"), super),
+		"1 account is linked by an id from new.example.com", "third.example.com", "Type the client secret again", "/_/collections/_externalAuths?q=")
+	if p := s.Collection("users").OAuth2.Providers[0]; p.AuthURL != "https://new.example.com/b" || strings.Contains(page, "new secret") {
+		t.Errorf("saved before it was confirmed, or the secret is on the page: %v", p)
+	}
+	asked(s, s.Do("POST", at, confirmed(s, page).With("authURL", "https://fourth.example.com/a"), super), "fourth.example.com")
+	s.Saved(s.Do("POST", at, confirmed(s, page).With("clientSecret", "new secret"), super))
+	if p := s.Collection("users").OAuth2.Providers[0]; p.AuthURL != "https://third.example.com/a" || p.ClientSecret != "new secret" {
+		t.Errorf("not saved: %v", p)
 	}
 }

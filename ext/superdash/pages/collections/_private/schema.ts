@@ -1,9 +1,9 @@
 // What the Schema and Rules pages share. A collection is changed through PocketBase's API, so its checks and the app's
 // request hooks run, and a migration is written when the app writes them.
-import { cut, refused } from 'api'
+import { cut, meanwhile, print, refused } from 'api'
 import { locked } from 'superdash'
 import { href, type Collection } from './records'
-export { meanwhile, print, refused } from 'api'
+export { meanwhile, print, refused }
 
 export const tabs = (ctx: pages.Context, c: { name: string; auth: boolean }, current: string) =>
   locked(ctx) && current === 'Data' ? undefined : [['Data', href(c)], ['Schema', href(c, 'schema')], ['Rules', href(c, 'rules')], ...(c.auth ? [['Sign-in', href(c, 'sign-in')]] : [])].map(([label, href]) => ({ label, href, current: label === current ? 'page' : undefined }))
@@ -71,15 +71,20 @@ export function renaming(coll: any, from: string, to: string): any {
 }
 
 /** The views whose query has a word in it. */
-export const views = (ctx: pages.Context, word: string): string[] =>
-  ctx.pb().collections.getFullList().filter((c: any) => c.type === 'view' && new RegExp(`\\b${word}\\b`, 'i').test(c.viewQuery)).map((c: any) => c.name)
+export const views = (ctx: pages.Context, word: string, all: any[] = ctx.pb().collections.getFullList()): string[] =>
+  all.filter((c: any) => c.type === 'view' && new RegExp(`\\b${word}\\b`, 'i').test(c.viewQuery)).map((c: any) => c.name)
 
-/** The rules and view queries, in any collection, that have a word in them. */
-export function mentions(ctx: pages.Context, word: string): string[] {
+/** The rules and view queries, in any collection, that have a word in them once collection id has the change. */
+export function mentions(ctx: pages.Context, word: string, id: string, change: any): string[] {
+  const all: any[] = ctx.pb().collections.getFullList().map((c: any) => (c.id === id ? { ...c, ...change, name: c.name } : c))
   const has = new RegExp(`\\b(\\w+_via_)?${word}\\b`)
-  const rules = ctx.pb().collections.getFullList().flatMap((c: any) => rulesOf(c).filter((r) => c[r.name] && has.test(c[r.name])).map((r) => `${c.name} (${r.label} rule)`))
-  return [...rules, ...views(ctx, word).map((name) => `${name} (query)`)]
+  const rules = all.flatMap((c: any) => rulesOf(c).filter((r) => c[r.name] && has.test(c[r.name])).map((r) => `${c.name} (${r.label} rule)`))
+  return [...rules, ...views(ctx, word, all).map((name) => `${name} (query)`)]
 }
+
+/** What to ask before a rename that is saved with change: rename.ets shows it, and its button sends confirm. */
+export const asking = (ctx: pages.Context, c: { id: string }, what: string, from: string, to: string, change: any) =>
+  ({ what, from, to, left: mentions(ctx, from, c.id, change), confirm: print([from, to]) })
 
 /** Runs a view's query without saving it: a few of its records, or what's wrong with it. */
 export function tryQuery(ctx: pages.Context, query: string): { sample?: any[]; problem?: string } {
