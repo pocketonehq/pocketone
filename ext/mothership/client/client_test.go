@@ -2,9 +2,9 @@ package client
 
 import (
 	"context"
-	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
 	"pocketone.dev/ext/contracts/types/instance/v1"
 	"sync"
@@ -40,8 +40,6 @@ func mothershipApp(t *testing.T) *ms {
 		t.Fatal(err)
 	}
 	t.Cleanup(app.Cleanup)
-	on := true
-	extkit.MustRegister(app, &mothership.Schema{Enabled: &on, Apex: "example.test"}, &mothership.Server{Enabled: &on, Logger: quiet})
 	if err := mothership.EnsureCollections(app); err != nil {
 		t.Fatal(err)
 	}
@@ -52,6 +50,14 @@ func mothershipApp(t *testing.T) *ms {
 	if err := app.Save(su); err != nil {
 		t.Fatal(err)
 	}
+	return serveMothership(t, app, func(h http.Handler) *httptest.Server { return httptest.NewServer(h) })
+}
+
+// serveMothership registers the mothership on app and serves it with the server start returns.
+func serveMothership(t *testing.T, app *tests.TestApp, start func(http.Handler) *httptest.Server) *ms {
+	t.Helper()
+	on := true
+	extkit.MustRegister(app, &mothership.Schema{Enabled: &on, Apex: "example.test"}, &mothership.Server{Enabled: &on, Logger: quiet})
 	m := &ms{app: app}
 	watchv1.OnWatch(app, func(e *extkit.CallEvent, in *watchv1.WatchInput) error {
 		if in.Conn != "" {
@@ -72,7 +78,7 @@ func mothershipApp(t *testing.T) *ms {
 		if err != nil {
 			return err
 		}
-		m.srv = httptest.NewServer(mux)
+		m.srv = start(mux)
 		return nil
 	})
 	if err != nil {
@@ -355,15 +361,18 @@ func TestStreamDown(t *testing.T) {
 	blocked.Store(false)
 	close(block)
 	waitFor(t, "stream back", func() bool { return c.Connected() })
-	waitFor(t, "old generation cleared", func() bool { return bucket.len() == 0 })
+	cached := func(k string) bool { _, ok, _ := bucket.Get(context.Background(), k); return ok }
+	waitFor(t, "x and y asked again", func() bool {
+		return cached(key(2, "x.example.test")) && cached(key(2, "y.example.test"))
+	})
+	if cached(key(1, "x.example.test")) {
+		t.Fatal("the old generation wasn't cleared")
+	}
 	asked := m.watches.Load()
 	if _, ok := lookup(t, c, "x.example.test"); !ok {
 		t.Fatal("x after reconnect")
 	}
-	if m.watches.Load() != asked+1 {
-		t.Fatal("after reconnect, x wasn't asked again")
-	}
-	if _, ok := bucket.m[key(2, "x.example.test")]; !ok {
-		t.Fatal(fmt.Sprintf("x not cached in generation 2: %v", bucket.m))
+	if m.watches.Load() != asked {
+		t.Fatal("x was asked again for a request, though it's followed already")
 	}
 }

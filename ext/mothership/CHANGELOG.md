@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Fixed
+
+- After its stream to the mothership reconnects, an edge asks again for the instances it was serving, until each is answered. Before, a power-off, a suspension or a changed setting didn't reach a running app until a request named one of its hostnames. An instance first served while the stream was down is followed too.
+
 ## 0.0.2 (2026-12-20)
 
 - instance.watch/v1 calls need the `instance_watch` scope (was `fleet`); edges signing in as superusers with full rights are unaffected.

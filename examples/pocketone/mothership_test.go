@@ -116,6 +116,13 @@ mothership:
 		return n >= 2, fmt.Sprintf("%d streams opened", n)
 	})
 	token = login(t, msAddr)
+
+	// an app that runs on after the reconnect follows its record with no request for it: powered off, it stops
+	mustAPI(t, msAddr, token, "PATCH", "/api/collections/instances/records/"+b["id"].(string), map[string]any{"power": false}, nil)
+	modetest.WaitFor(t, "beta stops on e2", 30*time.Second, func() (bool, string) {
+		log := edges["e2"].p.log.String()
+		return strings.Contains(log, "kind=stopped id="+b["id"].(string)), modetest.Tail(log, 10)
+	})
 	mustAPI(t, msAddr, token, "PATCH", "/api/collections/instances/records/"+a["id"].(string), map[string]any{"power": true}, nil)
 	for _, id := range []string{"e1", "e2"} {
 		waitGet(t, edges[id].p, edges[id].addr, "alpha.localhost", "/api/health", 200)

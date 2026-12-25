@@ -8,7 +8,9 @@
 //   - Changes to watched hostnames come down the stream: a cached one is updated, one the cache dropped is unwatched.
 //   - While the stream is down the cache keeps serving; a miss is asked in the reply, used once and never cached.
 //   - A new stream starts a new generation: everything cached before it is no longer read (the cache key carries the
-//     generation, so an answer from the old stream can't land in the new one), and the old entries are cleared.
+//     generation, so an answer from the old stream can't land in the new one), and the old entries are cleared. The
+//     instances the host may be running are asked for again at once, until answered, so what changed meanwhile
+//     reaches them without a request (follow.go).
 package client
 
 import (
@@ -107,6 +109,8 @@ type Client struct {
 	out     chan instancetypesv1.Change
 	done    <-chan struct{}
 	onStand []func([]instancetypesv1.Instance)
+
+	followRetry time.Duration // the first wait before a failed ask is tried again after a reconnect (see follow)
 }
 
 // ask is one hostname's ask: the answer arrives on the stream.
@@ -159,7 +163,7 @@ func New(cfg Config) *Client {
 	}
 	cfg.URL = strings.TrimRight(cfg.URL, "/")
 	return &Client{cfg: cfg, log: log, hc: hc, pending: map[string]*ask{}, byID: map[string]map[string]bool{},
-		served: map[string]instancetypesv1.Instance{}, hello: make(chan struct{}), out: make(chan instancetypesv1.Change, 1024)}
+		followRetry: time.Second, served: map[string]instancetypesv1.Instance{}, hello: make(chan struct{}), out: make(chan instancetypesv1.Change, 1024)}
 }
 
 // FromSection returns a client for pocketone.yaml's `mothership` section, or nil when the section names no
@@ -295,20 +299,35 @@ func (c *Client) Lookup(ctx context.Context, host string) (lookupv1.Result, erro
 			return e.result(), nil
 		}
 		if conn == "" || attempt >= 2 {
-			return c.askInBand(ctx, host)
+			res, err := c.askInBand(ctx, host)
+			if err == nil && res.Found {
+				c.noteInBand(gen, res.Instance)
+			}
+			return res, err
 		}
-		e, err := items.Load(ctx, k, func(lctx context.Context) (*entry, error) { return c.ask(lctx, gen, conn, host) })
+		e, err := c.lookupOnStream(ctx, items, gen, conn, host)
 		if errors.Is(err, errReset) {
 			continue // the stream changed under the ask: ask again (on the new stream, or in the reply)
 		}
 		if err != nil {
 			return lookupv1.Result{}, err
 		}
-		if e2 := c.reconcile(ctx, items, gen, host); e2 != nil {
-			e = e2
-		}
 		return e.result(), nil
 	}
+}
+
+// lookupOnStream returns host's cached answer in generation gen, or asks for it on the stream conn and caches it.
+// errReset: that stream is gone.
+func (c *Client) lookupOnStream(ctx context.Context, items *cachev1.Items[*entry], gen uint64, conn, host string) (*entry, error) {
+	host = multisite.NormalizeHost(host)
+	e, err := items.Load(ctx, key(gen, host), func(lctx context.Context) (*entry, error) { return c.ask(lctx, gen, conn, host) })
+	if err != nil {
+		return nil, err
+	}
+	if e2 := c.reconcile(ctx, items, gen, host); e2 != nil {
+		e = e2
+	}
+	return e, nil
 }
 
 // ask watches host on the stream conn and waits for its answer there.
@@ -453,6 +472,11 @@ func (c *Client) noteServedLocked(gen uint64, host string, e *entry) {
 		c.byID[inst.ID] = map[string]bool{}
 	}
 	c.byID[inst.ID][host] = true
+	c.serveLocked(inst)
+}
+
+// serveLocked records what the host holds for inst and tells it when that changed.
+func (c *Client) serveLocked(inst instancetypesv1.Instance) {
 	if prev, ok := c.served[inst.ID]; !ok || !reflect.DeepEqual(prev, inst) {
 		c.served[inst.ID] = inst
 		c.emitLocked(instancetypesv1.Change{Kind: instancetypesv1.Upsert, Instance: inst})
@@ -766,6 +790,12 @@ func (c *Client) apply(ctx context.Context, ev watchv1.Event) {
 			if items, err := c.bucket(); err == nil {
 				_ = items.Bucket().Clear(ctx)
 			}
+		}
+		if items, err := c.bucket(); err == nil {
+			go func() {
+				defer extkit.Recover(nil, "client: Client.apply")
+				c.followHeld(ctx, items, old+1, ev.Conn)
+			}()
 		}
 		c.helloOnce.Do(func() { close(c.hello) })
 		c.log.Info("mothership: stream open", "conn", ev.Conn, "generation", old+1, "edges", len(ev.Edges), "standing", len(ev.Standing))
