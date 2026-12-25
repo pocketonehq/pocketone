@@ -7,7 +7,7 @@ for (const f of fields) {
   const by = [f.help && f.key + '-help', error && f.key + '-error'].filter(Boolean).join(' ')
   const attrs = `id="${f.key}" name="${f.key}"` + (by ? ` aria-describedby="${by}"` : '') + (error ? ' aria-invalid="true"' : '') + (f.required && !saved ? ' required' : '')
 -%>
-<div<% if (f.showIf) { %> data-show-if="<%= f.showIf %>"<% } %>>
+<div<% if (f.showIf && !saved) { %> data-show-if="<%= f.showIf %>"<% } %>>
 <% if (f.type === 'bool') { -%>
 <input type="hidden" name="has.<%= f.key %>" value="1">
 <label class="check"><input type="checkbox" <%- attrs %><% if (v) { %> checked<% } %>> <%= f.label %></label>
