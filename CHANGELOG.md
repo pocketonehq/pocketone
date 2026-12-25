@@ -66,6 +66,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 ### Fixed
 
 - An app that has stopped is freed from memory. Before, any contract call an app made kept it in memory until the process ended, so on a multisite host every stopped or restarted instance added to it.
+- The `pocketone` Agent Skill lists every extension and contract. It was missing 32 contracts, among them `billing/v1`, `cache/v1`, `kv/v1` and all the AI ones, and its description now names those features. Update with `/plugin marketplace update pocketone` or `npx skills update pocketone`.
 
 ## v0.0.1-alpha.17 (2026-12-24)
 

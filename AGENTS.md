@@ -78,7 +78,8 @@ Rules every extension follows:
 - **Screenshots** are listed in `site/screenshots.json`; a change to a screen or starter kit a screenshot shows retakes it
   in the same commit, as a lossless WebP from `node site/screenshot.mjs` ([site/README.md](site/README.md#screenshots)).
 - Agent Skills (`agent/`, listed in `.claude-plugin/marketplace.json`): `site/sync` writes each skill's `reference/`
-  folder from the docs pages (generated, as above). The `SKILL.md` files are hand-written: a change that makes one
+  folder from the docs pages (generated, as above). The `SKILL.md` files are hand-written, apart from the lists between
+  `<!-- skill:` markers: a change that makes one
   wrong (a command, a `pocketone.yaml` key, an extension, a Pages API) fixes it in the same commit.
 - JS types: after a core change that touches the JS API (a hook, a type JS sees) or an edit to `ext/jsvm/pocketone.d.ts`,
   run `go generate` in `ext/jsvm` to rebuild `ext/jsvm/types.d.ts` (its `TestTypes` tests fail until you do). An

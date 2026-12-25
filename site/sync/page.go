@@ -1,6 +1,7 @@
 package main
 
 import (
+	"debug/buildinfo"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -69,6 +70,14 @@ func loadBinary(root string) ([]section, *reference, error) {
 	ref := &reference{}
 	if err := ask("{", ref, "reference"); err != nil {
 		return nil, nil, err
+	}
+	info, err := buildinfo.ReadFile(bin)
+	if err != nil {
+		return nil, nil, err
+	}
+	ref.modules = map[string]bool{}
+	for _, d := range info.Deps {
+		ref.modules[d.Path] = true
 	}
 	return secs, ref, nil
 }

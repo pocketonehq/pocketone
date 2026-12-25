@@ -21,6 +21,8 @@ type reference struct {
 	Commands  []commandRef  `json:"commands"`
 	Contracts []contractRef `json:"contracts"`
 	JS        []jsRef       `json:"js"`
+
+	modules map[string]bool // the Go modules compiled into the binary
 }
 
 type flagRef struct {

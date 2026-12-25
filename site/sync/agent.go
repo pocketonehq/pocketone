@@ -7,7 +7,8 @@ package main
 //   - The Agent Skills' reference folders (agent/skills/<skill>/reference/docs/...): one plain-Markdown file per docs
 //     page, so a skill works offline and never lags behind the site.
 //
-// The skills' SKILL.md files are hand-written; everything under their reference/ folders is generated.
+// The skills' SKILL.md files are hand-written, apart from two marked lists (skills.go); everything under their
+// reference/ folders is generated.
 
 import (
 	"fmt"
