@@ -25,7 +25,7 @@ API version `2026-04-22.dahlia`.
 
 ## Configure
 
-Open **Settings → Extensions → Stripe** in the dashboard. **Billing → Settings** links there.
+Open **Billing → Stripe** in the dashboard. **Billing → Settings** links there.
 
 | Setting | What it does |
 |---|---|
@@ -79,7 +79,7 @@ in Stripe's `incomplete` or `unpaid` state grants nothing until it's paid.
 | Extension | How they fit |
 |---|---|
 | [Billing](../billing/README.md) | Stripe provides [payments/v1](../contracts/payments/v1/README.md), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
-| [Settings](../settings/README.md) | Stripe's settings page, Settings → Extensions → Stripe. |
+| [Settings](../settings/README.md) | Reads, saves and tests the keys (settings/v1). |
 | [KV](../kv/README.md) | Required: the keys are stored there as `_stripe/settings`. |
 | [Superdash](../superdash/README.md) | Its links in the sidebar: Billing → Stripe. The pages only say what they will hold so far. |
 

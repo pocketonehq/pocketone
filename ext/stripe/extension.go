@@ -3,7 +3,7 @@
 //
 //	extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}, nil, nil)
 //
-// Its settings (secret key, webhook signing secret, Managed Payments) are on Settings → Extensions → Stripe.
+// Its settings (secret key, webhook signing secret, Managed Payments) are on Billing → Stripe.
 package stripe
 
 import (
@@ -91,7 +91,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 // settingsName is where the settings live in the app's key-value store.
 const settingsName = "_stripe/settings"
 
-// Settings are Stripe's settings, edited on Settings → Extensions → Stripe.
+// Settings are Stripe's settings, edited on Billing → Stripe.
 type Settings struct {
 	// SecretKey is the API key (sk_live_..., sk_test_..., or a restricted rk_ key).
 	SecretKey string `json:"secretKey"`
@@ -125,7 +125,7 @@ func (section) Info() settingsv1.Info {
 	return settingsv1.Info{
 		Extension:   Name,
 		Title:       "Stripe",
-		Description: "Stripe Checkout. Add the webhook URL below as an endpoint in Stripe (Developers → Webhooks) with the events listed in the README, and paste its signing secret here.",
+		Description: "Stripe Checkout. Add the webhook URL below as an endpoint in Stripe (Developers → Webhooks) and paste its signing secret here. The endpoint needs these events: " + strings.Join(Events, ", ") + ".",
 		Testable:    true,
 		Fields: []settingsv1.Field{
 			{Key: "secretKey", Label: "Secret key", Type: settingsv1.FieldSecret,
