@@ -23,6 +23,9 @@ var pageFiles embed.FS
 // AppFolder is the folder of pb_pages with the app's own plugins, and its replacements for any other file.
 const AppFolder = "_superdash"
 
+// iconFolder is where the site has the icons (icons.go).
+const iconFolder = "_private/icons"
+
 // pluginFile is the framework file that makes a folder a plugin.
 const pluginFile = "+plugin"
 
@@ -37,7 +40,7 @@ func sources(app core.App) ([]pagesv1.Source, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := []pagesv1.Source{{Files: own}}
+	out := []pagesv1.Source{{Files: own}, {At: iconFolder, Files: iconFiles{}}}
 	seen := map[string]bool{}
 	for _, p := range pluginv1.Contract.All(app) {
 		n := p.Name

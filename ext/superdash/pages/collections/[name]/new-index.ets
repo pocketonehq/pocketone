@@ -1,16 +1,13 @@
+<% const ui = require('ui') -%>
 <link rel="stylesheet" href="<%= asset('/collections/collections.css') %>">
 <%- include('problem') %>
-<form method="post" class="settings" data-unsaved>
-<fieldset class="group"><legend>Fields, in this order</legend>
-<% for (const f of data.coll.fields) { if (f.type === 'password') continue %><label class="check"><input type="checkbox" name="field" value="<%= f.name %>"<% if (data.picked.includes(f.name)) { %> checked<% } %>> <%= f.name %></label>
-<% } -%>
-</fieldset>
-<label class="check"><input type="checkbox" name="unique"<% if (data.unique) { %> checked<% } %>> Unique: no two records can have the same</label>
+<form method="post" data-unsaved>
+<%- ui.radios({ label: 'Fields, in this order', name: 'field', many: true, value: data.picked, options: data.coll.fields.filter((f) => f.type !== 'password').map((f) => f.name) }) %>
+<%- ui.checkbox({ label: 'Unique: no two records can have the same', name: 'unique', checked: data.unique }) %>
 <details<% if (data.sql) { %> open<% } %>><summary>Write it as SQL</summary>
-<label for="sql">SQL, used instead of the above</label>
-<textarea id="sql" name="sql" class="code" data-code="sql" data-words="sql" rows="4" spellcheck="false" placeholder="CREATE INDEX `idx_name` ON `<%= data.c.name %>` (`field` DESC) WHERE `field` != ''">
-<%= data.sql %></textarea></details>
-<button class="primary">Add index</button>
+<%- ui.textarea({ label: 'SQL, used instead of the above', name: 'sql', value: data.sql, code: 'sql', 'data-words': 'sql', rows: 4, placeholder: "CREATE INDEX `idx_name` ON `" + data.c.name + "` (`field` DESC) WHERE `field` != ''" }) %>
+</details>
+<%- ui.buttons(ui.button({ label: 'Add index', primary: true })) %>
 </form>
 <script src="<%= asset('/collections/records.js') %>"></script>
 <script src="<%= asset('/collections/words.js') %>" defer></script>

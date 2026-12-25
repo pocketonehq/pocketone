@@ -83,7 +83,7 @@ func TestPlugins(t *testing.T) {
 			`<a href="/_/notes/a%20b/two%3F">Two</a>`, "<title>&lt;One&gt; - "}, []string{"<h2>&lt;One&gt;"}},
 		want{"/_/notes/one/deeper", user, 200, []string{`<a href="/_/notes/one" aria-current="true">&lt;One&gt;</a>`, "<h2>Deeper</h2>"}, nil},
 		want{"/_/notes/a%20b/two%3F", user, 200, []string{"<title>Two - ", `<a href="/_/notes/one" aria-current="true">Notes`, `two%3F" aria-current="page"`}, nil},
-		want{"/_/notes/deep/x", user, 200, []string{`<h1><a href="/_/notes/one">Up</a> <span class="muted">&gt;</span> &lt;Deep&gt;</h1>`}, nil},
+		want{"/_/notes/deep/x", user, 200, []string{`<a href="/_/notes/one">Up</a><span aria-hidden="true">/</span></nav>`, "<h1>&lt;Deep&gt;</h1>"}, nil},
 		want{"/_/notes/", user, 200, []string{"<p>the index</p>"}, nil},
 		want{"/_/notes/nope", user, 404, []string{"<h1>Not found</h1>", "Notes &amp; such"}, nil},
 		want{"/_/notes/missing", user, 404, []string{"<h1>Not found</h1>", "Notes &amp; such"}, nil},

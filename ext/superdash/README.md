@@ -88,7 +88,7 @@ Superdash's own, for superusers only:
 | Access | Superusers |
 | System | Requests, Logs, Scheduled jobs, Backups, File storage |
 
-**Light, Dark and Auto** in the header choose the colors, for this browser. Auto follows the computer. Superusers have links
+**Light, Dark and Auto**, the three buttons in the header, choose the colors, for this browser. Auto follows the computer. Superusers have links
 to the docs and the versions the app runs at the bottom of every page.
 
 ### Records
@@ -211,15 +211,17 @@ export default {
   `Site`, `Billing`, `Access` and `System` have a fixed place, and one of your own goes last under Features. `order`
   places your tabs among the item's: lower first, 100 when you leave it out.
 - **`menu` can be a function of `ctx`**, for tabs that depend on who is signed in or on the app's settings.
-- **The header, sidebar, heading and tabs are drawn around your page.** Headings, paragraphs, links, forms and tables
-  get the dashboard's look; put a wide table in `<div class="scroll">`. Load scripts and styles from files:
-  inline ones don't run.
+- **`icon` is the sidebar item's icon**, by its name: see [Components](#components).
+- **The header, sidebar, heading and tabs are drawn around your page.** Buttons, inputs, tables and the rest come from
+  the [components](#components). Load scripts and styles from files: inline ones don't run, and neither do `style`
+  attributes.
 - **Code has colors** with `data-code="sql"` (or `filter`, `json`, `html`) on a `<textarea>` or `<pre>`, and
   `<%- include('code') %>` after the page's scripts.
 - **Colors of your own** follow the header's Light, Dark and Auto when they're the dashboard's CSS variables, such as
   `var(--card)`, or `light-dark()`.
 - **A page that isn't a tab** sets its own title with `meta('title', 'Order 1003')`, and names the pages above it in
   `data.parents`, a list of `{ label, href }`. Tabs of its own come from `data.tabs`, a list of `{ label, href, current }`.
+  Buttons beside the title go in the `actions` slot: `<% slot('actions', () => { %><%- ui.button({ ... }) %><% }) %>`.
 - **An extension's plugin is the same folder**, embedded in its Go module
   ([dashboard.plugin/v1](../contracts/dashboard/plugin/v1/README.md)). Test it with
   [superdashtest](superdashtest), which signs in, opens pages and sends forms.
@@ -227,6 +229,74 @@ export default {
 All the folders work as one, and the app's files win. `pb_pages/_superdash/robots-txt/index.ets` replaces that page,
 and `pb_pages/_superdash/+layout.ets` replaces the layout around every page. The one file the app can't replace is the
 top `+middleware.ts`, which checks `allow`. The layout, middleware and `+config` of `pb_pages` itself don't apply here.
+
+### Components
+
+Superdash has a kit of components, so a plugin's pages look and work like its own. A page loads it once and calls a
+function for each part. Text you give a function is escaped; what another function returned isn't, so they nest:
+
+```html
+<% const ui = require('ui') %>
+<%- ui.input({ label: 'Name', name: 'name', value: data.name, required: true, error: data.errors.name }) %>
+<%- ui.buttons(ui.button({ label: 'Save', primary: true }), ui.button({ label: 'Cancel', href: '/_/orders' })) %>
+```
+
+`/_/kit` shows every one with its code, for superusers. It's in no menu.
+
+| Component | Example |
+|---|---|
+| Button, or a link that looks like one | `ui.button({ label: 'Delete', icon: 'trash-2', danger: true })`, `ui.button({ label: 'New', primary: true, href: 'new' })`, `ui.button({ icon: 'pencil', title: 'Edit', small: true })` |
+| Row of buttons | `ui.buttons(ui.button({ label: 'Save', primary: true }), ui.button({ label: 'Cancel', href: back }))` |
+| Menu of less usual buttons | `ui.menu({ label: 'More' }, ui.button({ label: 'Duplicate', href: 'copy' }))` |
+| The end of a page that asks first | `ui.confirm({ label: 'Delete order', danger: true, cancel: back, fields: { was } })` |
+| Page heading | The layout draws it: `meta('title', ...)`, `data.parents`, and buttons in `<% slot('actions', () => { %> ... <% }) %>`. `ui.header({ title, parents }, ...buttons)` is a second one. |
+| Tabs | From `+plugin.ts`, or `data.tabs`. `ui.tabs('Order', [{ label: 'Items', href, current: true }])` |
+| Heading in a page, with buttons | `ui.heading('Refunds', ui.button({ label: 'Add refund', icon: 'plus', href: 'refunds/new' }))` |
+| Text, number, date and other inputs | `ui.input({ label: 'Price', name: 'price', type: 'number', value, help, error, required: true })` |
+| Several lines, or code | `ui.textarea({ label: 'Query', name: 'query', value, code: 'sql' })` |
+| Select | `ui.select({ label: 'State', name: 'state', value, options: ['new', { value: 'sent', label: 'Sent' }] })` |
+| Checkbox and switch | `ui.checkbox({ label: 'Gift', name: 'gift', checked })`, `ui.toggle({ label: 'Send emails', name: 'emails', checked })` |
+| Radios, or checkboxes with `many: true` | `ui.radios({ label: 'Speed', name: 'speed', value, options: ['slow', 'fast'] })` |
+| File | `ui.file({ label: 'Invoice', name: 'invoice', accept: '.pdf' })` |
+| Secret | `ui.secret({ label: 'API key', name: 'key', saved: true })` |
+| A control of your own, with a label | `ui.field({ label: 'Address', id: 'address', help }, ui.copy(address))` |
+| Form section | `<fieldset><legend>Sender</legend> ... </fieldset>` |
+| Search box | `ui.search({ value: data.q, label: 'Search orders', clear: '/_/orders' })` |
+| Toolbar | `ui.toolbar(ui.search({ ... }), ui.spacer, ui.button({ ... }))` |
+| Table | `ui.table({ columns: ['Order', { label: 'Total', numeric: true, href: '?sort=total', sort: 'ascending' }], rows: orders.map((o) => [ui.link(o.id, href(o)), o.total]), empty: 'No orders.', select: { name: 'id', all: 'Select every order' } })` |
+| Pager | `<%- include('pager', { page, last }) %>` |
+| Empty state | `ui.empty({ title: 'No orders yet.', icon: 'inbox' }, ui.button({ label: 'Add order', href: 'new' }))` |
+| Names and values | `ui.list([['Customer', o.email], ['Total', o.total]])` |
+| Badge | `ui.badge('Paid', 'ok')`: `ok`, `bad`, `warn`, `info` or none |
+| Notice | `ui.notice('warn', 'The key expires tomorrow.')`, or `<div role="alert">`, `<div role="status">`, `<div role="note">` around markup. `<%- include('problem') %>` shows `data.problem`. |
+| Card | `ui.card('Stripe', 'Connected.')`, or `<article>` |
+| Numbers | `ui.stats(ui.stat('Orders', 12), ui.stat('Sales', '$340', 'this week'))` |
+| Chart | `ui.chart({ title: 'Orders by day', points: [{ label: 'Mon', value: 3 }] })` |
+| Disclosure | `ui.details('More', ...)`, or `<details><summary>` |
+| Value to copy | `ui.copy(order.id)` |
+| Code block | `ui.code(JSON.stringify(order, null, 2), { lang: 'json' })` |
+| Icon | `ui.icon('truck')`, and `ui.icon('truck', 'Shipped')` to have it read out |
+| Link, grey text and a name in code, inside a function | `ui.link('Open', href)`, `ui.muted('3 items')`, `ui.mono('idx_total')` |
+
+- **Other options become attributes** of the element: `ui.button({ label: 'Test', name: 'action', value: 'test', 'data-stay': true })`.
+- **An input's `name` is also its `id`.** Its help and error are tied to it for screen readers. An input without a
+  `label` is the input alone, for a toolbar; give it an `aria-label`.
+- **`ui.html(text)` marks HTML of your own**, which isn't escaped, and `ui.escape(text)` escapes text for it.
+- **The forms of extension settings** stay `include('settings')`, and their inputs `include('inputs', { fields, values, errors })`.
+- **Plain HTML still has the dashboard's look**, so a page can mix the two.
+
+**Icons** are [Lucide](https://lucide.dev/icons/)'s, all of them, by name. Search them at `/_/kit/icons`. A page
+carries each icon it shows once, however often it shows it. A sidebar item gets one in `+plugin.ts`:
+
+```ts
+menu: [{ heading: 'Shop', icon: 'shopping-bag', tabs: [{ label: 'Orders' }] }]
+```
+
+The items with a fixed place have theirs already, and an item without one gets a puzzle piece. For something Lucide
+lacks, give the `<svg>` itself, drawn on a 24 by 24 grid: `icon: '<svg viewBox="0 0 24 24">...</svg>'`. An icon a
+script adds later is named on the page with `<%- ui.icons('pin', 'pin-off') %>`, and the script calls `uiIcon('pin')`.
+The icons are in [icons/](icons) with their license (ISC); `cd ext/superdash/icons && go run update.go <version>`
+moves to another Lucide release.
 
 ## Integrations
 

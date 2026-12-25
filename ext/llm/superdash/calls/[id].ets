@@ -1,5 +1,5 @@
 <%
-const { date, num } = require('api'), { kindLabel, money } = require('../_private/llm'), person = require('../_private/person')
+const { date, num } = require('api'), { kindLabel, money } = require('../_private/llm'), person = require('../_private/person'), ui = require('ui')
 const c = data.call
 const rows = [['When (UTC)', date(c.created)], ['Kind', kindLabel(c.kind)], ['Model', c.model], ['Made through', { go: "The app's own code", http: 'The HTTP API', mcp: 'MCP' }[c.via] ?? c.via]]
 if (!c.refused) {
@@ -8,9 +8,5 @@ if (!c.refused) {
 }
 rows.push(['Job', c.job], ['ID', c.id])
 -%>
-<% if (c.refused) { %><p class="err">Refused: <%= c.refused %></p><% } -%>
-<div class="scroll"><table><tbody>
-<tr><th scope="row">Person</th><td><%- person({ subject: c.subject, names: data.names }) %></td></tr>
-<% for (const [label, value] of rows) { if (value) { %><tr><th scope="row"><%= label %></th><td><%= value %></td></tr>
-<% } } -%>
-</tbody></table></div>
+<% if (c.refused) { %><%- ui.notice('bad', 'Refused: ' + c.refused) %><% } -%>
+<%- ui.list([['Person', person({ subject: c.subject, names: data.names })], ...rows]) %>

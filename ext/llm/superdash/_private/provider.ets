@@ -1,20 +1,16 @@
+<% const ui = require('ui') -%>
 <% if (data.types) { -%>
 <p>Which type of provider is it?</p>
-<div class="scroll"><table>
-<thead><tr><th scope="col">Type</th><th scope="col">What it offers</th></tr></thead>
-<tbody>
-<% for (const t of data.types) { %><tr><td><a href="?type=<%= t.type %>"><%= t.title %></a></td><td><%= t.about %></td></tr>
-<% } -%>
-</tbody></table></div>
+<%- ui.table({ columns: ['Type', 'What it offers'], rows: data.types.map((t) => [ui.link(t.title, '?type=' + t.type), t.about]) }) %>
 <% } else { const { type, old } = data -%>
 <%- include('problem') %>
 <p><strong><%= type.title %></strong> (<a href="?type=">change the type</a>)</p>
-<p class="muted"><%= type.about %></p>
+<p><%= type.about %></p>
 <form method="post" class="settings" data-unsaved>
 <input type="hidden" name="type" value="<%= type.type %>">
 <% if (old) { %><input type="hidden" name="was" value="<%= data.was %>"><% } %>
 <%- include('inputs', { fields: data.fields, values: data.values, errors: data.errors }) %>
 <%- include('result') %>
-<div class="bar"><button class="primary">Save</button><button name="action" value="test" data-stay>Test</button> <a class="button" href="/_/llm/providers">Cancel</a></div>
+<%- ui.buttons(ui.button({ label: 'Save', primary: true }), ui.button({ label: 'Test', icon: 'plug-zap', name: 'action', value: 'test', 'data-stay': true }), ui.button({ label: 'Cancel', href: '/_/llm/providers' })) %>
 </form>
 <% } -%>

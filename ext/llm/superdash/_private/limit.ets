@@ -1,4 +1,4 @@
-<% const { values, errors } = data -%>
+<% const { values, errors } = data, ui = require('ui') -%>
 <%- include('problem') %>
 <form method="post" class="settings" data-unsaved>
 <input type="hidden" name="for" value="<%= values.scope %>">
@@ -6,5 +6,5 @@
 <details<% if (values.kind || values.model) { %> open<% } %>><summary>More options</summary>
 <%- include('inputs', { fields: data.more, values, errors }) %>
 </details>
-<div class="bar"><button class="primary">Save</button> <a class="button" href="/_/llm/limits">Cancel</a></div>
+<%- ui.buttons(ui.button({ label: 'Save', primary: true }), ui.button({ label: 'Cancel', href: '/_/llm/limits' })) %>
 </form>

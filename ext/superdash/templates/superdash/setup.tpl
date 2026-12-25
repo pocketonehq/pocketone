@@ -1,5 +1,4 @@
 {{template "head" .}}
-<main class="card signin">
 <h1>Set up {{.AppName}}</h1>
 <p class="muted">Create the first superuser, who can see and change everything in the app.</p>
 {{if .Error}}<p class="err" role="alert">{{.Error}}</p>{{end}}
@@ -9,7 +8,7 @@
 <input id="email" name="email" type="email" value="{{.Identity}}" autocomplete="username" required autofocus{{if .Errors.email}} aria-invalid="true" aria-describedby="email-error"{{end}}>
 {{with .Errors.email}}<p class="wrong" id="email-error">{{.}}</p>{{end}}
 {{template "new-password" .}}
-<p class="help muted">Use at least 10 characters.</p>
+<p class="help">Use at least 10 characters.</p>
 <button class="primary">Create superuser and sign in</button>
 </form>
 <details>
@@ -23,5 +22,4 @@
 <button>Upload and restore</button>
 </form>
 </details>
-</main>
 {{template "foot" .}}

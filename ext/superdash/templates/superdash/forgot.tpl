@@ -1,5 +1,4 @@
 {{template "head" .}}
-<main class="card signin">
 <h1>Forgotten password</h1>
 {{if .Notice}}<p class="done" role="status">{{.Notice}}</p>
 {{else}}<p class="muted">Type your account's email address. A link to set a new password is sent to it.</p>
@@ -10,5 +9,4 @@
 <button class="primary">Send link</button>
 </form>{{end}}
 <p class="links"><a href="/_/">Back to sign in</a></p>
-</main>
 {{template "foot" .}}

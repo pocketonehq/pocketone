@@ -1,7 +1,9 @@
 // The sidebar and tabs, made of every plugin's +plugin.ts.
 
+import { icon as drawIcon } from './ui'
+
 type Tab = { label: string; href: string; current?: 'page' | 'true' }
-type Item = { label: string; tabs: Tab[]; current?: 'page' | 'true' }
+type Item = { label: string; icon: any; tabs: Tab[]; current?: 'page' | 'true' }
 type Named = superdash.Plugin & { name: string }
 
 // The sidebar's sections, which aren't links, and the usual items in each.
@@ -10,6 +12,12 @@ const sections = [
   { label: 'Features', items: ['Mail', 'AI'] }, // and the items plugins name themselves
   { label: 'Settings', items: ['Site', 'Billing', 'Access', 'System'] },
 ]
+
+// The usual items' icons, and the one for an item whose plugins name none.
+const icons: { [item: string]: string } = {
+  Collections: 'table-2', Database: 'database', Mail: 'mail', AI: 'sparkles', Site: 'globe', Billing: 'credit-card', Access: 'shield-check', System: 'server-cog',
+}
+const anyIcon = 'puzzle'
 
 /** Whether the app hides what changes its collections (Site > Application), against accidents on a live app. */
 export const locked = (ctx: pages.Context): boolean => ctx.app.settings().meta.hideControls
@@ -34,7 +42,7 @@ export function href(plugin: string, path = ''): string {
 
 function menu(ctx: pages.Context) {
   const here = ctx.req.url.pathname.replace(/\/$/, '') // decoded
-  const found: Record<string, { order: number; tabs: Tab[] }[]> = {}
+  const found: Record<string, { order: number; tabs: Tab[]; icon?: string; plugin: string }[]> = {}
   let current: Tab | undefined // the tab with the longest address this page is under
   let longest = 0
   let exact = false
@@ -49,7 +57,7 @@ function menu(ctx: pages.Context) {
       ctx.log.error(`superdash: ${name}/+plugin.ts failed:`, String(e))
       continue
     }
-    for (const { heading, order = 100, tabs } of items) {
+    for (const { heading, order = 100, tabs, icon } of items) {
       const links = tabs.map(({ label, path }): Tab => {
         const tab: Tab = { label, href: href(name, path) }
         const at = path ? `/_/${name}/${path}` : `/_/${name}`
@@ -60,15 +68,26 @@ function menu(ctx: pages.Context) {
         }
         return tab
       })
-      ;(found[heading] ??= []).push({ order, tabs: links })
+      ;(found[heading] ??= []).push({ order, tabs: links, icon, plugin: name })
     }
   }
   if (current) current.current = exact ? 'page' : 'true'
 
   const item = (label: string): Item => {
-    const tabs = found[label].sort((a, b) => a.order - b.order).flatMap((p) => p.tabs)
+    const parts = found[label].sort((a, b) => a.order - b.order)
+    const tabs = parts.flatMap((p) => p.tabs)
     const at = tabs.findIndex((t) => t.current)
-    return { label, tabs, current: at < 0 ? undefined : at === 0 ? tabs[0].current : 'true' }
+    // the icon of the first plugin that names one
+    const named = parts.find((p) => p.icon)
+    let icon
+    try {
+      icon = drawIcon(named?.icon ?? icons[label] ?? anyIcon)
+    } catch (e) {
+      // a wrong name is said in the log, and the item keeps its place
+      ctx.log.error(`superdash: ${named!.plugin}/+plugin.ts, the icon of "${label}":`, String(e))
+      icon = drawIcon(anyIcon)
+    }
+    return { label, icon, tabs, current: at < 0 ? undefined : at === 0 ? tabs[0].current : 'true' }
   }
   const usual = sections.flatMap((s) => s.items)
   const own = Object.keys(found).filter((h) => !usual.includes(h))
@@ -78,6 +97,19 @@ function menu(ctx: pages.Context) {
       items: [...s.items, ...(s.label === 'Features' ? own : [])].filter((h) => found[h]?.length).map(item),
     }))
     .filter((s) => s.items.length)
+}
+
+/** The color of text on a background of color (#rgb or #rrggbb): white, or black where white is hard to read. */
+export function onColor(color: string): string {
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim())?.[1]
+  if (!hex) return '#fff'
+  const [r, g, b] = (hex.length === 3 ? [...hex].map((c) => c + c) : hex.match(/../g)!).map((c) => {
+    const v = parseInt(c, 16) / 255
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  })
+  const light = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  // contrast with white is 1.05 / (light + 0.05). Under 4.5 it's too little for text, and black then has at least 4.6.
+  return 1.05 / (light + 0.05) >= 4.5 ? '#fff' : '#000'
 }
 
 /** What the layout draws: the app, the account, the sidebar, and where this page is in it. */
@@ -95,6 +127,7 @@ export function dashboard(ctx: pages.Context) {
     pocketone,
     appName: meta.appName,
     accent: meta.accentColor || '#1055c9',
+    onAccent: onColor(meta.accentColor || '#1055c9'),
     account: ctx.auth!.getString('email') || ctx.auth!.getString('username') || ctx.auth!.id,
     accountType: isSuperuser(ctx) ? 'superuser' : ctx.auth!.collection().name,
     superuser: isSuperuser(ctx),

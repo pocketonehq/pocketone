@@ -20,7 +20,7 @@ func TestSignIn(t *testing.T) {
 	t.Parallel()
 	s := superdashtest.New(t, nil)
 
-	if page := s.Body(s.Do("GET", "/_/", nil, nil)); !strings.Contains(page, `name="identity"`) || strings.Contains(page, "(users)") {
+	if page := s.Body(s.Do("GET", "/_/", nil, nil)); !strings.Contains(page, `name="identity"`) || strings.Contains(page, ">users</span>") {
 		t.Errorf("the sign-in page:\n%s", page)
 	}
 	if got := s.Body(s.Do("GET", "/_/assets/x.js", nil, nil)); got != "stock" {
@@ -32,8 +32,8 @@ func TestSignIn(t *testing.T) {
 	}
 
 	for _, c := range []struct{ collection, email, has, hasNot string }{
-		{core.CollectionNameSuperusers, devusers.SuperuserEmail, "(superuser)", "nothing here"},
-		{"users", devusers.UserEmail, "(users)", "/_/switch"},
+		{core.CollectionNameSuperusers, devusers.SuperuserEmail, ">superuser</span>", "nothing here"},
+		{"users", devusers.UserEmail, ">users</span>", "/_/switch"},
 	} {
 		res := s.Do("POST", superdash.LoginPath, creds(c.email, devusers.Password), nil)
 		cookie := session(res)
@@ -128,9 +128,9 @@ func TestSameEmailTwice(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, c := range []struct{ userPassword, typed, want string }{
-		{"user-password", devusers.Password, "(superuser)"},
-		{"user-password", "user-password", "(users)"},
-		{devusers.Password, devusers.Password, "(superuser)"},
+		{"user-password", devusers.Password, ">superuser</span>"},
+		{"user-password", "user-password", ">users</span>"},
+		{devusers.Password, devusers.Password, ">superuser</span>"},
 	} {
 		rec.SetEmail(devusers.SuperuserEmail)
 		rec.SetPassword(c.userPassword)

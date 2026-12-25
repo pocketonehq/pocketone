@@ -1,8 +1,8 @@
 .words-place{position:relative}
-.words{position:absolute;z-index:5;top:2px;left:0;min-width:260px;max-width:100%;max-height:240px;overflow-y:auto;list-style:none;margin:0;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px #0003;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.words{position:absolute;z-index:5;top:2px;left:0;min-width:260px;max-width:100%;max-height:240px;overflow-y:auto;list-style:none;margin:0;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--pop);font:13px/1.5 var(--mono)}
 .words li{padding:3px 8px;border-radius:5px;cursor:pointer;overflow-wrap:anywhere}
 .words li:hover{background:var(--bg)}
-.words [aria-selected=true]{background:var(--accent);color:#fff}
+.words [aria-selected=true]{background:var(--accent);color:var(--on-accent)}
 [role=search]{flex-wrap:wrap}
 [role=search] input[type=search]{flex:1 1 220px;width:auto}
 [role=search] .words-place{order:1;flex:0 0 100%;height:0;margin-top:-8px}
@@ -36,3 +36,7 @@ iframe.rich{display:block;width:100%;height:320px;resize:vertical;border:1px sol
 .files img{width:32px;height:32px;object-fit:cover;border-radius:4px}
 thead td{border-top:0}
 .warning{color:var(--err);font-size:13px;margin-left:8px}
+.rule:not(:has([value=some]:checked)) :is(textarea,.words-place){display:none}
+.rule .choices{margin-bottom:0}
+.rule textarea{margin-top:8px}
+form:not(:has(.kind [value=view]:checked)) .for-view,form:has(.kind [value=view]:checked) .for-table{display:none}

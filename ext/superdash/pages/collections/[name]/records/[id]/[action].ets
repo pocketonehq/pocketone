@@ -1,9 +1,8 @@
-<% const { c, rec, action, me } = data, { recordHref } = require('../../../_private/records') -%>
+<% const { c, rec, action, me } = data, { recordHref } = require('../../../_private/records'), ui = require('ui'), out = action === 'signout' -%>
 <%- include('problem') %>
-<% if (action === 'signout') { -%>
+<% if (out) { -%>
 <%- include('signout', { name: rec.email || data.name, me }) %>
 <% } else { -%>
 <p>Send <strong><%= rec.email %></strong> <%= action === 'verify' ? 'an email with a link to verify the address' : 'an email with a link to set a new password' %>?</p>
 <% } -%>
-<form method="post" class="bar"><% if (action !== 'signout') { %><input type="hidden" name="email" value="<%= rec.email %>"><% } %>
-<button class="<%= action === 'signout' ? 'danger' : 'primary' %>"><%= action === 'signout' ? 'Sign out everywhere' + (me ? ' else' : '') : 'Send email' %></button> <a class="button" href="<%= recordHref(c, rec.id) %>">Cancel</a></form>
+<%- ui.confirm({ label: out ? 'Sign out everywhere' + (me ? ' else' : '') : 'Send email', danger: out, icon: out ? undefined : 'send', cancel: recordHref(c, rec.id), fields: out ? {} : { email: rec.email } }) %>

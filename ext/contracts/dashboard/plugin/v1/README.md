@@ -31,13 +31,15 @@ pluginv1.Contract.Provide(app, pluginv1.Folder("reports", superdashFiles, "super
 ```ts
 // superdash/+plugin.ts
 export default {
-  menu: [{ heading: 'Reports', tabs: [{ label: 'This week', path: 'week' }] }],
+  menu: [{ heading: 'Reports', icon: 'chart-column', tabs: [{ label: 'This week', path: 'week' }] }],
 } satisfies superdash.Plugin
 ```
 
 ```html
 <!-- superdash/week.ets -->
-<p>All quiet.</p>
+<% const ui = require('ui') %>
+<%- ui.stats(ui.stat('Orders', 12), ui.stat('Refunds', 0)) %>
+<%- ui.table({ columns: ['Day', 'Orders'], rows: [['Monday', 5], ['Tuesday', 7]] }) %>
 ```
 
 - **It's the folder an app would write** in `pb_pages/_superdash/reports/`:
@@ -48,7 +50,10 @@ export default {
 - **A page for your settings** ([settings/v1](../../../settings/v1/README.md)) is two lines: `index.ts` is
   `export default require('settings')('my-extension')`, and `index.ets` is `<%- include('settings') %>`. It can't show
   secret fields yet.
-- **For a page that isn't built yet**, `<%- include('stub', { about: '...', has: ['...'] }) %>` says what it will hold.
+- **Build pages from Superdash's components** (`require('ui')`): buttons, inputs, tables, notices and the rest, listed in
+  [Components](../../../../superdash/README.md#components) and shown at `/_/kit`. They give every plugin the same look.
+- **`icon` is the sidebar item's icon**: any [Lucide](https://lucide.dev/icons/) name, or an `<svg>` of your own. The
+  first plugin of an item that names one sets it.
 
 ## Extensions
 

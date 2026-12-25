@@ -1,4 +1,4 @@
-<% const { info, values, was } = data.settings -%>
+<% const { info, values, was } = data.settings, ui = require('ui') -%>
 <%- include('problem') %>
 <% if (info.description) { %><p><%= info.description %></p><% } -%>
 <% if (info.viewPath) { %><p><a href="<%= info.viewPath %>">Open <%= info.viewPath %></a></p><% } -%>
@@ -9,6 +9,6 @@
 <fieldset<% if (info.readOnly) { %> disabled<% } %>>
 <%- include('inputs', { fields: info.fields, values, errors: data.errors }) %>
 <%- include('result') %>
-<% if (!info.readOnly) { %><div class="bar"><button class="primary">Save</button><% if (info.testable) { %><button name="action" value="test" data-stay<% if (info.testIf) { %> data-show-if="<%= info.testIf %>"<% } %>>Test</button><% } %></div><% } %>
+<% if (!info.readOnly) { %><div class="bar"><%- ui.button({ label: 'Save', primary: true }) %><% if (info.testable) { %><%- ui.button({ label: 'Test', name: 'action', value: 'test', 'data-stay': true, 'data-show-if': info.testIf || undefined }) %><% } %></div><% } %>
 </fieldset>
 </form>

@@ -1,45 +1,36 @@
 <%
 const { num, date } = require('api'), { kindLabel, money } = require('./_private/llm'), { dateText, dollars, used } = require('./_private/usage')
-const person = require('./_private/person'), chart = require('chart')
+const person = require('./_private/person'), ui = require('ui')
 const { totals, by, names } = data
 -%>
-<p class="muted">What your app's calls used and cost. Days, months and times are in UTC.</p>
-<form class="bar">
-<% for (const c of data.choices) { -%>
-<label><%= c.label %> <select name="<%= c.name %>"><% for (const o of c.options) { %><option value="<%= o.value %>"<% if (o.value === c.value) { %> selected<% } %>><%= o.label %></option><% } %></select></label>
-<% } -%>
-<button>Show</button>
-</form>
-<div class="tiles">
-<div class="tile"><span class="muted">Spent</span><strong><%= money(dollars(totals)) %></strong></div>
-<div class="tile"><span class="muted">Calls</span><strong><%= num(totals.calls) %></strong></div>
-<div class="tile"><span class="muted">Refused</span><strong><%= num(totals.refused) %></strong></div>
-</div>
+<p>What your app's calls used and cost. Days, months and times are in UTC.</p>
+<%- ui.form({ class: 'bar toolbar' }, ...data.choices.map((c) => ui.select({ label: c.label, name: c.name, value: c.value, options: c.options })), ui.button({ label: 'Show' })) %>
+<%- ui.stats(ui.stat('Spent', money(dollars(totals))), ui.stat('Calls', num(totals.calls)), ui.stat('Refused', num(totals.refused))) %>
 <% if (data.empty) { -%>
 <p>No calls in this period.<% if (!data.providers) { %> <a href="/_/llm/providers">Add a provider</a> to call its models.<% } %></p>
 <% } else { -%>
 <% if (data.chart) { %><h2><%= data.chart.title %></h2>
-<% if (data.chart.none) { %><p class="muted"><%= data.chart.none %></p><% } else { %><%- chart(data.chart) %><% } } -%>
+<% if (data.chart.none) { %><p><small><%= data.chart.none %></small></p><% } else { %><%- ui.chart(data.chart) %><% } } -%>
 <h2>Where it goes</h2>
-<div class="scroll"><table>
-<thead><tr><th scope="col"><%= by.label %></th><th scope="col">Spent</th><th scope="col">Calls</th><th scope="col">Used</th><th scope="col">Refused</th></tr></thead>
-<tbody>
-<% for (const r of data.rows) { -%>
-<tr><td><% if (by.value === 'model') { %><code><%= r.key %></code><% } else if (by.value === 'subject') { %><%- person({ subject: r.key, names }) %><% } else { %><%= by.value === 'kind' ? kindLabel(r.key) : dateText(r.key) %><% } %></td><td><%= money(dollars(r)) %></td><td><%= num(r.calls) %></td><td><%= used(r) %></td><td><%= r.refused ? num(r.refused) : '–' %></td></tr>
-<% } -%>
-</tbody></table></div>
-<% if (data.rows.length === data.top) { %><p class="muted">Only the first <%= data.top %> are listed.</p><% } -%>
+<%- ui.table({
+  columns: [by.label, 'Spent', 'Calls', 'Used', 'Refused'],
+  rows: data.rows.map((r) => [
+    by.value === 'model' ? ui.mono(r.key) : by.value === 'subject' ? person({ subject: r.key, names }) : by.value === 'kind' ? kindLabel(r.key) : dateText(r.key),
+    money(dollars(r)), num(r.calls), used(r), r.refused ? num(r.refused) : '–',
+  ]),
+}) %>
+<% if (data.rows.length === data.top) { %><p><small>Only the first <%= data.top %> are listed.</small></p><% } -%>
 <h2>Latest calls</h2>
-<% if (!data.calls.length) { -%>
-<p class="muted">None in this period.</p>
-<% } else { -%>
-<div class="scroll"><table>
-<thead><tr><th scope="col">When (UTC)</th><th scope="col">Model</th><th scope="col">Person</th><th scope="col">Used</th><th scope="col">Cost</th></tr></thead>
-<tbody>
-<% for (const c of data.calls) { -%>
-<tr><td class="line"><a href="/_/llm/calls/<%= c.id %>"><%= date(c.created) %></a></td><td><code><%= c.model %></code><br><span class="muted"><%= kindLabel(c.kind) %></span><% if (c.refused) { %><p class="wrong"><%= c.refused %></p><% } %></td><td><%- person({ subject: c.subject, names }) %></td>
-<% if (c.refused) { %><td>–</td><td>Refused</td><% } else { %><td><%= used(c) %></td><td<% if (c.estimated) { %> title="Worked out from the model's listed price"<% } %>><%= c.estimated ? '≈ ' : '' %><%= money(dollars(c)) %></td><% } %></tr>
-<% } -%>
-</tbody></table></div>
+<%- ui.table({
+  columns: [{ label: 'When (UTC)', nowrap: true }, 'Model', 'Person', 'Used', 'Cost'],
+  rows: data.calls.map((c) => [
+    ui.link(date(c.created), '/_/llm/calls/' + c.id),
+    [ui.mono(c.model), ' ', ui.badge(kindLabel(c.kind)), c.refused ? [ui.html('<br>'), ui.badge(c.refused, 'bad')] : ''],
+    person({ subject: c.subject, names }),
+    c.refused ? '–' : used(c),
+    c.refused ? ui.badge('Refused', 'bad') : c.estimated ? ui.html(`<span title="Worked out from the model's listed price">≈ ${ui.escape(money(dollars(c)))}</span>`) : money(dollars(c)),
+  ]),
+  empty: 'None in this period.',
+}) %>
 <%- include('pager', { page: data.page, last: data.last }) %>
-<% } } -%>
+<% } -%>

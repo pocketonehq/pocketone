@@ -11,8 +11,9 @@
     for (const { tr, home, text } of rows) {
       const on = pinned.includes(tr.dataset.id), button = tr.querySelector('button')
       ;(on ? pins : home).append(tr) // the rows go through in order, so each table keeps it
-      button.textContent = on ? 'Unpin' : 'Pin'
-      button.ariaLabel = `${button.textContent} ${tr.querySelector('a').textContent}`
+      button.replaceChildren(uiIcon(on ? 'pin-off' : 'pin'))
+      button.title = on ? 'Unpin' : 'Pin'
+      button.ariaLabel = `${button.title} ${tr.querySelector('a').textContent}`
       tr.hidden = !text.includes(word)
     }
     let shown = false
@@ -26,15 +27,18 @@
   for (const { tr } of rows) {
     const button = document.createElement('button')
     button.type = 'button'
+    button.className = 'button small icon-only'
     button.addEventListener('click', () => {
       const pinned = saved(), id = tr.dataset.id
       localStorage.setItem(key, JSON.stringify(pinned.includes(id) ? pinned.filter((x) => x !== id) : [...pinned, id]))
       draw()
       button.focus()
     })
-    tr.insertCell().append(button)
+    const cell = tr.insertCell()
+    cell.className = 'end'
+    cell.append(button)
   }
-  for (const head of document.querySelectorAll('.group-of thead tr')) head.insertCell()
+  for (const head of document.querySelectorAll('.group-of thead tr')) head.insertCell().innerHTML = '<span class="unseen">Pin</span>'
   box.hidden = false
   box.addEventListener('input', draw)
   addEventListener('pageshow', draw)

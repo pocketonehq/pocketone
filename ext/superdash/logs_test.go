@@ -37,7 +37,7 @@ func TestLogs(t *testing.T) {
 	s := superdashtest.New(t, nil)
 	super := s.SignedIn(devusers.SuperuserEmail)
 	const at = "/_/logs/"
-	s.Page(at, super, 200, []string{"No logs found.", "Total: 0"}, []string{"<svg", "<table"})
+	s.Page(at, super, 200, []string{"No logs found.", "Total: 0"}, []string{`class="chart"`, "<table"})
 
 	addLog(s, "2026-12-20 08:15:00.000Z", 0, "GET /by-super", map[string]any{"type": "request", "auth": "_superusers", "status": 200})
 	addLog(s, "2026-12-20 08:30:00.000Z", 0, "GET /by-guest", map[string]any{"type": "request", "auth": "", "status": 200, "execTime": 1.5, "referer": "https://elsewhere.example/"})
@@ -86,10 +86,10 @@ func TestLogs(t *testing.T) {
 	if n := strings.Count(page, `class="bar" x=`); n != 6 {
 		t.Errorf("%d bars, want 6", n)
 	}
-	s.Page(q("from", "2020-01-01T00:00", "to", "2020-01-01T05:59"), super, 200, []string{"<svg", "No logs found.", "Earlier</a>", "Later</a>"}, nil)
+	s.Page(q("from", "2020-01-01T00:00", "to", "2020-01-01T05:59"), super, 200, []string{`class="chart"`, "No logs found.", "Earlier</a>", "Later</a>"}, nil)
 	s.Page(q("from", "1000-01-01T00:00", "to", "2999-01-01T00:00"), super, 200, []string{"Total: 4", "Earlier</a>", "2026-12-20 09:00: 0 logs"}, []string{"Later</a>"})
-	s.Page(q("from", "2026-12-21T00:00", "to", "2026-12-20T00:00"), super, 200, []string{"No logs found."}, []string{"<svg", "Earlier</a>", "Later</a>"})
-	s.Page(q("from", "2026-12-21T00:00"), super, 200, []string{"Total: 2", "<svg"}, []string{"Earlier</a>", "Later</a>"})
+	s.Page(q("from", "2026-12-21T00:00", "to", "2026-12-20T00:00"), super, 200, []string{"No logs found."}, []string{`class="chart"`, "Earlier</a>", "Later</a>"})
+	s.Page(q("from", "2026-12-21T00:00"), super, 200, []string{"Total: 2", `class="chart"`}, []string{"Earlier</a>", "Later</a>"})
 
 	// what words.js reads: a search that worked is kept, one that didn't isn't
 	s.Page(q("q", "data.code = 42"), super, 200, []string{`data-words="log"`, `data-key="pbLogsSearchHistory" data-search="data.code = 42"`, "/_/collections/words."}, nil)

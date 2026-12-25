@@ -1,5 +1,4 @@
 {{template "head" .}}
-<main class="card signin">
 <h1>Set a new password</h1>
 <p class="muted">For {{.Email}}.</p>
 {{if .Error}}<p class="err" role="alert">{{.Error}}</p>{{end}}
@@ -8,5 +7,4 @@
 {{template "new-password" .}}
 <button class="primary">Set new password</button>
 </form>
-</main>
 {{template "foot" .}}

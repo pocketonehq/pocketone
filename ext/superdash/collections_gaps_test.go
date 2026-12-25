@@ -233,7 +233,7 @@ func TestDuplicateField(t *testing.T) {
 	from := func(name string) string {
 		return "/_/collections/things/new-field?from=" + c.Fields.GetByName(name).GetId()
 	}
-	s.Page("/_/collections/things/fields/"+c.Fields.GetByName("some").GetId(), super, 200, []string{`href="` + from("some") + `">Duplicate`}, nil)
+	s.Page("/_/collections/things/fields/"+c.Fields.GetByName("some").GetId(), super, 200, []string{`href="` + from("some") + `">`, "Duplicate"}, nil)
 	s.Saved(s.Do("POST", from("some"), s.Form(from("some"), super).With(), super))
 	c = s.Collection("things")
 	got, was := c.Fields.GetByName("some_copy").(*core.SelectField), c.Fields.GetByName("some").(*core.SelectField)

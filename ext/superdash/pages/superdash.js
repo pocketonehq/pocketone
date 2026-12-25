@@ -59,6 +59,7 @@ document.querySelector('header [action="/_/switch"]')?.addEventListener('submit'
 for (const input of document.querySelectorAll('[data-reveal]')) {
   const button = document.createElement('button'), row = document.createElement('div'), focused = input === document.activeElement
   button.type = 'button'
+  button.className = 'small'
   button.textContent = 'Show'
   button.setAttribute('aria-label', 'Show password')
   button.setAttribute('aria-pressed', 'false')
@@ -83,6 +84,16 @@ document.querySelector('.scheme')?.addEventListener('submit', async (e) => {
   else delete document.documentElement.dataset.scheme
   for (const b of e.target.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === e.submitter))
 })
+
+// uiIcon('pin'): an icon for a script to add, one the page drew or named with ui.icons()
+const uiIcon = (name) => {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), use = document.createElementNS(svg.namespaceURI, 'use')
+  svg.setAttribute('class', 'icon')
+  svg.setAttribute('aria-hidden', 'true')
+  use.setAttribute('href', '#i-' + name)
+  svg.append(use)
+  return svg
+}
 
 // The rest is what any page can use. Every page works without it, except where its own text says so.
 
@@ -113,10 +124,26 @@ addEventListener('click', async (e) => {
   if (!button) return
   const from = document.getElementById(button.dataset.copyFrom)
   await navigator.clipboard.writeText(from ? (from.value ?? from.textContent) : button.dataset.copy)
-  const was = button.textContent
-  button.textContent = 'Copied'
-  setTimeout(() => { button.textContent = was }, 1500)
+  button.dataset.said = 'Copied' // shown above the button, which may be an icon
+  document.querySelector('[data-copied]').textContent = 'Copied'
+  setTimeout(() => {
+    delete button.dataset.said
+    document.querySelector('[data-copied]').textContent = ''
+  }, 1500)
 })
+
+// A menu (ui.menu) closes on a click anywhere else and on Escape. It opens and closes without this.
+{
+  const open = () => document.querySelectorAll('details.menu[open]')
+  addEventListener('click', (e) => { for (const menu of open()) if (!menu.contains(e.target)) menu.open = false })
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return
+    for (const menu of open()) {
+      menu.open = false
+      menu.querySelector('summary').focus()
+    }
+  })
+}
 
 // <button data-stay>: sends its form without leaving the page, and shows the answer's data-result (_private/result.ets)
 addEventListener('submit', async (e) => {

@@ -1,2 +1,2 @@
 <%- include('result') %>
-<form method="post" class="bar"><button>Test<%= data.result ? ' again' : '' %></button> <a class="button" href="/_/llm/providers">Back to providers</a></form>
+<%- require('ui').confirm({ label: 'Test' + (data.result ? ' again' : ''), icon: 'plug-zap', cancel: '/_/llm/providers', cancelLabel: 'Back to providers' }) %>

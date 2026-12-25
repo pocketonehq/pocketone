@@ -11,8 +11,10 @@ import (
 	"embed"
 	"html/template"
 	"io/fs"
+	"math"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
@@ -160,6 +162,14 @@ func (d *dash) serve(e *core.RequestEvent) error {
 		page := map[string]any{
 			"nonce": pageHeaders(e), "plugins": d.plugins(), "stock": hasStock(), "scheme": colorScheme(e), "allowMap": func() { allowMap(e) },
 			"pocketbase": pocketBaseVersion, "pocketone": pocketOneVersion(),
+			"lucide": strings.TrimSpace(lucideVersion), "findIcons": func(search string, limit int) map[string]any {
+				found, total := findIcons(search, limit)
+				names := make([]any, len(found))
+				for i, icon := range found {
+					names[i] = icon.Name
+				}
+				return map[string]any{"names": names, "total": total}
+			},
 		}
 		e.Set("superdash", page) // for pages/_private/superdash.ts
 	}
@@ -226,8 +236,11 @@ func (d *dash) allows(c *core.Collection) bool {
 type PageData struct {
 	AppName string
 	Accent  string // the dashboard's accent color (Settings), "" for the default
-	Nonce   string // for the page's inline style
-	Scheme  string // "light" or "dark" when the browser has chosen one, else ""
+	// OnAccent is the color of text on the accent color: white, or black where white is hard to read.
+	OnAccent string
+	Mark     string // the app name's first letter, shown as its logo
+	Nonce    string // for the page's inline style
+	Scheme   string // "light" or "dark" when the browser has chosen one, else ""
 
 	Error  string            // what went wrong
 	Errors map[string]string // the same by input
@@ -286,6 +299,11 @@ func (d *dash) signedIn(e *core.RequestEvent) bool {
 func (d *dash) render(e *core.RequestEvent, page string, status int, data PageData) error {
 	meta := d.app.Settings().Meta
 	data.AppName, data.Accent, data.Nonce, data.Scheme = meta.AppName, meta.AccentColor, pageHeaders(e), colorScheme(e)
+	data.OnAccent = onColor(meta.AccentColor)
+	for _, r := range strings.TrimSpace(meta.AppName) {
+		data.Mark = string(r)
+		break
+	}
 	if t, ok := templatesv1.Contract.Of(d.app); ok {
 		return t.Render(e, TemplateSet, page, status, data)
 	}
@@ -295,4 +313,31 @@ func (d *dash) render(e *core.RequestEvent, page string, status int, data PageDa
 func (d *dash) logout(e *core.RequestEvent) error {
 	setSession(e, "", -1)
 	return e.Redirect(http.StatusSeeOther, HomePath)
+}
+
+// onColor is the color of text on a background of color (#rgb or #rrggbb; "" is the default accent): white, or black
+// where white has less than WCAG's 4.5 contrast. The dashboard's pages work it out the same way (pages/_private/superdash.ts).
+func onColor(color string) string {
+	hex := strings.TrimPrefix(strings.TrimSpace(color), "#")
+	if len(hex) == 3 {
+		hex = string([]byte{hex[0], hex[0], hex[1], hex[1], hex[2], hex[2]})
+	}
+	n, err := strconv.ParseUint(hex, 16, 32)
+	if err != nil || len(hex) != 6 {
+		return "#fff"
+	}
+	light := 0.0
+	for i, weight := range []float64{0.2126, 0.7152, 0.0722} {
+		v := float64(n>>(16-8*i)&0xff) / 255
+		if v <= 0.04045 {
+			v /= 12.92
+		} else {
+			v = math.Pow((v+0.055)/1.055, 2.4)
+		}
+		light += weight * v
+	}
+	if 1.05/(light+0.05) >= 4.5 {
+		return "#fff"
+	}
+	return "#000"
 }

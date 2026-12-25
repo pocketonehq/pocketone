@@ -11,6 +11,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 - New: pages for the rest of PocketBase's dashboard: a diagram of the collections with their rules, export, import with a review of every change, API preview, a SQL console, application, request, mail and file storage settings, superusers, backups, scheduled jobs and logs.
 - New: sign in with a password, a one-time password, OAuth2 or MFA, reset a forgotten password, and go on to the page you asked for. The links in PocketBase's emails, the link to set up a new app, and bookmarks of its dashboard open in Superdash.
 - New: pick a geoPoint field's place on a map in a record's form, with an address search.
+- New: a kit of components for the dashboard's pages and every plugin's (`require('ui')`): buttons, inputs, tables, tabs, notices, badges, menus and the rest, listed in the README and shown at `/_/kit`. Every [Lucide](https://lucide.dev) icon is there by name, for `ui.icon()` and for a sidebar item's `icon` in `+plugin.ts`; `/_/kit/icons` searches them.
 - New: light, dark or auto colors, chosen in the header, and links to the docs and the versions at the bottom of every page for superusers.
 - New: SQL, rules, JSON and HTML have colors where you write them.
 - New: it asks before it deletes an index, emails an account or signs it out everywhere, changes `verified` by hand, renames a collection or field, saves API rules on https, or points an OIDC provider with linked accounts at another server.
