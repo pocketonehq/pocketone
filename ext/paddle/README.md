@@ -83,7 +83,7 @@ so reading one makes a second call for the customer.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Paddle, paste a sandbox API key
+// Then, in the dashboard (admin@example.com / password): Billing → Paddle, paste a sandbox API key
 // (pdl_sdbx_apikey_...) and client-side token (test_...) from Paddle's sandbox, and add a SKU on Billing →
 // SKUs and its price id in _paddle_skus. Paddle sends webhooks only to a public HTTPS address, so put the app
 // behind a tunnel (ngrok, cloudflared) and add <tunnel>/api/_c/billing/v1/webhook?provider=paddle as a notification

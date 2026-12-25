@@ -68,7 +68,7 @@ An app with the setting, and an endpoint that shows the address in use.
 //	go run ./example serve
 //	curl http://127.0.0.1:8090/address
 //
-// Set another one in the dashboard, Settings → Extensions → API URL, and run curl again.
+// Set another one in the dashboard, Site → API URL, and run curl again.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password.
 package main
