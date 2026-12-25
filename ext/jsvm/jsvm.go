@@ -454,7 +454,7 @@ func (p *plugin) registerHooks() error {
 				runErr = p.vm.evalModuleHere(code, label, dir)
 			default:
 				p.vm.mods.base[label] = dir
-				runErr = p.vm.evalHere(code, label)
+				runErr = p.vm.evalHook(code, label)
 			}
 			for _, m := range mappers {
 				runErr = m(runErr)

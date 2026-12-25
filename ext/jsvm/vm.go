@@ -847,12 +847,17 @@ func (vm *VM) Eval(code, file string) error {
 	return err
 }
 
-func (vm *VM) evalHere(code, file string) error {
+func (vm *VM) evalHere(code, file string) error { return vm.evalWith(C.avm_eval, code, file) }
+
+// evalHook is evalHere for a hook file: strict, as PocketBase's engine runs handlers.
+func (vm *VM) evalHook(code, file string) error { return vm.evalWith(C.avm_eval_strict, code, file) }
+
+func (vm *VM) evalWith(eval func(ctx *JSContext, code uintptr, n uint64, file uintptr) JSValue, code, file string) error {
 	cc := C.CString(code)
 	cf := C.CString(file)
 	defer C.free(cc)
 	defer C.free(cf)
-	r := C.avm_eval(vm.ctx, cc, uint64(len(code)), cf)
+	r := eval(vm.ctx, cc, uint64(len(code)), cf)
 	if C.avm_is_exception(r) != 0 {
 		return vm.exception()
 	}

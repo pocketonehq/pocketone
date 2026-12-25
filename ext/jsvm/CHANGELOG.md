@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Upgrading
+
+- Hook files (`*.pb.js`, `*.pb.cjs`, `*.pb.cts`) run in strict mode. If one fails with `ReferenceError: 'name' is not defined`, declare that variable with `let` or `const`.
+
 ### Added
 
 - A Go function that takes a `context.Context` gets the transaction its caller runs in with it: `extkit.AppFor(ctx, app)` is the app to read and write with.
@@ -17,6 +21,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Changed
 
+- Hook files run in strict mode, as handlers do on PocketBase: assigning a variable that was never declared throws, and `this` is `undefined` in a plain function call. Before, the variable became a global that every request shared. ES modules and `.ts` hooks were strict already, and a `require()`d file is strict only if it says so.
 - `$app.save()`, `$app.delete()`, `$app.runInTransaction()` and the collection and view writes throw when called through an app outside the transaction the code runs in. Before, they waited forever and held up every other write. Use the transaction's app. The `.async` forms aren't checked.
 - An error thrown inside `runInTransaction`, or any Go call that runs a JS function, is caught as the value that was thrown, with its own message, class and properties. Before, it was a new `Error` with the file and line added to its message.
 - An error from a Go call is a `GoError`, as in PocketBase: `String(err)` is `GoError: ...`. Its `message` and `value` are the same as before.

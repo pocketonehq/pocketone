@@ -78,6 +78,11 @@ var parityJS = []string{
 	`(() => { const l = $app.findAllRecords("demo2"); return [Object.prototype.toString.call(l), Array.isArray(l), l instanceof Array, Object.prototype.toString.call(l[0]), Object.prototype.toString.call(toBytes("a")), typeof l] })()`,
 	`(() => { const l = $app.findAllRecords("demo2"), n = (x) => [x.length, Array.isArray(x)]; return [n([].concat(l)), n(l.concat([1])), n(l.concat(l)), n([l].flat()), n([1, [l, [l]]].flat(2)), n([1, [l]].flat(3)), n([[l]].flat()), n(l.flat()), n([1, 2].flatMap(() => l)), n(l.flatMap((x) => [x, 1])), n([...l]), n(l.slice(1)), n(Array.from(l)), l.concat([1])[0] === l[0]] })()`,
 	`(() => { const l = $app.findAllRecords("demo2"), ids = l.map((x) => x.id); return [Array.isArray(ids), l.every((x, i) => x.id === ids[i]), l.some((x) => !x), l.reduce((a, x) => a + x.id.length, 0), Object.keys(l), l.length, l.at(-1) === l[l.length - 1], l.entries().next().value[0], l.join().length > 0, [...l].reverse()[0] === l[l.length - 1]] })()`,
+	// a handler runs in strict mode
+	`(() => { try { undeclared = 1; return "assigned" } catch (e) { return e.name } })()`,
+	`(function () { return typeof this })()`,
+	`(() => { try { Object.freeze({ a: 1 }).a = 2; return "ignored" } catch (e) { return e.name } })()`,
+	`(() => { try { delete Object.prototype; return "ignored" } catch (e) { return e.name } })()`,
 	// depth
 	`(function f(n) { return n ? f(n - 1) + 1 : 0 })(10000)`,
 }
@@ -141,6 +146,35 @@ func TestSameAnswersAsPocketBase(t *testing.T) {
 			t.Errorf("%s\n  PocketBase %s\n  PocketOne  %s", src, want[i], got[i])
 		}
 	}
+}
+
+// Hook files run in strict mode, and their top-level names are still every hook file's; a require()d file is strict only
+// if it says so, as on PocketBase's engine and in Node.
+func TestHookFilesAreStrict(t *testing.T) {
+	_, h, err := esmAppWith(t, map[string]string{
+		"pb_hooks/a.pb.js":  `var a = 1; let b = 2; function c() { return typeof this }`,
+		"pb_hooks/b.pb.cjs": `const shared = [a, b, c()]`,
+		"pb_hooks/m.js":     `module.exports = () => { loose = 1; return [typeof loose, (function () { return typeof this })()] }`,
+		"pb_hooks/z.pb.js": `routerAdd("GET", "/strict", (e) => {
+			let err; try { undeclared = 1 } catch (x) { err = String(x) }
+			return e.json(200, { shared, err, module: require(__hooks + "/m.js")() })
+		})`,
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Shared, Module []any
+		Err            string
+	}
+	if code := getJSON(t, h, "/strict", &got); code != 200 || fmt.Sprint(got.Shared, got.Module) != "[1 2 undefined] [number object]" || !strings.HasPrefix(got.Err, "ReferenceError") {
+		t.Fatalf("%d %+v", code, got)
+	}
+	_, _, err = esmAppWith(t, map[string]string{"pb_hooks/bad.pb.js": "\ncounter = 0"}, nil)
+	if err == nil || !strings.Contains(err.Error(), "counter") || !strings.Contains(err.Error(), "bad.pb.js:2") {
+		t.Fatalf("an undeclared variable at the top of a file: %v", err)
+	}
+	t.Log(err)
 }
 
 // A package in node_modules wins over the built-in module of its name; the node: prefix always means the built-in.

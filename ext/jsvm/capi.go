@@ -349,6 +349,11 @@ func (cshim) avm_eval(ctx *JSContext, code uintptr, n uint64, file uintptr) JSVa
 	return lib.XJS_Eval(ctx.tls, ctx.p, code, lib.Tsize_t(n), file, lib.MJS_EVAL_TYPE_GLOBAL)
 }
 
+// avm_eval_strict is avm_eval for a script in strict mode.
+func (cshim) avm_eval_strict(ctx *JSContext, code uintptr, n uint64, file uintptr) JSValue {
+	return lib.XJS_Eval(ctx.tls, ctx.p, code, lib.Tsize_t(n), file, lib.MJS_EVAL_TYPE_GLOBAL|lib.MJS_EVAL_FLAG_STRICT)
+}
+
 // avm_call calls fn; argv points at argc values in Go memory, copied to C memory for the call.
 func (cshim) avm_call(ctx *JSContext, fn, this JSValue, argc int32, argv *JSValue) JSValue {
 	if argc == 0 {

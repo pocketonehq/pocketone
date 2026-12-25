@@ -41,9 +41,6 @@ routerAdd("GET", "/orders", (e) => {
 Pass the value to the functions that need it, or keep it on the request with `e.set("user", id)` and `e.get("user")`.
 Both ways work on either engine.
 
-A variable you assign without `let`, `const` or `var` becomes a global that every request shares. goja throws
-`ReferenceError` for it.
-
 ## JS runs one piece at a time
 
 Also as in Node.js, only one piece of an app's JS runs at any moment, so a loop that computes for 3 seconds holds up the
@@ -52,6 +49,13 @@ app's other JS for 3 seconds. Waiting on a query, `sleep()` or `$http.send` hold
 
 On a multisite host, each app's JS also has a memory and a time limit, and `sleep()` returns after 10 seconds at most.
 In an app you run yourself there are none, except that recursion stops at about 40,000 nested calls.
+
+## Hook files run in strict mode
+
+PocketBase runs your handlers in strict mode, so assigning a variable you never declared throws a `ReferenceError`.
+PocketOne runs the whole hook file in strict mode, so this also applies at the top of the file, outside any handler: add
+the missing `let` or `const`. As in Node.js, a file you load with `require()` is strict only if it starts with
+`"use strict"`.
 
 ## Listing a record's keys
 
@@ -76,11 +80,6 @@ engine has its own text, and Node.js's differs from both of these. Check an erro
 | `new Date(0).toLocaleString()` | `12/31/1969, 16:00:00` | `12/31/1969, 04:00:00 PM` |
 
 Errors from PocketBase itself, such as `sql: no rows in result set`, have the same text on both.
-
-## `this` in a plain function
-
-In a function called without an object, `this` is `undefined` on goja. On QuickJS it's the global object, as in any
-JavaScript file without `"use strict"`.
 
 ## Run hooks on goja
 

@@ -178,7 +178,7 @@ modules and `.cts` is the CommonJS exception.
 | File | Runs as | Shares through |
 |---|---|---|
 | `pb_hooks/*.pb.mjs`, `*.pb.ts`, `*.pb.mts` | ES module: `import`, `export`, top-level `await`, `import.meta` | `export` / `import`; its top-level names are private |
-| `pb_hooks/*.pb.js`, `*.pb.cjs`, `*.pb.cts` | script in the app's one global scope, with `require()` | globals |
+| `pb_hooks/*.pb.js`, `*.pb.cjs`, `*.pb.cts` | strict-mode script in the app's one global scope, with `require()` | globals |
 | `pb_migrations/*.mjs`, `*.ts`, `*.mts` | ES module | each migration has its own scope either way |
 | `pb_migrations/*.js`, `*.cjs`, `*.cts` | script in its own function scope | |
 
