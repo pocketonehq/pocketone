@@ -1,19 +1,17 @@
 ---
 title: Keeping state in JS
-description: Modules keep nothing between calls. Keep the state in the app (a record, or $app.store()), pass it in with each call, and save what comes back. With a TinyGo example.
+description: A .wasm program keeps nothing between calls. Keep its state in a JS variable or a record, pass it in with each call, and save what comes back. With a TinyGo example.
 ---
 
 # Keeping state in JS
 
-Every call gets a fresh module: nothing a call leaves in memory reaches the next one. That's what makes a module safe to share, and it means a module that works on a series (running totals, a rate, a game, a parser that resumes) can't keep its own state. The app keeps it instead:
+Each `run` or `runJSON` starts the `.wasm` program again with empty memory, so the program remembers nothing from the last call. When it works on a series (running totals, a rate, a game, a parser that resumes), your JS keeps the state:
 
-1. Your page code loads the state: from a record, or from memory.
+1. Your JS takes the state from a variable or a record.
 2. It passes the state in with the call.
-3. The module returns the new state, and your code saves it.
+3. The program returns the new state, and your JS saves it.
 
-The module stays a pure function, `(state, input) → new state`, which also makes it easy to test.
-
-## The module
+## The WebAssembly program
 
 [`example/stats-tinygo`](../../wasm/example/stats-tinygo/main.go) keeps running statistics of a series of readings: count, mean, standard deviation, min and max. It uses [Welford's method](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm), so the state is five numbers however many readings it has seen. It has two functions:
 
@@ -62,14 +60,41 @@ tinygo build -target=wasip1 -opt=z -no-debug -scheduler=none -o pb_hooks/stats.p
 
 It's 283 KB. Its first call compiles it (about 80 ms), and later calls take about 0.3 ms.
 
+## State in a variable
+
+For state you can lose on a restart, use a variable at the top of the file. Every request shares it:
+
+```ts
+// pb_pages/readings.ts
+// POST /readings {"values": [21.5, 22]}: adds readings to the running statistics
+const stats = require(__hooks + "/stats.pb.wasm")
+
+let state: any = null
+
+export function post(ctx: any) {
+  const { values } = ctx.req.body() as { values: number[] }
+  state = stats.runJSON({ state, values }, "add")
+  return ctx.res.json(stats.runJSON(state, "report"))
+}
+```
+
+```bash
+curl -X POST localhost:8090/readings -H "Content-Type: application/json" -d '{"values":[21.5,22]}'
+# {"count":2,"max":22,"mean":21.75,"min":21.5,"stddev":0.25}
+curl -X POST localhost:8090/readings -H "Content-Type: application/json" -d '{"values":[23]}'
+# {"count":3,"max":23,"mean":22.166666666666668,"min":21.5,"stddev":0.6236095644623232}
+```
+
+The variable is empty again after a restart, or a change to a file in `pb_pages/` or `pb_hooks/`.
+
 ## State in a record
 
-Give the collection a JSON field for the state: here, a `sensors` collection with `name` (text) and `stats` (JSON). An API route takes new readings, runs them through the module with the sensor's state, and saves the new state on the record:
+Give the collection a JSON field for the state: here, a `sensors` collection with `name` (text) and `stats` (JSON). An API route takes new readings, runs them through the program with the sensor's state, and saves the new state on the record:
 
 ```ts
 // pb_pages/sensors/[id]/readings.ts
 // POST /sensors/{id}/readings {"values": [21.5, 22]}: adds readings to the sensor's running statistics
-type Stats = { count: number; mean: number; m2: number; min: number; max: number } // the module's state
+type Stats = { count: number; mean: number; m2: number; min: number; max: number } // the program's state
 type Report = { count: number; mean: number; stddev: number; min: number; max: number }
 
 const stats = require(__hooks + "/stats.pb.wasm")
@@ -95,22 +120,13 @@ curl -X POST localhost:8090/sensors/<id>/readings -H "Content-Type: application/
 
 The record now holds the state, `{"count":2,"m2":0.125,"max":22,"mean":21.75,"min":21.5}`, and the next readings start from it.
 
-- **An empty JSON field reads as `"null"`**, so `JSON.parse` gives `null` the first time, and the module starts a new series.
-- **`runJSON` throws when the module exits with an error**, here for readings that aren't numbers.
+- **An empty JSON field reads as `"null"`**, so `JSON.parse` gives `null` the first time, and the program starts a new series.
+- **`runJSON` throws when the program exits with an error**, here for readings that aren't numbers.
 - **Two requests at once for the same sensor** can both read the same state, and the second save drops the first one's readings. If that matters, send a sensor's readings one at a time, or save them as records and fold them into the state from a cron job.
 
-## State in memory
+## Can the WebAssembly program keep the state itself?
 
-State the app can lose on a restart (a cache, a count since start) can stay in memory instead, in `$app.store()`. It's the app's own key-value store, shared by all its code, and it holds the module's output as it is:
+Not with `run` and `runJSON`, which start it again for every call. That way one caller's data never reaches another's call.
 
-```ts
-const store = ctx.app.store()
-const next = stats.runJSON({ state: store.get("load") || null, values: [1] }, "add")
-store.set("load", next)
-```
-
-Each app (each instance, under a host that runs many) has its own store, and a restart empties it: a change in `pb_hooks/` restarts the app.
-
-## Why not keep it in the module?
-
-`WASI.run` runs the program from its start in new, empty memory, and nothing it did outlives the call. That's on purpose. One caller's data never reaches another's call, and a module that crashes takes nothing with it. Keeping state in the app also puts it where the app's other tools reach it: the dashboard shows it, backups keep it, and the API rules decide who reads it.
+A `.wasm` file that exports functions instead of being a WASI program does keep its memory between calls, because your JS
+calls into one running copy. That memory is lost on a restart too.
