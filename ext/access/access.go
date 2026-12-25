@@ -2,7 +2,7 @@
 // and owners; this extension turns auth collections (and a filter on the caller's own record, for roles) into grants.
 //
 // Three layers, each on top of the one before: extension defaults (accessv1.AddDefault), pocketone.yaml's
-// `access: rows:`, and the rows a superuser keeps in Settings → Extensions → Access. A superuser may
+// `access: rows:`, and the rows a superuser keeps in Access → Who can do what. A superuser may
 // switch off any default or yaml row there. Superusers hold everything, fixed.
 package access
 
@@ -32,13 +32,13 @@ const settingsKey = "_access/settings" // in kv/v1
 
 // CacheFor is how long a principal's grants are reused when nothing tells the cache they changed (a row whose
 // filter reads another collection, a default whose collection is a setting). Changes to the caller's own record and
-// to Settings → Extensions → Access apply on the next call.
+// to Access → Who can do what apply on the next call.
 var CacheFor = 10 * time.Second
 
 // Config is the `access:` section of pocketone.yaml.
 type Config struct {
 	Enabled *bool       `yaml:"enabled" json:"enabled" doc:"On unless false. Off, only superusers hold anything."`
-	Rows    []RowConfig `yaml:"rows" json:"rows" doc:"Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Extensions → Access."`
+	Rows    []RowConfig `yaml:"rows" json:"rows" doc:"Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Access → Who can do what."`
 }
 
 // RowConfig is one row in pocketone.yaml or Settings.
@@ -51,7 +51,7 @@ type RowConfig struct {
 }
 
 // Section is `access:` in pocketone.yaml.
-var Section = extkit.NewSectionFunc(Name, func() Config { return Config{} }, "The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Extensions → Access adds rows and switches these off.")
+var Section = extkit.NewSectionFunc(Name, func() Config { return Config{} }, "The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Access → Who can do what adds rows and switches these off.")
 
 // Extension provides access/v1.
 type Extension struct{}
@@ -133,7 +133,7 @@ type cached struct {
 
 var _ accessv1.Policy = (*Policy)(nil)
 
-// Stored is what Settings → Extensions → Access keeps: its own rows, and the default and yaml rows switched off.
+// Stored is what Access → Who can do what keeps: its own rows, and the default and yaml rows switched off.
 type Stored struct {
 	Rows []RowConfig `json:"rows,omitempty"`
 	Off  []string    `json:"off,omitempty"`
@@ -250,7 +250,7 @@ func (p *Policy) checkRow(r accessv1.Row) error {
 	return nil
 }
 
-// Save stores Settings → Extensions → Access after checking its rows.
+// Save stores Access → Who can do what after checking its rows.
 func (p *Policy) Save(s Stored) error {
 	rows, err := rowsOf(s.Rows, accessv1.SourceSettings, "settings")
 	if err != nil {
@@ -310,7 +310,7 @@ func ParseRow(line string) (RowConfig, error) {
 	return RowConfig{Who: strings.TrimSpace(who), Where: strings.TrimSpace(where), Grant: gs}, nil
 }
 
-// settingsSection is Settings → Extensions → Access.
+// settingsSection is Access → Who can do what.
 type settingsSection struct{ p *Policy }
 
 func (s settingsSection) Info() settingsv1.Info {

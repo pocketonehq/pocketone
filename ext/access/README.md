@@ -3,7 +3,7 @@ owners: ["@benallfree"]
 version: 0.0.1
 title: "Access"
 group: binary
-summary: "The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds rows in Settings."
+summary: "The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds rows in the dashboard."
 ---
 
 # Access
@@ -50,8 +50,8 @@ Three layers, each on top of the one before:
 
 1. **Extension defaults**, registered in Go (`accessv1.AddDefault`).
 2. **`pocketone.yaml`**, under `access: rows:`.
-3. **Settings → Extensions → Access**, in the app's dashboard (`/_/`): a switch for each default and `pocketone.yaml`
-   row, and **More rows**, one per line.
+3. **Access → Who can do what**, in the app's dashboard (`/_/`): a checkbox for each default and `pocketone.yaml` row, and
+   **More rows**, one per line.
 
 ```yaml
 access:
@@ -68,10 +68,10 @@ access:
 | `who` | An auth collection's name, or `*` for every auth collection. Not `_superusers`: they hold everything already. |
 | `where` | Optional. A PocketBase filter run against the caller's own record, the syntax of API rules: `role = 'admin'`, `roles.name ?= 'billing_admin'`, `verified = true`. Needs one collection, not `*`. |
 | `grant` | Scopes, each optionally ending in `@all`. |
-| `id` | Optional; names the row so Settings can switch it off (default `yaml.<n>`). |
-| `description` | Shown in Settings. |
+| `id` | Optional; names the row so the dashboard can switch it off (default `yaml.<n>`). |
+| `description` | Shown in the dashboard. |
 
-In Settings, a row is a line: `who [where filter] => grant, grant`, such as
+There, a row is a line: `who [where filter] => grant, grant`, such as
 `users where role = 'support' => billing:read`. A row whose collection isn't an auth collection, whose filter doesn't run
 or whose grants aren't scopes is refused when saved, and a bad `pocketone.yaml` row stops the app at start.
 
@@ -100,19 +100,19 @@ accessv1.AddDefault(app, "billing", accessv1.Default{
 
 ## Integrations
 
-- [Settings](../contracts/settings/v1/README.md): the **Access** section.
-- [KV](../kv/README.md): Settings → Extensions → Access is stored at `_access/settings`.
+- [Settings](../settings/README.md): the page's form is a settings/v1 section, so the CLI and agents can change it too. The
+  page needs it.
+- [KV](../kv/README.md): what the page saves is stored at `_access/settings`.
 - [API tokens](../api-tokens/README.md): an OAuth consent screen offers only the contract scopes the account holds.
 - [MCP](../mcp/README.md): `tools/list` shows each caller only the contract tools its grants allow.
-- [Superdash](../superdash/README.md): **Who can do what**, a tab of Access. The page only says what it will hold so far.
+- [Superdash](../superdash/README.md): the dashboard with the **Access → Who can do what** page.
 
 ## Example
 
 The example app gives users with `role = 'billing_admin'` refunds, on top of the defaults.
 
 ```go
-// Command example is a PocketBase app whose policy gives billing admins refunds. Run `go run . serve`, then open
-// Settings → Extensions → Access in the dashboard.
+// Command example is a PocketBase app whose policy gives billing admins refunds. Run it with `go run . serve`.
 package main
 
 import (

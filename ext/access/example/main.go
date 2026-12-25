@@ -1,5 +1,4 @@
-// Command example is a PocketBase app whose policy gives billing admins refunds. Run `go run . serve`, then open
-// Settings → Extensions → Access in the dashboard.
+// Command example is a PocketBase app whose policy gives billing admins refunds. Run it with `go run . serve`.
 package main
 
 import (

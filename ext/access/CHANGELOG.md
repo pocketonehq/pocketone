@@ -8,7 +8,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- Access → Who can do what in [Superdash](../superdash/README.md). This replaces what the extension showed in PocketBase's dashboard, which is gone. The new pages only say what they will hold so far.
+- Access → Who can do what in [Superdash](../superdash/README.md): switch off the rows extensions and `pocketone.yaml` bring, and add your own. This replaces what the extension showed in PocketBase's dashboard, which is gone.
 
 ## 0.0.1 (2026-12-20)
 
