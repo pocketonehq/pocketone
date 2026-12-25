@@ -11,7 +11,7 @@ export type Input = {
   type: 'text' | 'textarea' | 'code' | 'lines' | 'secret' | 'bool' | 'number' | 'select' | 'url' | 'email' | 'color' | 'readonly' | 'heading'
   help?: string
   placeholder?: string
-  options?: { value: string; label?: string }[]
+  options?: { value: string; label?: string }[] // of a select; the suggested ones of a color
   required?: boolean
   showIf?: string // the key of a bool: shown while it's on
   onRemove?: string // what stops working without a secret

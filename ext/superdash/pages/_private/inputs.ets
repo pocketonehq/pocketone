@@ -26,7 +26,8 @@ for (const f of fields) {
 <% } else if (f.type === 'readonly') { -%>
 <div class="copy"><input id="<%= f.key %>" value="<%= v %>" readonly><button type="button" data-copy="<%= v %>">Copy</button></div>
 <% } else { -%>
-<input type="<%= f.type %>" <%- attrs %> value="<%= v %>" placeholder="<%= f.placeholder %>"<% if (f.type === 'number') { %> step="any"<% if (f.min !== undefined) { %> min="<%= f.min %>"<% } if (f.max !== undefined) { %> max="<%= f.max %>"<% } } %>>
+<input type="<%= f.type %>" <%- attrs %> value="<%= v %>" placeholder="<%= f.placeholder %>"<% if (f.type === 'color' && f.options) { %> list="<%= f.key %>-list"<% } %><% if (f.type === 'number') { %> step="any"<% if (f.min !== undefined) { %> min="<%= f.min %>"<% } if (f.max !== undefined) { %> max="<%= f.max %>"<% } } %>>
+<% if (f.type === 'color' && f.options) { %><datalist id="<%= f.key %>-list"><% for (const o of f.options) { %><option value="<%= o.value %>"><% } %></datalist><% } -%>
 <% } } -%>
 <% if (f.help) { %><p class="muted help" id="<%= f.key %>-help"><%= f.help %></p><% } -%>
 <% if (error) { %><p class="wrong" id="<%= f.key %>-error"><%= error %></p><% } -%>

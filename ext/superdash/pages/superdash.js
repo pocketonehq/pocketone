@@ -7,7 +7,7 @@ if (location.hash.startsWith('#/') && location.hash.length > 2) location.replace
 const unsaved = document.querySelector('form[data-unsaved]')
 let dirty = false
 unsaved?.addEventListener('input', (e) => { if (!e.target.matches('[data-pick]')) dirty = true })
-unsaved?.addEventListener('submit', () => { dirty = false })
+unsaved?.addEventListener('submit', (e) => { if (!e.submitter?.matches('[data-stay]')) dirty = false }) // data-stay saves nothing
 addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault() })
 
 // data-show-if="<name of a checkbox>": shown while it's ticked. What's hidden is still sent.
@@ -40,7 +40,6 @@ addEventListener('submit', async (e) => {
   const button = e.submitter
   if (!button?.matches('[data-stay]')) return
   e.preventDefault()
-  dirty = !!e.target.matches('[data-unsaved]') // still not saved
   const here = e.target.querySelector('[data-result]') ?? document.querySelector('[data-result]')
   button.disabled = true
   here.textContent = 'Working…'
