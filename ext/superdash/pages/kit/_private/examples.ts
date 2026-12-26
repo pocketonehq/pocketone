@@ -38,11 +38,16 @@ export const groups: Group[] = [
       { name: 'ui.header', about: 'The same heading, for a page that needs a second one.',
         code: `ui.header({ title: 'Books', level: 2, parents: [{ label: 'Collections', href: '#' }, { label: 'categories', href: '#' }] },
   ui.button({ label: 'New record', icon: 'plus', primary: true, href: '#' }))`, wide: true },
-      { name: 'ui.tabs', about: 'Pages side by side. A page sets data.tabs for tabs of its own under its heading.',
+      { name: 'ui.tabs', about: 'Pages side by side. A page sets data.tabs for tabs of its own. A page never shows two rows of them.',
         code: `ui.tabs('Collection', [
   { label: 'Data', href: '#', current: true },
   { label: 'Schema', href: '#' },
   { label: 'Rules', href: '#' },
+])`, wide: true },
+      { name: 'ui.views', about: "A small switch between ways to look at one page. The layout draws data.tabs like this when one of them is the area's own tab.",
+        code: `ui.views('Suppressions', [
+  { label: 'All mail', href: '#', current: true },
+  { label: 'By topic', href: '#' },
 ])`, wide: true },
       { name: 'ui.heading', about: 'A heading inside a page, with its buttons on the right.',
         code: `ui.heading('Indexes', ui.button({ label: 'Add index', icon: 'plus', href: '#' }))`, wide: true },

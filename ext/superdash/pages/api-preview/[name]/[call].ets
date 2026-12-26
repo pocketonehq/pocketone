@@ -27,7 +27,7 @@ const tone = (status) => (status < 300 ? 'ok' : status < 500 ? 'warn' : 'bad')
 <p><a href="/_/collections/<%= c.name %>/rules">Rules of <%= c.name %></a></p>
 
 <h2>Code</h2>
-<%- ui.tabs('Language', data.languages.map((l) => ({ label: l.label, href: data.href(current.slug, l.slug), current: l === lang }))) %>
+<%- ui.views('Language', data.languages.map((l) => ({ label: l.label, href: data.href(current.slug, l.slug), current: l === lang }))) %>
 <%- code({ id: 'code', text: call.code[at], lang: lang.slug, copy: true }) %>
 <p><small>It uses the address this dashboard is open at.<% if (lang.docs) { %> <a href="<%= lang.docs %>" target="_blank" rel="noopener noreferrer"><%= lang.label %> SDK docs</a><% } %></small></p>
 

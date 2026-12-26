@@ -66,6 +66,8 @@ func TestPlugins(t *testing.T) {
 			"deep/x.ets":   "<% meta('title', '<Deep>'); data.parents = [{ label: 'Up', href: '/_/notes/one' }] %>deep",
 			"a b/two?.ets": "two", "app.css": "a{}",
 			"one/deeper.ets": "<% meta('title', 'Deeper') %>",
+			"one/thing.ets":  "<% meta('title', 'Thing'); data.parents = [{ label: 'Up', href: '/_/notes/one' }]; data.tabs = [{ label: 'Its first', href: '/_/notes/one/thing', current: true }, { label: 'Its second', href: '/_/notes/one/thing/2' }] %>",
+			"one/view.ets":   "<% meta('title', 'Second look'); data.tabs = [{ label: 'First look', href: '/_/notes/one' }, { label: 'Second look', href: '/_/notes/one/view?x=1', current: true }] %>",
 			"missing.ts":     "export const load = (ctx) => { throw ctx.httpError(404) }", "missing.ets": "",
 			"refused.ets": "<% throw ctx.httpError(409, 'It <changed>.') %>",
 			"bad.ets":     "<% nope.nope %>",
@@ -82,6 +84,9 @@ func TestPlugins(t *testing.T) {
 			`<a href="/_/notes/one" aria-current="page">Notes &amp; such</a>`, `<a href="/_/notes/one" aria-current="page">&lt;One&gt;</a>`,
 			`<a href="/_/notes/a%20b/two%3F">Two</a>`, "<title>&lt;One&gt; - "}, []string{"<h2>&lt;One&gt;"}},
 		want{"/_/notes/one/deeper", user, 200, []string{`<a href="/_/notes/one" aria-current="true">&lt;One&gt;</a>`, "<h2>Deeper</h2>"}, nil},
+		// one row of tabs: a thing's own take the place of the area's, and ways to look at a tab are a switch below it
+		want{"/_/notes/one/thing", user, 200, []string{`<a href="/_/notes/one">Notes &amp; such</a><span aria-hidden="true">/</span><a href="/_/notes/one">Up</a>`, "<h1>Thing</h1>", `<nav class="tabs" aria-label="Thing">`, `<a href="/_/notes/one/thing" aria-current="page">Its first</a>`}, []string{`<nav class="tabs" aria-label="Notes`}},
+		want{"/_/notes/one/view", user, 200, []string{"<h1>Notes &amp; such</h1>", `<nav class="tabs" aria-label="Notes &amp; such">`, `<nav class="views" aria-label="&lt;One&gt;">`, "<title>Second look - "}, []string{"<h2>Second look", `class="crumbs"`}},
 		want{"/_/notes/a%20b/two%3F", user, 200, []string{"<title>Two - ", `<a href="/_/notes/one" aria-current="true">Notes`, `two%3F" aria-current="page"`}, nil},
 		want{"/_/notes/deep/x", user, 200, []string{`<a href="/_/notes/one">Up</a><span aria-hidden="true">/</span></nav>`, "<h1>&lt;Deep&gt;</h1>"}, nil},
 		want{"/_/notes/", user, 200, []string{"<p>the index</p>"}, nil},
@@ -200,7 +205,7 @@ func TestBuiltin(t *testing.T) {
 			t.Errorf("%s for a user: %d", at, res.StatusCode)
 		}
 	}
-	if len(seen) != 16 {
+	if len(seen) != 15 {
 		t.Errorf("%d pages: %v", len(seen), seen)
 	}
 }

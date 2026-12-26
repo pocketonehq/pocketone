@@ -3,8 +3,14 @@
 const ui = require('ui')
 const d = require('./_private/superdash').dashboard(ctx)
 const title = meta('title') || (d.tab?.current === 'page' ? d.tab.label : '')
-const parents = ctx.error ? [] : data.parents || []
-const onTab = d.tab?.current === 'page' && !ctx.error
+// A page has one row of tabs. data.tabs that include the area's own tab are ways to look at that tab, and are drawn as
+// a small switch below it. Others are the tabs of a thing in the area, and take the place of the area's.
+const own = ctx.error ? undefined : data.tabs
+const at = (href) => href.split('?')[0].replace(/\/$/, '')
+const views = own && d.tab && d.item.tabs.length > 1 && own.some((t) => at(t.href) === at(d.tab.href))
+const area = d.item && d.item.tabs.length > 1 && (!own || views)
+const onTab = (d.tab?.current === 'page' || views) && !ctx.error
+const parents = ctx.error ? [] : [...(own && !area && d.item?.tabs.length > 1 ? [{ label: d.item.label, href: d.item.tabs[0].href }] : []), ...(data.parents || [])]
 const flash = ctx.flash()
 const actions = ctx.error ? '' : slot('actions')
 const head = (level) => ui.header({ title, parents, level }, ...(actions ? [ui.html(actions)] : []))
@@ -53,14 +59,14 @@ const head = (level) => ui.header({ title, parents, level }, ...(actions ? [ui.h
 <form method="post" action="/_/logout"><%- ui.button({ label: 'Sign out', icon: 'log-out' }) %></form>
 </header>
 <main class="page" id="main">
-<% if (d.item && d.item.tabs.length > 1) { -%>
+<% if (area) { -%>
 <div class="head"><div class="title"><h1><%= d.item.label %></h1><% if (onTab && actions) { %><div class="bar"><%- actions %></div><% } %></div></div>
 <%- ui.tabs(d.item.label, d.item.tabs) %>
 <% if (title && !onTab) { %><%- head(2) %><% } -%>
 <% } else if (title) { -%>
 <%- head(1) %>
 <% } -%>
-<% if (data.tabs && !ctx.error) { %><%- ui.tabs(title, data.tabs) %><% } -%>
+<% if (own) { %><%- views ? ui.views(d.tab.label, own) : ui.tabs(title, own) %><% } -%>
 <% if (flash) { %><p class="done" role="status"><%= flash %></p><% } -%>
 <%- slot() %>
 </main></div></div>

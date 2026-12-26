@@ -196,6 +196,8 @@ main.page{padding:24px 28px 56px;max-width:1500px}
 .tabs a:hover{color:var(--fg);background:var(--hover)}
 .tabs a[aria-current]{color:var(--fg);border-color:var(--accent)}
 .tabs a:focus-visible{outline-offset:-2px}
+.views{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.views [aria-current]{background:var(--tint);border-color:var(--accent);color:var(--fg)}
 
 /* Tables. .scroll is the frame around one, which scrolls sideways. */
 .scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);margin:12px 0 16px}

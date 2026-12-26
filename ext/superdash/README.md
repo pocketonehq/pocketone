@@ -221,6 +221,8 @@ export default {
   `var(--card)`, or `light-dark()`.
 - **A page that isn't a tab** sets its own title with `meta('title', 'Order 1003')`, and names the pages above it in
   `data.parents`, a list of `{ label, href }`. Tabs of its own come from `data.tabs`, a list of `{ label, href, current }`.
+  They take the place of the area's tabs, and the area is then a link above the title. When one of them is the area's own
+  tab, they're ways to look at that tab: its tabs stay, with a small switch below.
   Buttons beside the title go in the `actions` slot: `<% slot('actions', () => { %><%- ui.button({ ... }) %><% }) %>`.
 - **An extension's plugin is the same folder**, embedded in its Go module
   ([dashboard.plugin/v1](../contracts/dashboard/plugin/v1/README.md)). Test it with
@@ -253,6 +255,7 @@ In a `.ts` or `.tsx` file, `const ui: superdash.UI = require('ui')` gives the ed
 | The end of a page that asks first | `ui.confirm({ label: 'Delete order', danger: true, cancel: back, fields: { was } })` |
 | Page heading | The layout draws it: `meta('title', ...)`, `data.parents`, and buttons in `<% slot('actions', () => { %> ... <% }) %>`. `ui.header({ title, parents }, ...buttons)` is a second one. |
 | Tabs | From `+plugin.ts`, or `data.tabs`. `ui.tabs('Order', [{ label: 'Items', href, current: true }])` |
+| Switch between ways to look at a page | `ui.views('Suppressions', [{ label: 'All mail', href, current: true }])` |
 | Heading in a page, with buttons | `ui.heading('Refunds', ui.button({ label: 'Add refund', icon: 'plus', href: 'refunds/new' }))` |
 | Text, number, date and other inputs | `ui.input({ label: 'Price', name: 'price', type: 'number', value, help, error, required: true })` |
 | Several lines, or code | `ui.textarea({ label: 'Query', name: 'query', value, code: 'sql' })` |

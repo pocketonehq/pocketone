@@ -18,5 +18,3 @@ marker path{fill:var(--faint)}
 .lines .near,.near.table rect{stroke:var(--accent)}
 .change pre{border:0;padding:0;background:none;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;max-height:300px;overflow-y:auto}
 .change table{table-layout:fixed}.change th:first-child{width:26%}
-.kinds{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 10px}
-.kinds [aria-current]{background:var(--tint);border-color:var(--accent);color:var(--fg)}

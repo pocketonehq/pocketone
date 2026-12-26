@@ -118,6 +118,13 @@ export function tabs(label: string, list: Tab[]) {
   </ul></nav>
 }
 
+/** A small switch between ways to look at one page, below its tabs. */
+export function views(label: string, list: Tab[]) {
+  return <nav class="views" aria-label={label}>
+    {list.map((t) => button({ label: t.label, small: true, href: t.href, 'aria-current': t.current === true ? 'page' : t.current || undefined }))}
+  </nav>
+}
+
 /** A page's heading: the pages above it, its title, and buttons on the right. The layout draws it from the page's
  * title, data.parents and the 'actions' slot; a page only calls this for a second one. */
 export function header({ title, parents = [], level = 1 }: { title: Content; parents?: { label: Content; href: string }[]; level?: 1 | 2 }, ...actions: Content[]) {

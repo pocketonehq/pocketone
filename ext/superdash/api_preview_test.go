@@ -51,7 +51,7 @@ func TestAPIPreview(t *testing.T) {
 		want{apiPreview + "nope/list", super, 404, nil, nil},
 		want{at + "/nope", super, 404, nil, nil},
 		want{at + "/auth-refresh", super, 404, nil, nil},
-		want{at + "/list", super, 200, []string{"Anyone, signed in or not.", "@rowid", `data-copy-from="code"`, "&#34;totalItems&#34;", `aria-current="page">List and search</a>`}, []string{"superuser's token", `<summary><span class="badge warn">403`}},
+		want{at + "/list", super, 200, []string{"Anyone, signed in or not.", "@rowid", `data-copy-from="code"`, "&#34;totalItems&#34;", `aria-current="page">List and search</a>`, `href="/_/api-preview/things/list?code=dart">Dart</a>`, `href="/_/api-preview/things/list?code=curl">curl</a>`}, []string{"superuser's token", `<summary><span class="badge warn">403`}},
 		want{at + "/view", super, 200, []string{"anyone else when this is true:", "title != &#39;&lt;b&gt;&#39;"}, []string{"'<b>'"}},
 		want{at + "/create", super, 200, []string{"Superusers only.", "superuser&#39;s token", `<summary><span class="badge warn">403`, "What it&#39;s &lt;called&gt;"}, []string{"</pre><script>", "requestVerification"}},
 		want{at + "/create?code=dart", super, 200, []string{`href="/_/api-preview/things/view?code=dart"`, "&lt;String, dynamic&gt;"}, []string{"new File("}},
@@ -87,7 +87,7 @@ func TestAPIPreview(t *testing.T) {
 				}
 			}
 		}
-		if n := map[string]int{"things": 7, "view1": 2}[c]; n > 0 && len(links) != n+3 {
+		if n := map[string]int{"things": 7, "view1": 2}[c]; n > 0 && len(links) != n {
 			t.Errorf("%s has %d links", c, len(links))
 		}
 	}
