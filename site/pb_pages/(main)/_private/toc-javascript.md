@@ -26,6 +26,7 @@
 - [LLM](/docs/reference/javascript/llm)
 - [MCP](/docs/reference/javascript/mcp)
 - [Pages](/docs/reference/javascript/pages)
+- [Superdash](/docs/reference/javascript/superdash)
 - [llms.txt](/docs/reference/javascript/llms-txt)
 - [robots.txt](/docs/reference/javascript/robots-txt)
 - [sitemap.xml](/docs/reference/javascript/sitemap-xml)

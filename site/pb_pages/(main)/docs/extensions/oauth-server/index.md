@@ -149,7 +149,7 @@ is signed in there as an app user. The client is the built-in `pocketone-cli`, n
 
 ### See and revoke what's connected
 
-Every sign-in creates an API token named "<client> (OAuth)". They're listed under **Settings → Extensions → API tokens** with an
+Every sign-in creates an API token named "<client> (OAuth)". They're listed under **Access → API tokens** with an
 `oauth: <client id>` label; click **Revoke** to disconnect a client. Revoking the access token also ends its refresh
 token. A client can revoke its own tokens at `POST /api/_c/oauth/v1/revoke`, which `pocketone logout` does.
 

@@ -39,27 +39,17 @@ and declares `WorksWith: extkit.IDs("settings/v1")`.
 [Admin settings](/docs/writing-an-extension#admin-settings) in the extension guide walks through a complete one.
 
 Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret`, `bool`, `number`, `select`, `url` or
-`readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. A field with `ShowIf`, the
-key of a `bool` field, shows only while that one is on; `TestIf` on the `Info` does the same for Test. A saved
-`secret` has a **Remove** link, which sends `null`: read the field with `settingsv1.Secret`, and say in `OnRemove` what
-stops working without it. The section gets its own page, listed by its `Title` under **Extensions** in the Settings
-sidebar.
+`readonly`, help), so a dashboard can draw its form. [Superdash](/docs/extensions/superdash) doesn't yet. A field
+with `ShowIf`, the key of a `bool` field, is only for while that one is on; `TestIf` on the `Info` does the same for
+Test. For a saved `secret`, `null` removes it: read the field with `settingsv1.Secret`, and say in `OnRemove` what stops
+working without it. A section without a `Save` method is read-only: the host sets the values.
 
-When a form can't hold it, an extension draws its page from a dashboard script: it sets
-`window.pocketone.settingsPages["<extension>"]` to `{ title, draw }`, and the page is listed under **Extensions** too
-([A page you draw yourself](/docs/writing-an-extension#a-page-you-draw-yourself)). It needs a section, without fields,
-only if it has settings. A feature that keeps its settings on its own screens sets `{ title, href }` instead, and the
-list links to them; `window.pocketone.settings.mount("<extension>")` draws the form there.
+A page of the extension's own is a [dashboard page](/docs/contracts/superdash.pages/v1).
 
-`ViewPath` is a path on the app that shows what the settings produce, such as `/robots.txt`; the form links to it.
+`ViewPath` is a path on the app that shows what the settings produce, such as `/robots.txt`, for a page to link to.
 
-To show more than fields, such as when something last ran, add a script to the dashboard that listens for
-`mount:settingsSection:<extension>` and appends to the section's element (`e.detail`). The element fires `saved` after
-each save. A section without a `Save` method is read-only: the form shows its values and says the host sets them.
-
-A section that is also a `settingsv1.Noticer` can put one line on a PocketBase settings page, with its title and, if
-it has one, a link to its own page. Return a notice only while the extension changes what that page does, or needs setting up because of what's
-set there: Amazon SES returns one while the app's SMTP server is SES's. The pages are `settingsv1.PageApplication`
+A section that is also a `settingsv1.Noticer` can say one line about another settings page. Return a
+notice only while the extension changes what that page does, or needs setting up because of what's set there: Amazon SES returns one while the app's SMTP server is SES's. The pages are `settingsv1.PageApplication`
 (Settings → Application), `settingsv1.PageMail` (Settings → Mail settings) and `settingsv1.PageOf("billing")` (another
 extension's settings). `Copy` is a value to show with a copy button. List returns the notices with each section.
 
@@ -136,14 +126,12 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 |---|---|
 | [settings](/docs/extensions/settings) | provides (default) |
 | [access](/docs/extensions/access) | works with |
-| [api-tokens](/docs/extensions/api-tokens) | works with |
 | [api-url](/docs/extensions/api-url) | works with |
 | [billing](/docs/extensions/billing) | works with |
 | [bulkmail](/docs/extensions/bulkmail) | works with |
 | [creem](/docs/extensions/creem) | works with |
 | [litestream](/docs/extensions/litestream) | works with |
 | [llm](/docs/extensions/llm) | works with |
-| [llm-search](/docs/extensions/llm-search) | works with |
 | [llms-txt](/docs/extensions/llms-txt) | works with |
 | [mailrelay](/docs/extensions/mailrelay) | works with |
 | [paddle](/docs/extensions/paddle) | works with |
@@ -414,9 +402,8 @@ type Info struct {
 	// ViewPath is a path on the app that shows what the settings produce, such as "/robots.txt". The page links to it.
 	ViewPath string `json:"viewPath,omitempty"`
 
-	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
-	// Each field's Key is a top-level key of Values. A section without fields has
-	// no page unless its extension draws one (window.pocketone.settingsPages; docs/extensions.md, "A page you draw yourself").
+	// Fields describe the section's values as a form, so a page can be drawn from them.
+	// Each field's Key is a top-level key of Values.
 	Fields []Field `json:"fields,omitempty"`
 
 	// TestIf is the Key of a FieldBool: the form offers Test while that one is on. Empty: always.
@@ -453,7 +440,7 @@ type Notice struct {
 }
 ```
 
-Notice is one line on a settings page of PocketBase or another extension. The dashboard shows it under the page's form, with the section's Title and, when the section has a page of its own, a link to it.
+Notice is one line on a settings page of PocketBase or another extension. A dashboard shows it under the page's form, with the section's Title and, when the section has a page of its own, a link to it.
 
 <a id="go-noticer"></a>
 

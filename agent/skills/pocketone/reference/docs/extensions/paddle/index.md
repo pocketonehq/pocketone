@@ -19,7 +19,7 @@ The module is `pocketone.dev/ext/paddle`. It talks to Paddle Billing's API over 
 
 ## Configure
 
-Open **Settings → Extensions → Paddle** in the dashboard. **Billing → Settings** links there.
+Open **Billing → Paddle** in the dashboard. **Billing → Settings** links there.
 
 | Setting | What it does |
 |---|---|
@@ -68,8 +68,9 @@ so reading one makes a second call for the customer.
 | Extension | How they fit |
 |---|---|
 | [Billing](https://pocketone.dev/docs/extensions/billing) | Paddle provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
-| [Settings](https://pocketone.dev/docs/extensions/settings) | Paddle's settings page, Settings → Extensions → Paddle. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Reads, saves and tests the keys (settings/v1). |
 | [KV](https://pocketone.dev/docs/extensions/kv) | Required: the keys are stored there as `_paddle/settings`. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Billing → Paddle has the keys, the webhook URL to copy, and a test of the API key. |
 
 ## Example
 
@@ -79,7 +80,7 @@ so reading one makes a second call for the customer.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Paddle, paste a sandbox API key
+// Then, in the dashboard (admin@example.com / password): Billing → Paddle, paste a sandbox API key
 // (pdl_sdbx_apikey_...) and client-side token (test_...) from Paddle's sandbox, and add a SKU on Billing →
 // SKUs and its price id in _paddle_skus. Paddle sends webhooks only to a public HTTPS address, so put the app
 // behind a tunnel (ngrok, cloudflared) and add <tunnel>/api/_c/billing/v1/webhook?provider=paddle as a notification

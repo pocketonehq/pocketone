@@ -10,7 +10,7 @@ in the `_billing_skus` collection.
 | `key` | The SKU: the name your code uses, `pro`, `team.year`, `extra-seats`. |
 | `name`, `description` | What the dashboard shows. |
 | `kind` | `subscription` (renews) or `order` (paid once). |
-| `grants` | What one unit grants: `{"instances": 1}`, `{"seats": 5, "storage_gb": 100}`. |
+| `grants` | What one unit grants: `{"instances": 1}`, `{"seats": 5, "storage_gb": 100}`. In the dashboard's form, one on each line: `seats 5`. |
 | `active` | Only active SKUs can be checked out. Turning one off leaves existing buyers alone. |
 
 ## Prices

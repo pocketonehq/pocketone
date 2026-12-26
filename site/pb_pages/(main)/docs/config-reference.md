@@ -10,12 +10,12 @@ Every section the `pocketone` binary understands, from `pocketone config --json`
 
 #### `access:`
 
-The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Extensions → Access adds rows and switches these off.
+The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Access → Who can do what adds rows and switches these off.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `enabled` | bool |  | On unless false. Off, only superusers hold anything. |
-| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Extensions → Access. |
+| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Access → Who can do what. |
 
 Owned by [Access](/docs/extensions/access).
 
@@ -78,11 +78,11 @@ Owned by [Auto TLS](/docs/extensions/autotls).
 
 #### `bulkmail:`
 
-Bulk mail: the campaign footer. Mail → Settings overrides it.
+Bulk mail: the campaign footer. Mail → Bulk mail settings overrides it.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `footer` | string |  | The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Mail → Settings is used instead. |
+| `footer` | string |  | The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Mail → Bulk mail settings is used instead. |
 
 Owned by [Bulk Mail](/docs/extensions/bulkmail).
 
@@ -234,7 +234,7 @@ Owned by [Litestream](/docs/extensions/litestream).
 
 #### `llm:`
 
-Cloud models for $llm (the llm.* contracts); providers and keys are set in Settings → Extensions → LLM.
+Cloud models for $llm (the llm.* contracts); providers and keys are set in AI → Providers.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -394,7 +394,7 @@ Owned by [Standard Set](/docs/extensions/standard).
 
 #### `robots-txt:`
 
-The generated /robots.txt: on or off, and its Content-Signal line (user agents, search, ai-input, ai-train). Values saved in Settings → Extensions → robots.txt are used instead.
+The generated /robots.txt: on or off, and its Content-Signal line (user agents, search, ai-input, ai-train). Values saved in Site → robots.txt are used instead.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -486,6 +486,18 @@ A default S3 bucket for apps without their own (on a multisite host, one folder 
 | `backups` | bool |  | Deprecated: with bucket, false keeps backups off it. |
 
 Owned by [S3 Fallback](/docs/extensions/s3-fallback).
+
+#### `superdash:`
+
+Superdash, the other dashboard at /_/: on or off, who may sign in besides superusers, and whether the app's own pages in it are used.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Off, PocketBase's own dashboard is the only one. |
+| `collections` | list of string |  | The auth collections whose accounts may sign in to Superdash, besides superusers. In the standard extensions: superusers only. |
+| `app_pages` | bool |  | Whether the app's own files in pb_pages/_superdash are used. On unless false. |
+
+Owned by [Superdash](/docs/extensions/superdash).
 
 #### `templates:`
 

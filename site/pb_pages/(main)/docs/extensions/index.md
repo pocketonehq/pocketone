@@ -47,10 +47,10 @@ Every extension has its own README (its page in the catalogue), a version, a cha
 | `Register(app, cfg)` | binds it to an app: its hooks, its contracts | every app it runs on |
 | `Contracts()` | the contracts it implements, requires, wraps and works with | the startup lines, the contract catalogue |
 | Settings | its `pocketone.yaml` section, read on start | `pocketone config`, the [pocketone.yaml reference](/docs/config-reference) |
-| Admin settings | what the app's superusers change while it runs ([how to add them](/docs/writing-an-extension#admin-settings)) | its page under Extensions in the dashboard's Settings |
+| Admin settings | what the app's superusers change while it runs ([how to add them](/docs/writing-an-extension#admin-settings)) | the settings API and MCP tools |
 | Migrations | its own tables, tracked apart from the app's `pb_migrations` | `_<name>_*` collections |
 | `BindJS`, `TypeScript()` | a global for hooks and page code (`$llm`, `$kv`) and its types | the [JavaScript API](/docs/reference/javascript) |
-| A dashboard screen | the contract's `UI` | the dashboard's sidebar |
+| Dashboard pages | a [folder of pages](/docs/writing-an-extension#dashboard-pages) through `superdash.pages/v1` | the dashboard's sidebar and tabs |
 | Disposable files | caches it can rebuild | `pb_cache/<name>/` |
 
 Everything a client can call is a contract. The only other routes an extension serves are for its own dashboard
@@ -128,7 +128,7 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 
 | Extension | What it does |
 |---|---|
-| [Access](/docs/extensions/access) | The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds rows in Settings. |
+| [Access](/docs/extensions/access) | The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds rows in the dashboard. |
 | [Amazon SES](/docs/extensions/ses) | Amazon SES bounces and complaints, received through SNS and raised as mail feedback events. |
 | [API Tokens](/docs/extensions/api-tokens) | Long-lived API tokens with scopes. |
 | [API URL](/docs/extensions/api-url) | One setting for the address this app is reached at, for links and webhook addresses, when the Application URL is a separate site. |
@@ -210,6 +210,7 @@ The extension contract and tools for building and testing extensions.
 | [Extension Kit](https://github.com/pocketonehq/pocketone/blob/main/ext/extkit/extkit.go) | The extension contract: one extension works on every app, standalone or hosted. |
 | [Mail Trap](/docs/extensions/mailtrap) | Dev mode: mail from an app without SMTP lands in a built-in inbox. |
 | [Standard Set](/docs/extensions/standard) | The extensions every PocketOne app has, as one set a host configures. |
+| [Superdash](/docs/extensions/superdash) | A dashboard at /_/ that superusers and your app's own users sign in to. Extensions and your app can add pages. An early version. |
 
 ## Find your way
 

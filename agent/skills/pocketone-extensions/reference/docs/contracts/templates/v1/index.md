@@ -54,6 +54,7 @@ templatesv1.Contract.Provide(app, myTemplates)
 |---|---|
 | [templates](https://pocketone.dev/docs/extensions/templates) | provides |
 | [oauth-server](https://pocketone.dev/docs/extensions/oauth-server) | works with |
+| [superdash](https://pocketone.dev/docs/extensions/superdash) | works with |
 
 <!-- /contracts:index -->
 

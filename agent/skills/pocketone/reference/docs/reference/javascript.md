@@ -42,6 +42,7 @@ Each PocketOne extension adds to that: a global such as `$llm`, functions to bin
 | [LLM](https://pocketone.dev/docs/reference/javascript/llm) | `$llm` |
 | [MCP](https://pocketone.dev/docs/reference/javascript/mcp) | `mcp`, `$mcp` |
 | [Pages](https://pocketone.dev/docs/reference/javascript/pages) | `pages`, `JSX` |
+| [Superdash](https://pocketone.dev/docs/reference/javascript/superdash) | `superdash` |
 | [llms.txt](https://pocketone.dev/docs/reference/javascript/llms-txt) | `llmsTxt`, `$llmsTxt` |
 | [robots.txt](https://pocketone.dev/docs/reference/javascript/robots-txt) | `$robotsTxt` |
 | [sitemap.xml](https://pocketone.dev/docs/reference/javascript/sitemap-xml) | `sitemapXml`, `$sitemapXml` |

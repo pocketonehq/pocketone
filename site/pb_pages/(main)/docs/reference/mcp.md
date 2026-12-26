@@ -65,7 +65,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
 | `llm_align` | Says when each line and word of the text is said in the audio. |  | `llm` | `model` (string), `audio` (json), `text` (string), `mode` (string), `language` (string), `options` (json) |
-| `llm_align_models` | Lists the alignment models of every provider in Settings → Extensions → LLM. | yes | `llm` | `provider` (string) |
+| `llm_align_models` | Lists the alignment models of every provider in AI → Providers. | yes | `llm` | `provider` (string) |
 
 ## llm.chat/v1
 
@@ -90,7 +90,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
 | `llm_embed` | Returns one vector per input text, in order. |  | `llm` | `model` (string), `input` (strings), `dimensions` (int), `options` (json) |
-| `llm_embed_models` | Lists the embedding models of every provider in Settings → Extensions → LLM. | yes | `llm` | `provider` (string) |
+| `llm_embed_models` | Lists the embedding models of every provider in AI → Providers. | yes | `llm` | `provider` (string) |
 
 ## llm.image/v1
 
@@ -99,7 +99,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
 | `llm_image_generate` | Makes pictures from a prompt, and from the reference pictures it's given. |  | `llm` | `model` (string), `prompt` (string), `n` (int), `size` (string), `aspectRatio` (string), `references` (json), `options` (json) |
-| `llm_image_models` | Lists the image models of every provider in Settings → Extensions → LLM. | yes | `llm` | `provider` (string) |
+| `llm_image_models` | Lists the image models of every provider in AI → Providers. | yes | `llm` | `provider` (string) |
 
 ## llm.ledger/v1
 
@@ -107,7 +107,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `llm_ledger_remaining` | Is, for each limit in Settings → Extensions → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first. | yes | `llm:usage` | `subject` (string) |
+| `llm_ledger_remaining` | Is, for each limit in AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first. | yes | `llm:usage` | `subject` (string) |
 | `llm_ledger_spent` | Is what the subject's calls used in a window. | yes | `llm:usage` | `subject` (string), `window` (string), `since` (string), `until` (string), `kind` (string), `model` (string) |
 | `llm_ledger_summary` | Is what calls used, grouped by model, kind, subject or day. | yes | `llm` | `by` (string), `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `limit` (int) |
 | `llm_ledger_calls` | Lists the ledger's rows, newest first. | yes | `llm` | `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `status` (string), `limit` (int), `offset` (int) |
@@ -121,7 +121,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 | `llm_music_create` | Starts making music. |  | `llm` | `model` (string), `prompt` (string), `lyrics` (string), `seconds` (float), `wait` (string), `options` (json) |
 | `llm_music_get` | Says how a job is going. | yes | `llm` | `id` (string) |
 | `llm_music_content` | Fetches one of a done job's files. | yes | `llm` | `id` (string), `index` (int) |
-| `llm_music_models` | Lists the music models of every provider in Settings → Extensions → LLM. | yes | `llm` | `provider` (string) |
+| `llm_music_models` | Lists the music models of every provider in AI → Providers. | yes | `llm` | `provider` (string) |
 
 ## llm.search/v1
 
@@ -158,7 +158,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 |---|---|---|---|---|
 | `llm_speech_speak` | Reads the text aloud and returns the audio. |  | `llm` | `model` (string), `text` (string), `voice` (string), `format` (string), `speed` (float), `instructions` (string), `reference` (json), `options` (json) |
 | `llm_speech_voices` | Lists a model's voices, when the provider says. | yes | `llm` | `model` (string) |
-| `llm_speech_models` | Lists the speech models of every provider in Settings → Extensions → LLM. | yes | `llm` | `provider` (string) |
+| `llm_speech_models` | Lists the speech models of every provider in AI → Providers. | yes | `llm` | `provider` (string) |
 
 ## llm.text/v1
 
@@ -169,7 +169,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 | `llm_text_complete` | Answers a prompt or a conversation. |  | `llm` | `model` (string), `system` (string), `prompt` (string), `messages` (json), `schema` (json), `maxTokens` (int), `temperature` (json), `stop` (strings), `reasoning` (string), `options` (json), `enrich` (json) |
 | `llm_text_stream` | Answers like Complete, sending the answer as it's written: a chunk with text (or reasoning) for each piece, then one with done and the whole result. |  | `llm` | `model` (string), `system` (string), `prompt` (string), `messages` (json), `schema` (json), `maxTokens` (int), `temperature` (json), `stop` (strings), `reasoning` (string), `options` (json), `enrich` (json) |
 | `llm_text_count` | Says about how many tokens a text or a conversation is, for budgeting what to send. | yes | `llm` | `model` (string), `text` (string), `system` (string), `messages` (json) |
-| `llm_text_models` | Lists the text models of every provider in Settings → Extensions → LLM. | yes | `llm` | `provider` (string) |
+| `llm_text_models` | Lists the text models of every provider in AI → Providers. | yes | `llm` | `provider` (string) |
 
 ## llm.transcribe/v1
 
@@ -178,7 +178,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
 | `llm_transcribe` | Writes down what's said in the audio. |  | `llm` | `model` (string), `audio` (json), `language` (string), `prompt` (string), `options` (json) |
-| `llm_transcribe_models` | Lists the transcription models of every provider in Settings → Extensions → LLM. | yes | `llm` | `provider` (string) |
+| `llm_transcribe_models` | Lists the transcription models of every provider in AI → Providers. | yes | `llm` | `provider` (string) |
 
 ## llm.video/v1
 
@@ -189,7 +189,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 | `llm_video_create` | Starts making a video. |  | `llm` | `model` (string), `prompt` (string), `image` (json), `seconds` (float), `size` (string), `aspectRatio` (string), `wait` (string), `options` (json) |
 | `llm_video_get` | Says how a job is going. | yes | `llm` | `id` (string) |
 | `llm_video_content` | Fetches one of a done job's files. | yes | `llm` | `id` (string), `index` (int) |
-| `llm_video_models` | Lists the video models of every provider in Settings → Extensions → LLM. | yes | `llm` | `provider` (string) |
+| `llm_video_models` | Lists the video models of every provider in AI → Providers. | yes | `llm` | `provider` (string) |
 
 ## mail.feedback/v1
 

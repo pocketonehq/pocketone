@@ -7,14 +7,15 @@ model, whom it was for, what it used and what it cost. The limits count from it,
 
 ## In the dashboard
 
-**Settings → Extensions → LLM** opens on the **Usage** tab:
+**AI → Usage** has the totals and the calls:
 
 ![The Usage tab over the last 30 days: dollars spent, calls and refused calls, a bar for each day, and the totals for each model](https://pocketone.dev/docs/ai/guides/usage.webp)
 
-Pick a period, from today to the last 12 months. The tab shows what was spent, how many calls were made and how many
-were refused, with a bar for each day (or month) in dollars, calls or tokens. **Where it goes** has the totals by model,
-kind, person or day. **Latest calls** lists the calls themselves, and can show only the refused ones, each with its
-reason. A cost marked ≈ was worked out from the model's listed price. Days, months and times are in UTC.
+Pick a period, from today to the last 12 months, and press **Show**. The page shows what was spent, how many calls were
+made and how many were refused, with a bar for each day (or month) in dollars, calls or tokens. **Where it goes** has the
+totals by model, kind, person or day. **Latest calls** lists the calls themselves, and can show only the answered or the
+refused ones. Open a call to see everything the ledger has on it, such as its cached tokens and how it was made. A cost
+marked ≈ was worked out from the model's listed price. Days, months and times are in UTC.
 
 ## In your code
 
@@ -41,7 +42,7 @@ each returns its result and an error.
 
 ## What's left
 
-`remaining()` lists every limit in Settings → Extensions → LLM that counts the subject's calls, with how much is used and left in
+`remaining()` lists every limit in AI → Limits that counts the subject's calls, with how much is used and left in
 its current window, the tightest first:
 
 ```ts
@@ -158,10 +159,10 @@ ones that reached a provider.
 
 The same four operations are the `llm.ledger/v1` contract, at `/api/_c/llm.ledger/v1/remaining`, `spent`, `summary`
 and `calls`, with the options as query parameters (`?window=day`). `remaining` and `spent` need the `llm:usage` scope,
-which every account holds by default (Settings → Extensions → Access), and answer a caller about themselves, so a
+which every account holds by default (Access → Who can do what), and answer a caller about themselves, so a
 frontend can show "4 left" with the user's own token; naming someone else's `subject` needs `llm:usage@all`, which
 superusers hold. `summary` and `calls` need the `llm` scope (or `llm:read`), which only superusers hold unless a row in
-Settings → Extensions → Access gives it. Guests can't ask over HTTP, since the operation sees credentials, not the guest cookie: answer them from page code with `$llm.for(ctx)`.
+Access → Who can do what gives it. Guests can't ask over HTTP, since the operation sees credentials, not the guest cookie: answer them from page code with `$llm.for(ctx)`.
 
 ## The rows
 

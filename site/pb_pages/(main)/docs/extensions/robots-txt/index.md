@@ -116,7 +116,7 @@ pocker's `isolate_config` does, for every instance).
 
 #### `robots-txt:`
 
-The generated /robots.txt: on or off, and its Content-Signal line (user agents, search, ai-input, ai-train). Values saved in Settings → Extensions → robots.txt are used instead.
+The generated /robots.txt: on or off, and its Content-Signal line (user agents, search, ai-input, ai-train). Values saved in Site → robots.txt are used instead.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -191,6 +191,7 @@ Declare `WorksWith: extkit.IDs("robotstxt/v1")`. Rules that change at run time c
 
 Another extension can provide `robotstxt/v1` and serve the file its own way from `robotstxtv1.Rules(app)`. This one
 then steps aside: no file, no `noindex` header.
+| [Superdash](/docs/extensions/superdash) | Site → robots.txt is the form for the settings. |
 
 ## Example
 

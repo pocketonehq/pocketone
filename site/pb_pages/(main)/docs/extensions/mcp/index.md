@@ -133,7 +133,7 @@ still decides. See [Roles](#roles).
 ### See and revoke connected agents
 
 Each sign-in creates an API token bound to `/mcp`, named "<client> (OAuth)". They're listed under
-**Settings → Extensions → API tokens** with an `oauth: <client id>` label; click **Revoke** to disconnect an agent.
+**Access → API tokens** with an `oauth: <client id>` label; click **Revoke** to disconnect an agent.
 
 ### Built-in tools
 
@@ -222,7 +222,7 @@ What it adds to `pb_hooks` and page code: [MCP JavaScript API](/docs/reference/j
 | Extension | How they fit |
 |---|---|
 | [OAuth Server](/docs/extensions/oauth-server) | Signs MCP clients in. MCP points clients at it from the protected resource metadata, turns on its client self-registration, and makes tokens bound to `/mcp` never expire. Who may sign in comes from its `Collections` (default: superusers and every auth collection). |
-| [Tokens](/docs/extensions/api-tokens) | The access tokens are API tokens bound to `https://<host>/mcp` (RFC 8707): they work nowhere else, and are listed and revoked under Settings → Extensions → API tokens. |
+| [Tokens](/docs/extensions/api-tokens) | The access tokens are API tokens bound to `https://<host>/mcp` (RFC 8707): they work nowhere else, and are listed and revoked under Access → API tokens. |
 | Your token scopes | On a full-access connection a tool call holds every scope you registered (except ones its collection can't hold): `$apiTokens.requireScope` guards pass, and `@request.headers.x_token_scope_<name>` is `"1"` in collection rules. On a connection limited to scopes it holds only those, and requests they don't cover are refused (see [Scopes](#scopes)). |
 | [llms.txt](/docs/extensions/llms-txt) | MCP adds `## MCP` to the app's `/llms.txt` (llmstxt/v1), so agents browsing the site find `/mcp`. |
 | [robots.txt](/docs/extensions/robots-txt) | MCP adds `Disallow: /mcp` to the app's `/robots.txt` (robotstxt/v1): crawlers have nothing to index there. |

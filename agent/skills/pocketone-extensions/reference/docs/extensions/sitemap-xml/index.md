@@ -41,7 +41,7 @@ extkit.Setup(app, []extkit.Extension{kv.New(), sitemapxml.New(sitemapxml.Config{
 
 ## Configure
 
-**Settings → Extensions → sitemap.xml**:
+**Site → sitemap.xml**:
 
 | Field | What it does |
 |---|---|
@@ -49,7 +49,7 @@ extkit.Setup(app, []extkit.Extension{kv.New(), sitemapxml.New(sitemapxml.Config{
 | **Extra URLs** | One per line: a path on this app (`/pricing`) or a full URL. |
 
 They're kept in the [key-value store](https://pocketone.dev/docs/extensions/kv) as `_sitemap-xml/settings`, so they ride along in backups.
-Pages, private paths and noindex are set where they live: in `pb_pages` and in **Settings → Extensions → robots.txt**.
+Pages, private paths and noindex are set where they live: in `pb_pages` and in **Site → robots.txt**.
 
 To turn the extension off on a single app, in `pocketone.yaml`:
 
@@ -109,9 +109,10 @@ What it adds to `pb_hooks` and page code: [sitemap.xml JavaScript API](https://p
 |---|---|
 | [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | Private paths are left out; the sitemap is empty when the app isn't indexable; robots.txt points at the sitemap when there's one to read. |
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Lists every page; `sitemap: false` (front matter or a `.ts` export) leaves one out; a `[param]` route's `sitemap` function lists its URLs. A `pb_pages/sitemap.xml` answers instead of the generated file. |
-| [Settings](https://pocketone.dev/docs/extensions/settings) | Shows the form (settings/v1). |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Reads and saves the settings (settings/v1). |
 | [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Required: keeps the settings (kv/v1, `_sitemap-xml/settings`). |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance answers its own `/sitemap.xml` with its own pages and URLs. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Site → sitemap.xml has the settings, and shows the file as it's served. |
 
 ### Add URLs from Go
 

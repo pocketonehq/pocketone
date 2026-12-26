@@ -28,8 +28,8 @@ doesn't mention it.
 
 ## Where the settings are
 
-Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **sitemap.xml** under **Extensions** in the
-sidebar. That page holds the settings below. Change what you need and click **Save**.
+Open your app's dashboard at `https://<your app>/_/`, click **Site** in the sidebar, then the
+**sitemap.xml** tab. That page holds the settings below and the file as it's served. Change what you need and click **Save**.
 
 ## Leave a page out
 

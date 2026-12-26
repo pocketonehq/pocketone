@@ -10,13 +10,13 @@ before.
 
 ## Create a token in the dashboard
 
-1. Sign in to the dashboard as a superuser and open **Settings → Extensions → API tokens**.
+1. Sign in to the dashboard as a superuser and open **Access → API tokens**.
 2. Click **New token** and fill in a **Name**, so you can recognize the token later.
 3. Optionally set **Expires in days**. Leave it empty and the token never expires.
 4. The token is yours by default. To make one for another account, choose the **Owner's collection** and fill in
    **Owner** (an email or id).
-5. Under **What can it do?**, choose the access it needs. Each row names something in the app and says what the
-   choice allows. Most offer **Read only** or **Full access**. To give it everything its owner can do, turn on **Full rights** instead.
+5. Under **What can it do?**, choose the access it needs. Each row names something in the app and says what each
+   choice allows. Most offer **Read only** or **Full access**. To give it everything its owner can do, tick **Full rights** instead.
 6. Click **Create token**, then copy it. It's shown only once and never stored.
 
 Send it with each request:
@@ -27,7 +27,7 @@ curl -H "Authorization: Bearer pbt_…" https://myapp.example.com/api/collection
 
 ## See and revoke tokens
 
-The same screen lists every token: its name, its first characters, owner, scopes, expiry and when it was last used
+The same page lists every token: its name, its first characters, owner, scopes, expiry and when it was last used
 (time and IP). Click **Revoke** and confirm to delete one. Anything using it stops working at once.
 
 ## Let apps and tools sign in
@@ -70,7 +70,7 @@ A collection rule can check a scope too: `@request.headers.x_token_scope_notes_r
 
 A scope can also limit a token to some records. Register it with `values: { description: 'a note id' }`, and a token can
 hold `notes=abc123` instead of all of `notes`. Your route checks the record with
-`$apiTokens.hasScope(e, 'notes', id)`. In the dashboard, a ticked scope that takes values has a box for them; leave it
+`$apiTokens.hasScope(e, 'notes', id)`. In the dashboard, a scope that takes values has a box for them once you choose it; leave it
 empty for every value.
 
 ## What a token can do
@@ -86,7 +86,7 @@ empty for every value.
 - **No way around a revoke:** a token can't be traded for a PocketBase auth token, so revoking it really ends its
   access.
 
-Only superusers see **Settings → Extensions → API tokens**. Other signed-in users manage their own tokens through the
+Only superusers see **Access → API tokens**. Other signed-in users manage their own tokens through the
 [token API](https://pocketone.dev/docs/contracts/api-tokens/v1). A token with scopes can only create tokens within those scopes.
 
 ## Change it or turn it off
@@ -98,7 +98,7 @@ OAuth sign-in with them. Every key is in the [pocketone.yaml reference](https://
 ## How it works
 
 - [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) stores the tokens (only a hash of each secret), checks them on every request and
-  adds the dashboard screen.
+  adds the dashboard page.
 - It answers the [api-tokens/v1](https://pocketone.dev/docs/contracts/api-tokens/v1) contract.
 - [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) signs clients in and issues them tokens here
   ([Sign in with OAuth](https://pocketone.dev/docs/oauth)).

@@ -25,8 +25,8 @@ The module is `pocketone.dev/ext/paddle`.
 
 ## Keys
 
-Open your app's dashboard at `https://<your app>/_/`, click **Settings** in the main menu, then **Paddle** under
-**Extensions** in the sidebar. All three come from Paddle's **Developer tools**.
+Open your app's dashboard at `https://<your app>/_/`, click **Billing** in the sidebar, then the
+**Paddle** tab. All three come from Paddle's **Developer tools**.
 
 | Setting | Where to find it |
 |---|---|
@@ -62,7 +62,7 @@ cloudflared tunnel --url http://localhost:8090
 # or: ngrok http 8090
 ```
 
-Set the app's **Application URL** (Settings → Application) to the tunnel's address too, so the checkout page and
+Set the app's **Application URL** (Site → Application) to the tunnel's address too, so the checkout page and
 return URLs use it. Use sandbox keys, start a checkout, and pay with card `4242 4242 4242 4242`, any future date and
 CVC `100`.
 

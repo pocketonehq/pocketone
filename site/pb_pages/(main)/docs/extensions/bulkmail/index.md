@@ -61,21 +61,21 @@ The limits are fixed in the binary; `pocketone` uses the defaults:
 | Per day | 5,000 | The most messages this app sends per UTC day, across all campaigns. |
 
 In a custom build, set them with `bulkmail.Config{Rate, Daily}`. `Daily: bulkmail.NoBulkMail` forbids sending; the
-screens then say so.
+pages then say so.
 
-### Mail → Settings
+### Mail → Bulk mail settings
 
-Campaigns send through the app's own mail server and sender, both set on **Settings → Mail settings**. Bulk Mail's
-own settings are on **Mail → Settings**, the last link in the Mail sidebar:
+Campaigns send through the app's own mail server and sender, both set on **Mail → Sender and server**. Bulk Mail's
+own settings are on **Mail → Bulk mail settings**:
 
 - **Postal address**: shown in every campaign footer. Anti-spam laws require one, so until it's set no campaign
   sends except [transactional](#transactional) ones: Start, test sends and mail template sends say so, and a campaign sending when
   it's cleared pauses until it's back.
 - **Footer**: the campaign footer as a template, over the built-in one and `bulkmail.footer` in `pocketone.yaml`. It
-  starts as the default, marked **default**, and you edit it from there; **Reset to default** brings it back. It must
-  contain `{{unsubscribe_url}}` and `{{postal_address}}`. **Preview** below it shows the footer as it ends a message, as
-  you type, with the reason when it can't be saved; **Text version** shows the plain-text part. Saved as the default, it
-  follows `pocketone.yaml`.
+  starts as the default, and you edit it from there. It must contain `{{unsubscribe_url}}` and `{{postal_address}}`.
+  **Preview the footer in a new tab** shows it as typed, before you save, with its plain-text version and the reason
+  when it can't be saved. Empty it and save to bring the default back. Saved as the default, it follows
+  `pocketone.yaml`.
 - **Unverify accounts on a bounce**: on by default. A permanent bounce suppresses the address and also marks the
   accounts with it unverified (in every auth collection but superusers), so mail that checks `verified` stops until
   the owner confirms an address again. Off, the address is only suppressed.
@@ -88,61 +88,64 @@ own settings are on **Mail → Settings**, the last link in the Mail sidebar:
   [mail.feedback/v1](/docs/contracts/mail.feedback/v1) provider's `Status`, with a link to where it's set up.
   Campaigns that aren't transactional wait (Start, mail template sends, Resume, and mid-send, which pauses) until a provider that
   carries the app's mail has verified its reports arrive: [Amazon SES](/docs/extensions/ses) by a test bounce on
-  Settings → Extensions → Amazon SES. Test sends don't wait. In dev mode with SMTP off (the mail trap) nothing waits.
+  Mail → Amazon SES. Test sends don't wait. In dev mode with SMTP off (the mail trap) nothing waits.
 - **Send without bounce reporting**: off by default. On, campaigns send without it, for a mail server that doesn't
   report bounces; addresses that bounce or complain keep getting mail.
 
 Bounces and complaints reach Bulk Mail as mail.feedback/v1 events, from whichever extension receives your mail
 provider's reports. Bulk Mail knows no provider.
 
-The page also shows this app's limits and how many messages it sent today. Click **Save changes**.
+The page also shows this app's limits and how many messages it sent today.
 
-Unsubscribe links are built from **Settings → Application → Application URL**, so set it to
+Unsubscribe links are built from **Site → Application → Application URL**, so set it to
 the address people reach your app on. When that address is a site that doesn't reach this app's API (a separate
-frontend, say), set **Settings → Extensions → API URL** to the address that does. For example, with the site on Vercel at
+frontend, say), set **Site → API URL** to the address that does. For example, with the site on Vercel at
 `https://example.com` (the Application URL, which PocketBase's own password-reset and verification links must open)
 and this app at `https://api.example.com`, set it to `https://api.example.com`; otherwise unsubscribe links open
 the frontend, which has no such page, and one-click unsubscribe fails.
 
 The settings are stored in the app's [key-value store](/docs/extensions/kv) as `_bulkmail/settings`, so they go along with its
-backups. The screen never shows secrets again after saving; the app's own code can read them in the store.
+backups. The page never shows secrets again after saving; the app's own code can read them in the store.
 
 ### pocketone.yaml reference
 
 #### `bulkmail:`
 
-Bulk mail: the campaign footer. Mail → Settings overrides it.
+Bulk mail: the campaign footer. Mail → Bulk mail settings overrides it.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `footer` | string |  | The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Mail → Settings is used instead. |
+| `footer` | string |  | The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Mail → Bulk mail settings is used instead. |
 
 ## Use
 
-The dashboard gets a **Mail** link in its menu, with three pages: **Campaigns**, **Topics** and **Suppressions**. Only
-superusers see them.
+The dashboard's **Mail** section has **Campaigns**, **Templates**, **Topics** and **Suppressions**. Only superusers
+see them.
 
 ### Write a campaign
 
-1. Open **Mail** and click **New campaign**. It starts as a draft for verified users of `users`. The campaign page
-   has tabs: **General**, **Content**, **Audience**, **Variables**, **Schedule**, **Test** and **Runs**; the open tab
-   is in the address (`?tab=content`), and **Save changes** saves every tab's edits.
-2. On **General**, fill in **Name** and pick its **Topic** (see [Topics](#topics)): one of yours, **+ New topic** to
-   add one on the spot, or **Transactional (account notice)** (see [Transactional](#transactional)). **Max per second**
-   sends slower than the app's limit. On **Content**, fill in **Subject** and **Body**; **Preview** saves and shows the
-   message for one recipient below it.
+1. Open **Mail → Campaigns** and click **New campaign**. It starts as a draft for verified users of `users`. The
+   campaign's page has tabs: **Message**, **Audience**, **Variables**, **Schedule**, **Preview and test** and
+   **Runs**. Each tab saves its own part.
+2. On **Message**, fill in **Name** and pick its **Topic** (see [Topics](#topics)): one of yours, a new one typed
+   under it, or **Transactional (account notice)** (see [Transactional](#transactional)). Fill in **Subject** and
+   **Body (HTML)**. **Save and preview** shows the message as the first recipient would get it.
 3. On **Audience**, choose who gets it:
-   - **Filter**: a **Collection** (or a view), an optional **Filter** in the same syntax as API rules, and the
-     **Email field** that holds the address (an email or text field, or a view's computed column).
+   - **A collection and a filter**: a **Collection** (or a view), an optional **Filter** in the same syntax as API
+     rules, and the **Email field** that holds the address (an email or text field, or a view's computed column).
    - **SQL**: a read-only `SELECT` that returns an `email` column. Every other column is available to the message
      (`{{record.<column>}}`), as it was when sending started.
 
-   Click **Count recipients** to see how many match, how many are suppressed, and a few sample addresses.
-4. Optional: **Variables** for values used in the message; on **Schedule**, a **Schedule (UTC)** and **Repeat**
-   (every day, 3 days, week, 2 weeks, 3 weeks or 30 days) with **Repeat until (UTC)** to send it again on a schedule
-   (see [Repeat](#repeat)).
-5. Click **Save changes**. On **Test**, **Send test** mails it to the **Test address**, or to you (the signed-in
-   superuser) when that's empty.
+   Click **Count recipients** to see how many match, how many are suppressed, and a few sample addresses. It counts
+   what's in the form, saved or not.
+4. Optional: **Variables** for values used in the message; on **Schedule**, a time to send at, **Repeat** (every day,
+   3 days, week, 2 weeks, 3 weeks or 30 days) with **Repeat until** to send it again on a schedule (see
+   [Repeat](#repeat)), and **Most messages a second** to send slower than the app's limit.
+5. On **Preview and test**, **Send test** mails it to the **Test address**, or to you (the signed-in superuser) when
+   that's empty.
+
+**Open the message in a new tab** shows its HTML. That page runs no scripts and is kept apart from the dashboard,
+whatever the message holds. Its pictures load.
 
 A view is the easy way to build a dynamic audience: it picks who gets mail and computes the columns the message
 uses. The [example](https://github.com/pocketonehq/pocketone/blob/main/ext/bulkmail/example/demo.go) creates one called `newsletter_audience`.
@@ -154,7 +157,7 @@ In the subject and body:
 - `{{record.field}}`: a field or column of the recipient's row, for example `{{record.name}}`.
 - `{{email}}`, `{{campaign.name}}`, `{{topic}}` (the topic's name), `{{unsubscribe_url}}` (that topic only) and
   `{{settings_url}}` (the reader's topics).
-- Campaign vars, added on **Variables** with **New var**: a name, a type (Text, Number, SQL or JSON) and its value. A
+- Campaign vars, added on **Variables**: a name, a type (Text, Number, SQL or JSON) and its value. A
   var `promo` is `{{promo}}`. An SQL var is a read-only `SELECT` run once when sending starts; its first row's `value`
   column is the var, for example `SELECT COUNT(*) AS value FROM users`. The query runs as written: other vars aren't
   substituted into it. Over the API, vars are `{"promo": "X", "count": {"sql": "SELECT ..."}}`.
@@ -165,15 +168,19 @@ added ([Configure](#configure) changes it), except to a [transactional](#transac
 
 ### Send
 
-Click **Send** (or **Schedule** when a time is set) and confirm. Each time a campaign sends is a **run**: a campaign
-that doesn't repeat has one, a repeating one gets a run each time it repeats. The campaign page shows its status and
-its progress so far (sent, queued, skipped, failed, over all its runs), and its **Runs** tab lists each run's status,
-times and progress. Click a run to open it: its own page lists its **Recipients**, which you can filter by status.
-While it runs you can **Pause**, **Resume** or **Cancel** it. Pause and Cancel take effect at once: at most the one message already going
-out is sent, and the sender's own updates (progress counters, finishing the run) never undo them.
+Click **Send** (or **Schedule** when a time is set). A page asks first and says how many people it reaches, how many
+it leaves out, and when it repeats. Each time a campaign sends is a **run**: a campaign that doesn't repeat has one, a
+repeating one gets a run each time it repeats. The campaign's page shows its status and its progress so far (sent,
+queued, skipped, failed, over all its runs), and its **Runs** tab lists each run's status, times and progress. Click a
+run to see its recipients, which you can filter by status. The progress updates by itself while a campaign sends.
 
-To delete a campaign, click its trash icon in the campaign list, or the one on its page. Its runs and their ledgers go
-with it. A campaign that's sending can't be deleted (through the API too): pause or cancel it first.
+While it runs you can **Pause**, **Resume** or **Cancel campaign**, which asks first and says how many people won't
+get it. Pause and Cancel take effect at once: at most the one message already going out is sent, and the sender's own
+updates (progress counters, finishing the run) never undo them. A canceled campaign can't be started again.
+**Duplicate** makes a new draft of any campaign, with no time set.
+
+**Delete** asks first. The campaign's runs and their ledgers go with it. A campaign that's sending can't be deleted
+(through the API too): pause or cancel it first.
 
 - Every address is queued once per run. Sending a finished campaign again sends its last run to new matches only.
 - Just before its message goes out, each recipient of a collection or view audience is looked up again: one deleted
@@ -214,7 +221,7 @@ unsubscribe per topic:
 
 **Mail → Topics** lists them (`_bulkmail_topics`: `name`, `description`, `sort`): rename one, describe it (the
 description shows on the preferences page), move it up or down (the preferences page's order), or delete one no
-campaign uses. Campaigns and unsubscribes point at a topic's id, so renaming it changes nothing else. To ship topics
+campaign or mail template uses. Campaigns and unsubscribes point at a topic's id, so renaming it changes nothing else. To ship topics
 with an app, create them in a migration with fixed ids; after that they're edited here.
 
 Unsubscribes from a topic are rows in `_bulkmail_unsubscribes` (`email`, `topic`, `source`, `campaign`). An
@@ -292,8 +299,9 @@ to carry an unsubscribe link. **Count recipients** counts the way the campaign w
 
 Each row shows its reason or topic, how it got there (unsubscribe link, one-click, preferences page, provider
 feedback, code), and the campaign, run or mail template that caused it, linked to its page. Search by email, filter
-by reason or topic, and click **Add address** (or **Unsubscribe from a topic**) to add one by hand, a row to edit
-it, the trash icon to remove it, or **Export CSV** to download what the tab shows. The tab, filters and search are in
+by reason or topic, and click **Add address** (or **Unsubscribe from a topic**) to add one by hand, its address to edit
+it, **Remove** (or **Subscribe again**) to take it off, or **Export CSV** to download what the tab shows. Search for a whole address to see what it gets: whether
+it's on the list and why, or which topics it unsubscribed from. The tab, filters and search are in
 the address, and each topic's count on **Topics** links to its unsubscribes.
 
 ### Unsubscribing
@@ -361,6 +369,7 @@ What it adds to `pb_hooks` and page code: [Bulk Mail JavaScript API](/docs/refer
 |---|---|
 | [Multisite](/docs/extensions/multisite) | Bulk Mail is a standard member, so every PocketOne app has it, standalone or an instance on a multisite host (reconfigure it with `set.BulkMail = bulkmail.New(...)` on the host's standard set). On Pocker each instance can override its limits (below). `$bulkmail` only reaches the instance's own data, so it's safe for untrusted tenants. |
 | [Mailtrap](/docs/extensions/mailtrap) | In dev mode with SMTP off, campaign mail lands in the local inbox instead of being sent. |
+| [Superdash](/docs/extensions/superdash) | The dashboard has its pages: Mail → Campaigns, Templates, Topics, Suppressions and Bulk mail settings. |
 
 ### Per-instance settings (Pocker)
 
@@ -404,7 +413,7 @@ $bulkmail.test(id, [to]); $bulkmail.preview(id, [email])
 $bulkmail.count({collection, filter, email_field} | {sql})   // {count, suppressed, sample}
 $bulkmail.suppress(email, [reason]); $bulkmail.unsuppress(email); $bulkmail.isSuppressed(email)
 $bulkmail.unsubscribe(email, [campaignId]); $bulkmail.unsubscribeURL(email, [campaignId]); $bulkmail.settingsURL(email)
-$bulkmail.send(template, {to, key, vars, hold, app})   // send a mail template; returns {queued, skipped}
+$bulkmail.send(template, {to, key, vars, hold})   // send a mail template; returns {queued, skipped}
 $bulkmail.limits()               // {rate, daily, sentToday}
 ```
 
@@ -422,8 +431,8 @@ secret is never returned):
 | [bulkmail/v1](/docs/contracts/bulkmail/v1) | Count an audience; start, pause, resume, cancel, preview and test a campaign; send a mail template (superusers). |
 | [mail.suppression/v1](/docs/contracts/mail.suppression/v1) | The suppression list (check, suppress, unsuppress) and the unsubscribe link in every message (public, signed). Bulk Mail keeps it by default; when another extension provides it, Bulk Mail asks that one before queueing and before each send. |
 
-Its dashboard screens also call a few unpublished routes under `/api/_ext/bulkmail/` (superusers only), such as the
-footer preview on Mail → Settings. They change with the screens and aren't for other callers.
+Its dashboard pages also call a few unpublished routes under `/api/_ext/bulkmail/` (superusers only), such as the
+footer preview on Mail → Bulk mail settings. They change with the pages and aren't for other callers.
 
 Campaigns and suppressions are created and edited through the regular records API. A campaign's `from_name` and
 `from_address` override the app's sender, but only through the records API, JS or Go (the dashboard doesn't show

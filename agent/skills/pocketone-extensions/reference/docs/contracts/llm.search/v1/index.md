@@ -12,8 +12,7 @@ itself; llm.text/v1 and llm.chat/v1 calls take `enrich` to add a search's passag
 [`Enrich`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/search/v1/enrich.go) helper every provider of those contracts uses.
 
 A wire contract at `/api/_c/llm.search/v1` ([search.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/search/v1/search.go)), one provider. The [llm-search](https://pocketone.dev/docs/extensions/llm-search)
-extension provides it. It brings the dashboard's **Settings → Extensions → Search** page ([ui/main.js](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/search/v1/ui/main.js)), which calls only this
-contract (and llm.embed/v1's model list), so it works whoever provides it.
+extension provides it.
 
 ## Use
 
@@ -508,7 +507,7 @@ var (
 	ErrInvalidName = &extkit.Error{Code: "bad_request", Status: 400, Message: "a bucket name is letters, digits, - and _, at most 64, starting with a letter or digit"}
 	ErrTooLarge    = &extkit.Error{Code: "too_large", Status: 413, Message: "over the bucket's limit"}
 	ErrNotText     = &extkit.Error{Code: "bad_request", Status: 400, Message: "only text files (Markdown, text, code) or a zip of them can be added"}
-	ErrNoModel     = &extkit.Error{Code: "not_configured", Status: 503, Message: "no embedding model: add an AI provider with embedding models in Settings → Extensions → LLM"}
+	ErrNoModel     = &extkit.Error{Code: "not_configured", Status: 503, Message: "no embedding model: add an AI provider with embedding models in AI → Providers"}
 )
 ```
 

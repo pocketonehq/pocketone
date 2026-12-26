@@ -10,7 +10,7 @@ source: "ext/llm/README.md"
 Version 0.2.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 LLM gives your app cloud models to call, one kind at a time: text, pictures, speech, transcription, music, video and
-embeddings. You add providers in Settings → Extensions → LLM, each with your own key, and every call names its model as
+embeddings. You add providers in AI → Providers, each with your own key, and every call names its model as
 `provider/model`:
 
 ```ts
@@ -54,24 +54,26 @@ The module is `pocketone.dev/ext/llm`.
 
 ## Configure
 
-**Settings → Extensions → LLM** (superusers) has tabs for what the app has used and spent, your providers, their models and your limits. In **Providers**, press **Add provider**, pick its type, give it a name (the part
-before the slash in a model) and enter its key: an endpoint for `openai` providers (with its version path, like
-`https://api.groq.com/openai/v1`), the account ID for Cloudflare (with a token that has Workers AI permission). Vultr,
-Cloudflare and OpenRouter providers can't be saved without a key; an `openai` one can (a local Ollama has none). **Test**,
-in the dialog or on a provider's row, checks its key without spending anything. Saving applies at once.
+In [Superdash](/docs/extensions/superdash), **AI** (superusers) has a tab each for what the app has used and spent, your
+providers, their models and your limits. In **AI → Providers**, press **Add provider**, pick its type, give it a name
+(the part before the slash in a model) and enter its key: an endpoint for `openai` providers (with its version path,
+like `https://api.groq.com/openai/v1`), the account ID for Cloudflare (with a token that has Workers AI permission).
+Vultr, Cloudflare and OpenRouter providers can't be saved without a key; an `openai` one can (a local Ollama has none).
+**Test**, in the form or in the list, checks a key without spending anything. Saving applies at once.
 
-The screen never shows a saved key again, and a key is never sent to an endpoint other than the
-one it was entered for (change a provider's endpoint and you enter its key again). The settings are in the app's
-[key-value store](/docs/extensions/kv) as `_llm/settings`, where the app's own code can read them, keys included.
+The pages never show a saved key again, only its first characters, and a key is never sent to an endpoint other than
+the one it was entered for: change a provider's name, type, endpoint or account and you enter its key again. The
+settings are in the app's [key-value store](/docs/extensions/kv) as `_llm/settings`, where the app's own code can read them,
+keys included.
 
-The **Limits** tab has the limits on what the app spends: the whole app, each signed-in user, each guest or all guests
+**AI → Limits** has the limits on what the app spends: the whole app, each signed-in user, each guest or all guests
 together, at most so many US dollars, output tokens, input tokens or calls a UTC day or month, optionally for one kind
 or model. Every call passes them before it reaches a provider, and a used-up limit refuses it with code `limit` (429).
 Page code says whom a call is for with `$llm.for(ctx)` (a page's `ctx` or a route's `e`): its signed-in user, or else a
 guest told apart by a signed cookie. Guest calls are refused until there's a limit for all guests together. Every call
-is recorded in the `_llm_calls` collection, and the **Usage** tab reports on it
+is recorded in the `_llm_calls` collection, and **AI → Usage** reports on it
 ([Limits](/docs/ai/guides/limits), [Users and guests](/docs/ai/guides/users-and-guests)). `$llm.ledger` reads it: what's left of
-each limit, what someone spent, totals by model or person ([Spend and the ledger](/docs/ai/guides/spend)). The screen's
+each limit, what someone spent, totals by model or person ([Spend and the ledger](/docs/ai/guides/spend)). These
 limits are the built-in handler on `$llm.onCall`; your own handlers there add plan tiers, credits or anything else
 ([Custom limits](/docs/ai/guides/custom-limits)).
 
@@ -82,7 +84,7 @@ host, an instance's `extensions.llm`), and with it `$llm` and the `llm.*` contra
 
 #### `llm:`
 
-Cloud models for $llm (the llm.* contracts); providers and keys are set in Settings → Extensions → LLM.
+Cloud models for $llm (the llm.* contracts); providers and keys are set in AI → Providers.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -144,13 +146,8 @@ No prices means the price isn't known. Extras a call may not use (web search, ca
 listed, and a model with a price in a unit that can't be put in these (per inference step) lists none rather than
 look cheaper than it is.
 
-The **Models** tab in Settings → Extensions → LLM lists every model of each kind across your providers, searchable and cheapest first.
-Other dashboard screens use the same pieces through `window.pocketone.llm`: `select({ kind, value, onchange })` is a
-searchable dropdown of a kind's models with their prices. Give it the work the model is
-for, `job: () => ({ "1M input tokens": 0.006, "1M output tokens": 0.002 })` (how much of each price unit the work uses)
-and `per: "a story"`, and each model also shows what that work costs on it ("≈ $0.0012 a story", "≥" when it lists only
-one side of the tokens), cheapest first. `browser({ kinds?, kind? })` is the whole list, and `models(kind)`,
-`prices(model)`, `priceText(model)`, `rank(model)` and `costFor(model, job)` the data underneath.
+**AI → Models** lists every model of each kind across your providers, with its prices. Search it, and sort it by price or
+name.
 
 **Errors** have a code: `not_configured` (no providers yet), `unknown_model` (no model named, or no provider by that
 name), `not_supported` (that provider type doesn't do this kind), `provider` (the provider's own error, its message
@@ -261,17 +258,18 @@ What it adds to `pb_hooks` and page code: [LLM JavaScript API](/docs/reference/j
 | With | What happens |
 |---|---|
 | [LLM Chat](/docs/extensions/llm-chat) | Stored conversations on top of `llm.text/v1`: `$llm.chat.new()`, `$llm.chat.open(id).sendAsync(text)`. |
-| [Settings](/docs/extensions/settings) | Settings → Extensions → LLM is its `settings/v1` section. |
+| [Settings](/docs/extensions/settings) | The providers and limits are its `settings/v1` section `llm`. The AI pages need it. |
 | [API Tokens](/docs/extensions/api-tokens) | A token with the `llm` scope can call the contracts over HTTP, and MCP clients get them as tools. |
-| [Multisite](/docs/extensions/multisite) | Each instance has its own Settings → Extensions → LLM, providers and keys. |
+| [Multisite](/docs/extensions/multisite) | Each instance has its own providers, keys and limits. |
+| [Superdash](/docs/extensions/superdash) | Its **AI** pages: Usage, Providers, Models and Limits. |
 
 ## Example
 
-The example is a PocketBase app with LLM that, once you've added a provider named `vultr` in Settings → Extensions → LLM, answers
+The example is a PocketBase app with LLM that, once you've added a provider named `vultr` in AI → Providers, answers
 one question at start-up and logs it.
 
 ```go
-// Command example is a PocketBase app with the llm extension. Add a provider named "vultr" in Settings → Extensions → LLM (or
+// Command example is a PocketBase app with the llm extension. Add a provider named "vultr" in AI → Providers (or
 // change the model below), run `go run . serve`, and watch the log for "llm: answer".
 package main
 

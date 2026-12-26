@@ -6,12 +6,12 @@ one. This extension receives those reports, so your app knows which addresses to
 [Bulk mail](https://pocketone.dev/docs/bulk-mail), an address that bounced for good or complained is never sent another campaign.
 
 Every PocketOne app has it; it waits until your app sends through SES. Sending itself goes
-through SES's SMTP server, set on **Settings → Mail settings** ([Setting up email with AWS SES](https://pocketone.dev/docs/guides/ses)).
+through SES's SMTP server, set on **Mail → Sender and server** ([Setting up email with AWS SES](https://pocketone.dev/docs/guides/ses)).
 
 ## Where the settings are
 
-Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **Amazon SES** in the sidebar, under
-**Extensions**. When your mail server is SES's, **Mail settings** links to it too.
+Open your app's dashboard at `https://<your app>/_/`, click **Mail** in the sidebar, then the
+**Amazon SES** tab.
 
 | Setting | What it does |
 |---|---|
@@ -21,7 +21,7 @@ Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then *
 Click **Save** after changing them.
 
 The endpoint starts with your **Application URL**. If that's a separate site AWS can't reach your app through, set your
-app's address on **Settings → Extensions → API URL** first.
+app's address on **Site → API URL** first.
 
 ## Connect SES
 
@@ -38,8 +38,8 @@ AWS has to reach the endpoint, so this works on your live app, not on `localhost
 
 ## Check that it works
 
-Below the settings, **Amazon SES bounce reporting** lists these steps with a mark for each: done, to do, waiting or
-failed. Tick the ones done in the AWS console yourself; your app sees the others. Then click **Send test bounce**: your
+Below the settings, **Bounce reporting** lists these steps with a mark for each: done, to do, waiting or
+failed. Click **Mark as done** on the ones you did in the AWS console; your app sees the others. Then click **Send test bounce**: your
 app mails SES's bounce simulator, which bounces every message without hurting your sending reputation. Within a minute
 or so the bounce comes back and the last step turns done. If it doesn't within five minutes, the step says what to
 check.

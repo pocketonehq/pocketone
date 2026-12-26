@@ -47,8 +47,8 @@ Three layers, each on top of the one before:
 
 1. **Extension defaults**, registered in Go (`accessv1.AddDefault`).
 2. **`pocketone.yaml`**, under `access: rows:`.
-3. **Settings → Extensions → Access**, in the app's dashboard (`/_/`): a switch for each default and `pocketone.yaml`
-   row, and **More rows**, one per line.
+3. **Access → Who can do what**, in the app's dashboard (`/_/`): a checkbox for each default and `pocketone.yaml` row, and
+   **More rows**, one per line.
 
 ```yaml
 access:
@@ -65,10 +65,10 @@ access:
 | `who` | An auth collection's name, or `*` for every auth collection. Not `_superusers`: they hold everything already. |
 | `where` | Optional. A PocketBase filter run against the caller's own record, the syntax of API rules: `role = 'admin'`, `roles.name ?= 'billing_admin'`, `verified = true`. Needs one collection, not `*`. |
 | `grant` | Scopes, each optionally ending in `@all`. |
-| `id` | Optional; names the row so Settings can switch it off (default `yaml.<n>`). |
-| `description` | Shown in Settings. |
+| `id` | Optional; names the row so the dashboard can switch it off (default `yaml.<n>`). |
+| `description` | Shown in the dashboard. |
 
-In Settings, a row is a line: `who [where filter] => grant, grant`, such as
+There, a row is a line: `who [where filter] => grant, grant`, such as
 `users where role = 'support' => billing:read`. A row whose collection isn't an auth collection, whose filter doesn't run
 or whose grants aren't scopes is refused when saved, and a bad `pocketone.yaml` row stops the app at start.
 
@@ -76,12 +76,12 @@ or whose grants aren't scopes is refused when saved, and a bad `pocketone.yaml` 
 
 #### `access:`
 
-The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Extensions → Access adds rows and switches these off.
+The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Access → Who can do what adds rows and switches these off.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `enabled` | bool |  | On unless false. Off, only superusers hold anything. |
-| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Extensions → Access. |
+| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Access → Who can do what. |
 
 ## Use
 
@@ -108,18 +108,19 @@ accessv1.AddDefault(app, "billing", accessv1.Default{
 
 ## Integrations
 
-- [Settings](https://pocketone.dev/docs/contracts/settings/v1): the **Access** section.
-- [KV](https://pocketone.dev/docs/extensions/kv): Settings → Extensions → Access is stored at `_access/settings`.
+- [Settings](https://pocketone.dev/docs/extensions/settings): the page's form is a settings/v1 section, so the CLI and agents can change it too. The
+  page needs it.
+- [KV](https://pocketone.dev/docs/extensions/kv): what the page saves is stored at `_access/settings`.
 - [API tokens](https://pocketone.dev/docs/extensions/api-tokens): an OAuth consent screen offers only the contract scopes the account holds.
 - [MCP](https://pocketone.dev/docs/extensions/mcp): `tools/list` shows each caller only the contract tools its grants allow.
+- [Superdash](https://pocketone.dev/docs/extensions/superdash): the dashboard with the **Access → Who can do what** page.
 
 ## Example
 
 The example app gives users with `role = 'billing_admin'` refunds, on top of the defaults.
 
 ```go
-// Command example is a PocketBase app whose policy gives billing admins refunds. Run `go run . serve`, then open
-// Settings → Extensions → Access in the dashboard.
+// Command example is a PocketBase app whose policy gives billing admins refunds. Run it with `go run . serve`.
 package main
 
 import (

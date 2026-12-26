@@ -13,8 +13,8 @@ In this order of preference:
    extension then stands in for the current provider (a default steps aside; otherwise `providers:` in
    `pocketone.yaml` picks).
 2. **Extend an existing contract.** These leave its promise unchanged: provide it alongside others, for contracts that
-   take a chain (`mail.fallback/v1`); decorate whatever provides it (`Contract.Wrap`); add or replace `pocketone`
-   commands through [`cli.commands/v1`](https://pocketone.dev/docs/contracts/cli.commands/v1); give it a dashboard screen (`Contract.UI`). If the
+   take a chain (`mail.fallback/v1`); decorate whatever provides it (`Contract.Wrap`); or add or replace `pocketone`
+   commands through [`cli.commands/v1`](https://pocketone.dev/docs/contracts/cli.commands/v1). If the
    promise itself has to change, add `vN+1` beside `vN`, reviewed with the contract's owners. A published `vN` never
    changes what it promises.
 3. **Add a new contract only when none fits.** Keep it small and name it for what it does (`mail.fallback/v1`), not
@@ -173,12 +173,6 @@ the contract. An extension that wants its users to hold a scope out of the box s
 
 After changing a contract interface, run `go generate ./...` in `ext/contracts`, then
 `go run ./.github/extensions contracts` and `go run ./.github/extensions check`.
-
-## A dashboard screen
-
-A contract can bring its own dashboard screen (`Contract.UI(name, fsys)`): it shows on every app that provides the
-contract, whichever extension does, and calls only the contract's API. settings/v1's pages under Settings → Extensions work this
-way.
 
 ## Next
 

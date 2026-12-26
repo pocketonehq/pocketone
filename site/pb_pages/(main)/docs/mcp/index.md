@@ -87,7 +87,7 @@ Anyone who can sign in to your app can connect an agent, with their own rights. 
 
 ## Disconnect an agent
 
-Each connection is an [API token](/docs/tokens) named `<client> (OAuth)`. Open **Settings → Extensions → API tokens**,
+Each connection is an [API token](/docs/tokens) named `<client> (OAuth)`. Open **Access → API tokens**,
 find the one with the `oauth: <client id>` label, and click **Revoke**.
 
 ## Paste a token instead

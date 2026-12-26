@@ -143,14 +143,14 @@ Job statuses.
 ```go
 var (
 	ErrNotConfigured = &extkit.Error{Code: "not_configured", Status: 503,
-		Message: "no providers yet: add one in Settings → Extensions → LLM, then name a model as provider/model"}
+		Message: "no providers yet: add one in AI → Providers, then name a model as provider/model"}
 	ErrUnknownModel = &extkit.Error{Code: "unknown_model", Status: 400,
 		Message: "no such model: name one as provider/model from this kind's models list"}
 	ErrNotSupported = &extkit.Error{Code: "not_supported", Status: 400, Message: "that provider doesn't do this"}
 	ErrProvider     = &extkit.Error{Code: "provider", Status: 502, Message: "the provider answered with an error"}
-	// ErrLimit: a limit in Settings → Extensions → LLM refused the call before it reached the provider. Each refusal says which
+	// ErrLimit: a limit in AI → Limits refused the call before it reached the provider. Each refusal says which
 	// limit and when its window resets ("try again after 00:00 UTC").
-	ErrLimit = &extkit.Error{Code: "limit", Status: 429, Message: "a limit in Settings → Extensions → LLM refused this call"}
+	ErrLimit = &extkit.Error{Code: "limit", Status: 429, Message: "a limit in AI → Limits refused this call"}
 	// ErrTimeout: the provider didn't answer in time and the request was cancelled. Its message names the model and
 	// what ran out: a streamed answer that went quiet ("the provider sent nothing for 10s"), or the call's time limit
 	// ("no answer in 3m0s"). Worth a retry, unlike a bad answer. A caller's own deadline or cancellation (a Go
@@ -167,7 +167,7 @@ Errors every llm.\* contract may answer. A provider's own error comes back as Er
 var AllKinds = []string{KindText, KindImage, KindSpeech, KindTranscribe, KindAlign, KindMusic, KindVideo, KindEmbed}
 ```
 
-AllKinds lists every kind, in Settings → Extensions → LLM's order.
+AllKinds lists every kind, in the order the dashboard has them.
 
 ### Functions
 
@@ -307,7 +307,7 @@ JobRef names a job, for get.
 ```go
 type ModelInfo struct {
 	ID       string   `json:"id"`       // "provider/model", what a call names
-	Provider string   `json:"provider"` // the provider's name in Settings → Extensions → LLM
+	Provider string   `json:"provider"` // the provider's name in AI → Providers
 	Type     string   `json:"type"`     // the provider's type: vultr, cloudflare, openrouter, openai
 	Name     string   `json:"name,omitempty"`
 	Kinds    []string `json:"kinds"`
@@ -338,7 +338,7 @@ ModelInfo is one model, as each contract's models operation lists it. Every fiel
 ```go
 type Models struct {
 	Models []ModelInfo `json:"models"`
-	// SetupURL is the dashboard page where the app's admins add providers ("#/settings/extensions/llm"), to send someone
+	// SetupURL is the dashboard page where the app's admins add providers ("/_/llm/providers"), to send someone
 	// to when Models is empty; "" when there's none.
 	SetupURL string `json:"setupUrl,omitempty"`
 	// Failed are the providers whose models couldn't be listed, so Models is missing theirs. It's not an error: Models
@@ -359,7 +359,7 @@ type ModelsInput struct {
 }
 ```
 
-ModelsInput narrows a models operation to one provider (its name in Settings → Extensions → LLM).
+ModelsInput narrows a models operation to one provider (its name in AI → Providers).
 
 <a id="go-options"></a>
 
@@ -395,7 +395,7 @@ Price is one of a model's prices: USD per Unit, one of the Unit constants. A pri
 
 ```go
 type ProviderFailure struct {
-	Provider string `json:"provider"` // its name in Settings → Extensions → LLM
+	Provider string `json:"provider"` // its name in AI → Providers
 	Error    string `json:"error"`    // what went wrong, for a person to read
 }
 ```

@@ -7,7 +7,7 @@ source: "ext/contracts/llm/embed/v1/README.md"
 
 # llm.embed/v1
 
-A model turns texts into vectors, one per text, for search by meaning. Every call names its model as `provider/model`: a provider the app's admins added in Settings → Extensions → LLM, a slash, and
+A model turns texts into vectors, one per text, for search by meaning. Every call names its model as `provider/model`: a provider the app's admins added in AI → Providers, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](/docs/types/llm/call/v1).
 
@@ -74,7 +74,7 @@ Returns one vector per input text, in order.
 
 ### models
 
-Lists the embedding models of every provider in Settings → Extensions → LLM.
+Lists the embedding models of every provider in AI → Providers.
 
 | | |
 |---|---|
@@ -196,7 +196,7 @@ type Embed interface {
 	//
 	//op: POST embed
 	Embed(ctx context.Context, a extkit.Auth, in EmbedInput) (Result, error)
-	// Models lists the embedding models of every provider in Settings → Extensions → LLM.
+	// Models lists the embedding models of every provider in AI → Providers.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)

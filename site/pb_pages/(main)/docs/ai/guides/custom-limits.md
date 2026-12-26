@@ -7,7 +7,7 @@ source: "ext/llm/docs/guides/custom-limits.md"
 
 # Custom limits
 
-The [limits in Settings → Extensions → LLM](/docs/ai/guides/limits) cover how much the app, each user and each guest may spend per day or month.
+The [limits in AI → Limits](/docs/ai/guides/limits) cover how much the app, each user and each guest may spend per day or month.
 Anything that depends on your app, such as a user's plan, credits they bought, or the team they belong to, goes in your
 own code, in two hooks every model call passes through:
 
@@ -16,7 +16,7 @@ own code, in two hooks every model call passes through:
 - **`$llm.onCallDone`** runs after a call that reached a provider, with what it used and cost. It can't refuse; the
   call has happened.
 
-The limits in Settings → Extensions → LLM are themselves an `onCall` handler, built in. Yours run before it, so the built-in limits
+The limits in AI → Limits are themselves an `onCall` handler, built in. Yours run before it, so the built-in limits
 count the model and the user your code settled on.
 
 Bind them once, when the app starts: in a hook file in TypeScript, or in your build's Go code. The Go hooks are
@@ -262,7 +262,7 @@ llmc.OnCall(app).BindFunc(func(e *llmc.CallEvent) error {
 
 Counting every guest under one subject of your own makes their shared total one `spent` call. The ledger then shows
 `guests` instead of each guest's id; keep the subject as it is if you'd rather see each one. Only set `guestsCapped`
-when your code really does cap what guests spend. Otherwise add the limit in Settings → Extensions → LLM.
+when your code really does cap what guests spend. Otherwise add the limit in AI → Limits.
 
 ## Order and the built-in limits
 

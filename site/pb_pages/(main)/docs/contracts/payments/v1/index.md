@@ -69,9 +69,9 @@ func (*Extension) Migrations() []extkit.Migration {
 ```
 
 Declare `Implements: extkit.IDs("payments/v1")`. Keep the processor's keys and mode in a
-[settings/v1](/docs/contracts/settings/v1) section with `Fields`: it gets a page under **Settings → Extensions** with
-no JS of your own. Return that page from `Info` as `SetupURL: "#/settings/extensions/<name>"`, so Billing links to it
-and shows the webhook URL there. Test `ParseWebhook` against webhooks recorded from the processor's sandbox.
+[settings/v1](/docs/contracts/settings/v1) section, and give it a page in a
+[dashboard page](/docs/contracts/superdash.pages/v1). Return that page from `Info` as `SetupURL: "/_/<name>/"`, so
+Billing links to it. Test `ParseWebhook` against webhooks recorded from the processor's sandbox.
 
 ## Extensions
 
@@ -337,7 +337,7 @@ type Info struct {
 	Sandbox          bool   `json:"sandbox"`          // test mode, test keys
 	Configured       bool   `json:"configured"`       // has the keys it needs
 
-	// SetupURL is the dashboard page where its keys are set ("#/settings/extensions/stripe"). Billing links to it, and
+	// SetupURL is the dashboard page where its keys are set ("/_/stripe/"). Billing links to it, and
 	// shows the webhook URL there. Empty when it has none.
 	SetupURL string `json:"setupUrl,omitempty"`
 }

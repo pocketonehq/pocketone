@@ -52,7 +52,7 @@ const (
 	SourceFixed    = "fixed"    // the superusers row
 	SourceDefault  = "default"  // an extension's default (Extension names it)
 	SourceYAML     = "yaml"     // pocketone.yaml's app `access:`
-	SourceSettings = "settings" // Settings → Extensions → Access
+	SourceSettings = "settings" // Access → Who can do what
 )
 ```
 
@@ -97,7 +97,7 @@ SuperuserRow is fixed: superusers hold every scope, reaching every owner. Nothin
 func AddDefault(app core.App, extension string, d Default)
 ```
 
-AddDefault registers extension's default row on app. A superuser may switch it off in Settings → Extensions → Access.
+AddDefault registers extension's default row on app. A superuser may switch it off in Access → Who can do what.
 
 ### Types
 

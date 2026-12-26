@@ -88,6 +88,7 @@ the old store aren't copied.
 | [ses](/docs/extensions/ses) | requires |
 | [sitemap-xml](/docs/extensions/sitemap-xml) | requires |
 | [stripe](/docs/extensions/stripe) | requires |
+| [superdash](/docs/extensions/superdash) | requires |
 
 <!-- /contracts:index -->
 

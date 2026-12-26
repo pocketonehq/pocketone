@@ -157,12 +157,14 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [mail.suppression/v1](https://pocketone.dev/docs/contracts/mail.suppression/v1): Addresses an app must not send bulk mail to, the topics each unsubscribed from, and the unsubscribe and preferences links in every bulk message.
 - [mcp/v1](https://pocketone.dev/docs/contracts/mcp/v1): The app's MCP endpoint at /mcp, with every provided contract's operations as tools.
 - [oauth/v1](https://pocketone.dev/docs/contracts/oauth/v1): The app's OAuth 2.1 authorization server, so the CLI and MCP clients can sign in.
+- [pages/v1](https://pocketone.dev/docs/contracts/pages/v1): Another site made of Pages files, beside the app's own, from files built into extensions and a folder of the app's.
 - [payments/v1](https://pocketone.dev/docs/contracts/payments/v1): What a payment processor does for an app (checkout, portal, subscriptions, refunds, webhooks), one interface for Stripe, Paddle, Creem and the rest.
 - [remote/v1](https://pocketone.dev/docs/contracts/remote/v1): Remote control of an app: whoami, status, restart, logs. The base every client starts from.
 - [robotstxt/v1](https://pocketone.dev/docs/contracts/robotstxt/v1): The app's /robots.txt, built from rules any extension or pb_hooks file adds, plus the app's private paths and whether it may be indexed at all.
 - [runtime/v1](https://pocketone.dev/docs/contracts/runtime/v1): What runs a multisite host's instances (as isolates, in containers): one per host.
 - [settings/v1](https://pocketone.dev/docs/contracts/settings/v1): The settings an app's admins change for its extensions, one API for all of them.
 - [sitemapxml/v1](https://pocketone.dev/docs/contracts/sitemapxml/v1): The app's /sitemap.xml, built from URL sources any extension or pb_hooks file adds.
+- [superdash.pages/v1](https://pocketone.dev/docs/contracts/superdash.pages/v1): The pages an extension adds to Superdash, the dashboard at /_/: items in the sidebar, tabs and pages of its own.
 - [templates/v1](https://pocketone.dev/docs/contracts/templates/v1): An extension's own pages as Go templates a project can eject and edit.
 - [tls/v1](https://pocketone.dev/docs/contracts/tls/v1): The TLS of a multisite host's listener: automatic certificates instead of certificate files.
 - [vacuum/v1](https://pocketone.dev/docs/contracts/vacuum/v1): Compacting an app's databases so freed space goes back to the disk, and when it last happened.
@@ -182,7 +184,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 
 ## Extensions: Standard extensions
 
-- [Access](https://pocketone.dev/docs/extensions/access): The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds rows in Settings.
+- [Access](https://pocketone.dev/docs/extensions/access): The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds rows in the dashboard.
 - [Amazon SES](https://pocketone.dev/docs/extensions/ses): Amazon SES bounces and complaints, received through SNS and raised as mail feedback events.
 - [API Tokens](https://pocketone.dev/docs/extensions/api-tokens): Long-lived API tokens with scopes.
 - [API URL](https://pocketone.dev/docs/extensions/api-url): One setting for the address this app is reached at, for links and webhook addresses, when the Application URL is a separate site.
@@ -251,6 +253,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Extension Kit](https://github.com/pocketonehq/pocketone/blob/main/ext/extkit/extkit.go)
 - [Mail Trap](https://pocketone.dev/docs/extensions/mailtrap): Dev mode: mail from an app without SMTP lands in a built-in inbox.
 - [Standard Set](https://pocketone.dev/docs/extensions/standard): The extensions every PocketOne app has, as one set a host configures.
+- [Superdash](https://pocketone.dev/docs/extensions/superdash): A dashboard at /_/ that superusers and your app's own users sign in to. Extensions and your app can add pages. An early version.
 
 ## Go API: PocketBase
 
@@ -321,6 +324,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [LLM](https://pocketone.dev/docs/reference/javascript/llm): Every function and type LLM adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [MCP](https://pocketone.dev/docs/reference/javascript/mcp): Every function and type MCP adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [Pages](https://pocketone.dev/docs/reference/javascript/pages): Every function and type Pages adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
+- [Superdash](https://pocketone.dev/docs/reference/javascript/superdash): Every function and type Superdash adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [llms.txt](https://pocketone.dev/docs/reference/javascript/llms-txt): Every function and type llms.txt adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [robots.txt](https://pocketone.dev/docs/reference/javascript/robots-txt): Every function and type robots.txt adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [sitemap.xml](https://pocketone.dev/docs/reference/javascript/sitemap-xml): Every function and type sitemap.xml adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
@@ -416,7 +420,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 ## AI in your app: How it works
 
 - [Search and RAG](https://pocketone.dev/docs/ai/guides/search): Retrieval-augmented generation (RAG) and hybrid search over your own content: knowledge bases (buckets) filled from files, web pages, Git repositories and collections, and enrich to ground any $llm call in them.
-- [Limits](https://pocketone.dev/docs/ai/guides/limits): Cap what your app spends on models: limits in Settings → Extensions → LLM for the whole app, each user, each guest and all guests together, by dollars, tokens or calls, per UTC day or month.
+- [Limits](https://pocketone.dev/docs/ai/guides/limits): Cap what your app spends on models: limits in AI → Limits for the whole app, each user, each guest and all guests together, by dollars, tokens or calls, per UTC day or month.
 - [Users and guests](https://pocketone.dev/docs/ai/guides/users-and-guests): $llm.for(ctx) counts a page's model calls for its signed-in user or its guest, so per-user and per-guest limits apply; how guests are told apart, and how to handle a refused call.
 - [Spend and the ledger](https://pocketone.dev/docs/ai/guides/spend): Every model call is recorded: $llm.ledger tells you what's left of each limit, what a user or guest has spent, and where the money goes, by model, kind, person or day.
 

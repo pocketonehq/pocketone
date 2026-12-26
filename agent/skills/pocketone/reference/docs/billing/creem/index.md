@@ -18,8 +18,8 @@ The module is `pocketone.dev/ext/creem`.
 
 ## Keys
 
-Open your app's dashboard at `https://<your app>/_/`, click **Settings** in the main menu, then **Creem** under
-**Extensions** in the sidebar.
+Open your app's dashboard at `https://<your app>/_/`, click **Billing** in the sidebar, then the
+**Creem** tab.
 
 | Setting | Where to find it |
 |---|---|

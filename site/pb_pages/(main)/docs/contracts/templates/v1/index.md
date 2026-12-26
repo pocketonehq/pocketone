@@ -60,6 +60,7 @@ templatesv1.Contract.Provide(app, myTemplates)
 |---|---|
 | [templates](/docs/extensions/templates) | provides |
 | [oauth-server](/docs/extensions/oauth-server) | works with |
+| [superdash](/docs/extensions/superdash) | works with |
 
 <!-- /contracts:index -->
 

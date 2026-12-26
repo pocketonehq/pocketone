@@ -86,6 +86,7 @@ the old store aren't copied.
 | [ses](../../../../ext/ses/README.md) | requires |
 | [sitemap-xml](../../../../ext/sitemap-xml/README.md) | requires |
 | [stripe](../../../../ext/stripe/README.md) | requires |
+| [superdash](../../../../ext/superdash/README.md) | requires |
 
 <!-- /contracts:index -->
 

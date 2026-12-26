@@ -82,6 +82,7 @@ the old store aren't copied.
 | [ses](https://pocketone.dev/docs/extensions/ses) | requires |
 | [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | requires |
 | [stripe](https://pocketone.dev/docs/extensions/stripe) | requires |
+| [superdash](https://pocketone.dev/docs/extensions/superdash) | requires |
 
 <!-- /contracts:index -->
 

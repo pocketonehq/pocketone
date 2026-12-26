@@ -77,3 +77,4 @@
 - [Extension Kit](https://github.com/pocketonehq/pocketone/blob/main/ext/extkit/extkit.go)
 - [Mail Trap](/docs/extensions/mailtrap)
 - [Standard Set](/docs/extensions/standard)
+- [Superdash](/docs/extensions/superdash)

@@ -3,7 +3,7 @@
 
 A PocketOne extension is Go code compiled into your build. There are two kinds, by where they run:
 
-- **App extensions** add to an app: Go routes, PocketBase hooks, collections, admin dashboard screens, a JS API for
+- **App extensions** add to an app: Go routes, PocketBase hooks, collections, dashboard pages, a JS API for
   `pb_hooks`, contracts other extensions use. They run on every app: a standalone app, or each instance of a
   multisite host. Almost every extension is one.
 - **Host extensions** add to a multisite host, the process that serves many instances: request gates (firewall, rate
@@ -234,14 +234,12 @@ extension's.
 
 ## Admin settings
 
-Settings an app's superusers change in the dashboard go through the [settings/v1](https://pocketone.dev/docs/contracts/settings/v1)
-contract. You register a section with its fields, and the dashboard makes the page: listed by its title under
-**Extensions** in the Settings sidebar, with the form, **Save** and **Test**. The CLI, MCP and the HTTP API read and
-change the same settings. You write no route and no JavaScript.
+Settings an app's superusers change go through the [settings/v1](https://pocketone.dev/docs/contracts/settings/v1) contract. You
+register a section with its fields, and the HTTP API and MCP read, change and test it. You write no route.
+[Superdash](https://pocketone.dev/docs/extensions/superdash) draws the form from the fields, on a page you add with two short files
+([Dashboard pages](#dashboard-pages)).
 
-![An extension's settings page: a switch, a webhook URL and a token, with Test and Save](https://pocketone.dev/docs/screenshots/dashboard-extension-settings.webp)
-
-This is the whole extension behind that page, `signupalert.go`. It posts to a webhook when someone signs up:
+This is a whole extension with settings, `signupalert.go`. It posts to a webhook when someone signs up:
 
 ```go
 // Package signupalert is an example extension with admin settings: it posts to a webhook when someone signs up.
@@ -250,11 +248,9 @@ package signupalert
 import (
 	"bytes"
 	"context"
-	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"net/http"
 	"net/url"
 	"strings"
@@ -281,9 +277,6 @@ type Settings struct {
 
 // Section is `signup-alert:` in pocketone.yaml.
 var Section = extkit.NewSection(Name, Settings{}, "Posts to a webhook when someone signs up.")
-
-//go:embed ui
-var uiFiles embed.FS
 
 // Extension posts to a webhook when someone signs up.
 type Extension struct{}
@@ -324,11 +317,6 @@ func (*Extension) Register(app core.App, cfg extkit.Config) error {
 			}
 		})
 		return e.Next()
-	})
-	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
-		ui, _ := fs.Sub(uiFiles, "ui")
-		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: ui})
-		return se.Next()
 	})
 	return nil
 }
@@ -464,12 +452,20 @@ cd ext/settings
 go run ./example serve --dir=/tmp/signup-alert
 ```
 
-Sign in at `http://127.0.0.1:8090/_/` as `admin@example.com` / `password` and open **Settings → Extensions → Signup
-alert**. The program around it is [`ext/settings/example`](https://github.com/pocketonehq/pocketone/blob/main/ext/settings/example/main.go).
+Then read its settings as `admin@example.com` / `password`:
+
+```bash
+TOKEN=$(curl -s http://127.0.0.1:8090/api/collections/_superusers/auth-with-password \
+  -H 'Content-Type: application/json' \
+  -d '{"identity":"admin@example.com","password":"password"}' | jq -r .token)
+curl -H "Authorization: $TOKEN" "http://127.0.0.1:8090/api/_c/settings/v1/get?extension=signup-alert"
+```
+
+The program around it is [`ext/settings/example`](https://github.com/pocketonehq/pocketone/blob/main/ext/settings/example/main.go).
 
 What each part does:
 
-- **`Info`** describes the page. Each field's `Key` is a key of the JSON that `Get` returns and `Save` receives. The
+- **`Info`** describes the settings. Each field's `Key` is a key of the JSON that `Get` returns and `Save` receives. The
   field types, and what each does, are in [the contract's README](https://pocketone.dev/docs/contracts/settings/v1#provide) and
   [settings.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/settings/v1/settings.go). A field that only matters while a switch is on names that
   switch in `ShowIf` (Litestream's S3 fields do). `Info` is called when you register, before the database is
@@ -505,13 +501,11 @@ To fix one value and leave the others editable, give that field the type `FieldR
 
 An extension that plugs into another's feature, such as a payment processor for Billing, still has a page of its own.
 The two meet in a contract: a processor gives its page's address in `payments/v1`'s `SetupURL`, and Billing links to it.
-A feature with screens of its own draws its form there with `window.pocketone.settings.mount("<extension>")`.
 
-### A line on a PocketBase page
+### A line on another settings page
 
-Keep forms and setup steps on your own page. When your extension changes what **Settings → Application** or **Settings → Mail settings** does, or
-needs setting up because of what's set there, it can show one line under that page's form, with a link to your page
-if the section has one. Give the section a `Notices` method:
+When your extension changes what the app's own settings or mail settings do, or needs setting up because of what's set
+there, give the section a `Notices` method. The section's `notices` in the API then say so:
 
 ```go
 // Notices implements settingsv1.Noticer.
@@ -523,116 +517,32 @@ func (s section) Notices(ctx context.Context) ([]settingsv1.Notice, error) {
 }
 ```
 
-`settingsv1.PageOf("billing")` puts the line on another extension's settings instead, for something they depend on. `Copy` adds a
-value with a copy button: Billing gives each processor its webhook URL that way.
+`settingsv1.PageOf("billing")` is for another extension's settings, for something they depend on. `Copy` adds a value to
+copy: Billing gives each processor its webhook URL that way. The text is plain, a sentence or two. Superdash doesn't
+show these lines yet.
 
-The text is plain, a sentence or two. The dashboard adds the puzzle icon, your section's title and the link, and asks
-again after the page is saved. [Amazon SES](https://github.com/pocketonehq/pocketone/blob/main/ext/ses/settings.go) and [Mail Relay](https://github.com/pocketonehq/pocketone/blob/main/ext/mailrelay/settings.go) do this.
+## Dashboard pages
 
-When only the host can change what your extension does, as with Mail Relay, leave out `Fields`: the section gets no page
-in the instance's dashboard, and the line has no link.
-
-### More than fields
-
-To add to the form, such as a status line, listen for `mount:settingsSection:<extension>` in a dashboard script and
-append to its element. This is the example's `ui/main.js`, which `Register` adds to `se.UIExtensions`:
-
-```js
-// Shows what the webhook receives, under the Signup alert form.
-document.addEventListener("mount:settingsSection:signup-alert", (e) => {
-    e.detail.append(
-        t.p({ className: "txt-hint m-t-sm" }, "Each alert is a POST with this body:"),
-        t.pre({}, t.code({}, '{"event": "signup", "user": "<the new user\'s id>"}')),
-    );
-});
-```
-
-The element fires `saved` after each save, so a status line can refresh itself
-([vacuum's](https://github.com/pocketonehq/pocketone/blob/main/ext/vacuum/ui/main.js) shows its last and next run).
-
-### A page you draw yourself
-
-When a form can't hold it (LLM's list of providers, each with its own key; the list of API tokens), draw the page in a
-dashboard script and register it under your extension's name:
-
-```js
-((window.pocketone ||= {}).settingsPages ||= {})["hello"] = {
-    title: "Hello",
-    draw: () => t.p({}, "Everything between the breadcrumbs and the footer."),
-};
-```
-
-It's listed by its title under **Settings → Extensions**, at `#/settings/extensions/hello`. `draw` runs each time the page
-opens and returns one element; the sidebar, breadcrumbs and footer are drawn for you. Declare
-`WorksWith: extkit.IDs("settings/v1")`: without a provider of it, the page isn't shown.
-
-Settings on a page like this still go through `settings/v1`: register the section without `Fields` and call its API from
-your page, as [llm](https://github.com/pocketonehq/pocketone/blob/main/ext/llm/ui/main.js) does. A page with no settings, such as
-[API tokens](https://github.com/pocketonehq/pocketone/blob/main/ext/api-tokens/ui/main.js), needs no section.
-
-A feature with [screens of its own](#adding-a-page) keeps its settings with them, so everything about it is in one place.
-Register an `href` in place of `draw`, and **Settings → Extensions** links to them:
-
-```js
-((window.pocketone ||= {}).settingsPages ||= {})["hello"] = { title: "Hello", href: "#/hello/settings" };
-```
-
-## Admin screens: `UIExtensions`
-
-### Where it goes
-
-Take the first that fits:
-
-1. **A setting, or something an admin does rarely:** your extension's page under **Settings → Extensions**
-   ([Admin settings](#admin-settings)). Most need no JavaScript. An extension that plugs into another's feature, such as
-   a payment processor for Billing, has its page here too
-   ([how the two meet](#an-extension-for-another-ones-feature)). That includes a tool for the app's own pages, however
-   much there is to set up: LLM and Search each have one page with tabs.
-2. **A place people work and come back to** (campaigns, invoices): a page of its own with a link in the header, as
-   below. Its settings are one of its screens, and Settings → Extensions
-   [links to them](#a-page-you-draw-yourself).
-3. Otherwise, leave it out of the dashboard.
-
-As well as any of these, an extension that changes what **Settings → Application** or **Settings → Mail settings** does, or needs
-setting up because of what's set there, can show [one line on it](#a-line-on-a-pocketbase-page).
-
-Don't add anything else to a PocketBase page: no forms, setup steps or lists, and no changes to its controls or styles.
-Admins then know which screens are PocketBase's and where to find an extension's. `go run ./.github/extensions check`
-fails when a script in `ext/` names a PocketBase screen's `mount:` or `unmount:` event, or selects one by its `data-pb`
-attribute.
-
-### Adding a page
-
-The dashboard loads extensions before it starts its router:
-- Each extension is a named file system served at `/_/extensions/<name>/`.
-- Every extension's `main.js` is bundled into `/_/extensions.js`.
-
-Add yours in the same `OnServe` hook:
+An extension's pages in the dashboard, [Superdash](https://pocketone.dev/docs/extensions/superdash), are a folder of
+[Pages](https://pocketone.dev/docs/extensions/pages) files, `ext/<name>/superdash/`, served under `/_/<name>/`. Its `+superdash.ts` gives the
+pages an item in the sidebar and tabs. Embed the folder and provide it in `Register`, through
+[superdash.pages/v1](https://pocketone.dev/docs/contracts/superdash.pages/v1):
 
 ```go
-//go:embed ui
-var uiFiles embed.FS
+//go:embed all:superdash
+var superdashFiles embed.FS
 
-ui, _ := fs.Sub(uiFiles, "ui")
-se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: "hello", FS: ui})
+superdashv1.Contract.Provide(app, superdashv1.Folder("reports", superdashFiles, "superdash"))
 ```
 
-`ui/main.js` runs in the dashboard with its UI kit (`t.*`) and globals (`app.routes`, `app.store`, `app.pb`):
+Superdash finds the pages when the app starts, so nothing else lists yours. Declare
+`Implements: extkit.IDs("superdash.pages/v1")`, and keep this in its own file, `superdash.go`.
 
-```js
-// a new page, with a link in the header
-app.routes.superuserOnly("#/hello", async () => {
-    const res = await app.pb.send("/api/hello");
-    return t.div({ className: "page" },
-        t.div({ className: "page-content" }, t.h1({}, "Hello"), t.p({}, `Instance ${res.instance}`)),
-    );
-});
-app.store.headerLinks.push({ href: "#/hello", icon: "ri-emotion-happy-line", label: "Hello" });
-```
-
-- **No build step:** plain JS works. Bundle with Vite if you prefer.
-- **Experimental upstream:** this UI extension API is undocumented and can change between PocketBase releases
-  (`ui/README.md`). Keep `main.js` small, and test it after each upstream update.
+- **Make them tabs of an item that's already there** when one fits, such as `heading: 'Mail'`.
+- **Keep the work in Go**, behind your contract's operations or JS API. The page calls those.
+- **Don't add to PocketBase's own dashboard** (`se.UIExtensions`). Extension pages go in Superdash, and
+  `go run ./.github/extensions check` fails when a script in `ext/` adds to one of its screens. The one
+  exception is Superdash's own link back to it.
 
 ## Host extensions
 
@@ -742,7 +652,7 @@ ext/<name>/
   conformance_test.go  the shared extension test (below)
   modes_test.go     the feature on the real binary, in every mode it runs in (below)
   example/main.go   a minimal program that builds cleanly and shows the feature
-  ui/               optional: admin screens (embedded main.js)
+  superdash.go      optional: provides superdash/, its pages in the dashboard (see Dashboard pages)
   docs/             optional: end-user docs (tutorials, guides), as pages (below)
   blog/             optional: posts for the pocketone.dev blog
 ```

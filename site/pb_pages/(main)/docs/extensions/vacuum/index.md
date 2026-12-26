@@ -27,8 +27,8 @@ extkit.Setup(app, []extkit.Extension{vacuum.New()}, nil, nil)
 
 ## Configure
 
-The app's admins turn it on and set how often in the dashboard, under **Settings → Extensions →
-Vacuum** (a settings/v1 section, so the CLI and agents can change it too). `pocketone.yaml` sets the defaults until
+The app's superusers turn it on and set how often in the dashboard, under **System → Database size** (a settings/v1
+section, so the CLI and agents can change it too). `pocketone.yaml` sets the defaults until
 they do:
 
 ```yaml
@@ -56,8 +56,11 @@ Once on, every `every` while the app serves, Vacuum checks `data.db` and `auxili
 enough free space (PocketBase's own online `VACUUM`; writes wait while it runs). `VACUUM` needs free disk space about the
 size of the database it compacts.
 
-The same section shows its status: whether it's on, how often, the next run, and the last run's bytes given back and
-databases skipped. It's [vacuum/v1](/docs/contracts/vacuum/v1), also on the command line:
+**System → Database size** shows each database's size and the free space in it, the next run, and what the last run gave
+back and skipped. **Compact now** runs it at once, with or without a schedule, and skips a database with too little free
+space like a scheduled run does.
+
+The status is [vacuum/v1](/docs/contracts/vacuum/v1), also on the command line:
 
 ```sh
 pocketone remote vacuum status
@@ -77,8 +80,9 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Extension | How they fit |
 |---|---|
-| [Settings](/docs/extensions/settings) | Its on/off and schedule are a settings/v1 section, in the dashboard, the CLI and for agents. |
-| [Multisite](/docs/extensions/multisite) | A host may compact its instances itself: when it provides [vacuum/v1](/docs/contracts/vacuum/v1) for them, Vacuum steps aside in each instance: the Vacuum section shows the host's status, read-only, with no setting. |
+| [Superdash](/docs/extensions/superdash) | The dashboard with the **System → Database size** page. |
+| [Settings](/docs/extensions/settings) | Its on/off and schedule are a settings/v1 section, in the dashboard, the CLI and for agents. The dashboard page needs it. |
+| [Multisite](/docs/extensions/multisite) | A host may compact its instances itself: when it provides [vacuum/v1](/docs/contracts/vacuum/v1) for them, Vacuum steps aside in each instance: the page shows the host's schedule and last run, with nothing to change. |
 | [Litestream](/docs/extensions/litestream) | A compacted database is a new file to Litestream, so the next replication starts a fresh generation. |
 
 ### Building on Vacuum

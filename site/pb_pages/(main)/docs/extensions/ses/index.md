@@ -28,8 +28,8 @@ A standard extension: every PocketOne app has it, and it stays idle until the ap
 
 ## Configure
 
-**Settings → Extensions → Amazon SES** (settings/v1). The SMTP server itself is set on
-**Settings → Mail settings**; while it's SES's, a line there says whether bounce reporting works and links to this page.
+**Mail → Amazon SES** (settings/v1). The SMTP server itself is set on
+**Mail → Sender and server**; while it's SES's, a line there says whether bounce reporting works and links to this page.
 
 | Setting | |
 |---|---|
@@ -43,7 +43,7 @@ In AWS:
    message (Bulk Mail reads its campaign from them).
 3. Subscribe the SNS endpoint to the topic (HTTPS). The extension confirms the subscription itself.
 
-Below the settings, **Amazon SES bounce reporting** is a checklist of those steps, each marked done, to do, waiting
+Below the settings, **Bounce reporting** is a checklist of those steps, each marked done, to do, waiting
 or failed. The app sees whether its SMTP server is SES's and whether the subscription was confirmed; the AWS console
 steps are ticked by hand. **Send test bounce** sends a message through the app's mail settings to SES's mailbox
 simulator (`bounce@simulator.amazonses.com`, which doesn't count against your reputation); when its bounce comes back
@@ -90,8 +90,9 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 | Extension | How they fit |
 |---|---|
 | [Bulk Mail](/docs/extensions/bulkmail) | Turns permanent bounces and complaints into suppressions, credited to the campaign that sent the message, and sends campaigns only once SES's reporting is verified. |
-| [Settings](/docs/extensions/settings) | The settings are a page of their own, Settings → Extensions → Amazon SES. |
+| [Settings](/docs/extensions/settings) | Reads and saves the settings (settings/v1). |
 | [KV](/docs/extensions/kv) | Required: the settings are stored there. |
+| [Superdash](/docs/extensions/superdash) | Mail → Amazon SES has the settings, the SNS endpoint to copy, and the bounce reporting checklist. |
 
 ## Example
 
@@ -101,7 +102,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Settings → Extensions → Amazon SES shows the SNS endpoint to
+// Then, in the dashboard (admin@example.com / password): Mail → Amazon SES shows the SNS endpoint to
 // subscribe (it has to be reachable from AWS: a tunnel, say, with its address as the Application URL). Add Bulk Mail (ext/bulkmail) to turn the
 // events into suppressions.
 //

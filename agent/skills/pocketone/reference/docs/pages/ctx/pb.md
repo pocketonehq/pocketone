@@ -35,7 +35,8 @@ module.exports = {
   }
   ```
 
-- **Limits:** only `/api/` routes; file uploads through the SDK aren't supported, so use `ctx.app` for those.
+- **Limits:** only `/api/` routes.
+- **Uploads:** pass the files on as a value: `update(id, { avatar: ctx.req.files('avatar') })`.
 
 ## `ctx.pb()` or `ctx.app`?
 
