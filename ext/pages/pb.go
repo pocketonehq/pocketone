@@ -14,6 +14,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
+	"pocketone.dev/ext/extkit"
 )
 
 // ctx.pb(): the bundled synchronous PocketBase JS SDK (see sdk/README.md), with a transport that hands each request
@@ -162,7 +163,11 @@ func filesOf(v any) []*filesystem.File {
 func multipartForm(body io.Reader, files map[string]any) (*io.PipeReader, string) {
 	pr, pw := io.Pipe()
 	w := multipart.NewWriter(pw)
-	go func() { pw.CloseWithError(writeForm(w, body, files)) }()
+	go func() {
+		defer extkit.Recover(nil, "pages: a form's files")
+		defer pw.CloseWithError(io.ErrUnexpectedEOF) // after a panic the reader gets this; otherwise the pipe is closed already
+		pw.CloseWithError(writeForm(w, body, files))
+	}()
 	return pr, w.FormDataContentType()
 }
 

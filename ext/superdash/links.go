@@ -11,6 +11,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+	"pocketone.dev/ext/extkit"
 )
 
 // Where superdash.js posts the token of a link that PocketBase made for its own dashboard: /_/#/auth/confirm-...,
@@ -221,7 +222,9 @@ func (d *dash) setupBackup(e *core.RequestEvent) error {
 	w := multipart.NewWriter(pw)
 	copied := make(chan struct{})
 	go func() {
+		defer extkit.Recover(e.App, "superdash: a backup's upload")
 		defer close(copied)
+		defer pw.CloseWithError(io.ErrUnexpectedEOF) // after a panic the reader gets this; otherwise the pipe is closed already
 		part, err := w.CreateFormFile("file", name)
 		if err == nil {
 			_, err = io.Copy(part, file)
