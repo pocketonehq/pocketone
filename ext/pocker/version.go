@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
+	"pocketone.dev/ext/extkit"
 )
 
 // coreModule is PocketOne's core module path (kept from upstream so upstream merges stay easy).
@@ -13,6 +14,8 @@ const coreModule = "ganigeorgiev.com/pocketbase/pocketbase"
 
 // pseudoRe matches a Go pseudo-version: v0.0.2-0.20261114103928-87f81fd2a1b2 (a commit after v0.0.1).
 var pseudoRe = regexp.MustCompile(`^v?(\d+\.\d+\.\d+)-(?:[0-9A-Za-z.]*\.)?0\.\d{14}-([0-9a-f]{12})$`)
+
+func init() { extkit.PocketOneVersion = Version() }
 
 // Version is the PocketOne version this binary runs, for X-Powered-By ("PocketOne 0.0.2", "Pocker 0.0.2"): the release
 // version a PocketOne release build stamps in (pocketbase.Version), else the PocketOne version a dependent build pins

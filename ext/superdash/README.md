@@ -89,7 +89,7 @@ Superdash's own, for superusers only:
 | System | Requests, Logs, Scheduled jobs, Backups, File storage |
 
 **Light, Dark and Auto**, the three buttons in the header, choose the colors, for this browser. Auto follows the computer. Superusers have links
-to the docs and the versions the app runs at the bottom of every page.
+to the docs and the PocketOne version the app runs at the bottom of every page.
 
 ### Records
 

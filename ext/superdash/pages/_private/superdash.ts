@@ -114,7 +114,7 @@ export function onColor(color: string): string {
 
 /** What the layout draws: the app, the account, the sidebar, and where this page is in it. */
 export function dashboard(ctx: pages.Context) {
-  const { nonce, stock, scheme, pocketbase, pocketone } = ctx.req.event.get('superdash')
+  const { nonce, stock, scheme, version } = ctx.req.event.get('superdash')
   const meta = ctx.app.settings().meta
   const sidebar = menu(ctx)
   const item = sidebar.flatMap((s) => s.items).find((i) => i.current)
@@ -123,8 +123,7 @@ export function dashboard(ctx: pages.Context) {
     nonce,
     stock,
     scheme,
-    pocketbase,
-    pocketone,
+    version,
     appName: meta.appName,
     accent: meta.accentColor || '#1055c9',
     onAccent: onColor(meta.accentColor || '#1055c9'),

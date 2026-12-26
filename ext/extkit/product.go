@@ -13,6 +13,10 @@ var Command = "pocketone"
 // (the stock binary from pocker.Version()).
 var Version = "dev"
 
+// PocketOneVersion is the version of PocketOne the build runs, as the dashboards show it. A product built on PocketOne
+// has its own, [Version]. ext/pocker, which works it out, sets it as the program starts.
+var PocketOneVersion = "dev"
+
 // EnvPrefix starts every environment variable PocketOne reads, in every build: PB_ is PocketBase's own (core), P1_
 // is PocketOne's, and a build on top of PocketOne uses its own prefix for its own variables (PocketHost: PH_).
 // A variable's prefix names the layer that reads it, never the binary's name.

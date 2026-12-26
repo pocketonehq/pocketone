@@ -40,8 +40,7 @@ const head = (level) => ui.header({ title, parents, level }, ...(actions ? [ui.h
 <% if (d.superuser) { -%>
 <footer class="credits">
 <a href="https://pocketone.dev/docs" target="_blank" rel="noopener">Docs</a>
-<% if (d.pocketone) { %><a href="https://github.com/pocketonehq/pocketone/releases" target="_blank" rel="noopener">PocketOne <%= d.pocketone %></a><% } %>
-<a href="https://ganigeorgiev.com/pocketbase/pocketbase/releases" target="_blank" rel="noopener">PocketBase <%= d.pocketbase %></a>
+<a href="https://github.com/pocketonehq/pocketone/releases" target="_blank" rel="noopener">PocketOne <%= d.version %></a>
 </footer>
 <% } -%>
 </div>

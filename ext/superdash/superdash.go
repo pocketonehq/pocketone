@@ -161,8 +161,8 @@ func (d *dash) serve(e *core.RequestEvent) error {
 	if !d.site.Static(path) {
 		page := map[string]any{
 			"nonce": pageHeaders(e), "plugins": d.plugins(), "stock": hasStock(), "scheme": colorScheme(e), "allowMap": func() { allowMap(e) },
-			"pocketbase": pocketBaseVersion, "pocketone": pocketOneVersion(),
-			"lucide": strings.TrimSpace(lucideVersion), "findIcons": func(search string, limit int) map[string]any {
+			"version": version(),
+			"lucide":  strings.TrimSpace(lucideVersion), "findIcons": func(search string, limit int) map[string]any {
 				found, total := findIcons(search, limit)
 				names := make([]any, len(found))
 				for i, icon := range found {
