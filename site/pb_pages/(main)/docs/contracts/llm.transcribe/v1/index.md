@@ -7,7 +7,7 @@ source: "ext/contracts/llm/transcribe/v1/README.md"
 
 # llm.transcribe/v1
 
-A model writes down what's said in audio. Every call names its model as `provider/model`: a provider the app's admins added in AI → Providers, a slash, and
+A model writes down what's said in audio. Every call names its model as `provider/model`: a provider the app's admins added in Settings → AI → Providers, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](/docs/types/llm/call/v1).
 
@@ -75,7 +75,7 @@ Writes down what's said in the audio.
 
 ### models
 
-Lists the transcription models of every provider in AI → Providers.
+Lists the transcription models of every provider in Settings → AI → Providers.
 
 | | |
 |---|---|
@@ -211,7 +211,7 @@ type Transcribe interface {
 	//
 	//op: POST transcribe
 	Transcribe(ctx context.Context, a extkit.Auth, in TranscribeInput) (Result, error)
-	// Models lists the transcription models of every provider in AI → Providers.
+	// Models lists the transcription models of every provider in Settings → AI → Providers.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)

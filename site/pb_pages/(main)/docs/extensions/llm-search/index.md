@@ -15,7 +15,8 @@ documents become chunks that remember their section, lines and record), **embedd
 model (picked for you from your AI providers), and **hybrid search** (semantic search by vector similarity and keyword
 search by BM25, merged). Your app makes the bucket it needs; you fill it in the dashboard, **AI → Search**, with
 **sources**: files, folders and zips you drop, pasted text, web pages and Git repositories it keeps current, or
-collections it keeps in sync. Its **Try a search** and **Try a chat** tabs show what your app gets.
+collections it keeps in sync. **Try it** there searches your buckets, or chats with a model that answers from
+them, to show what your app gets.
 
 The usual use is grounding a model's answer in your content. Name the buckets on a model call (`enrich`) and the best
 passages go into the prompt:
@@ -58,16 +59,17 @@ and its keyword index (the SQLite FTS5 table `_llm_search_fts`) come from its ow
 
 ## Configure
 
-Searching needs an AI provider with embedding models in **AI → Providers** (Vultr's `qwen3-embedding-4b`, say). There's
-nothing else to set:
+Searching needs an AI provider with embedding models in **Settings → AI → Providers** (Vultr's `qwen3-embedding-4b`,
+say). There's nothing else to set:
 
 - **The embedding model** is one for the whole app, so every bucket can be searched together. The first time anything
   needs it, Search picks the cheapest embedding model your providers list and keeps it (in kv, `_llm_search/model`).
-  Change it on the **Embedding model** tab: every bucket is embedded again in the background, with its progress shown there, and
-  search keeps working meanwhile (chunks not yet done are still found by their words). Content added before there's a
-  provider waits, and is embedded once there is one.
+  Change it with **Change the model**, below the list of buckets: every bucket is embedded again in the background, with
+  its progress shown there, and search keeps working meanwhile (chunks not yet done are still found by their words).
+  Content added before there's a provider waits, and is embedded once there is one.
 - **Each bucket** has a title, a description of what belongs in it, and limits: at most 2,000 documents and 50 MB of
-  text. Change them on the bucket's **Settings** tab, where it's also deleted. A document is at most 10 MB, a zip 100 MB.
+  text. Change them with **Settings** in the menu beside the bucket's title, which also has
+  **Delete bucket**. A document is at most 10 MB, a zip 100 MB.
 
 Turn the extension off on a single app with `llm-search: {enabled: false}` in pocketone.yaml (on a host, an instance's
 `extensions.llm-search`); its collections and data stay.
@@ -77,12 +79,12 @@ Turn the extension off on a single app with `llm-search: {enabled: false}` in po
 **In the dashboard.** AI → Search in [Superdash](/docs/extensions/superdash) lists the app's buckets, for superusers:
 
 - A bucket's **Sources** tab shows each source with its size, when it was read, and whether it's ready to search, with
-  **Refresh**, **New version** and **Remove**. It follows along while content is embedded.
+  **Refresh**, **New version** and **Remove** in its menu. It follows along while content is embedded.
 - **Documents** lists what the sources became. Open one to see its text, its chunks, what embedding it cost, and why it
   failed if it did.
-- **Add** takes files, zips and folders, a web page or Git repository, pasted text, or a collection to follow.
-- **Try a search** shows the passages a search finds with their scores, or draws some at random. **Try a chat** answers
-  questions from the buckets you pick, with the passages behind each answer.
+- **Add source** takes files, zips and folders, a web page or Git repository, pasted text, or a collection to follow.
+- **Try it** has two tabs. **Search** shows the passages a search finds with their scores, or some picked at random.
+  **Chat** answers questions from the buckets you pick, with the passages behind each answer.
 
 **Buckets.** `$llm.search.ensure({ name, title?, description?, owner? })` makes a bucket if it's missing and
 returns it; call it at startup for the bucket your app needs. An existing bucket keeps its settings (only an empty

@@ -110,7 +110,7 @@ In the dashboard, superusers have these pages:
 //	go run ./example serve
 //
 // Then, as user@example.com (an app user), POST /api/_c/billing/v1/checkout {"sku": "pro", "quantity": 2},
-// open the URL it returns, press Pay, and see the item and its entitlements on Billing → Customers.
+// open the URL it returns, press Pay, and see the item and its entitlements on Billing > Customers.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
 package main

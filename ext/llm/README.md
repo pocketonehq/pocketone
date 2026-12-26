@@ -179,8 +179,8 @@ The example is a PocketBase app with LLM that, once you've added a provider name
 one question at start-up and logs it.
 
 ```go
-// Command example is a PocketBase app with the llm extension. Add a provider named "vultr" in Settings → AI → Providers (or
-// change the model below), run `go run . serve`, and watch the log for "llm: answer".
+// Command example is a PocketBase app with the llm extension. Add a provider named "vultr" in Settings → AI →
+// Providers (or change the model below), run `go run . serve`, and watch the log for "llm: answer".
 package main
 
 import (

@@ -6,51 +6,38 @@ one. This extension receives those reports, so your app knows which addresses to
 [Bulk mail](https://pocketone.dev/docs/bulk-mail), an address that bounced for good or complained is never sent another campaign.
 
 Every PocketOne app has it; it waits until your app sends through SES. Sending itself goes
-through SES's SMTP server, set on **Mail → Sender and server** ([Setting up email with AWS SES](https://pocketone.dev/docs/guides/ses)).
-
-## Where the settings are
-
-Open your app's dashboard at `https://<your app>/_/`, click **Mail** in the sidebar, then the
-**Amazon SES** tab.
-
-| Setting | What it does |
-|---|---|
-| **SNS endpoint** | The address SES's reports go to. Copy it for the next step. You can't edit it. |
-| **Allowed SNS topic ARNs** | Optional. The SNS topics to accept reports from, comma separated. Empty accepts any topic SNS signed. |
-
-Click **Save** after changing them.
-
-The endpoint starts with your **Application URL**. If that's a separate site AWS can't reach your app through, set your
-app's address on **Site → API URL** first.
+through SES's SMTP server, set on **Settings > Mail > Sender and server** ([Setting up email with AWS SES](https://pocketone.dev/docs/guides/ses)).
 
 ## Connect SES
 
-In the AWS console:
+Open your app's dashboard at `https://<your app>/_/` and go to **Settings > Mail > Amazon SES**. It lists the steps, with
+the next one open. Click **Mark as done** on the ones you do in the AWS console; your app sees the others itself.
 
-1. In **SNS**, create a topic.
-2. In **SES**, open your sending identity, and under **Notifications** set that topic for **Bounce** and
-   **Complaint** feedback. Turn on **Include original email headers**, so each report says which message and
-   campaign it was about.
-3. Back in **SNS**, create a subscription on the topic: protocol **HTTPS**, endpoint the **SNS endpoint** from your
-   app's settings. Your app confirms the subscription itself; its status turns **Confirmed** in a few seconds.
+1. In **SES**, verify the domain you send from and request production access.
+2. In your app, set SES's SMTP server on **Settings > Mail > Sender and server**.
+3. In **SNS**, create a topic. In **SES**, open your sending identity, and under **Notifications** set that topic for
+   **Bounce** and **Complaint** feedback. Turn on **Include original email headers**, so each report says which message
+   and campaign it was about.
+4. In **SNS**, create a subscription on the topic: protocol **HTTPS**, endpoint the address the step shows, with a button
+   to copy it. Your app confirms the subscription itself; its status turns **Confirmed** in a few seconds.
+5. Click **Send test bounce**. Your app mails SES's bounce simulator, which bounces every message without hurting your
+   sending reputation. Within a minute or so the bounce comes back and the step is done. If it doesn't within five
+   minutes, the step says what to check.
 
-AWS has to reach the endpoint, so this works on your live app, not on `localhost`.
-
-## Check that it works
-
-Below the settings, **Bounce reporting** lists these steps with a mark for each: done, to do, waiting or
-failed. Click **Mark as done** on the ones you did in the AWS console; your app sees the others. Then click **Send test bounce**: your
-app mails SES's bounce simulator, which bounces every message without hurting your sending reputation. Within a minute
-or so the bounce comes back and the last step turns done. If it doesn't within five minutes, the step says what to
-check.
+AWS has to reach the endpoint, so this works on your live app, not on `localhost`. The endpoint starts with your
+**Application URL**. If that's a separate site AWS can't reach your app through, set your app's address on
+**Settings > API URL** first.
 
 Bulk mail holds campaigns until this works (see [Bulk mail](https://pocketone.dev/docs/bulk-mail)). A real bounce or complaint counts too.
 If you change the SMTP server, test again.
 
+Your app accepts reports from any topic SNS signed. To take them only from yours, open **Accept only some SNS topics** and
+enter their ARNs, comma separated.
+
 ## What happens to a report
 
 - A **permanent bounce** (the address doesn't exist) or a **complaint** stops Bulk mail from mailing that address
-  again. It's listed under **Mail → Suppressions** in the dashboard, with the campaign that sent it.
+  again. It's listed under **Mail > Suppressions** in the dashboard, with the campaign that sent it.
 - A **temporary bounce** (a full mailbox, a server that was down) only goes in the app's logs, and the address stays
   on your list.
 

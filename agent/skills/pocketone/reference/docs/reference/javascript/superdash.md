@@ -13,6 +13,21 @@ What a folder's `+superdash.ts` exports: its place in the sidebar, and who may o
 |---|---|---|
 | `menu?` | `MenuItem[] \| ((ctx: pages.Context) => MenuItem[])` | The folder's places in the sidebar. Without any, its pages only have their addresses. |
 | `allow?` | `(ctx: pages.Context) => boolean` | Whether the signed-in account may open the folder's pages and see it in the sidebar. Default: superusers only. |
+| `home?` | `(ctx: pages.Context) => HomeCard \| HomeCard[] \| undefined` | What the folder puts on the dashboard's home page, for the accounts that may open its pages. |
+
+### superdash.HomeCard
+
+A card on the home page.
+
+| Member | Type | |
+|---|---|---|
+| `title` | `string` |  |
+| `path?` | `string` | The page in the folder its title opens: `''` is the index. It can have a query. |
+| `href?` | `string` | Set from path. |
+| `order?` | `number` | Lower first. Default 100. |
+| `todo?` | `boolean` | Something that needs doing: a line in the list at the top of the page instead of a card. The title links to path, and content says why. |
+| `wide?` | `boolean` | As wide as the page, for a chart or a table. |
+| `content` | `Content` | Made of the kit's components (`require('ui')`). |
 
 ### superdash.MenuItem
 
@@ -20,10 +35,11 @@ An item in the sidebar, which folders can share: each adds its own tabs.
 
 | Member | Type | |
 |---|---|---|
-| `heading` | `string` | The item's name: `Mail`, `Billing`, `System`, ..., or one of your own, which goes last under Features. |
+| `heading` | `string` | The item's name: `Mail`, `Billing`, ..., or one of your own, which goes last under Features. `Settings` is for pages that set something up: it lists them by group. |
 | `icon?` | `string` | The item's icon: a Lucide name such as `shopping-bag` (search them at /_/kit/icons), or the `<svg>` of your own. When folders share an item, the first that names one sets it. The items with a fixed place have theirs already. |
 | `order?` | `number` | Where these tabs go among the item's: lower first. Default 100. |
-| `tabs` | `{ label: string; /** The page in the folder. Default: its index. */ path?: string }[]` |  |
+| `group?` | `string` | In Settings, the group these pages are listed in: `App` (the default), `Access`, `Mail`, `AI`, `Billing`, `Search engines`, `Server`, or one of your own. An item with a group of the same name links to it. |
+| `tabs` | `{ label: string; /** The page in the folder. Default: its index. */ path?: string }[]` | Without any, the folder's pages belong to the item but are only reached from its others. |
 
 ### superdash.Content
 
@@ -93,6 +109,7 @@ The dashboard's components, each shown at /_/kit/: `const ui: superdash.UI = req
 | `form()` | `(attrs: Attrs, ...content: Content[]): Html` | A small form among a function's content. |
 | `muted()` | `(...content: Content[]): Html` | Text that matters less: smaller and grey. |
 | `mono()` | `(text: Content): Html` | A name as code writes it, such as a field's or a file's. |
+| `lead()` | `(...content: Content[]): Html` | What a page is for, in a sentence or two under its title. Most pages need none. |
 | `buttons()` | `(...content: Content[]): Html` | A row of buttons. |
 | `toolbar()` | `(...content: Content[]): Html` | A row above a table or a list: a search box, selects, buttons. `ui.spacer` pushes what follows to the right. |
 | `spacer` | `Html` |  |
@@ -110,17 +127,20 @@ The dashboard's components, each shown at /_/kit/: `const ui: superdash.UI = req
 | `radios()` | `(o: Control & { value?: string \| string[]; options: Option[]; many?: boolean }): Html` | One of a few, all shown. With many: true any number of them, and value is a list. |
 | `file()` | `(o: Control): Html` | A file to upload. |
 | `secret()` | `(o: Control & { saved?: boolean }): Html` | A password, key or token. It's never sent back to the page: saved says there is one. |
-| `search()` | `(o: Attrs & { value?: string; name?: string; label?: string; placeholder?: string; clear?: string; fields?: { [name: string]: any } }, ...filters: Content[]): Html` | A search box that sends the page's address again with ?q=. clear is where to go without the search. Inputs after the options are filters sent with it. |
+| `search()` | `(o: Attrs & { value?: string; name?: string; label?: string; placeholder?: string; clear?: string; fields?: { [name: string]: any } }, ...filters: Content[]): Html` | A search box that sends the page's address again with ?q=. clear is where to go without the search. Inputs after the options are filters beside it: choosing one searches. |
+| `filters()` | `(o: { on?: number; label?: string }, ...inputs: Content[]): Html` | Filters behind a button, for `ui.search`: several, or ones to type in. on is how many are in use. |
+| `selected()` | `(...content: Content[]): Html` | What can be done with a table's ticked rows, below it in the same form. It's there once one is ticked. |
 | `table()` | `(o: Attrs & { columns: Column[]; rows: Row[]; empty?: Content; select?: { name: string; all: string }; body?: Attrs }): Html` | A table in a frame that scrolls sideways. empty is what to say without rows; select adds boxes to tick rows with (a row's id is the value); body is the attributes of its `<tbody>`. |
 | `list()` | `(pairs: [Content, Content][]): Html` | Names and their values, such as one record's. A pair without a value is left out. |
 | `empty()` | `(o: { title: Content; text?: Content; icon?: string }, ...actions: Content[]): Html` | What's there instead of a list with nothing in it, and the buttons to add the first. |
 | `badge()` | `(label: Content, tone?: Tone): Html` | A word or two about a thing's state. A tone gives it a color and a dot. |
 | `notice()` | `(tone: Tone, ...content: Content[]): Html` | A box that says something: 'bad' is a problem, 'ok' what was done, 'warn' a warning, 'info' a note. |
 | `card()` | `(title: Content, ...content: Content[]): Html` | A box around things that belong together. |
+| `cards()` | `(...content: Content[]): Html` | Cards side by side, as many as fit. |
 | `stat()` | `(label: Content, value: Content, note?: Content): Html` | A number with its name, and a note under it. `ui.stats` puts several side by side. |
 | `stats()` | `(...content: Content[]): Html` |  |
 | `details()` | `(summary: Content, ...content: Content[]): Html` | Something that opens when its line is clicked. |
-| `menu()` | `(o: { label?: Content; icon?: string; title?: string }, ...items: Content[]): Html` | A button that opens a list of buttons: the less usual things to do. It works without scripts. |
+| `menu()` | `(o: { label?: Content; icon?: string; title?: string; primary?: boolean }, ...items: Content[]): Html` | A button that opens a list of buttons: the less usual things to do. It works without scripts. |
 | `copy()` | `(value: string, label?: string): Html` | A value with a button that copies it, such as an id. |
 | `code()` | `(text: string, o?: { lang?: string; id?: string; copy?: boolean }): Html` | Code or other text as it's written, with a button to copy it. lang ('json', 'sql', 'filter', 'html') colors it. |
 | `chart()` | `(o: { title: string; points: { label: string; value: number; text?: string; href?: string }[] }): Html` | A bar chart. |

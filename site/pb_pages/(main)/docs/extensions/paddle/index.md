@@ -25,7 +25,7 @@ The module is `pocketone.dev/ext/paddle`. It talks to Paddle Billing's API over 
 
 ## Configure
 
-Open **Billing → Paddle** in the dashboard. **Billing → Settings** links there.
+Open **Settings > Billing > Paddle** in the dashboard.
 
 | Setting | What it does |
 |---|---|
@@ -33,9 +33,9 @@ Open **Billing → Paddle** in the dashboard. **Billing → Settings** links the
 | Client-side token | From the same page (`live_` or `test_`). The checkout page loads Paddle.js with it. It isn't secret. |
 | Webhook secret key | The secret key (`pdl_ntfset_`) of the notification destination below. |
 
-**Test** checks the API key with one read call.
+**Test the key** checks the API key with one read call.
 
-In Paddle, add a notification destination (**Developer tools → Notifications**) at the webhook URL shown on the
+In Paddle, add a notification destination (**Developer tools → Notifications**) at the address shown on the
 settings page (`<your app>/api/_c/billing/v1/webhook?provider=paddle`), with these events:
 
 - `transaction.completed`, `transaction.payment_failed`
@@ -49,8 +49,8 @@ Paddle sends webhooks only to a public HTTPS address. To try it on your own mach
 Live checkouts open on your app's own domain, so add that domain under **Checkout → Website approval** in Paddle.
 
 Paddle keeps its price id (`pri_...`) for each SKU in its own collection, `_paddle_skus` (`sku`, `price_id`,
-`sells`), linked from **Billing → SKUs** as **Paddle prices**. A subscription SKU needs a price with a billing cycle,
-a one-time SKU one without; Billing → SKUs tells you if one doesn't
+`sells`), which a SKU's form on **Billing > SKUs** fills in. A subscription SKU needs a price with a billing cycle,
+a one-time SKU one without; **Billing > SKUs** tells you if one doesn't
 match.
 
 ## Use
@@ -76,7 +76,7 @@ so reading one makes a second call for the customer.
 | [Billing](/docs/extensions/billing) | Paddle provides [payments/v1](/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](/docs/extensions/settings) | Reads, saves and tests the keys (settings/v1). |
 | [KV](/docs/extensions/kv) | Required: the keys are stored there as `_paddle/settings`. |
-| [Superdash](/docs/extensions/superdash) | Billing → Paddle has the keys, the webhook URL to copy, and a test of the API key. |
+| [Superdash](/docs/extensions/superdash) | Settings > Billing > Paddle has the keys, the webhook address and events to copy, and a test of the API key. |
 
 ## Example
 
@@ -86,9 +86,9 @@ so reading one makes a second call for the customer.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Billing → Paddle, paste a sandbox API key
-// (pdl_sdbx_apikey_...) and client-side token (test_...) from Paddle's sandbox, and add a SKU on Billing →
-// SKUs and its price id in _paddle_skus. Paddle sends webhooks only to a public HTTPS address, so put the app
+// Then, in the dashboard (admin@example.com / password): Settings > Billing > Paddle, paste a sandbox API key
+// (pdl_sdbx_apikey_...) and client-side token (test_...) from Paddle's sandbox, and add a SKU with its
+// price id on Billing > SKUs. Paddle sends webhooks only to a public HTTPS address, so put the app
 // behind a tunnel (ngrok, cloudflared) and add <tunnel>/api/_c/billing/v1/webhook?provider=paddle as a notification
 // destination. As user@example.com, POST /api/_c/billing/v1/checkout {"sku": "<key>"}, open the URL it returns
 // and pay with card 4242 4242 4242 4242.

@@ -78,7 +78,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
 | `POST /api/_c/llm.align/v1/align` | Says when each line and word of the text is said in the audio. | `llm` | `model` (string), `audio` (json), `text` (string), `mode` (string), `language` (string), `options` (json) |
-| `GET /api/_c/llm.align/v1/models` | Lists the alignment models of every provider in AI → Providers. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.align/v1/models` | Lists the alignment models of every provider in Settings → AI → Providers. | `llm` | `provider` (string) |
 
 ## llm.chat/v1
 
@@ -103,7 +103,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
 | `POST /api/_c/llm.embed/v1/embed` | Returns one vector per input text, in order. | `llm` | `model` (string), `input` (strings), `dimensions` (int), `options` (json) |
-| `GET /api/_c/llm.embed/v1/models` | Lists the embedding models of every provider in AI → Providers. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.embed/v1/models` | Lists the embedding models of every provider in Settings → AI → Providers. | `llm` | `provider` (string) |
 
 ## llm.image/v1
 
@@ -112,7 +112,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
 | `POST /api/_c/llm.image/v1/generate` | Makes pictures from a prompt, and from the reference pictures it's given. | `llm` | `model` (string), `prompt` (string), `n` (int), `size` (string), `aspectRatio` (string), `references` (json), `options` (json) |
-| `GET /api/_c/llm.image/v1/models` | Lists the image models of every provider in AI → Providers. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.image/v1/models` | Lists the image models of every provider in Settings → AI → Providers. | `llm` | `provider` (string) |
 
 ## llm.ledger/v1
 
@@ -120,7 +120,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
-| `GET /api/_c/llm.ledger/v1/remaining` | Is, for each limit in AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first. | `llm:usage` | `subject` (string) |
+| `GET /api/_c/llm.ledger/v1/remaining` | Is, for each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left in its current window, the tightest first. | `llm:usage` | `subject` (string) |
 | `GET /api/_c/llm.ledger/v1/spent` | Is what the subject's calls used in a window. | `llm:usage` | `subject` (string), `window` (string), `since` (string), `until` (string), `kind` (string), `model` (string) |
 | `GET /api/_c/llm.ledger/v1/summary` | Is what calls used, grouped by model, kind, subject or day. | `llm` | `by` (string), `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `limit` (int) |
 | `GET /api/_c/llm.ledger/v1/calls` | Lists the ledger's rows, newest first. | `llm` | `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `status` (string), `limit` (int), `offset` (int) |
@@ -134,7 +134,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 | `POST /api/_c/llm.music/v1/create` | Starts making music. | `llm` | `model` (string), `prompt` (string), `lyrics` (string), `seconds` (float), `wait` (string), `options` (json) |
 | `POST /api/_c/llm.music/v1/get` | Says how a job is going. | `llm` | `id` (string) |
 | `POST /api/_c/llm.music/v1/content` | Fetches one of a done job's files. | `llm` | `id` (string), `index` (int) |
-| `GET /api/_c/llm.music/v1/models` | Lists the music models of every provider in AI → Providers. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.music/v1/models` | Lists the music models of every provider in Settings → AI → Providers. | `llm` | `provider` (string) |
 
 ## llm.search/v1
 
@@ -172,7 +172,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 |---|---|---|---|
 | `POST /api/_c/llm.speech/v1/speak` | Reads the text aloud and returns the audio. | `llm` | `model` (string), `text` (string), `voice` (string), `format` (string), `speed` (float), `instructions` (string), `reference` (json), `options` (json) |
 | `POST /api/_c/llm.speech/v1/voices` | Lists a model's voices, when the provider says. | `llm` | `model` (string) |
-| `GET /api/_c/llm.speech/v1/models` | Lists the speech models of every provider in AI → Providers. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.speech/v1/models` | Lists the speech models of every provider in Settings → AI → Providers. | `llm` | `provider` (string) |
 
 ## llm.text/v1
 
@@ -183,7 +183,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 | `POST /api/_c/llm.text/v1/complete` | Answers a prompt or a conversation. | `llm` | `model` (string), `system` (string), `prompt` (string), `messages` (json), `schema` (json), `maxTokens` (int), `temperature` (json), `stop` (strings), `reasoning` (string), `options` (json), `enrich` (json) |
 | `POST /api/_c/llm.text/v1/stream` | Answers like Complete, sending the answer as it's written: a chunk with text (or reasoning) for each piece, then one with done and the whole result. (stream) | `llm` | `model` (string), `system` (string), `prompt` (string), `messages` (json), `schema` (json), `maxTokens` (int), `temperature` (json), `stop` (strings), `reasoning` (string), `options` (json), `enrich` (json) |
 | `POST /api/_c/llm.text/v1/count` | Says about how many tokens a text or a conversation is, for budgeting what to send. | `llm` | `model` (string), `text` (string), `system` (string), `messages` (json) |
-| `GET /api/_c/llm.text/v1/models` | Lists the text models of every provider in AI → Providers. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.text/v1/models` | Lists the text models of every provider in Settings → AI → Providers. | `llm` | `provider` (string) |
 
 ## llm.transcribe/v1
 
@@ -192,7 +192,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
 | `POST /api/_c/llm.transcribe/v1/transcribe` | Writes down what's said in the audio. | `llm` | `model` (string), `audio` (json), `language` (string), `prompt` (string), `options` (json) |
-| `GET /api/_c/llm.transcribe/v1/models` | Lists the transcription models of every provider in AI → Providers. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.transcribe/v1/models` | Lists the transcription models of every provider in Settings → AI → Providers. | `llm` | `provider` (string) |
 
 ## llm.video/v1
 
@@ -203,7 +203,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 | `POST /api/_c/llm.video/v1/create` | Starts making a video. | `llm` | `model` (string), `prompt` (string), `image` (json), `seconds` (float), `size` (string), `aspectRatio` (string), `wait` (string), `options` (json) |
 | `POST /api/_c/llm.video/v1/get` | Says how a job is going. | `llm` | `id` (string) |
 | `POST /api/_c/llm.video/v1/content` | Fetches one of a done job's files. | `llm` | `id` (string), `index` (int) |
-| `GET /api/_c/llm.video/v1/models` | Lists the video models of every provider in AI → Providers. | `llm` | `provider` (string) |
+| `GET /api/_c/llm.video/v1/models` | Lists the video models of every provider in Settings → AI → Providers. | `llm` | `provider` (string) |
 
 ## mail.feedback.ses/v1
 

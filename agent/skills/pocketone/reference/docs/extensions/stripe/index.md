@@ -22,7 +22,7 @@ API version `2026-04-22.dahlia`.
 
 ## Configure
 
-Open **Billing → Stripe** in the dashboard. **Billing → Settings** links there.
+Open **Settings > Billing > Stripe** in the dashboard.
 
 | Setting | What it does |
 |---|---|
@@ -30,9 +30,9 @@ Open **Billing → Stripe** in the dashboard. **Billing → Settings** links the
 | Webhook signing secret | The `whsec_` secret of the webhook endpoint below. |
 | Managed Payments | Stripe sells as merchant of record for new checkouts. Subscriptions that started without it renew as they are. |
 
-**Test** checks the key with one read call.
+**Test the key** checks the key with one read call.
 
-In Stripe, add a webhook endpoint (**Developers → Webhooks**) at the webhook URL shown on the settings page
+In Stripe, add a webhook endpoint (**Developers → Webhooks**) at the address shown on the settings page
 (`<your app>/api/_c/billing/v1/webhook?provider=stripe`), with these events:
 
 - `checkout.session.completed`, `checkout.session.async_payment_succeeded`
@@ -51,8 +51,8 @@ stripe listen --forward-to 'localhost:8090/api/_c/billing/v1/webhook?provider=st
 and prints the signing secret to paste.
 
 Stripe keeps its price id (`price_...`) for each SKU in its own collection, `_stripe_skus` (`sku`, `price_id`,
-`sells`), linked from **Billing → SKUs** as **Stripe prices**. A subscription SKU needs a recurring price, a one-time
-SKU a one-time price; Billing → SKUs tells you if one doesn't match. Its migration creates the collection, copying
+`sells`), which a SKU's form on **Billing > SKUs** fills in. A subscription SKU needs a recurring price, a one-time
+SKU a one-time price; **Billing > SKUs** tells you if one doesn't match. Its migration creates the collection, copying
 the ids from Billing's old `_billing_products.prices`.
 
 ## Use
@@ -78,7 +78,7 @@ in Stripe's `incomplete` or `unpaid` state grants nothing until it's paid.
 | [Billing](https://pocketone.dev/docs/extensions/billing) | Stripe provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Reads, saves and tests the keys (settings/v1). |
 | [KV](https://pocketone.dev/docs/extensions/kv) | Required: the keys are stored there as `_stripe/settings`. |
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Billing → Stripe has the keys, the webhook URL to copy, and a test of the secret key. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Settings > Billing > Stripe has the keys, the webhook address and events to copy, and a test of the secret key. |
 
 ## Example
 
@@ -88,8 +88,8 @@ in Stripe's `incomplete` or `unpaid` state grants nothing until it's paid.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Billing → Stripe, paste a test secret key (sk_test_...),
-// and add a SKU on Billing → SKUs and its price id in _stripe_skus. For webhooks on your machine, run
+// Then, in the dashboard (admin@example.com / password): Settings > Billing > Stripe, paste a test secret key (sk_test_...),
+// and add a SKU with its price id on Billing > SKUs. For webhooks on your machine, run
 // `stripe listen --forward-to 'localhost:8090/api/_c/billing/v1/webhook?provider=stripe' --events <the README's list>`
 // and paste the signing secret it prints. As user@example.com, POST /api/_c/billing/v1/checkout {"sku": "<key>"},
 // open the URL it returns and pay with card 4242 4242 4242 4242.

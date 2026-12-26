@@ -34,7 +34,7 @@ and a page's `.ts`), and in Go. The Go examples call the contract packages (`tex
 
 ## Add a provider
 
-Open your dashboard, go to **AI → Providers** and press **Add provider**:
+Open your dashboard, go to **Settings → AI → Providers** and press **Add provider**:
 
 - **Vultr** (Serverless Inference): every kind, music and video included. Paste your API key.
 - **Cloudflare Workers AI**: text, pictures, speech, transcription and embeddings, with a free daily allowance. Enter
@@ -44,7 +44,8 @@ Open your dashboard, go to **AI → Providers** and press **Add provider**:
 - **OpenAI-compatible API**: OpenAI, Groq, Together, or a model on your own machine with Ollama or llama-server. Give the
   endpoint with its version path (`http://localhost:11434/v1` for Ollama).
 
-Pick its type. Give it a short name (it's how your code picks it) and its key, press **Test**, then **Save**.
+Choose the company, then give the provider a short name (it's how your code picks it) and its key. Press **Test**, then
+**Add provider**.
 
 ## Name a model
 
@@ -58,7 +59,7 @@ the model. With providers named `vultr`, `cf` and `or`:
 | `or/black-forest-labs/flux.2-klein-4b` | OpenRouter's FLUX.2 Klein |
 
 To see what you can use, ask: `$llm.text.modelsAsync()`, `$llm.image.modelsAsync()` and so on list each provider's models of that
-kind, with their prices where the provider lists them.
+kind, with their prices where the provider lists them. **Settings → AI → Models** has the same lists in the dashboard.
 
 Keep model names in one place in your app (a `_private/models.ts` module, say), so changing provider is one edit.
 
@@ -98,12 +99,12 @@ try {
 
 | Code | Means |
 |---|---|
-| `not_configured` | No provider in AI → Providers yet. |
+| `not_configured` | No provider in Settings → AI → Providers yet. |
 | `unknown_model` | No model named, or no provider by that name. |
 | `not_supported` | That kind of provider doesn't do this (music on Cloudflare, say). |
 | `provider` | The provider said no: a wrong key, no credits, a model it doesn't have. Its message is kept, with your provider's name in front. |
 | `timeout` | The provider didn't answer in time, and the request was cancelled. The message names the model and what ran out. Worth a retry. |
-| `limit` | A limit refused the call before it reached the provider: one in AI → Limits or your own ([Limits](/docs/ai/guides/limits)). |
+| `limit` | A limit refused the call before it reached the provider: one in Settings → AI → Limits or your own ([Limits](/docs/ai/guides/limits)). |
 
 ### Time limits
 

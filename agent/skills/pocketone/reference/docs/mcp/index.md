@@ -78,8 +78,9 @@ Anyone who can sign in to your app can connect an agent, with their own rights. 
 
 ## Disconnect an agent
 
-Each connection is an [API token](https://pocketone.dev/docs/tokens) named `<client> (OAuth)`. Open **Access → API tokens**,
-find the one with the `oauth: <client id>` label, and click **Revoke**.
+Each connection is an [API token](https://pocketone.dev/docs/tokens) named `<client> (OAuth)`. Open
+**Settings > Access > API tokens**, find the one with the `oauth: <client id>` label, and choose **Revoke** in its **…**
+menu.
 
 ## Paste a token instead
 
@@ -97,7 +98,7 @@ mcp:
   enabled: false
 ```
 
-The name agents see is your app's **Settings → Application → Application name**. Every key is in the
+The name agents see is your app's **Settings > App > General > Application name**. Every key is in the
 [pocketone.yaml reference](https://pocketone.dev/docs/config-reference).
 
 `$mcp` isn't available in `pb_hooks` when the app runs PocketBase's own JS engine (`jsvm: goja`).

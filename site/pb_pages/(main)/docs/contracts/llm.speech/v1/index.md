@@ -7,7 +7,7 @@ source: "ext/contracts/llm/speech/v1/README.md"
 
 # llm.speech/v1
 
-A model reads text aloud and returns the audio as a file. Every call names its model as `provider/model`: a provider the app's admins added in AI → Providers, a slash, and
+A model reads text aloud and returns the audio as a file. Every call names its model as `provider/model`: a provider the app's admins added in Settings → AI → Providers, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](/docs/types/llm/call/v1).
 
@@ -103,7 +103,7 @@ Lists a model's voices, when the provider says.
 
 ### models
 
-Lists the speech models of every provider in AI → Providers.
+Lists the speech models of every provider in Settings → AI → Providers.
 
 | | |
 |---|---|
@@ -299,7 +299,7 @@ type Speech interface {
 	//
 	//op: POST voices read
 	Voices(ctx context.Context, a extkit.Auth, in VoicesInput) (VoiceList, error)
-	// Models lists the speech models of every provider in AI → Providers.
+	// Models lists the speech models of every provider in Settings → AI → Providers.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)

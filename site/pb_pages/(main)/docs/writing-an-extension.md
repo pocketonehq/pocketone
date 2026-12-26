@@ -67,8 +67,8 @@ func (p *Extension) TypeScript() string { return `declare var $hello: { greet(na
   conformance test fails any other route unless `conformance.Options.AllowRoutes` lists it with a reason.
 - **Scheduled work** is a cron job added with `extkit.Cron(app, Name, "ledger_prune", "41 3 * * *", fn)`, in `Register` or
   when the app serves. It's named `__p1_ext_<name>_<job>__`, with your extension's name as it is, hyphens included
-  (`__p1_ext_llm-search_refresh__`), so **Settings → Crons** shows whose job it is. The conformance test fails any other
-  name.
+  (`__p1_ext_llm-search_refresh__`), so **Scheduled jobs** in the dashboard shows whose job it is. The conformance test
+  fails any other name.
 - **Process-wide settings** come from a `pocketone.yaml` section your extension owns (`extkit.NewSection`).
 - **State per app:** keep it in `app.Store()`. Something shared across apps (a pool, a client) closes through
   `extkit.Closer`. Data that must survive a restart goes in your own collections
@@ -545,6 +545,7 @@ Superdash finds the pages when the app starts, so nothing else lists yours. Decl
 `Implements: extkit.IDs("superdash.pages/v1")`, and keep this in its own file, `superdash.go`.
 
 - **Make them tabs of an item that's already there** when one fits, such as `heading: 'Mail'`.
+- **What's set up once goes in Settings**: `heading: 'Settings'` with `group: 'Mail'`, or another group.
 - **Keep the work in Go**, behind your contract's operations or JS API. The page calls those.
 - **Don't add to PocketBase's own dashboard** (`se.UIExtensions`). Extension pages go in Superdash, and
   `go run ./.github/extensions check` fails when a script in `ext/` adds to one of its screens. The one

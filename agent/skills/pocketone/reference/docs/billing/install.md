@@ -61,23 +61,25 @@ ran `pocketone serve`.
 
 ## 3. Set it up in the dashboard
 
-Open your app's dashboard at `https://<your app>/_/`, click **Billing** in the sidebar, then the
-**Settings** tab.
+Open your app's dashboard at `https://<your app>/_/`. **Billing > Overview** lists the steps: connect a processor, choose
+which one takes checkouts if you installed several, and add something to sell.
+
+**Settings > Billing > Checkout** lists the installed processors, each with a link to its own page. That page has its
+keys, a **Test the key** button, and the webhook address and events to set at the processor. Follow your processor's
+page: [Stripe](https://pocketone.dev/docs/billing/stripe), [Paddle](https://pocketone.dev/docs/billing/paddle) or [Creem](https://pocketone.dev/docs/billing/creem).
+
+Checkout also has Billing's own settings:
 
 | Setting | What it does |
 |---|---|
-| Checkout processor | Which installed processor takes new checkouts. Leave it empty when only one is installed. |
-| Owner collection | The auth collection whose records buy (`users`). |
-| Signed-out checkout (pay first) | Visitors can buy before they have an account. See [Pay first](https://pocketone.dev/docs/billing/checkout#pay-first). |
-| Success URL, Cancel URL | Where the processor sends buyers back. Both default to the Application URL. |
-| Proration | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
-| Reconcile daily | Re-reads every item that hasn't ended from its processor once a day and fixes anything that drifted. |
+| New checkouts go to | The processor that takes new checkouts. It shows when more than one is installed; an only processor takes them by itself. |
+| Let visitors buy before they have an account | Visitors can buy before they have an account. See [Pay first](https://pocketone.dev/docs/billing/checkout#pay-first). |
+| After paying, After going back | Where the processor sends buyers back. Both default to the Application URL. |
+| When a quantity or plan changes | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
+| Compare with the processors every day | Reads every item that hasn't ended from its processor once a day and corrects those that are different there. |
+| Who buys (under **More options**) | The auth collection whose records buy (`users`). |
 
-Webhook and checkout-page URLs start with your **Application URL**. If that's a separate site, set this app's address on
-**Site → API URL** first.
-
-The page lists the installed processors, each with a link to its own tab in Billing: its keys,
-a **Test** button, and the webhook URL to paste into the processor's dashboard. Follow your processor's page: [Stripe](https://pocketone.dev/docs/billing/stripe),
-[Paddle](https://pocketone.dev/docs/billing/paddle) or [Creem](https://pocketone.dev/docs/billing/creem).
+Webhook and checkout-page URLs start with your Application URL. If that's a separate site, set this app's address on
+**Settings > App > API URL** first.
 
 Then add what you sell: [SKUs and prices](https://pocketone.dev/docs/billing/skus).

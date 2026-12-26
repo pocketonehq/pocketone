@@ -198,7 +198,7 @@ refuse.
 onLlmAlignModels(handler: (e: contracts.CallEvent<contracts.llm.align.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the alignment models of every provider in AI → Providers.
+Models lists the alignment models of every provider in Settings → AI → Providers.
 
 Runs on every models call to llm.align/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -366,7 +366,7 @@ refuse.
 onLlmEmbedModels(handler: (e: contracts.CallEvent<contracts.llm.embed.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the embedding models of every provider in AI → Providers.
+Models lists the embedding models of every provider in Settings → AI → Providers.
 
 Runs on every models call to llm.embed/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -396,7 +396,7 @@ refuse.
 onLlmImageModels(handler: (e: contracts.CallEvent<contracts.llm.image.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the image models of every provider in AI → Providers.
+Models lists the image models of every provider in Settings → AI → Providers.
 
 Runs on every models call to llm.image/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -411,7 +411,7 @@ refuse.
 onLlmLedgerRemaining(handler: (e: contracts.CallEvent<contracts.llm.ledger.v1.RemainingInput>) => void): void
 ```
 
-Remaining is, for each limit in AI → Limits that counts the subject's calls, how much is used and left in
+Remaining is, for each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left in
 its current window, the tightest first.
 
 Runs on every remaining call to llm.ledger/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
@@ -518,7 +518,7 @@ refuse.
 onLlmMusicModels(handler: (e: contracts.CallEvent<contracts.llm.music.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the music models of every provider in AI → Providers.
+Models lists the music models of every provider in Settings → AI → Providers.
 
 Runs on every models call to llm.music/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -891,7 +891,7 @@ refuse.
 onLlmSpeechModels(handler: (e: contracts.CallEvent<contracts.llm.speech.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the speech models of every provider in AI → Providers.
+Models lists the speech models of every provider in Settings → AI → Providers.
 
 Runs on every models call to llm.speech/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -952,7 +952,7 @@ refuse.
 onLlmTextModels(handler: (e: contracts.CallEvent<contracts.llm.text.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the text models of every provider in AI → Providers.
+Models lists the text models of every provider in Settings → AI → Providers.
 
 Runs on every models call to llm.text/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -982,7 +982,7 @@ refuse.
 onLlmTranscribeModels(handler: (e: contracts.CallEvent<contracts.llm.transcribe.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the transcription models of every provider in AI → Providers.
+Models lists the transcription models of every provider in Settings → AI → Providers.
 
 Runs on every models call to llm.transcribe/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
@@ -1043,7 +1043,7 @@ refuse.
 onLlmVideoModels(handler: (e: contracts.CallEvent<contracts.llm.video.v1.Llmcalltypesv1ModelsInput>) => void): void
 ```
 
-Models lists the video models of every provider in AI → Providers.
+Models lists the video models of every provider in Settings → AI → Providers.
 
 Runs on every models call to llm.video/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.

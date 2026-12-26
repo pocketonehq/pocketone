@@ -2,8 +2,8 @@
 # Limits
 
 Every model call spends money on your provider account. On a page anyone can open, every visitor spends it. Limits cap
-that: you set them in **AI → Limits**, and every call passes them before it reaches a provider. A call a used-up
-limit refuses never reaches the provider and costs nothing.
+that: you set them in **Settings → AI → Limits**, and every call passes them before it reaches a provider. A call a
+used-up limit refuses never reaches the provider and costs nothing.
 
 The limits on this screen are PocketOne's built-in limits: one handler on the hook every call passes through
 before it reaches a provider. Anything they can't express, such as a user's plan, credits they bought or the team
@@ -16,11 +16,11 @@ left.
 
 ## Setting a limit
 
-In the dashboard, open **AI → Limits**. It has a section each for the whole app, signed-in users and guests. Press
-**Add limit** in the section of the people it's for, fill it in and press **Save**.
-Limits apply from the next call, with no restart.
+In the dashboard, open **Settings → AI → Limits**. It has a section each for the whole app, signed-in users and guests.
+Press **Add limit** in the section of the people it's for (**Allow guests** for the first one for guests), fill it in and
+press **Add limit**. Click a limit to change it; **Remove** is in its menu. Limits apply from the next call, with no restart.
 
-![AI → Limits with four limits: the whole app $25 a month and 20 video calls a month, all guests together $1 a day, and each guest $0.10 a day](https://pocketone.dev/docs/ai/guides/limits-settings.webp)
+![Settings → AI → Limits with four limits: the whole app $25 a month and 20 video calls a month, all guests together $1 a day, and each guest $0.10 a day](https://pocketone.dev/docs/ai/guides/limits-settings.webp)
 
 Each limit reads as a sentence, such as "$25.00 a month". One that many callers share, on the whole app or all guests
 together, also shows how much of it is used and left.
@@ -65,12 +65,12 @@ So guest calls are refused until there's a limit on all guests together that cou
 call fails with:
 
 ```
-guest calls are off until the app caps what all guests together may spend: add a limit for all guests in AI → Limits
+guest calls are off until the app caps what all guests together may spend: add a limit for all guests in Settings → AI → Limits
 ```
 
-and the **Guests** section says **off**. Its **Allow guests** button adds that limit. The page can't see your code, so it also says **off** when a
-[custom limit](https://pocketone.dev/docs/ai/guides/custom-limits) sets `guestsCapped`. Calls for signed-in users, and calls that aren't for anyone in particular,
-aren't guest calls and aren't affected.
+and the **Guests** section says **Off**. Its **Allow guests** button adds that limit. The page can't see your code, so it
+also says **Off** when a [custom limit](https://pocketone.dev/docs/ai/guides/custom-limits) sets `guestsCapped`. Calls for signed-in users, and calls that
+aren't for anyone in particular, aren't guest calls and aren't affected.
 
 ## Checked before, counted after
 

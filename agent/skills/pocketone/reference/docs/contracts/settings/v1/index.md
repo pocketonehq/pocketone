@@ -44,7 +44,7 @@ A page of the extension's own is a [dashboard page](https://pocketone.dev/docs/c
 
 A section that is also a `settingsv1.Noticer` can say one line about another settings page. Return a
 notice only while the extension changes what that page does, or needs setting up because of what's set there: Amazon SES returns one while the app's SMTP server is SES's. The pages are `settingsv1.PageApplication`
-(Settings → Application), `settingsv1.PageMail` (Settings → Mail settings) and `settingsv1.PageOf("billing")` (another
+(Settings → App → General), `settingsv1.PageMail` (Settings → Mail → Sender and server) and `settingsv1.PageOf("billing")` (another
 extension's settings). `Copy` is a value to show with a copy button. List returns the notices with each section.
 
 **A provider of the API** (ext/settings by default) implements `settingsv1.Settings` over
@@ -151,8 +151,8 @@ Every exported name in [`ext/contracts/settings/v1`](https://github.com/pocketon
 
 ```go
 const (
-	PageApplication = "application" // Settings → Application
-	PageMail        = "mail"        // Settings → Mail settings
+	PageApplication = "application" // Settings → App → General
+	PageMail        = "mail"        // Settings → Mail → Sender and server
 )
 ```
 

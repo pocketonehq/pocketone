@@ -25,8 +25,8 @@ The module is `pocketone.dev/ext/api-url`.
 
 ## Configure
 
-In the dashboard (`/_/`), open **Site → API URL**. A line on **Site → Application** says which
-address is in use and links there, and so does a line on the settings page of each extension that uses it.
+In the dashboard (`/_/`), open **Settings > App > API URL**. A line on **Settings > App > General** says
+which address is in use and links there, and so does a line on the settings page of each extension that uses it.
 
 | Setting | What it does |
 |---|---|
@@ -53,7 +53,7 @@ base, err := apiurlv1.Base(app) // https://api.example.com
 | [Billing](https://pocketone.dev/docs/extensions/billing) | Webhook and checkout-page URLs start with it. |
 | [Amazon SES](https://pocketone.dev/docs/extensions/ses) | The SNS endpoint starts with it. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Reads and saves the setting (settings/v1), and shows the lines that link to it. |
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Site → API URL is the form for the setting. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Settings > App > API URL is the form for the setting. |
 
 ## Example
 
@@ -65,7 +65,7 @@ An app with the setting, and an endpoint that shows the address in use.
 //	go run ./example serve
 //	curl http://127.0.0.1:8090/address
 //
-// Set another one in the dashboard, Site → API URL, and run curl again.
+// Set another one in the dashboard, Settings → App → API URL, and run curl again.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password.
 package main

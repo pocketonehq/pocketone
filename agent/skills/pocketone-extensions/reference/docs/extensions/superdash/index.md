@@ -72,7 +72,7 @@ asked for.
 ### Switch dashboards
 
 PocketBase's dashboard opens at `/_/` until you choose Superdash with **Try the new Superdash!**, at the top of
-PocketBase's dashboard and under its sign-in form. **Go back to the old superadmin**, at the top of Superdash, chooses
+PocketBase's dashboard and under its sign-in form. **Go back to the old superadmin**, in the menu under your account's name at the bottom of the sidebar, chooses
 PocketBase's again. Each superuser has their own choice, saved with their account, so it's the same in every browser.
 
 - Choosing Superdash in PocketBase's dashboard signs you in there too. Signing in at `/_/login` also chooses it.
@@ -84,91 +84,114 @@ PocketBase's again. Each superuser has their own choice, saved with their accoun
 
 ### The sidebar and tabs
 
-The sidebar has one item for each area of the app, and an area's pages are tabs. The items are in
-three groups: Data, Features and Settings. Superdash has the pages for PocketBase's features
+The sidebar has an item for each thing you work in, and an item's pages are tabs. What you set up once is in
+**Settings**, at the bottom, which lists its pages by group. An item with a group there has a **Settings** link beside its
+tabs. Superdash has the pages for PocketBase's features
 ([superdash/pages](https://github.com/pocketonehq/pocketone/tree/main/ext/superdash/pages)), and each extension brings the pages for its own: an app with
-[Stripe](https://pocketone.dev/docs/extensions/stripe) has a Stripe tab in Billing, and an app without it doesn't. Superdash finds
+[Stripe](https://pocketone.dev/docs/extensions/stripe) has a Stripe page in Settings, and an app without it doesn't. Superdash finds
 them by itself, so there's no list to keep.
 
 Superdash's own, for superusers only:
 
-| Item | Tabs |
+| Item | Pages |
 |---|---|
-| Collections | No tabs: a list of every collection by name, with the system ones below yours. Each has the tabs [Data](#records), [Schema](#schema) and [Rules](#rules), and auth collections also have [Sign-in](#sign-in-options). |
-| Database | Overview, Export, Import, API preview, SQL console |
-| Mail | Sender and server |
-| Site | Application |
-| Access | Superusers |
-| System | Requests, Logs, Scheduled jobs, Backups, File storage |
+| Collections | A list of every collection by name. Each has the tabs [Data](#records), [Schema](#schema), [Rules](#rules) and [API](#api), and auth collections also have [Sign-in](#sign-in-options). |
+| Database | Overview, Import and export, SQL console |
+| Logs, Backups, Scheduled jobs | One page each |
+| Settings | App: General. Access: Superusers. Mail: Sender and server. Server: Requests, File storage |
 
-**Light, Dark and Auto**, the three buttons in the header, choose the colors, for this browser. Auto follows the computer. Superusers have links
+**Home** has a list of what needs doing, such as setting up mail or looking at errors, then the last day's requests, the
+collections with the newest records, and a card for each area with something to show. An app adds its own with `home` in
+`+superdash.ts`.
+
+**Go to…**, at the top of the sidebar or with Cmd+K (Ctrl+K), finds any page or collection by name.
+
+**In a panel:** a record, a log entry or a form opens in a panel over its list. Open it in a new tab, or with the button at the
+panel's top, for a page of its own.
+
+**Light, Dark and Auto**, the three buttons in the account's menu, choose the colors, for this browser. Auto follows the computer. Superusers have links
 to the docs and the PocketOne version the app runs at the bottom of every page.
 
 ### Records
 
-A collection opens as a table of its records, 100 to a page, newest first. A view keeps the order of its query. Click a
-column's name to sort by it, and choose the columns under **Columns**.
+**Collections** lists the app's collections, with the number of records in each. Views aren't counted.
+
+- **Find a collection** by its name, type or id. It looks in the system collections too.
+- **Pin** a collection, with the button at the end of its row, to keep it at the top. Pins are kept in this browser.
+- **System collections**, PocketBase's and the extensions' own, are folded below the app's.
+
+A collection opens as a table of its records, 100 to a page, newest first. A view keeps the order of its query. The first
+column is what a record goes by: its presentable field, or a usual one such as `title`, `name` or `email`, or else its id.
+Click a row to open the record. Click a column's name to sort by it, and choose the columns under **Columns**.
 
 - **Search** finds plain words in any field that isn't hidden. A search with `=`, `~`, `<` or `>` in it is a
   [filter](https://pocketone.dev/docs/api-rules), such as `price > 20 && category.name = 'Maps'`.
-  Fields and macros are suggested as you type, and recent searches are kept.
+  Fields and macros are suggested as you type. The clock button beside the box has your recent searches.
 - **Add, edit and duplicate** use a form with an input for every type of field. Saving goes through PocketBase's API, so
   its checks and your `onRecordCreateRequest` and `onRecordUpdateRequest` hooks run. Rich text has an editor, with the
   app's own pictures, and keeps HTML it has no button for. Dates are in UTC. A duplicate leaves out the files. Changes you
-  haven't saved are kept in the browser, without passwords or files.
+  haven't saved are kept in the browser, without passwords or files. Saving goes back to the list; Cmd+S (Ctrl+S) saves
+  and keeps the record open. **Duplicate** is in the record's **…** menu.
+- **A relation** is chosen from a list that opens under its search box, by clicking or with the arrow keys and Enter.
 - **A place** (a geoPoint field) can be picked on a map: drag the pin, click the map, or search for an address. The map and
   the address search come from OpenStreetMap, which is asked only once you open the map.
 - **Two people editing one record** keep each other's changes. If you both changed the same field, the second to save is
   asked first.
-- **Delete** one record from its page, or tick several in the table. It asks before deleting. Ticked records can
-  also be downloaded as JSON.
-- **An account's page** also sends the verification and password reset emails, signs the account out everywhere, makes a
-  token to sign in as it, and lists the providers it signs in with. It asks before sending an email or signing the account
-  out, and before you change `verified` by hand.
+- **Delete** one record from its **…** menu, or tick several in the table. It asks before deleting. Both can also
+  download records as JSON.
+- **An account's … menu** also sends the verification and password reset emails, signs the account out everywhere, and
+  makes a token to sign in as it. Its page lists the providers it signs in with. It asks before sending an email or
+  signing the account out, and before you change `verified` by hand.
 - Every field is shown, hidden ones included, except passwords and token keys. The table cuts long values at 120
   characters.
 
 ### Schema
 
-A collection's Schema tab has its fields and indexes, or a view's query, and is where you rename, duplicate or delete
-the collection. **New collection** is above the list of them all. Each change is saved through PocketBase's API, so your
-request hooks run and a migration is written when automigrate is on.
+A collection's Schema tab has its fields and indexes, or a view's query, which you can try before you save it. Each change
+is saved through PocketBase's API, so your request hooks run and a migration is written when automigrate is on.
 
-- Renaming a field also changes it in the collection's own rules, indexes and sign-in options. Before a field or
+- **Add field** lists the types. Click a field to change it: the less common options are under **More options**, and the
+  **…** menu duplicates or deletes it. Drag a field by its handle to move it, then save the order.
+- **Renaming a field** also changes it in the collection's own rules, indexes and sign-in options. Before a field or
   collection is renamed, you see the rules and view queries that will still have the old name.
-- Deleting an index asks first.
-- Fields can be reordered and duplicated, and a view's query can be tried before it's saved.
-- Deleting a field deletes the indexes on it. PocketBase refuses while one of the collection's rules uses it.
-- Deleting a collection, or all its records, asks you to type its name.
-- **Hide collection controls** (Site > Application) hides New collection, the Schema, Rules and Sign-in tabs, and Import and
+- **Deleting a field** deletes the indexes on it. PocketBase refuses while one of the collection's rules uses it.
+- **The … menu** beside Add field renames, duplicates or deletes the collection, shows it as JSON, or deletes all its
+  records. Deleting the collection or all its records asks you to type its name.
+- **Hide collection controls** (Settings > General) hides New collection, the Schema, Rules and Sign-in tabs, and Import and
   Export, against accidents on a live app. Records have to be unlocked before you change them.
 
 ### Rules
 
-Each [API rule](https://pocketone.dev/docs/api-rules) is one of three: superusers only, anyone, or a filter that has to be
-true. An empty filter isn't saved, since PocketBase takes one as anyone. On https, saving shows each changed
-rule's old and new value first.
+The Rules tab has a line for each [API rule](https://pocketone.dev/docs/api-rules) that says who it lets in: superusers
+only, anyone, or whoever a filter is true for. Click a line to change it. One Save saves them all, and on https it shows
+each changed rule's old and new value first. An empty filter isn't saved, since PocketBase takes one as anyone.
 
 ### Sign-in options
 
-An auth collection's Sign-in tab has its password, OAuth2, one-time password and multi-factor options, the login alert,
-its emails and how long its tokens last.
+An auth collection's Sign-in tab has a switch for each way to sign in (password, OAuth2, one-time password), for
+multi-factor authentication and for the login alert. The options of each show while it's on.
 
-- Each OAuth2 provider has a page of its own. A saved client secret is never shown. Leave it empty to keep it. For Apple,
-  the page can make the secret from your key. Pointing an OIDC provider at another server asks first when accounts are
-  linked to it.
-- Each email can be sent to you as a test.
-- Ending every token of a kind asks first. For sign-in tokens, that signs everyone in the collection out.
+- **Add provider** adds an OAuth2 provider, and the first one turns OAuth2 on. A saved client secret is never shown. Leave
+  it empty to keep it. For Apple, the page can make the secret from your key. Pointing an OIDC provider at another server
+  asks first when accounts are linked to it.
+- **Emails** has the text of each email the collection sends, and sends you one as a test.
+- **Tokens** has how long each kind of token lasts, and can end every token of a kind. It asks first: ending the sign-in
+  tokens signs everyone in the collection out.
+
+### API
+
+The API tab shows how to call the collection's API: who can make each call, code for the JavaScript and Dart SDKs and
+curl, the parameters from the collection's own fields, and example responses. Link to it with
+`/_/api-preview/<collection>`.
 
 ### Database
 
 - **Overview** shows the collections and their relations as a diagram, and every collection's API rules in a table.
-- **Export** copies or downloads collections as JSON. **Import** shows every change, and the data it would delete, before
-  you confirm it.
-- **API preview** shows how to call each collection's API: who can call it, code for the JavaScript and Dart SDKs and curl,
-  the parameters from the collection's own fields, and example responses. Link to a collection's calls with
-  `/_/api-preview/<collection>`.
-- **SQL console** asks before a query that may change something.
+- **Import and export** has two views. **Export** downloads or copies the collections you choose as JSON. **Import** takes
+  such a file or its text, then shows every change and the data it would delete. Deleting data has to be ticked before you
+  can import.
+- **SQL console** runs a query and shows its result, which you can download as CSV. It asks before a query that may change
+  something, and keeps your recent queries.
 
 ### Settings
 
@@ -183,14 +206,16 @@ its emails and how long its tokens last.
 
 ### Backups, jobs and logs
 
-- **Backups** makes, downloads, uploads, deletes and restores backups, and sets a schedule and S3 storage. A long backup
-  goes on after you leave the page. Restoring asks you to type the backup's name, replaces all data and restarts the app.
-- **Scheduled jobs** lists every job with its schedule: yours, the extensions' and PocketBase's. Run now starts one outside
-  its schedule.
-- **Logs** searches with words or a filter such as `data.status >= 400`, by level and time. Names are suggested as you type,
-  and recent searches are kept. Click a bar in the chart to see only its time, or drag across several. Earlier and Later
-  move to the time before and after. Requests by superusers are left out until you include them. Download one entry or several as JSON. Log
-  settings says how long logs are kept, and can delete them all.
+- **Backups** makes, downloads, uploads, deletes and restores backups, and says when the next automatic one is.
+  **Schedule and storage**, in its More menu, sets the schedule and S3 storage. A long backup goes on after you leave
+  the page. Restoring asks you to type the backup's name, replaces all data and restarts the app.
+- **Scheduled jobs** lists every job with when it runs, in UTC, and where it's from: your app, an extension or
+  PocketBase. Run now starts one outside its schedule.
+- **Logs** searches with words or a filter such as `data.status >= 400`, by level, or by time under Filters. Names are
+  suggested as you type, and recent searches are kept. Click a bar in the chart to see only its time, or drag across
+  several. Earlier and Later move to the time before and after. Requests by superusers are left out until you include
+  them. Download one entry or several as JSON. Log settings says how long logs are kept. **Delete all logs** is in the
+  More menu.
 
 ### Add your own pages
 
@@ -268,7 +293,7 @@ In a `.ts` or `.tsx` file, `const ui: superdash.UI = require('ui')` gives the ed
 | The end of a page that asks first | `ui.confirm({ label: 'Delete order', danger: true, cancel: back, fields: { was } })` |
 | Page heading | The layout draws it: `meta('title', ...)`, `data.parents`, and buttons in `<% slot('actions', () => { %> ... <% }) %>`. `ui.header({ title, parents }, ...buttons)` is a second one. |
 | Tabs | From `+superdash.ts`, or `data.tabs`. `ui.tabs('Order', [{ label: 'Items', href, current: true }])` |
-| Switch between ways to look at a page | `ui.views('Suppressions', [{ label: 'All mail', icon: 'mail', href, current: true }])` |
+| Switch between ways to look at a page | `ui.views('Suppressions', [{ label: 'All campaigns', icon: 'mail', href, current: true }])` |
 | Heading in a page, with buttons | `ui.heading('Refunds', ui.button({ label: 'Add refund', icon: 'plus', href: 'refunds/new' }))` |
 | Text, number, date and other inputs | `ui.input({ label: 'Price', name: 'price', type: 'number', value, help, error, required: true })` |
 | Several lines, or code | `ui.textarea({ label: 'Query', name: 'query', value, code: 'sql' })` |

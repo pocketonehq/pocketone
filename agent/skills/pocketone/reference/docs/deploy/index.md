@@ -90,7 +90,7 @@ pocketone logs                         # the last 100 lines, then follow
 
 ## Deploy from CI
 
-1. Sign in to the dashboard as a superuser and open **Access → API tokens**.
+1. Sign in to the dashboard as a superuser and open **Settings → Access → API tokens**.
 2. Fill in a **Name**, such as `ci`.
 3. Under **Scopes**, tick `deploy`. Add `remote` if CI will pass `--restart`.
 4. Click **Create token** and copy it. It's shown only once.

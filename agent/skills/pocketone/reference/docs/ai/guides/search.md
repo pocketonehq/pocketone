@@ -16,7 +16,7 @@ const answer = await $llm.text.completeAsync({
 // answer.text is the answer; answer.passages are the passages it was grounded in
 ```
 
-It uses the provider you added in AI → Providers ([AI in your app](https://pocketone.dev/docs/ai)), which needs embedding models
+It uses the provider you added in Settings → AI → Providers ([AI in your app](https://pocketone.dev/docs/ai)), which needs embedding models
 (Vultr's, for one). The embedding model is picked for you and kept; you never name one.
 
 ## Why not just put everything in the prompt?
@@ -61,26 +61,27 @@ Calling it again changes nothing, so your admins' changes stick. You can also ma
 
 ## 2. Add your content
 
-In the dashboard, open **AI → Search**. The **Buckets** tab lists every bucket. Open yours and add
-**sources**. Each one is a single row you can refresh, replace or remove, however many documents it brings:
+In the dashboard, open **AI → Search** and then your bucket. **Add source** has a tab for each kind of **source**. Each
+source is a single row you can refresh, replace or remove, however many documents it brings:
 
-- **Drop files, folders or zips** on it (Markdown, text or code inside), or choose files.
-- **Paste text.**
-- **Add a URL or Git repo**: paste any URL. Its server is asked whether it's a Git repository (with or without `.git`,
-  on any host), and the form shows how it will be read, with a switch if you want the other. Pick how often to read it
-  again: every hour, day or week. A repository brings its default branch's text files and its recent commits.
-- **Follow a collection**: pick the collection, check the fields to search (its text fields start checked; the first
+- **Files**: drop files, folders or zips (Markdown, text or code inside), or choose them.
+- **Web page or Git**: paste any URL. Its server is asked whether it's a Git repository (with or without `.git`,
+  on any host), and the form shows how it will be read; choose the other under **More options**. Pick how often to read
+  it again: every hour, day or week, or only when you refresh it. A repository brings its default branch's
+  text files and its recent commits.
+- **Text**: paste it, and give it a name.
+- **Collection**: pick the collection, check the fields to search (its text fields start checked; the first
   is each record's title) and, if you like, which records (`published = true`). It reads the records there now and
   keeps up as they're saved and deleted.
 
 Adding something with the same name as a source replaces it: files that didn't change cost nothing, and files it no
-longer has are removed. For a new version under another name (`guide-v2.zip`), use **Upload a new version** on the old
-one's row. Each source goes from `reading` to `ready`, and its documents from `in line` to `embedding` to `ready`; open
-a row to see its documents.
+longer has are removed. For a new version under another name (`guide-v2.zip`), use **New version** in the old one's row
+menu. A source's status says when it's ready to search. Open a source to see its documents, and a document to see its
+text, its chunks and what embedding it cost.
 
-To test a bucket, use the **Try a chat** tab: pick buckets and a model, ask questions in words, and read the
-answers with the passages they're grounded in (follow-ups keep the conversation). **Try a search** shows the raw hybrid
-search results instead: exactly what `$llm.search` and `enrich` get.
+To test a bucket, press **Try it**. **Search** shows the hybrid search results: exactly what `$llm.search` and `enrich`
+get. **Chat** answers questions with the model and buckets you pick, and shows the passages behind each answer
+(follow-ups keep the conversation).
 
 ### From code
 
@@ -153,8 +154,9 @@ Without `viewer`, a search sees everything, as your own server code does. Always
 
 ## The embedding model
 
-One embedding model embeds every bucket, so any of them can be searched together. The **Embedding model** tab
-shows it and lets you change it; every bucket is then embedded again in the background, with its progress shown.
+One embedding model embeds every bucket, so any of them can be searched together. It's named
+below the list of buckets in **AI → Search**. Press **Change the model** there to pick another; every bucket is then
+embedded again in the background, with its progress shown.
 Search keeps working meanwhile: chunks not yet re-embedded are still found by keyword search.
 
 ## What it costs

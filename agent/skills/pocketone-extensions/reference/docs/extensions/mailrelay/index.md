@@ -9,7 +9,7 @@ process: isolates (an isolate runtime such as [Pocker](https://pocketone.dev/doc
 Stock PocketBase falls back to the host's `sendmail` when SMTP is off. With apps sharing a process, that would run
 `sendmail` on the shared host for every tenant. With this extension:
 
-- **SMTP on** in an instance's Mail → Sender and server: the app sends the mail itself. Bring your own SMTP always wins.
+- **SMTP on** in an instance's Settings > Mail > Sender and server: the app sends the mail itself. Bring your own SMTP always wins.
 - **SMTP off:** the mail goes through your relay as `<instance>@<Domain>`, within per-instance limits. `sendmail`
   never runs.
 
@@ -59,9 +59,9 @@ Limits set in Go win over this section. Each instance can override it (see [Per-
 
 Once it's in, there's nothing to run. Each instance's mail is relayed whenever its SMTP is off.
 
-- **Mail → Sender and server** in an instance's dashboard has one line while SMTP is off: the host sends the app's mail,
+- **Settings > Mail > Sender and server** in an instance's dashboard has one line while SMTP is off: the host sends the app's mail,
   the address it's sent as and the daily limit. When sending is off for the instance, it says so and to turn on SMTP.
-- **Mail → Mail relay** says the same, with how many messages went out today and the limits. Only the host can change
+- **Settings > Mail > Mail relay** says the same, with how many messages went out today and the limits. Only the host can change
   them.
 - **The app's log** (Admin > Logs, which Pocker copies to the instance's own log) gets one line per message, with
   masked addresses: `mailrelay: sent from=blog@… to=a***@x.org`. Refusals and upstream failures are warnings.
@@ -78,7 +78,7 @@ Once it's in, there's nothing to run. Each instance's mail is relayed whenever i
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | What it's built for: isolates, instances that share the host's process (an isolate runtime such as [Pocker](https://pocketone.dev/docs/extensions/pocker)). Every instance gets the relay, its own address and its own limits. |
 | [Mail Trap](https://pocketone.dev/docs/extensions/mailtrap) | In development, point `SMTPUpstream` at the trap's SMTP port and every relayed message lands in one inbox, tagged with the instance. The example below does this. |
 | [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Campaigns go through PocketBase's mailer by default, so with SMTP off they are relayed and count against the instance's limits. |
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Mail → Mail relay says whether the host sends the app's mail, as which address, and how much of today's limit is used. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Settings > Mail > Mail relay says whether the host sends the app's mail, as which address, and how much of today's limit is used. |
 
 ### Per-instance settings (pocker)
 
@@ -117,7 +117,7 @@ password reset on any instance:
 curl -X POST http://alpha.localhost:8090/api/collections/users/request-password-reset -d email=user@example.com
 ```
 
-Log in to an instance's dashboard as `admin@example.com` / `password` to see the relay on Mail → Sender and server. `--listen`
+Log in to an instance's dashboard as `admin@example.com` / `password` to see the relay on Settings > Mail > Sender and server. `--listen`
 changes the instances' port; `P1_MAILTRAP_HTTP` and `P1_MAILTRAP_SMTP` change the trap's.
 
 ```go
@@ -132,7 +132,7 @@ changes the instances' port; `P1_MAILTRAP_HTTP` and `P1_MAILTRAP_SMTP` change th
 //	curl -X POST http://beta.localhost:8090/api/collections/users/request-password-reset -d email=user@example.com
 //
 // and read it in PocketOne's dev mail trap at http://127.0.0.1:8025 (filter by instance; P1_MAILTRAP_HTTP and
-// P1_MAILTRAP_SMTP change its ports). Mail → Sender and server in each dashboard shows the relay.
+// P1_MAILTRAP_SMTP change its ports). Settings → Mail → Sender and server in each dashboard shows the relay.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
 package main

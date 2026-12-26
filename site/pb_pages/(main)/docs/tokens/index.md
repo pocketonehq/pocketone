@@ -19,13 +19,14 @@ before.
 
 ## Create a token in the dashboard
 
-1. Sign in to the dashboard as a superuser and open **Access → API tokens**.
+1. Sign in to the dashboard as a superuser and open **Settings > Access > API tokens**.
 2. Click **New token** and fill in a **Name**, so you can recognize the token later.
 3. Optionally set **Expires in days**. Leave it empty and the token never expires.
-4. The token is yours by default. To make one for another account, choose the **Owner's collection** and fill in
-   **Owner** (an email or id).
-5. Under **What can it do?**, choose the access it needs. Each row names something in the app and says what each
-   choice allows. Most offer **Read only** or **Full access**. To give it everything its owner can do, tick **Full rights** instead.
+4. The token is yours by default. To make one for another account, open **Make it for another account** and fill in
+   **Account** (an email or id) and **In the collection**.
+5. Under **What can it do?**, keep **Only what I choose** and choose the access it needs. Each row names something in the
+   app and says what each choice allows. Most offer **Read only** or **Full access**. For a token without limits, choose
+   **Everything its owner can do**.
 6. Click **Create token**, then copy it. It's shown only once and never stored.
 
 Send it with each request:
@@ -36,8 +37,9 @@ curl -H "Authorization: Bearer pbt_…" https://myapp.example.com/api/collection
 
 ## See and revoke tokens
 
-The same page lists every token: its name, its first characters, owner, scopes, expiry and when it was last used
-(time and IP). Click **Revoke** and confirm to delete one. Anything using it stops working at once.
+The same page lists every token: its name, its first characters, owner, what it can do, expiry and when it was last
+used. Click a token's name for all its scopes and the IP address that used it last. To delete one, choose **Revoke** in
+its **…** menu and confirm. Anything using it stops working at once.
 
 ## Let apps and tools sign in
 
@@ -95,7 +97,7 @@ empty for every value.
 - **No way around a revoke:** a token can't be traded for a PocketBase auth token, so revoking it really ends its
   access.
 
-Only superusers see **Access → API tokens**. Other signed-in users manage their own tokens through the
+Only superusers see **Settings > Access > API tokens**. Other signed-in users manage their own tokens through the
 [token API](/docs/contracts/api-tokens/v1). A token with scopes can only create tokens within those scopes.
 
 ## Change it or turn it off

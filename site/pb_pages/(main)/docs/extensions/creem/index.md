@@ -26,16 +26,16 @@ The module is `pocketone.dev/ext/creem`. It talks to Creem's API over plain HTTP
 
 ## Configure
 
-Open **Billing → Creem** in the dashboard. **Billing → Settings** links there.
+Open **Settings > Billing > Creem** in the dashboard.
 
 | Setting | What it does |
 |---|---|
 | API key | Your Creem API key, from **Developers** in Creem's dashboard. A test-mode key (`creem_test_`, shown with **Test Mode** on) uses Creem's test API, `test-api.creem.io`. |
 | Webhook secret | The secret of the webhook below, from **Developers → Webhooks**. Test mode has its own webhooks and secret. |
 
-**Test** checks the key with one read call.
+**Test the key** checks the key with one read call.
 
-In Creem, add a webhook (**Developers → Webhooks**) at the webhook URL shown on the settings page
+In Creem, add a webhook (**Developers → Webhooks**) at the address shown on the settings page
 (`<your app>/api/_c/billing/v1/webhook?provider=creem`), with these events:
 
 - `checkout.completed`
@@ -48,8 +48,8 @@ Creem sends webhooks only to a public HTTPS address. To try it on your own machi
 (`ngrok`, `cloudflared`) and use the tunnel's address.
 
 Creem keeps its product id (`prod_...`) for each SKU in its own collection, `_creem_skus` (`sku`, `product_id`,
-`sells`), linked from **Billing → SKUs** as **Creem prices**. A Creem product carries its own price. A subscription
-SKU needs a recurring Creem product, a one-time SKU a one-time one; Billing → SKUs tells you if one doesn't match.
+`sells`), which a SKU's form on **Billing > SKUs** fills in. A Creem product carries its own price. A subscription
+SKU needs a recurring Creem product, a one-time SKU a one-time one; **Billing > SKUs** tells you if one doesn't match.
 
 ## Use
 
@@ -83,7 +83,7 @@ links to single objects in its dashboard, so Billing shows none.
 | [Billing](/docs/extensions/billing) | Creem provides [payments/v1](/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](/docs/extensions/settings) | Reads, saves and tests the keys (settings/v1). |
 | [KV](/docs/extensions/kv) | Required: the keys are stored there as `_creem/settings`. |
-| [Superdash](/docs/extensions/superdash) | Billing → Creem has the keys, the webhook URL to copy, and a test of the API key. |
+| [Superdash](/docs/extensions/superdash) | Settings > Billing > Creem has the keys, the webhook address and events to copy, and a test of the API key. |
 
 ## Example
 
@@ -93,8 +93,8 @@ links to single objects in its dashboard, so Billing shows none.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Billing → Creem, paste a test-mode API key
-// (creem_test_...), and add a SKU on Billing → SKUs and its Creem product id in _creem_skus. Creem sends webhooks only
+// Then, in the dashboard (admin@example.com / password): Settings > Billing > Creem, paste a test-mode API key
+// (creem_test_...), and add a SKU with its Creem product id on Billing > SKUs. Creem sends webhooks only
 // to a public HTTPS address, so put the app behind a tunnel (ngrok, cloudflared), add
 // <tunnel>/api/_c/billing/v1/webhook?provider=creem as a test-mode webhook and paste its secret. As user@example.com,
 // POST /api/_c/billing/v1/checkout {"sku": "<key>"}, open the URL it returns and pay with one of Creem's test

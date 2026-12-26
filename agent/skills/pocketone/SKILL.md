@@ -194,7 +194,7 @@ Each one's page is `reference/docs/extensions/<name>/index.md`, with the name in
 | Extension | In `pocketone` | What it's for |
 |---|---|---|
 | **Standard extensions** |  |  |
-| Access (`access`) | yes | The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds rows in the dashboard. |
+| Access (`access`) | yes | The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds permissions in the dashboard. |
 | Amazon SES (`ses`) | yes | Amazon SES bounces and complaints, received through SNS and raised as mail feedback events. |
 | API Tokens (`api-tokens`) | yes | Long-lived API tokens with scopes. |
 | API URL (`api-url`) | yes | One setting for the address this app is reached at, for links and webhook addresses, when the Application URL is a separate site. |

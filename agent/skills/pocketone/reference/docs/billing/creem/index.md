@@ -18,19 +18,18 @@ The module is `pocketone.dev/ext/creem`.
 
 ## Keys
 
-Open your app's dashboard at `https://<your app>/_/`, click **Billing** in the sidebar, then the
-**Creem** tab.
+Open your app's dashboard at `https://<your app>/_/` and go to **Settings > Billing > Creem**.
 
 | Setting | Where to find it |
 |---|---|
 | API key | **Developers** in Creem's dashboard. With **Test Mode** on, the key starts `creem_test_` and uses Creem's test API. |
 | Webhook secret | The secret of the webhook below, from **Developers → Webhooks**. Test mode has its own webhooks and secret. |
 
-Press **Test** to check the key, then **Save changes**.
+Press **Test the key** to check it, then **Save**.
 
 ## Webhooks
 
-Add a webhook (**Developers → Webhooks**) at the URL shown in Creem's settings section:
+Add a webhook (**Developers → Webhooks**) at the address shown on that page:
 `<your app>/api/_c/billing/v1/webhook?provider=creem`. Send these events:
 
 - `checkout.completed`
@@ -57,8 +56,8 @@ Creem's test cards.
 ## Prices
 
 A Creem product carries its own price. Make one in Creem, recurring for a subscription SKU or one-time for an
-order. On **Billing → SKUs**, open **Creem prices** (the `_creem_skus` collection) and add a row: the SKU and the
-Creem product id (`prod_...`), with `sells` on. Billing → SKUs checks it.
+order. On **Billing > SKUs**, enter its id (`prod_...`) when you add the SKU, or open a SKU and press **Add a price**.
+The list checks it. The ids are in the `_creem_skus` collection.
 
 ## What Billing's calls do at Creem
 

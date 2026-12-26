@@ -34,9 +34,9 @@ The module is `pocketone.dev/ext/llms-txt`.
 
 ## Configure
 
-**Site → llms.txt** has one field, the **preamble**: Markdown placed after the `# <app name>`
+**Settings > Search engines > llms.txt** has one field, the **preamble**: Markdown placed after the `# <app name>`
 heading and before the sections. Start it with your own `# ` heading to replace the app name (the name comes from
-**Site → Application**). It's kept in the [key-value store](https://pocketone.dev/docs/extensions/kv) as `_llms-txt/settings`, so it rides
+**Settings > App > General**). It's kept in the [key-value store](https://pocketone.dev/docs/extensions/kv) as `_llms-txt/settings`, so it rides
 along in backups. The usual shape is a one-line summary as a quote, then a paragraph:
 
 ```markdown
@@ -118,7 +118,7 @@ What it adds to `pb_hooks` and page code: [llms.txt JavaScript API](https://pock
 | [Settings](https://pocketone.dev/docs/extensions/settings) | Reads and saves the preamble (settings/v1). |
 | [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Required: keeps the preamble (kv/v1, `_llms-txt/settings`). |
 | [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance answers its own `/llms.txt` with its own name, preamble, sections and URLs, and its own `pb_public` or `pb_pages` file wins. `extensions.llms-txt.enabled: false` turns it off for an instance. |
-| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Site → llms.txt has the preamble, and shows the file as it's served. |
+| [Superdash](https://pocketone.dev/docs/extensions/superdash) | Settings > Search engines > llms.txt has the preamble, and shows the file as it's served. |
 
 ### Add a section from Go
 

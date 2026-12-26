@@ -47,7 +47,7 @@ In `pocketone` MCP serves `/mcp` with every built-in tool, and:
 - anyone who can sign in through [the OAuth server](https://pocketone.dev/docs/extensions/oauth-server) can connect: superusers and app users of
   any auth collection, each with their own rights;
 - an agent's connection doesn't expire; it lasts until you revoke it;
-- the server's name for clients comes from **Settings → Application → Application name**.
+- the server's name for clients comes from **Settings > App > General > Application name**.
 
 - agents browsing the site find it through the app's [`/llms.txt`](https://pocketone.dev/docs/extensions/llms-txt), where MCP adds a section.
 
@@ -92,7 +92,7 @@ The token itself still works only on `/mcp`. To limit an agent further, sign it 
 ### Behind a proxy
 
 The OAuth resource URL must match the URL clients use. MCP builds it from the request's host, taking the scheme from
-**Settings → Application URL** when its host is the same, else from TLS or `X-Forwarded-Proto`. If your proxy rewrites
+**Settings > App > General > Application URL** when its host is the same, else from TLS or `X-Forwarded-Proto`. If your proxy rewrites
 the host, set `Config.PublicURL` in a Go build.
 
 ### Browsers
@@ -127,7 +127,8 @@ still decides. See [Roles](#roles).
 ### See and revoke connected agents
 
 Each sign-in creates an API token bound to `/mcp`, named "<client> (OAuth)". They're listed under
-**Access → API tokens** with an `oauth: <client id>` label; click **Revoke** to disconnect an agent.
+**Settings > Access > API tokens** with an `oauth: <client id>` label; choose **Revoke** in the token's **…** menu
+to disconnect an agent.
 
 ### Built-in tools
 
@@ -216,7 +217,7 @@ What it adds to `pb_hooks` and page code: [MCP JavaScript API](https://pocketone
 | Extension | How they fit |
 |---|---|
 | [OAuth Server](https://pocketone.dev/docs/extensions/oauth-server) | Signs MCP clients in. MCP points clients at it from the protected resource metadata, turns on its client self-registration, and makes tokens bound to `/mcp` never expire. Who may sign in comes from its `Collections` (default: superusers and every auth collection). |
-| [Tokens](https://pocketone.dev/docs/extensions/api-tokens) | The access tokens are API tokens bound to `https://<host>/mcp` (RFC 8707): they work nowhere else, and are listed and revoked under Access → API tokens. |
+| [Tokens](https://pocketone.dev/docs/extensions/api-tokens) | The access tokens are API tokens bound to `https://<host>/mcp` (RFC 8707): they work nowhere else, and are listed and revoked under Settings > Access > API tokens. |
 | Your token scopes | On a full-access connection a tool call holds every scope you registered (except ones its collection can't hold): `$apiTokens.requireScope` guards pass, and `@request.headers.x_token_scope_<name>` is `"1"` in collection rules. On a connection limited to scopes it holds only those, and requests they don't cover are refused (see [Scopes](#scopes)). |
 | [llms.txt](https://pocketone.dev/docs/extensions/llms-txt) | MCP adds `## MCP` to the app's `/llms.txt` (llmstxt/v1), so agents browsing the site find `/mcp`. |
 | [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | MCP adds `Disallow: /mcp` to the app's `/robots.txt` (robotstxt/v1): crawlers have nothing to index there. |

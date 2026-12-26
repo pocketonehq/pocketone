@@ -88,7 +88,7 @@ The result has `url` (send the browser there) and `processor` (which one took it
 
 ## Pay first
 
-With **Signed-out checkout (pay first)** on in Billing → Settings, a visitor can buy before signing up. Pass `null` as
+With **Let visitors buy before they have an account** on in **Settings > Billing > Checkout**, a visitor can buy before signing up. Pass `null` as
 the auth record:
 
 ```ts

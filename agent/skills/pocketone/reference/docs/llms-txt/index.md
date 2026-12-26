@@ -25,8 +25,8 @@ learn it can connect to `/mcp`.
 
 ## Where the settings are
 
-Open your app's dashboard at `https://<your app>/_/`, click **Site** in the sidebar, then the
-**llms.txt** tab. That page holds the settings below and the file as it's served. Change what you need and click **Save**.
+Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **llms.txt** under **Search engines**.
+That page holds the settings below and the file as it's served. Change what you need and click **Save**.
 
 ## Say what your app is
 

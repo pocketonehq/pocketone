@@ -124,7 +124,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 ```go
 // Command example is a PocketBase app with stored chats: the llm extension answers, llm-chat keeps the
-// conversations. Run `go run . serve`, add a provider in AI → Providers, and ask over HTTP as a
+// conversations. Run `go run . serve`, add a provider in Settings → AI → Providers, and ask over HTTP as a
 // superuser:
 //
 //	POST /api/_c/llm.chat/v1/new  {"title": "Support"}            -> {"id": "..."}

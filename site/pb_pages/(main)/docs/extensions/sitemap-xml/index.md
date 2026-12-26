@@ -47,7 +47,7 @@ extkit.Setup(app, []extkit.Extension{kv.New(), sitemapxml.New(sitemapxml.Config{
 
 ## Configure
 
-**Site → sitemap.xml**:
+**Settings > Search engines > sitemap.xml**:
 
 | Field | What it does |
 |---|---|
@@ -55,7 +55,7 @@ extkit.Setup(app, []extkit.Extension{kv.New(), sitemapxml.New(sitemapxml.Config{
 | **Extra URLs** | One per line: a path on this app (`/pricing`) or a full URL. |
 
 They're kept in the [key-value store](/docs/extensions/kv) as `_sitemap-xml/settings`, so they ride along in backups.
-Pages, private paths and noindex are set where they live: in `pb_pages` and in **Site → robots.txt**.
+Pages, private paths and noindex are set where they live: in `pb_pages` and in **Settings > Search engines > robots.txt**.
 
 To turn the extension off on a single app, in `pocketone.yaml`:
 
@@ -118,7 +118,7 @@ What it adds to `pb_hooks` and page code: [sitemap.xml JavaScript API](/docs/ref
 | [Settings](/docs/extensions/settings) | Reads and saves the settings (settings/v1). |
 | [Key-Value Store](/docs/extensions/kv) | Required: keeps the settings (kv/v1, `_sitemap-xml/settings`). |
 | [Multisite](/docs/extensions/multisite) | Every instance answers its own `/sitemap.xml` with its own pages and URLs. |
-| [Superdash](/docs/extensions/superdash) | Site → sitemap.xml has the settings, and shows the file as it's served. |
+| [Superdash](/docs/extensions/superdash) | Settings > Search engines > sitemap.xml has the settings, and shows the file as it's served. |
 
 ### Add URLs from Go
 

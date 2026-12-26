@@ -28,27 +28,30 @@ A standard extension: every PocketOne app has it, and it stays idle until the ap
 
 ## Configure
 
-**Mail → Amazon SES** (settings/v1). The SMTP server itself is set on
-**Mail → Sender and server**; while it's SES's, a line there says whether bounce reporting works and links to this page.
+**Settings > Mail > Amazon SES** is a checklist that ends with a test bounce. The SMTP server itself is set on
+**Settings > Mail > Sender and server**; while it's SES's, a line there says whether bounce reporting works and links to
+this page. The steps:
+
+1. **Verify your domain in SES and request production access**, in the AWS console.
+2. **Send this app's mail through SES**: set SES's SMTP server on Sender and server.
+3. **Send bounces and complaints to an SNS topic**: create the topic, and in SES set it as the identity's bounce and
+   complaint notification topic. Turn on **Include original headers** for those notifications, so events carry the headers
+   the app put on each message (Bulk Mail reads its campaign from them).
+4. **Subscribe this app to the topic** (HTTPS), with the SNS endpoint the step shows. The extension confirms the
+   subscription itself.
+5. **Send a test bounce**: **Send test bounce** sends a message through the app's mail settings to SES's mailbox simulator
+   (`bounce@simulator.amazonses.com`, which doesn't count against your reputation). When its bounce comes back through
+   SNS, bounce reporting is verified. A real bounce or complaint verifies it too.
+
+The app sees whether its SMTP server is SES's and whether the subscription was confirmed; the AWS console steps are marked
+as done by hand. Changing the SMTP host, or SNS unsubscribing the endpoint, needs a new proof.
+
+The settings (settings/v1):
 
 | Setting | |
 |---|---|
 | SNS endpoint | The URL to subscribe (read-only): `<API URL>/api/_c/mail.feedback.ses/v1/sns`. It starts with the app's [API URL](/docs/extensions/api-url). |
-| Allowed SNS topic ARNs | Comma separated. Empty accepts any topic whose deliveries SNS signed. |
-
-In AWS:
-
-1. Create an SNS topic, and in SES set it as the identity's bounce and complaint notification topic.
-2. Turn on **Include original headers** for those notifications, so events carry the headers the app put on each
-   message (Bulk Mail reads its campaign from them).
-3. Subscribe the SNS endpoint to the topic (HTTPS). The extension confirms the subscription itself.
-
-Below the settings, **Bounce reporting** is a checklist of those steps, each marked done, to do, waiting
-or failed. The app sees whether its SMTP server is SES's and whether the subscription was confirmed; the AWS console
-steps are ticked by hand. **Send test bounce** sends a message through the app's mail settings to SES's mailbox
-simulator (`bounce@simulator.amazonses.com`, which doesn't count against your reputation); when its bounce comes back
-through SNS, bounce reporting is verified. A real bounce or complaint verifies it too. Changing the SMTP host, or SNS
-unsubscribing the endpoint, needs a new proof.
+| Allowed SNS topic ARNs | Under **Accept only some SNS topics**. Comma separated. Empty accepts any topic whose deliveries SNS signed. |
 
 `Config.HTTPClient` fetches SNS signing certificates and confirms subscriptions (default: a 10 s timeout).
 
@@ -92,7 +95,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 | [Bulk Mail](/docs/extensions/bulkmail) | Turns permanent bounces and complaints into suppressions, credited to the campaign that sent the message, and sends campaigns only once SES's reporting is verified. |
 | [Settings](/docs/extensions/settings) | Reads and saves the settings (settings/v1). |
 | [KV](/docs/extensions/kv) | Required: the settings are stored there. |
-| [Superdash](/docs/extensions/superdash) | Mail → Amazon SES has the settings, the SNS endpoint to copy, and the bounce reporting checklist. |
+| [Superdash](/docs/extensions/superdash) | Settings > Mail > Amazon SES has the setup checklist, with the SNS endpoint to copy, and the setting. |
 
 ## Example
 
@@ -102,7 +105,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Mail → Amazon SES shows the SNS endpoint to
+// Then, in the dashboard (admin@example.com / password): Settings → Mail → Amazon SES shows the SNS endpoint to
 // subscribe (it has to be reachable from AWS: a tunnel, say, with its address as the Application URL). Add Bulk Mail (ext/bulkmail) to turn the
 // events into suppressions.
 //
