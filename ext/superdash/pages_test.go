@@ -19,6 +19,7 @@ import (
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/kv"
 	robotstxt "pocketone.dev/ext/robots-txt"
 	"pocketone.dev/ext/settings"
 	"pocketone.dev/ext/superdash/superdashtest"
@@ -212,7 +213,7 @@ func TestBuiltin(t *testing.T) {
 
 func TestRobotsTxt(t *testing.T) {
 	t.Parallel()
-	s := superdashtest.New(t, nil, settings.New(), robotstxt.New())
+	s := superdashtest.New(t, nil, kv.New(), settings.New(), robotstxt.New())
 	super := s.SignedIn(devusers.SuperuserEmail)
 	const at = "/_/robots-txt/"
 	check(s, want{at, super, 200, []string{`<a href="/robots.txt">`, `<option value="list" selected>`, `<textarea id="private"`}, []string{"Saved."}},

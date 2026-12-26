@@ -9,7 +9,7 @@ Serves a site made of [Pages](../../../pages/README.md) files at an address you 
 several places: folders embedded in extensions, and a folder in the app's `pb_pages`. They work as one folder, so a
 page from one gets the layouts, middleware and `_private/` files of another.
 
-A Go-only service ([pages.go](pages.go)), one provider.
+An internal contract ([pages.go](pages.go)), one provider.
 
 ## Use
 

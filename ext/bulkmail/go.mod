@@ -106,8 +106,6 @@ replace pocketone.dev/ext/templates => ../templates
 
 replace pocketone.dev/ext/cache => ../cache
 
-replace pocketone.dev/ext/wasm => ../wasm
-
 replace pocketone.dev/ext/llm => ../llm
 
 replace pocketone.dev/ext/uicache => ../uicache

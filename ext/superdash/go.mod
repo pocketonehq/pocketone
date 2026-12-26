@@ -19,6 +19,7 @@ require (
 	pocketone.dev/ext/devusers v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/jsvm v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/pages v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/robots-txt v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000
@@ -27,7 +28,9 @@ require (
 require (
 	ganigeorgiev.com/fexpr v0.7.0 // indirect
 	ganigeorgiev.com/pocketbase/ozzo-validation/v4 v4.4.1 // indirect
+	github.com/andybalholm/brotli v1.3.0 // indirect
 	github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2 // indirect
+	github.com/coder/websocket v1.8.15 // indirect
 	github.com/disintegration/imaging v1.6.2 // indirect
 	github.com/domodwyer/mailyak/v3 v3.6.2 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
@@ -57,6 +60,7 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.64.0 // indirect
 	pocketone.dev/quickjs v0.1.0 // indirect
+	pocketone.dev/wazero v0.1.3 // indirect
 )
 
 replace pocketone.dev/ext/jsvm => ../jsvm
@@ -118,8 +122,6 @@ replace pocketone.dev/ext/standard => ../standard
 replace pocketone.dev/ext/templates => ../templates
 
 replace pocketone.dev/ext/cache => ../cache
-
-replace pocketone.dev/ext/wasm => ../wasm
 
 replace pocketone.dev/ext/llm => ../llm
 

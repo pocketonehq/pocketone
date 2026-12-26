@@ -73,7 +73,7 @@ includes them. Identity notifications and configuration-set event publishing (`e
 | [Bulk Mail](../bulkmail/README.md) | Turns permanent bounces and complaints into suppressions, credited to the campaign that sent the message, and sends campaigns only once SES's reporting is verified. |
 | [Settings](../settings/README.md) | Reads and saves the settings (settings/v1). |
 | [KV](../kv/README.md) | Required: the settings are stored there. |
-| [Superdash](../superdash/README.md) | Its links in the sidebar: Mail → Amazon SES. The pages only say what they will hold so far. |
+| [Superdash](../superdash/README.md) | Mail → Amazon SES has the settings, the SNS endpoint to copy, and the bounce reporting checklist. |
 
 ## Example
 

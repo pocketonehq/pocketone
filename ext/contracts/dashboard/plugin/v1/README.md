@@ -10,7 +10,7 @@ under `/_/<name>/`, and its `+plugin.ts` gives them an item in the sidebar and t
 
 An extension with something to show in the dashboard brings its own plugin, so its pages are there exactly when it is.
 
-A Go-only service ([plugin.go](plugin.go)), many providers. The dashboard that shows them is
+An internal contract ([plugin.go](plugin.go)), many providers. The dashboard that shows them is
 [Superdash](../../../../superdash/README.md).
 
 ## Use

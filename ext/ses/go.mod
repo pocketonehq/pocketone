@@ -41,7 +41,9 @@ require (
 	ganigeorgiev.com/fexpr v0.7.0 // indirect
 	ganigeorgiev.com/pocketbase/dbx v1.14.0 // indirect
 	ganigeorgiev.com/pocketbase/ozzo-validation/v4 v4.4.1 // indirect
+	github.com/andybalholm/brotli v1.3.0 // indirect
 	github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2 // indirect
+	github.com/coder/websocket v1.8.15 // indirect
 	github.com/disintegration/imaging v1.6.2 // indirect
 	github.com/domodwyer/mailyak/v3 v3.6.2 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
@@ -75,6 +77,7 @@ require (
 	pocketone.dev/ext/jsvm v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/pages v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/quickjs v0.1.0 // indirect
+	pocketone.dev/wazero v0.1.3 // indirect
 )
 
 replace pocketone.dev/ext/kv => ../kv
@@ -122,5 +125,3 @@ replace pocketone.dev/ext/superdash => ../superdash
 replace pocketone.dev/ext/templates => ../templates
 
 replace pocketone.dev/ext/uicache => ../uicache
-
-replace pocketone.dev/ext/wasm => ../wasm
