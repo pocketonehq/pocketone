@@ -36,7 +36,7 @@ Or copy a skill folder into your project yourself. The skills live in [`agent/sk
 
 ### Check that it's installed
 
-- **Claude Code:** type `/pocketone`. The list shows `/pocketone:pocketone` and `/pocketone:pocketone-extensions`. If it doesn't, run `/reload-plugins`.
+- **Claude Code:** type `/pocketone`. The list shows `/pocketone:pocketone`, `/pocketone:pocketone-extensions` and `/pocketone:pocketone-superdash`. If it doesn't, run `/reload-plugins`.
 - **Other agents:** run `npx skills list` in your project.
 
 ### Use it

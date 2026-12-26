@@ -40,7 +40,7 @@ Page code (middleware, handlers, templates, plugins) runs in the app's JS VM (Qu
   ([the list](reference/docs/extensions/jsvm/index.md#web-standards-and-nodes-modules)). For the app itself use
   PocketBase's JSVM globals (`$app`, `$security`, ...) and `ctx` helpers.
 - **Long computing goes in a worker** (`new Worker(...)`): a page or hook stops after 5 s of JS time
-  ([Workers](reference/docs/quickjs/index.md#workers)).
+  ([Workers](reference/docs/quickjs/workers.md)).
 - **Sync by default, async when you want.** `ctx.app`, `ctx.pb()` and `$http.send()` return results directly; don't
   `await` them. To wait outside the VM, `await` a Go function's `.async` twin
   (`await ctx.app.countRecords.async('orders')`): middleware (`await next()`), `load`, handlers, ETS templates and
