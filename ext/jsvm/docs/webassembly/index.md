@@ -144,7 +144,7 @@ A program that crashes throws a `WebAssembly.RuntimeError` your code can catch, 
 - **A module compiles once.** Loading a program for the first time takes 13 to 140 ms for the C, Rust and Zig programs here and about 1.2 s for a Go one. The machine code is saved in `pb_cache/wasm`, so after a restart it loads in a few milliseconds (Go: 42 ms).
 - **It runs where it's called.** Other requests wait while a program runs, and it stops at the app's [time limit](../index.md#6-memory-and-time-limits) if there is one (5 seconds on a multisite host). The programs on these pages take a few milliseconds; put longer work in a [worker](../workers.md#run-a-webassembly-program-in-a-worker).
 - **Every run starts fresh.** The program gets new, empty memory. When it needs to remember something, your code keeps it and passes it in: see [Keeping state in JS](state.md).
-- **Its memory counts toward your app's.** Where the app has a memory limit, a module may be up to a quarter of it in size (16 MB on a multisite host), and what it allocates comes out of the same limit.
+- **Its memory counts toward your app's.** Where the app has a memory limit, a module may be up to a quarter of it in size (16 MB on a multisite host), and what it allocates comes out of the same limit. On 32-bit ARM, a module's memory can grow to 256 MB at most, and less when several modules are loaded, unless it starts larger.
 - **Build without WebAssembly exceptions.** A module that uses them doesn't compile. With Emscripten that means leaving out `-fwasm-exceptions`; `-fexceptions` works.
 - **Compiling has limits.** It may take 30 seconds, and one function may have 10,000 blocks, loops and `if`s. SQLite's largest has under 900.
 - **Modules deploy with your app** when they're in `pb_hooks/`.

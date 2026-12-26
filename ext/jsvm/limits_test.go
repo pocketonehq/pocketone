@@ -71,6 +71,9 @@ func TestWebAssemblyStackIsSmall(t *testing.T) {
 	if n := (after.TotalAlloc - before.TotalAlloc) >> 20; n > 32 { // every size it grew through
 		t.Errorf("took %d MB", n)
 	}
+	if !wasmCompiled {
+		return // the interpreter's limit is 2000 calls
+	}
 	evalBool(t, vm, `make(deep, { e: { js() {} } }).r(20_000) === 20_001`)
 }
 

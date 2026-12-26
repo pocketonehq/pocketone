@@ -2,8 +2,10 @@ package jsvm
 
 import (
 	"errors"
+	"math/bits"
 	"reflect"
 	"sync"
+	"sync/atomic"
 	"unsafe"
 
 	lib "pocketone.dev/quickjs"
@@ -18,6 +20,13 @@ import (
 // QuickJS has freed or detached the ArrayBuffer. What a memory takes counts toward MemoryLimit.
 
 const wasmPage = 64 << 10
+
+// wasmAddresses32 is what the process's memories reserve together on 32-bit platforms, about: their 4 GiB of addresses or
+// less are for everything, and a module that names no maximum asks for all of them. Each memory gets a quarter of what
+// is left, or what it starts with if that is more.
+const wasmAddresses32 = 1 << 30
+
+var wasmReserved atomic.Int64 // bytes of addresses, by all memories
 
 type wasmMemory struct {
 	vm    *VM
@@ -38,7 +47,13 @@ type wasmAllocator struct {
 	use func(*wasmMemory)
 }
 
-func (a *wasmAllocator) Allocate(_, most uint64) experimental.LinearMemory {
+func (a *wasmAllocator) Allocate(start, most uint64) experimental.LinearMemory {
+	if bits.UintSize == 32 {
+		if wasmReserved.Load() > wasmAddresses32/2 {
+			C.JS_RunGC(a.vm.a) // memories nobody has any more give theirs back
+		}
+		most = min(most, max(start, uint64(max(wasmAddresses32-wasmReserved.Load(), 0))/4&^(wasmPage-1)))
+	}
 	most = min(most, uint64(a.vm.cfg.MemoryLimit)&^(wasmPage-1))
 	m := &wasmMemory{vm: a.vm}
 	if most > 0 {
@@ -47,6 +62,7 @@ func (a *wasmAllocator) Allocate(_, most uint64) experimental.LinearMemory {
 			panic(errWasmMemory)
 		}
 		m.all = all
+		wasmReserved.Add(int64(len(all)))
 	}
 	a.use(m)
 	return m
@@ -101,6 +117,7 @@ func (m *wasmMemory) release() {
 	}
 	m.vm.charge(-int64(m.size))
 	if m.all != nil {
+		wasmReserved.Add(-int64(len(m.all)))
 		releaseMemory(m.all)
 	}
 	m.all, m.size = nil, 0

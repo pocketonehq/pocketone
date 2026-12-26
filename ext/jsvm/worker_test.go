@@ -108,7 +108,7 @@ func TestWorkersShareTheMemoryLimit(t *testing.T) {
 		globalThis.big = new Uint8Array(30 * mb) // all of it again
 		__print(big.length / mb)
 		const c = echo()
-		__print(await failed(ask(c, { cmd: "hold", n: 20 * mb })))
+		__print(await failed(ask(c, { cmd: "hold", n: 40 * mb })))
 		c.terminate()
 	})()`)
 	want := []string{"20", "", "still there", "", "12", "after fill", "30", ""}

@@ -121,7 +121,7 @@ func init() { leasedMallocPtr, leasedReallocPtr = fp(leasedMalloc), fp(leasedRea
 
 func leasedMalloc(tls *libc.TLS, state uintptr, size lib.Tsize_t) uintptr {
 	s := (*lib.TJSMallocState)(ptr(state))
-	if s.Fmalloc_size+size > s.Fmalloc_limit {
+	if overLease(s, size) {
 		growLease(s, size)
 	}
 	p := (*(*func(*libc.TLS, uintptr, lib.Tsize_t) uintptr)(unsafe.Pointer(&struct{ uintptr }{defaultMalloc})))(tls, state, size)
@@ -131,7 +131,7 @@ func leasedMalloc(tls *libc.TLS, state uintptr, size lib.Tsize_t) uintptr {
 
 func leasedRealloc(tls *libc.TLS, state, p uintptr, size lib.Tsize_t) uintptr {
 	s := (*lib.TJSMallocState)(ptr(state))
-	if s.Fmalloc_size+size > s.Fmalloc_limit { // the block it replaces is counted twice: a little early, never late
+	if overLease(s, size) { // the block it replaces is counted twice: a little early, never late
 		growLease(s, size)
 	}
 	p = (*(*func(*libc.TLS, uintptr, uintptr, lib.Tsize_t) uintptr)(unsafe.Pointer(&struct{ uintptr }{defaultRealloc})))(tls, state, p, size)
@@ -139,8 +139,13 @@ func leasedRealloc(tls *libc.TLS, state, p uintptr, size lib.Tsize_t) uintptr {
 	return p
 }
 
+// overLease reports whether size more bytes don't fit the lease. A size_t can't hold the sum on 32-bit platforms.
+func overLease(s *lib.TJSMallocState, size lib.Tsize_t) bool {
+	return uint64(s.Fmalloc_size)+uint64(size) > uint64(s.Fmalloc_limit)
+}
+
 func growLease(s *lib.TJSMallocState, size lib.Tsize_t) {
-	if vm := lookupVM(s.Fopaque); vm != nil && size < 1<<40 {
+	if vm := lookupVM(s.Fopaque); vm != nil && uint64(size) < 1<<40 {
 		vm.lend(int64(s.Fmalloc_size) + vm.goBytes + int64(size))
 	}
 }

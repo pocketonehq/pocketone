@@ -5,10 +5,14 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
 )
+
+// wasmCompiled is whether wazero compiles for this platform; elsewhere it interprets.
+const wasmCompiled = runtime.GOARCH == "amd64" || runtime.GOARCH == "arm64"
 
 func wasmTestVM(t testing.TB, cfg VMConfig) (*VM, *[]string) {
 	t.Helper()
@@ -195,6 +199,9 @@ func TestWASIMatchesNode(t *testing.T) {
 // A module compiled once loads from the cache folder after a restart; files nobody wrote for long, and the oldest past
 // the size limit, go.
 func TestWebAssemblyCache(t *testing.T) {
+	if !wasmCompiled {
+		t.Skip("the interpreter has nothing to cache")
+	}
 	dir := t.TempDir()
 	files := func() map[string]time.Time {
 		got := map[string]time.Time{}

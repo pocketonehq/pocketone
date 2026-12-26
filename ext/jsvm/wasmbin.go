@@ -427,7 +427,7 @@ func (m *wasmInfo) readImports(r *wasmReader) []byte {
 		switch kind := wasmKind(r.byte()); kind {
 		case wasmFuncKind:
 			t := r.u32()
-			if int(t) >= len(m.types) {
+			if uint64(t) >= uint64(len(m.types)) {
 				r.fail(fmt.Errorf("unknown type %d", t))
 				return nil
 			}
@@ -460,14 +460,14 @@ func (m *wasmInfo) readImports(r *wasmReader) []byte {
 // check makes sure of what the rest of the code indexes by.
 func (m *wasmInfo) check(ref func(uint32)) error {
 	for _, t := range m.funcs {
-		if int(t) >= len(m.types) {
+		if uint64(t) >= uint64(len(m.types)) {
 			return fmt.Errorf("unknown type %d", t)
 		}
 	}
 	for _, e := range m.exports {
 		n := map[wasmKind]int{wasmFuncKind: len(m.funcs), wasmTableKind: len(m.tables), wasmMemoryKind: len(m.memories), wasmGlobalKind: len(m.globals), wasmTagKind: 1 << 30}[e.kind]
-		if e.index >= n {
-			return fmt.Errorf("unknown %s %d", e.kind, e.index)
+		if i := uint32(e.index); uint64(i) >= uint64(n) { // an int is too small for it on 32-bit platforms
+			return fmt.Errorf("unknown %s %d", e.kind, i)
 		}
 		if e.kind == wasmFuncKind {
 			ref(uint32(e.index))
@@ -475,7 +475,7 @@ func (m *wasmInfo) check(ref func(uint32)) error {
 		}
 	}
 	for _, i := range m.refs {
-		if int(i) >= len(m.funcs) {
+		if uint64(i) >= uint64(len(m.funcs)) {
 			return fmt.Errorf("unknown function %d", i)
 		}
 	}

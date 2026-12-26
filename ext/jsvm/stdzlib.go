@@ -466,6 +466,8 @@ func init() {
 			return nil, err
 		}
 		defer free()
-		return crc32.Update(uint32(c.num(1)), crc32.IEEETable, b), nil
+		var value float64 // not c.num: an int is too small for it on 32-bit platforms
+		C.JS_ToFloat64(c.vm.ctx, &value, c.args[1])
+		return crc32.Update(uint32(value), crc32.IEEETable, b), nil
 	}
 }

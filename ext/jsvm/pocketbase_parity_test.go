@@ -84,7 +84,7 @@ var parityJS = []string{
 	`(() => { try { Object.freeze({ a: 1 }).a = 2; return "ignored" } catch (e) { return e.name } })()`,
 	`(() => { try { delete Object.prototype; return "ignored" } catch (e) { return e.name } })()`,
 	// depth
-	`(function f(n) { return n ? f(n - 1) + 1 : 0 })(10000)`,
+	`(function f(n) { return n ? f(n - 1) + 1 : 0 })(9000)`, // past the default StackSize, within 32-bit's maxStackSlots
 }
 
 const parityHook = `routerAdd("GET", "/parity", (e) => {
