@@ -3,19 +3,74 @@
 .words li{padding:3px 8px;border-radius:5px;cursor:pointer;overflow-wrap:anywhere}
 .words li:hover{background:var(--bg)}
 .words [aria-selected=true]{background:var(--accent);color:var(--on-accent)}
-[role=search]{flex-wrap:wrap}
-[role=search] input[type=search]{flex:1 1 220px;width:auto}
-[role=search] .words-place{order:1;flex:0 0 100%;height:0;margin-top:-8px}
-.list-options{display:flex;flex-wrap:wrap;gap:4px 24px}
-.list-options details{margin:0 0 12px}
-.list-options details[open]{flex:0 0 100%}
-.columns .choices{margin-bottom:8px}
-.columns .check{margin:4px 0}
+.searchbox .words-place{position:absolute;left:0;right:0;top:100%}
+.toolbar .columns{margin-left:auto}
+.columns>summary small{font-weight:400}
+.columns>div{left:auto;right:0}
+.columns .ticks{max-height:min(420px,55vh);overflow-y:auto}
+.columns .check{margin:0 0 8px}
 [data-by-hand=on]:has([id="field.verified"]:checked) .sure,[data-by-hand=off]:not(:has([id="field.verified"]:checked)) .sure{display:none}
-.recent ul{list-style:none;margin:8px 0;padding:0;max-width:640px}
-.recent li{display:flex;gap:8px;margin:4px 0}
-.recent li button:first-child{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-input[data-find]{width:auto;flex:0 1 320px;padding:6px 12px}
+.recent ul{list-style:none;margin:0;padding:0}
+.recent li{display:flex;gap:4px;margin:2px 0;max-width:none}
+.recent li button:first-child{flex:1;min-width:0;display:block;text-align:left;overflow:hidden;text-overflow:ellipsis}
+.recent li button.icon-only{width:auto!important}
+.recent>div{width:min(420px,80vw)}
+.recent:not(.menu) ul{max-width:640px;margin:8px 0}
+/* The list of collections */
+main.page:has(.collections){max-width:1100px}
+.collections>form{max-width:340px}
+.collections td:first-child .icon{margin-right:10px;color:var(--muted)}
+.collections th:first-child{width:46%}
+.collections th.num{width:120px}
+.collections th.end{width:60px}
+.collections .pin{border-color:transparent;background:none;box-shadow:none}
+.collections .pin:hover{background:var(--hover)}
+@media (hover:hover){.collections tr:not(:hover,:focus-within,[data-pinned]) .pin{opacity:0}}
+.collections .scroll:not(:has(tbody tr:not([hidden]))){display:none}
+.system{margin-top:20px}
+/* A collection's records */
+.id{font:12px/1.5 var(--mono)}
+.records td.tick+td{max-width:320px}
+.records td.tick+td a small{font-weight:400}
+.list-foot{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-height:52px;background:var(--bg)}
+.list-foot .foot{position:static;margin:0;padding:0;box-shadow:none}
+.list-foot .foot .bar>span{margin-right:4px;color:var(--fg);font-weight:500}
+.list-foot .count{margin:0;font-size:13px;color:var(--muted)}
+.list-foot .pager{margin:0 0 0 auto}
+.records:has(td.tick :checked) .count{display:none}
+.records .scroll{margin-bottom:0}
+.records .tick input{display:grid;margin:2px 0}
+.records thead .tick input{margin:1px 0}
+@media (min-width:761px){
+.records :is(th,td).tick{position:sticky;left:0;z-index:1;width:32px;min-width:32px}
+.records .tick+*{position:sticky;left:32px;z-index:1}
+.records td:is(.tick,.tick+*){background:var(--card)}
+.records tr:hover>td:is(.tick,.tick+*){background:linear-gradient(var(--hover),var(--hover)),var(--card)}
+.records tr:has(.tick :checked)>td:is(.tick,.tick+*){background:var(--tint)}
+.records [data-moved] .tick+*{box-shadow:1px 0 var(--line),8px 0 10px -8px light-dark(#0003,#000a)}
+}
+/* A record */
+main form[data-unsaved] fieldset.group:not(:first-child,input[type=hidden]+*){margin-top:16px}
+[data-framed] .title .menu{margin-right:-26px;top:-5px}
+main form.record[data-unsaved]{max-width:760px}
+main form:is(.record,.adding)>.field:first-child>label{margin-top:0}
+main .record input[type=hidden]+fieldset.group,main .record input[type=hidden]+.field>label{margin-top:0}
+main .group>legend+.pair>.field>label:first-child{margin-top:8px}
+.record :is(.field,.group,.check){max-width:none}
+[data-framed] .title .menu>summary{border-color:transparent;background:none;box-shadow:none}
+.about{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:-10px 0 18px;font-size:12.5px;color:var(--muted);max-width:none}
+.about code{border:0;background:none;padding:0;font-size:12px}
+.about .button{min-height:22px;min-width:22px;border-color:transparent;background:none;box-shadow:none}
+.about .button:hover{background:var(--hover)}
+.more{margin:24px 0 0}
+.doomed{max-height:40vh;overflow-y:auto}
+.picker{position:relative;margin-top:6px}
+.found{position:absolute;z-index:5;top:calc(100% + 4px);left:0;right:0;max-height:260px;overflow-y:auto;padding:6px;background:var(--card);border:1px solid var(--edge);border-radius:8px;box-shadow:var(--pop)}
+.found .check{margin:0!important;padding:5px 8px;border-radius:var(--r);max-width:none}
+.found .check:is(.on,:hover){background:var(--hover)}
+.found .help{margin:0;padding:6px 8px}
+.options .check>span,.found .check>span{flex:1;min-width:0;display:flex;gap:10px;justify-content:space-between;align-items:baseline}
+:is(.options,.found) .check a small{font:12px/1.5 var(--mono)}
 .up{padding:0 7px;margin-left:8px;color:var(--muted)}
 .up:disabled{visibility:hidden}
 [data-sort]>*{cursor:grab}
@@ -32,21 +87,18 @@ td .up{float:right}
 .rich-bar .last{margin-left:auto}
 iframe.rich{display:block;width:100%;height:320px;resize:vertical;border:1px solid var(--edge);border-top:0;border-radius:0 0 var(--r) var(--r);background:var(--card)}
 .rich-bar~textarea,.rich-bar~.code-place textarea{border-top:0;border-top-left-radius:0;border-top-right-radius:0}
-.pictures{width:min(860px,92vw);max-height:86vh;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.pictures{padding:18px;width:min(860px,92vw);max-height:86vh;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px}
 .pictures::backdrop{background:#0008}
 .pictures ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;list-style:none;padding:0}
 .pictures li>button:first-child{display:block;width:100%;padding:4px;margin-bottom:4px}
 .pictures img{display:block;width:100%;height:110px;object-fit:contain}
-.pictures input[type=search]{flex:1 1 180px;width:auto;padding:6px 12px}
 .files{list-style:none;margin:8px 0 0;padding:0}
 .files li{display:flex;gap:10px;align-items:center;margin:6px 0}
 .files span{overflow-wrap:anywhere}
 .files img{width:32px;height:32px;object-fit:cover;border-radius:4px}
 thead td{border-top:0}
 .warning{color:var(--err);font-size:13px;margin-left:8px}
-.rule:not(:has([value=some]:checked)) :is(textarea,.words-place){display:none}
-.rule .choices{margin-bottom:0}
-.rule textarea{margin-top:8px}
 form:not(:has(.kind [value=view]:checked)) .for-view,form:has(.kind [value=view]:checked) .for-table{display:none}
 /* A table of records can have many columns: these pages use the whole window. */
 main.page{max-width:none}
+main form.adding[data-unsaved]{max-width:720px}

@@ -1,7 +1,7 @@
-// A collection's fields and their order, its indexes and name, and a view's query.
+// A collection's fields and their order, its indexes, and a view's query.
 import { collection, collections, crumbs, href } from '../_private/records'
 import { locked } from 'superdash'
-import { asking, full, meanwhile, others, print, refused, rulesOf, tabs, tryQuery } from '../_private/schema'
+import { full, meanwhile, others, print, refused, tabs, tryQuery } from '../_private/schema'
 
 export default {
   load(ctx) {
@@ -9,15 +9,13 @@ export default {
     const coll = full(ctx, c)
     ctx.meta('title', c.name)
     return { parents: crumbs(), tabs: tabs(ctx, c, 'Schema'), locked: locked(ctx), c, coll, names: Object.fromEntries(collections(ctx).map((x) => [x.id, x.name])),
-      name: coll.name, query: coll.viewQuery, was: print([coll.name, coll.viewQuery]), errors: {}, more: [], problem: '' }
+      query: coll.viewQuery, was: print(coll.viewQuery), errors: {}, more: [], problem: '' }
   },
   post(ctx) {
     const { c, coll, was } = ctx.data
     const body = ctx.req.body()
-    const name = (body.name ?? '').trim(), query = body.query?.replace(/\r\n?/g, '\n')
-    const again = (e: any) => (ctx.res.status(400), { name, query, was, ...e })
-    if (body.action === 'try' && c.view) return { name, query, tried: tryQuery(ctx, query) }
-    if (body.action === 'order' && !c.view) {
+    if (!c.view) {
+      if (body.action !== 'order') throw ctx.httpError(400)
       const order: string[] = [...(ctx.req.event.request.postForm.field ?? [])]
       const at = (f: any) => (order.includes(f.id) ? order.indexOf(f.id) : order.length) // one added meanwhile goes last
       try {
@@ -29,19 +27,16 @@ export default {
       }
       return ctx.res.redirect(href(c, 'schema'), { status: 303, flash: 'Saved the order.' })
     }
+    const query = (body.query ?? '').replace(/\r\n?/g, '\n')
+    if (body.action === 'try') return { query, tried: tryQuery(ctx, query) }
+    const again = (e: any) => (ctx.res.status(400), { query, was, ...e })
     if (body.was !== was) return again({ problem: meanwhile })
-    const change: any = { name, ...(c.view ? { viewQuery: query } : {}) }
-    // the rules of its own that name it, as @collection.<name> or <name>_via_<field>
-    if (name !== coll.name && /^\w+$/.test(name)) {
-      for (const r of rulesOf(coll)) if (coll[r.name]) change[r.name] = coll[r.name].replace(new RegExp(`(@collection\\.)${coll.name}\\b|\\b${coll.name}(?=_via_)`, 'g'), (_: string, before = '') => before + name)
-      if (body.confirm !== print([coll.name, name])) return { name, query, rename: asking(ctx, c, 'collection', coll.name, name, change) }
-    }
     try {
-      ctx.pb().collections.update(c.id, change)
+      ctx.pb().collections.update(c.id, { viewQuery: query })
     } catch (e) {
-      const { problem, errors } = refused(e)
-      return again({ problem, errors, more: others(coll, Object.fromEntries(Object.entries(errors).filter(([k]) => !['name', 'viewQuery'].includes(k)))) })
+      const { problem, errors: { viewQuery, ...rest } } = refused(e)
+      return again({ problem, errors: viewQuery ? { viewQuery } : {}, more: others(coll, rest) })
     }
-    return ctx.res.redirect(href({ name }, 'schema'), { status: 303, flash: 'Saved.' })
+    return ctx.res.redirect(href(c, 'schema'), { status: 303, flash: 'Saved.' })
   },
 } satisfies pages.Handlers

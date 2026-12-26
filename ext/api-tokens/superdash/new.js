@@ -7,6 +7,7 @@
   const update = () => {
     const superuser = ownerCollection.value === '_superusers'
     owner.required = !superuser
+    if (owner.required) owner.closest('details').open = true // the browser asks for it, so it has to be seen
     owner.placeholder = superuser ? 'You' : 'Email or id'
     let chosen = 0
     for (const row of form.querySelectorAll('.scope')) {
@@ -17,7 +18,8 @@
       row.hidden = options.every((o) => o.disabled)
       if (level.value) chosen++
     }
-    form.querySelector('[data-chosen]').textContent = `${chosen || 'Nothing'} chosen. `
+    for (const group of form.querySelectorAll('.scopes section')) group.hidden = !group.querySelector('.scope:not([hidden])')
+    form.querySelector('[data-chosen]').textContent = form.elements.full.value ? '' : `${chosen || 'Nothing'} chosen`
   }
   form.addEventListener('change', update)
   update()

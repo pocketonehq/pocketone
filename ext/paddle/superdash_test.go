@@ -43,8 +43,8 @@ func TestSuperdash(t *testing.T) {
 		}
 		return got
 	}
-	s.Page(at, super, 200, []string{"Webhook URL:", `<a href="/_/billing/settings">Billing settings</a>`, "/api/_c/billing/v1/webhook?provider=paddle", `value="test" data-stay`, paddle.Events[0]}, nil)
-	s.Page(at, s.SignedIn(devusers.UserEmail), 404, nil, []string{"Webhook URL"})
+	s.Page(at, super, 200, append([]string{"/api/_c/billing/v1/webhook?provider=paddle", `value="test" data-stay`, "Then copy its"}, paddle.Events...), nil)
+	s.Page(at, s.SignedIn(devusers.UserEmail), 404, nil, []string{"webhook?provider"})
 
 	// Test checks what's typed, and saves nothing
 	s.Page(at, super, 200, nil, []string{"It works."})
@@ -64,7 +64,7 @@ func TestSuperdash(t *testing.T) {
 	if got := saved(); got.APIKey != goodKey || got.WebhookSecret != hook || got.ClientToken != "test_<b>" {
 		t.Fatalf("saved %+v", got)
 	}
-	s.Page(at, super, 200, []string{"Set. Type to replace it.", "Remove the saved one. Without it, checkouts stop"}, []string{goodKey, hook})
+	s.Page(at, super, 200, []string{"Set. Type to replace it.", "Remove the saved one. Without it, checkouts stop"}, []string{goodKey, hook, "Then copy its"})
 
 	// left empty, a secret stays; ticked, it goes
 	s.Saved(s.Do("POST", at, s.Form(at, super).With("remove.webhookSecret", "on"), super))

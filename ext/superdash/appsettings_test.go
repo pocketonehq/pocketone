@@ -41,7 +41,7 @@ func TestSettingsPagesAreForSuperusers(t *testing.T) {
 	s := superdashtest.New(t, nil)
 	user := s.SignedIn(devusers.UserEmail)
 	for _, at := range []string{"/_/application/", "/_/application/requests", "/_/mail/", "/_/mail/test", "/_/storage/"} {
-		s.Page(at, user, 404, nil, []string{`<form method="post">`, `<form method="post" data-unsaved>`, `<form method="post" id="requests"`})
+		s.Page(at, user, 404, nil, []string{`<form method="post">`, `<form method="post" class="settings"`, `<form method="post" data-unsaved>`, `<form method="post" id="requests"`})
 		if res := s.Do("POST", at, url.Values{"was": {"x"}}, user); res.StatusCode != 404 {
 			t.Errorf("post to %s: %d", at, res.StatusCode)
 		}
@@ -205,7 +205,7 @@ func TestMail(t *testing.T) {
 	s := superdashtest.New(t, nil, settings.New(), onMail{&kinds{saved: json.RawMessage(`{}`)}})
 	super := s.SignedIn(devusers.SuperuserEmail)
 	const at = "/_/mail/"
-	s.Page(at, super, 200, []string{"On &lt;mail&gt;.", `<a class="button" href="/_/mail/test">`}, []string{"Said"})
+	s.Page(at, super, 200, []string{"On &lt;mail&gt;.", `<a class="button" href="/_/mail/test" data-panel>`}, []string{"Said"})
 	s.Saved(s.Do("POST", at, s.Form(at, super).With("meta.senderName", "Shop", "meta.senderAddress", "shop@example.com", "smtp.enabled", "on", "smtp.host", "mail.example.com",
 		"smtp.port", "465", "smtp.username", "me", "smtp.password", "hush", "smtp.tls", "on", "smtp.authMethod", "LOGIN", "smtp.localName", "shop.example"), super))
 	now := s.App.Settings()
@@ -268,7 +268,7 @@ func TestStorage(t *testing.T) {
 	}))
 	defer s3.Close()
 
-	s.Page(at, super, 200, []string{"are kept on the app's disk", "from <strong>the app's disk</strong> to <strong>S3 storage</strong>"}, []string{"Test the connection"})
+	s.Page(at, super, 200, []string{"are kept on the app&#39;s disk", "from <strong>the app's disk</strong> to <strong>S3 storage</strong>"}, []string{"Test the connection"})
 	if page := s.Refused(s.Do("POST", at, s.Form(at, super).With("s3.enabled", "on", "s3.bucket", "files", "s3.secret", "hush"), super), `id="s3.endpoint-error"`); strings.Contains(page, "hush") || !strings.Contains(page, `value="files"`) {
 		t.Errorf("a refused form:\n%s", page)
 	}

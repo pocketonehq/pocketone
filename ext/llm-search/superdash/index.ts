@@ -1,4 +1,4 @@
 // Every bucket, with how it's doing.
-import { ask, tabs } from 'buckets'
+import { ask } from 'buckets'
 
-export const load = (ctx: pages.Context) => ({ tabs: tabs('Buckets'), buckets: ask(ctx, 'buckets').buckets })
+export const load = (ctx: pages.Context) => ({ buckets: ask(ctx, 'buckets').buckets, model: ask(ctx, 'status').model })

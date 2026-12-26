@@ -42,8 +42,6 @@ func TestAPIPreview(t *testing.T) {
 	const at = apiPreview + "things"
 
 	check(s,
-		want{apiPreview, super, 200, []string{`<a href="/_/api-preview/things">things</a>`, "<h2>System</h2>", "_superusers"}, nil},
-		want{apiPreview + "?code=dart", super, 200, []string{`href="/_/api-preview/things?code=dart"`}, nil},
 		want{apiPreview, user, 404, nil, []string{"things"}},
 		want{at, user, 404, nil, nil},
 		want{at + "/list", user, 404, nil, []string{"getList"}},
@@ -51,12 +49,15 @@ func TestAPIPreview(t *testing.T) {
 		want{apiPreview + "nope/list", super, 404, nil, nil},
 		want{at + "/nope", super, 404, nil, nil},
 		want{at + "/auth-refresh", super, 404, nil, nil},
-		want{at + "/list", super, 200, []string{"Anyone, signed in or not.", "@rowid", `data-copy-from="code"`, "&#34;totalItems&#34;", `aria-current="page">List and search</a>`, `href="/_/api-preview/things/list?code=dart">Dart</a>`, `href="/_/api-preview/things/list?code=curl">curl</a>`}, []string{"superuser's token", `<summary><span class="badge warn">403`}},
+		want{at + "/list", super, 200, []string{`aria-current="page">API</a>`, `<h2 class="call">List and search</h2>`, "Anyone, signed in or not.", "@rowid", `data-copy-from="code"`, "&#34;totalItems&#34;", `aria-current="page">List and search</a>`, `href="/_/api-preview/things/list?code=dart">Dart</a>`, `href="/_/api-preview/things/list?code=curl">curl</a>`}, []string{"superuser's token", `<summary><span class="badge warn">403`}},
 		want{at + "/view", super, 200, []string{"anyone else when this is true:", "title != &#39;&lt;b&gt;&#39;"}, []string{"'<b>'"}},
 		want{at + "/create", super, 200, []string{"Superusers only.", "superuser&#39;s token", `<summary><span class="badge warn">403`, "What it&#39;s &lt;called&gt;"}, []string{"</pre><script>", "requestVerification"}},
 		want{at + "/create?code=dart", super, 200, []string{`href="/_/api-preview/things/view?code=dart"`, "&lt;String, dynamic&gt;"}, []string{"new File("}},
 		want{at + "/batch", super, 200, []string{"<strong>off</strong>"}, nil},
 	)
+	if to := s.Do("GET", apiPreview, nil, super).Header.Get("Location"); to != "/_/collections/" {
+		t.Errorf("the address without a collection goes to %q", to)
+	}
 	if to := s.Do("GET", at+"?code=curl", nil, super).Header.Get("Location"); to != at+"/list?code=curl" {
 		t.Errorf("a collection's address goes to %q", to)
 	}
@@ -76,7 +77,8 @@ func TestAPIPreview(t *testing.T) {
 
 	// every call of every kind of collection, in every language
 	for _, c := range []string{"things", "users", "_superusers", "view1"} {
-		links := callLink.FindAllStringSubmatch(s.Page(apiPreview+c+"/list", super, 200, nil, nil), -1)
+		_, calls, _ := strings.Cut(s.Page(apiPreview+c+"/list", super, 200, nil, nil), `aria-label="Calls"`)
+		links := callLink.FindAllStringSubmatch(calls, -1)
 		for _, l := range links {
 			for _, code := range []string{"js", "dart", "curl"} {
 				page := s.Page(strings.Split(l[1], "?")[0]+"?code="+code, super, 200, []string{"http://example.com"}, []string{"undefined", "[object ", "⟦"})

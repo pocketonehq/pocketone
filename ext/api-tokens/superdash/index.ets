@@ -1,16 +1,18 @@
-<% const { date } = require('api'), ui = require('ui') -%>
-<% slot('actions', () => { %><%- ui.button({ label: 'New token', icon: 'plus', primary: true, href: '/_/api-tokens/new' }) %><% }) -%>
-<p>Long-lived tokens for CI, deploys and scripts. A token acts as its owner, limited to its scopes if it has any. Send it as <code>Authorization: Bearer pbt_…</code>.</p>
+<%
+const { date } = require('api'), ui = require('ui'), { tokens } = data
+const add = { label: 'New token', icon: 'plus', primary: true, href: '/_/api-tokens/new', 'data-panel': true }
+const some = (can) => (can.length > 3 ? can.slice(0, 2) : can).map((c) => c.title).join(', ') + (can.length > 3 ? ` and ${can.length - 2} more` : '')
+if (tokens.length) slot('actions', () => { %><%- ui.button(add) %><% }) -%>
+<%- ui.lead('Keys for scripts, CI and deploys. A token acts as the account it belongs to, in full or only for what you choose.') %>
 <%- ui.table({
-  columns: [{ label: 'Name', nowrap: true }, { label: 'Token', nowrap: true }, 'Owner', 'Can do', { label: 'Expires (UTC)', nowrap: true }, 'Last used (UTC)', { label: 'Revoke', end: true, unseen: true }],
-  rows: data.tokens.map((t) => [
-    [t.name, t.clientId ? [ui.html('<br>'), ui.muted('oauth: ' + t.clientId)] : ''],
-    ui.mono(t.prefix + '…'),
+  columns: ['Name', 'Owner', 'Can do', { label: 'Last used (UTC)', nowrap: true }, { label: 'Expires (UTC)', nowrap: true }, { label: 'More to do', end: true, unseen: true }],
+  rows: tokens.map((t) => [
+    [ui.link(t.name || t.prefix + '…', '/_/api-tokens/' + t.id, { 'data-panel': true }), ui.html('<br>'), ui.muted(t.prefix + '…', t.clientId ? ' · oauth: ' + t.clientId : '')],
     [t.ownerEmail || t.owner, ui.html('<br>'), ui.muted(t.ownerCollection)],
-    t.can.length ? t.can.map((c, i) => [i ? ', ' : '', ui.html(`<span title="${ui.escape(c.scope)}">${ui.escape(c.title)}</span>`)]) : 'Everything its owner can do',
-    date(t.expires).slice(0, 16) || ui.muted('Never'),
-    t.lastUsed ? [date(t.lastUsed).slice(0, 16), ' ', ui.muted('from ' + t.lastIp)] : ui.muted('Never'),
-    ui.button({ icon: 'trash-2', small: true, href: `/_/api-tokens/${t.id}/revoke`, title: 'Revoke ' + (t.name || t.prefix) }),
+    t.can.length ? some(t.can) : 'Everything its owner can do',
+    t.lastUsed ? date(t.lastUsed).slice(0, 16) : ui.muted('Never'),
+    t.expires ? date(t.expires).slice(0, 16) : ui.muted('Never'),
+    ui.menu({ title: 'More' }, ui.button({ label: 'Revoke', icon: 'trash-2', danger: true, href: `/_/api-tokens/${t.id}/revoke`, 'data-panel': 'small', 'aria-label': 'Revoke ' + (t.name || t.prefix) })),
   ]),
-  empty: ui.empty({ title: 'No API tokens yet.', icon: 'key-round' }, ui.button({ label: 'New token', icon: 'plus', href: '/_/api-tokens/new' })),
+  empty: ui.empty({ title: 'No API tokens yet.', icon: 'key-round' }, ui.button(add)),
 }) %>

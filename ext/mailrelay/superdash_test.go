@@ -2,6 +2,7 @@ package mailrelay_test
 
 import (
 	"net/mail"
+	"strings"
 	"testing"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/mailer"
@@ -47,3 +48,14 @@ func TestSuperdashSendingOff(t *testing.T) {
 }
 
 var message = &mailer.Message{From: mail.Address{Address: "a@site.test"}, To: []mail.Address{{Address: "b@site.test"}}, Subject: "Hi", Text: "Hi"}
+
+// The home page asks for a mail server only when the host doesn't send the app's mail.
+func TestSuperdashHome(t *testing.T) {
+	for _, sends := range []bool{true, false} {
+		s := relaySite(t, extkit.Config{{"send": sends}})
+		page := s.Body(s.Do("GET", "/_/", nil, s.SignedIn(devusers.SuperuserEmail)))
+		if strings.Contains(page, "Set up mail") == sends {
+			t.Errorf("the host sends: %v, but the home page:\n%s", sends, page)
+		}
+	}
+}

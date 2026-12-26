@@ -1,0 +1,3 @@
+/* What to do about the files there are already matters once the switch is moved from where it's saved. */
+.moving{margin:14px 0 0}
+form:has([name="s3.enabled"]:checked) .to-disk,form:has([name="s3.enabled"]:not(:checked)) .to-s3{display:none}

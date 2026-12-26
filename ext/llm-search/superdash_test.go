@@ -164,14 +164,14 @@ func (s *site) answer(path string, form url.Values, status int) map[string]any {
 
 func TestSuperdashBuckets(t *testing.T) {
 	s := newSite(t)
-	s.page("", []string{"No buckets yet", "New bucket", "Embedding model"}, nil)
+	s.page("", []string{"No buckets yet", "New bucket"}, []string{"Try it"})
 	s.page("notice", []string{"There are no embedding models to choose from yet", "Add a provider"}, []string{"<html"})
 
 	res := s.post("new", s.form("new").With("name", "docs", "title", "The <docs>", "description", "Our <b>help</b>"))
 	if s.Saved(res) != "docs" {
 		t.Errorf("went to %s", res.Header.Get("Location"))
 	}
-	s.page("", []string{"The &lt;docs&gt;", "Our &lt;b&gt;help&lt;/b&gt;", "Empty"}, []string{"The <docs>", "<b>help"})
+	s.page("", []string{"The &lt;docs&gt;", "Our &lt;b&gt;help&lt;/b&gt;", "Empty", "/_/llm-search/model"}, []string{"The <docs>", "<b>help"})
 	s.page("buckets/docs", []string{"The &lt;docs&gt;", "Nothing in this bucket yet"}, []string{"<b>help"})
 
 	page := s.Refused(s.post("new", s.form("new").With("name", "docs", "title", "Kept")), "already a bucket with this name")
@@ -208,10 +208,10 @@ func TestSuperdashSources(t *testing.T) {
 	s := newSite(t)
 	s.bucket("docs")
 	s.add("docs", "a.md", "# Apples\n\nred <b>fruit</b>")
-	s.page("buckets/docs", []string{"a.md", "Waiting for an embedding model", "<span>Sources</span><strong>1</strong>", "<span>Documents</span><strong>1</strong>"}, []string{"data-busy"})
+	s.page("buckets/docs", []string{"a.md", "Waiting for an embedding model", "1 source, 1 document, 1 chunk", `data-load="/_/llm-search/notice"`, "/buckets/docs/document?source=a.md"}, []string{"data-busy"})
 	s.provider()
 	llmsearch.Drain(t, s.App)
-	s.page("buckets/docs", []string{"Ready to search", "New version"}, []string{"data-busy"})
+	s.page("buckets/docs", []string{"Ready to search", "New version", "/buckets/docs/settings", "/buckets/docs/delete", "/_/llm-search/search?bucket=docs"}, []string{"data-busy", "data-load"})
 	s.add("docs", "b.md", "pears")
 	s.page("buckets/docs", []string{"data-busy", "Embedding: 0 of 1 chunk"}, nil)
 	s.page("buckets/docs/documents", []string{"2 documents", "a.md", "In line", "Ready"}, nil)
@@ -316,7 +316,7 @@ func TestSuperdashFolder(t *testing.T) {
 func TestSuperdashText(t *testing.T) {
 	s := newSite(t)
 	s.bucket("docs")
-	const add = "buckets/docs/add-text"
+	const add = "buckets/docs/add/text"
 	s.Saved(s.post(add, s.form(add).With("name", "notes.md", "text", "one")))
 	page := s.Refused(s.post(add, s.form(add).With("name", "notes.md", "text", "two </textarea>")), "Replace notes.md (1 document)?")
 	if !strings.Contains(page, "two &lt;/textarea&gt;") {
@@ -333,7 +333,7 @@ func TestSuperdashText(t *testing.T) {
 func TestSuperdashURL(t *testing.T) {
 	s := newSite(t)
 	s.bucket("docs")
-	const add = "buckets/docs/add-url"
+	const add = "buckets/docs/add/url"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "apples") }))
 	defer srv.Close()
 	page := srv.URL + "/llms.txt"
@@ -374,8 +374,8 @@ func TestSuperdashCollection(t *testing.T) {
 	}
 	s.Add("posts", map[string]any{"title": "Nemo <swims>", "body": "<p>in the sea</p>", "published": true})
 	s.Add("posts", map[string]any{"title": "Draft", "body": "not yet"})
-	const add = "buckets/docs/add-collection"
-	s.page(add, []string{`value="posts"`}, []string{`value="_`, `name="field"`})
+	const add = "buckets/docs/add/collection"
+	s.page(add, []string{`href="?collection=posts"`}, []string{`collection=_`, `name="field"`})
 	s.page(add+"?collection=posts", []string{`value="contact"`}, []string{`value="secret"`, `value="stars"`, `value="id"`})
 	if picked := s.form(add + "?collection=posts").Values["field"]; strings.Join(picked, " ") != "title body" {
 		t.Errorf("ticked %v", picked)
@@ -406,8 +406,8 @@ func TestSuperdashSearch(t *testing.T) {
 	s.add("docs", "fish.md", "# Fish\n\nNemo swims <b>fast</b>")
 	s.add("blog", "birds.md", "# Birds\n\nNemo flies")
 	llmsearch.Drain(t, s.App)
-	s.page("search", []string{"Buckets to search", "blog"}, []string{"No matches"})
-	s.page("search?q=nemo+swims", []string{"Nemo swims &lt;b&gt;fast&lt;/b&gt;", "Nemo flies", "Hybrid search", "line 3<", "/buckets/docs/document?source=fish.md"}, []string{"<b>fast"})
+	s.page("search", []string{"Tick none for all of them", "blog"}, []string{"No matches"})
+	s.page("search?q=nemo+swims", []string{"Nemo swims &lt;b&gt;fast&lt;/b&gt;", "Nemo flies", "Best matches first, by meaning (fake/", "line 3<", "/buckets/docs/document?source=fish.md"}, []string{"<b>fast"})
 	s.page("search?q=nemo&bucket=docs", []string{"Nemo swims", `value="docs" checked`}, []string{"Nemo flies"})
 	s.page("search?draw=1&bucket=blog", []string{"picked at random", "Nemo flies"}, []string{"Nemo swims"})
 }
@@ -431,12 +431,13 @@ func TestSuperdashModel(t *testing.T) {
 		to = "fake/text-embedding-3-small"
 	}
 	s.page("model", []string{"Every bucket is embedded with <code>" + before, "The 1 chunk is embedded", to}, nil)
-	s.page("change-model?to="+url.QueryEscape(to), []string{"Embed 1 chunk again with <code>" + to, "may charge"}, nil)
+	s.page("model/change?to="+url.QueryEscape(to), []string{"Embed 1 chunk again with <code>" + to, "may charge"}, nil)
 	if status() != before {
 		t.Error("opening the page changed the model")
 	}
-	s.Refused(s.post("change-model", url.Values{"to": {"nope"}}), "")
-	s.Saved(s.post("change-model", s.form("change-model?to="+url.QueryEscape(to)).With()))
+	s.Refused(s.post("model/change", url.Values{"to": {"nope"}}), "")
+	change := "model/change?to=" + url.QueryEscape(to)
+	s.Saved(s.post(change, s.form(change).With())) // sent to its own address, as a browser does
 	if status() != to {
 		t.Errorf("model %s, want %s", status(), to)
 	}
@@ -488,7 +489,7 @@ func TestSuperdashSuperusersOnly(t *testing.T) {
 	s := newSite(t)
 	s.bucket("docs")
 	user := s.SignedIn(devusers.UserEmail)
-	for _, path := range []string{"", "new", "search", "chat", "model", "notice", "buckets/docs", "buckets/docs/documents", "buckets/docs/settings", "buckets/docs/add"} {
+	for _, path := range []string{"", "new", "search", "chat", "model", "notice", "buckets/docs", "buckets/docs/documents", "model/change", "buckets/docs/settings", "buckets/docs/add", "buckets/docs/add/url", "buckets/docs/add/text", "buckets/docs/add/collection"} {
 		s.Page("/_/llm-search/"+path, user, 404, nil, []string{"docs"})
 	}
 	for _, path := range []string{"buckets/docs/delete", "answer", "detect", "buckets/docs/folder", "buckets/docs/exists"} {

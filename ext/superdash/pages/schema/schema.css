@@ -1,12 +1,36 @@
 /* The schema tools' own: the collections to export, the diagram and the review of an import. */
-.picks{columns:220px;max-height:260px;overflow-y:auto;padding-bottom:2px}
+.picks{columns:200px;padding:4px 0 2px}
 .picks>*{break-inside:avoid;margin:0;padding:4px 0}
 #json:is(pre){max-height:60vh}
 #json:is(textarea){min-height:220px}
-.diagram{overflow:auto;height:70vh;min-height:320px;border:1px solid var(--line);border-radius:8px;background:var(--card);box-shadow:var(--shadow);cursor:grab;user-select:none;-webkit-user-select:none}
+/* The diagram is the page: it goes to the window's edges, and what changes how it's shown lies over it. */
+main.page:has(>.canvas){display:flex;flex-direction:column;max-width:none;height:100vh;min-height:520px;padding-bottom:0}
+main.page:has(>.canvas)>*{flex:none}
+main.page>.canvas{position:relative;flex:1;min-height:0;margin:-19px -36px 0;border-top:1px solid var(--line)}
+main.page:has(>.canvas)>.tabrow{position:relative;z-index:1}
+main.page:has(>.canvas)>.views{position:relative;z-index:2;margin:-6px 0 -35px;box-shadow:var(--shadow)}
+.diagram{display:flex;height:100%;overflow:auto;padding:64px 16px 48px;cursor:grab;user-select:none;-webkit-user-select:none;background:radial-gradient(var(--line) 1px,transparent 1px) 0 0/20px 20px var(--bg)}
 .diagram.moving{cursor:grabbing}
-.diagram svg{display:block;font-size:12px}
-.table rect{fill:var(--sunk);stroke:var(--edge)}
+.diagram svg{display:block;flex:none;margin:0 auto auto;font-size:12px}
+.over-system{position:absolute;top:14px;right:36px}
+.over-help{position:absolute;left:36px;bottom:12px;margin:0;padding:2px 8px;border-radius:4px;background:var(--bg);pointer-events:none}
+.over-zoom{position:absolute;right:36px;bottom:16px;display:flex;border-radius:var(--r);box-shadow:var(--shadow)}
+.over-zoom button{border-radius:0;box-shadow:none}
+.over-zoom button+button{margin-left:-1px}
+.over-zoom button:first-child{border-radius:var(--r) 0 0 var(--r)}
+.over-zoom button:last-child{border-radius:0 var(--r) var(--r) 0}
+/* a button on the right of the switch between views */
+.views~.beside{float:right;margin-top:-55px}
+.steps{display:flex;flex-wrap:wrap;gap:6px 28px;list-style:none;counter-reset:step;margin:0 0 16px;padding:0;color:var(--muted)}
+.steps li{display:flex;align-items:center;gap:8px;margin:0;counter-increment:step}
+.steps li::before{content:counter(step);display:grid;place-content:center;width:22px;height:22px;border:1px solid var(--edge);border-radius:50%;font-size:12px;font-weight:600}
+.steps [aria-current]{color:var(--fg);font-weight:600}
+.steps [aria-current]::before{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+form[data-unsaved] .field~fieldset.group{margin-top:20px}
+form[data-unsaved]>.field:first-child>label{margin-top:0}
+.review [role=alert]{margin-top:20px}
+.review details{margin:10px 0}
+.table rect{fill:var(--card);stroke:var(--edge)}.table path.top{fill:var(--sunk);stroke:none}
 .table text{fill:var(--fg)}.table .name{font-weight:650;font-size:13px}
 .table .kind,.table.system .name{fill:var(--muted)}
 .table path{stroke:var(--line)}
@@ -19,3 +43,11 @@ marker path{fill:var(--faint)}
 .change pre{border:0;padding:0;background:none;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;max-height:300px;overflow-y:auto}
 .change table{table-layout:fixed}.change th:first-child{width:26%}
 .rules td{vertical-align:top}.rules td code{white-space:normal;overflow-wrap:anywhere}
+@media (max-width:760px){
+main.page:has(>.canvas){height:calc(100dvh - 48px)}
+main.page>.canvas{margin-inline:-14px}
+.over-system{inset:auto auto 16px 14px}
+.over-help{display:none}
+.over-zoom{right:14px}
+.views~.beside{float:none;margin:0 0 14px}
+}

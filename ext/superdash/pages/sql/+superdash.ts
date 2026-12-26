@@ -2,7 +2,7 @@ export default {
   menu: [
     {
       heading: 'Database',
-      order: 30,
+      order: 20,
       tabs: [
         { label: 'SQL console' },
       ],

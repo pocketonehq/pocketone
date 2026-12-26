@@ -24,7 +24,7 @@ extkit.Setup(app, []extkit.Extension{vacuum.New()}, nil, nil)
 
 ## Configure
 
-The app's superusers turn it on and set how often in the dashboard, under **System → Database size** (a settings/v1
+The app's superusers turn it on and set how often in the dashboard, under **Database > Size** (a settings/v1
 section, so the CLI and agents can change it too). `pocketone.yaml` sets the defaults until
 they do:
 
@@ -42,9 +42,9 @@ Once on, every `every` while the app serves, Vacuum checks `data.db` and `auxili
 enough free space (PocketBase's own online `VACUUM`; writes wait while it runs). `VACUUM` needs free disk space about the
 size of the database it compacts.
 
-**System → Database size** shows each database's size and the free space in it, the next run, and what the last run gave
-back and skipped. **Compact now** runs it at once, with or without a schedule, and skips a database with too little free
-space like a scheduled run does.
+**Database > Size** shows each database's size and the free space in it, the last run with what it gave back and
+skipped, and the next run. **Compact now** runs it at once, with or without a schedule, and skips a database with too
+little free space like a scheduled run does.
 
 The status is [vacuum/v1](../contracts/vacuum/v1/README.md), also on the command line:
 
@@ -56,7 +56,7 @@ pocketone remote vacuum status
 
 | Extension | How they fit |
 |---|---|
-| [Superdash](../superdash/README.md) | The dashboard with the **System → Database size** page. |
+| [Superdash](../superdash/README.md) | The dashboard with the **Database > Size** page. |
 | [Settings](../settings/README.md) | Its on/off and schedule are a settings/v1 section, in the dashboard, the CLI and for agents. The dashboard page needs it. |
 | [Multisite](../multisite/README.md) | A host may compact its instances itself: when it provides [vacuum/v1](../contracts/vacuum/v1/README.md) for them, Vacuum steps aside in each instance: the page shows the host's schedule and last run, with nothing to change. |
 | [Litestream](../litestream/README.md) | A compacted database is a new file to Litestream, so the next replication starts a fresh generation. |

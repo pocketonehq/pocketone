@@ -1,8 +1,9 @@
 export default {
   menu: [
     {
-      heading: 'Site',
-      order: 30,
+      heading: 'Settings',
+      group: 'Search engines',
+      order: 10,
       tabs: [
         { label: 'robots.txt' },
       ],

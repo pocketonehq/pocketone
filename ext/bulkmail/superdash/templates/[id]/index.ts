@@ -1,18 +1,18 @@
 // What a mail template says, and what it's about.
 import { save, shown, type Form } from '../../_private/form'
-import { done, pickTopic, templates, topicFields, topicValues } from '../../_private/mail'
+import { done, open, pickTopic, templateHref, templates, templateSends, topicFields, topicValues, total } from '../../_private/mail'
 import { act, template } from '../../_private/template'
 
 const form = (t: any): Form => ({
   collection: templates,
   record: t,
-  values: (t) => ({ name: t.name, ...topicValues(t), subject: t.subject, html: t.html, vars: JSON.stringify(t.vars ?? {}, null, 2) }),
+  values: (t) => ({ subject: t.subject, html: t.html, vars: JSON.stringify(t.vars ?? {}, null, 2), name: t.name, ...topicValues(t) }),
   fields: (ctx) => [
-    { key: 'name', label: 'Name', type: 'text', required: true, help: 'What code sends it by. After a rename, change the code too.' },
+    { key: 'name', label: 'Name', type: 'text', required: true, help: 'What your code sends it by. After a rename, change the code too.' },
     ...topicFields(ctx),
-    { key: 'subject', label: 'Subject', type: 'text', help: 'Placeholders: {{record.field}}, {{email}} and the vars.' },
-    { key: 'html', label: 'Body (HTML)', type: 'code', help: "{{if record.field}}…{{else}}…{{end}} blocks work too. An unsubscribe footer is added unless it's transactional." },
-    { key: 'vars', label: 'Default vars (JSON)', type: 'code', help: "What {{name}} is when a send doesn't say." },
+    { key: 'subject', label: 'Subject', type: 'text' },
+    { key: 'html', label: 'Message (HTML)', type: 'code', code: 'html', placeholder: '<p>Hi {{record.name}},</p>' },
+    { key: 'vars', label: 'Default values (JSON)', type: 'code', code: 'json', help: "What a value such as {{name}} is when the code that sends it doesn't say." },
   ],
   body(ctx, typed, errors) {
     let vars: any
@@ -30,7 +30,10 @@ const form = (t: any): Form => ({
 export default {
   load(ctx) {
     const page = template(ctx, '')
-    return { ...page, ...shown(ctx, form(page.t)) }
+    return { ...page, ...shown(ctx, form(page.t)), sent: total(ctx, templateSends, 'template = {:id}', { id: page.t.id }) }
   },
-  post: (ctx) => act(ctx) ?? save(ctx, form(ctx.data.t)) ?? done(ctx, ctx.req.url.pathname, 'Saved.'),
+  post(ctx) {
+    const { t } = ctx.data, action = ctx.req.event.request.postFormValue('action')
+    return act(ctx) ?? save(ctx, form(t)) ?? (action.startsWith('preview') ? open(ctx, action, 'preview', templateHref(t.id, 'preview')) : done(ctx, ctx.req.url.pathname, 'Saved.'))
+  },
 } satisfies pages.Handlers

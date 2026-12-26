@@ -73,8 +73,8 @@ type Info struct {
 
 // Pages a [Notice] can be on. [PageOf] is an extension's own settings.
 const (
-	PageApplication = "application" // Settings → Application
-	PageMail        = "mail"        // Settings → Mail settings
+	PageApplication = "application" // Settings → App → General
+	PageMail        = "mail"        // Settings → Mail → Sender and server
 )
 
 // PageOf is the page of another extension's settings, for a [Notice] about something they depend on.

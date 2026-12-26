@@ -1,13 +1,11 @@
 // Asks before revoking a token, then does.
 import { refused } from 'api'
-import { crumbs, home, revoke, tokens } from '../_private/tokens'
+import { crumbs, home, revoke, token } from '../_private/tokens'
 
 export default {
   load(ctx) {
-    const token = tokens(ctx).find((t) => t.id === ctx.params.id)
-    if (!token) throw ctx.httpError(404)
-    ctx.meta('title', 'Revoke')
-    return { parents: crumbs, token }
+    ctx.meta('title', 'Revoke token')
+    return { parents: crumbs, token: token(ctx) }
   },
   post(ctx) {
     try {

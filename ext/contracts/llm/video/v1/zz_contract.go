@@ -80,7 +80,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Video, g *extkit.Guard[Video]
 	},
 	extkit.Op[Video]{
 		Name:   "models",
-		Desc:   "Lists the video models of every provider in AI → Providers.",
+		Desc:   "Lists the video models of every provider in Settings → AI → Providers.",
 		Method: "GET",
 		Path:   "models",
 		In:     reflect.TypeOf(llmcalltypesv1.ModelsInput{}),

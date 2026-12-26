@@ -81,7 +81,7 @@ func (x *Extension) Register(app core.App, _ extkit.Config) error {
 	return nil
 }
 
-// Settings are what the app's admins set in Site → llms.txt.
+// Settings are what the app's admins set in Settings → Search engines → llms.txt.
 type Settings struct {
 	// Preamble is Markdown placed after the `# <app name>` heading, before the sections. Starting it with its own
 	// `# ` heading replaces the app name.
@@ -217,12 +217,12 @@ func BindJS(app core.App, rt js.Runtime) {
 	})
 }
 
-// settingsSection is the preamble form in Site → llms.txt.
+// settingsSection is the preamble form in Settings → Search engines → llms.txt.
 type settingsSection struct{ app core.App }
 
 func (s settingsSection) Info() settingsv1.Info {
 	return settingsv1.Info{Extension: Name, Title: "llms.txt", ViewPath: llmstxtv1.Path,
-		Description: "What /llms.txt tells AI agents about this app, unless pb_public or pb_pages has an llms.txt of its own. Extensions add their own sections (MCP says how to connect). Anyone can read it.",
+		Description: "What /llms.txt tells AI agents about this app, unless pb_public or pb_pages has an llms.txt of its own. Extensions add their own sections, and anyone can read it.",
 		Fields: []settingsv1.Field{{Key: "preamble", Label: "Preamble", Type: settingsv1.FieldTextarea,
 			Help:        "Markdown after the app name, before the sections. Start it with your own # heading to replace the name.",
 			Placeholder: "> What this app is, in a sentence."}}}

@@ -15,6 +15,11 @@
 --r:6px;--mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
 [data-scheme=light]{color-scheme:light}[data-scheme=dark]{color-scheme:dark}
 
+/* Going from page to page: the sidebar stays, the page fades in */
+@view-transition{navigation:auto}
+::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.12s}
+.side{view-transition-name:side}.groups{view-transition-name:groups}
+
 /* Plain HTML */
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -92,9 +97,10 @@ input[type=search]::-webkit-search-cancel-button{cursor:pointer}
 :is(input,select,textarea):disabled{opacity:.6}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 fieldset:disabled{opacity:.75}
-.field,.settings{max-width:640px}
-.field:has(>.code,>.code-place,>.wide),.settings .field{max-width:none}
-.settings :is(input,select,textarea):not(.code){max-width:640px}
+.field{max-width:640px}
+.field:has(>.code,>.code-place,>.wide),form.settings .field:has(>textarea.code){max-width:none}
+.lead{color:var(--muted);max-width:72ch;margin:-6px 0 18px}
+.tabrow~.lead,.views~.lead{margin-top:0}
 :where(main,.signin) small{color:var(--muted)}
 .help{font-size:13px;color:var(--muted);margin:5px 0 0}
 .wrong{font-size:13px;color:var(--err);margin:5px 0 0}
@@ -118,20 +124,29 @@ input[type=checkbox][role=switch]:checked::before{translate:12px;background:var(
 .check{display:flex;gap:8px;align-items:center;font-size:inherit;font-weight:inherit;color:inherit;margin:10px 0 0;cursor:pointer;max-width:640px}
 .check+.help{margin-left:24px}
 .check:has([role=switch])+.help{margin-left:36px}
-/* A fieldset with a legend is a section of a form: a box with its name inside it. A .group is one field made of several
-   controls (ui.radios, a record's files): its legend is a label like any other. */
-fieldset:has(>legend){border:1px solid var(--line);border-radius:8px;padding:14px 16px 16px;margin:16px 0 0;max-width:672px;background:var(--card);box-shadow:var(--shadow)}
-fieldset:has(>legend):has(.code,.code-place,.wide){max-width:none}
-legend{float:left;width:100%;padding:0;margin:0 0 2px;font-size:14px;font-weight:600}
+/* A form that saves is one box: its sections are apart by a line, and its buttons are at its foot, which stays in view
+   while there are changes to save. A fieldset with a legend is a section. A .group is one field made of several controls
+   (ui.radios, a record's files): its legend is a label like any other. */
+form:is(.settings,[data-unsaved]){max-width:720px;padding:20px 24px 0;margin:0 0 20px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+form:is(.settings,[data-unsaved]):has(.code,.code-place,.wide,table){max-width:960px}
+form:is(.settings,[data-unsaved])>.bar:last-of-type,form:is(.settings,[data-unsaved])>fieldset:not(:has(>legend))>.bar:last-of-type{position:sticky;bottom:0;z-index:3;margin:22px -24px 0;padding:12px 24px;background:color-mix(in oklab,var(--sunk) 50%,var(--card));border-top:1px solid var(--line);border-radius:0 0 9px 9px}
+form:is(.settings,[data-unsaved]):not([data-dirty])>.bar:last-of-type,form:is(.settings,[data-unsaved]):not([data-dirty])>fieldset>.bar:last-of-type{position:static}
+form:is(.settings,[data-unsaved])>label:first-child,form:is(.settings,[data-unsaved])>.field:first-child>label,form:is(.settings,[data-unsaved]) input[type=hidden]:first-child+:is(.field,div)>label:first-of-type,form:is(.settings,[data-unsaved])>:is(input[type=hidden]:first-child+div,div:first-child)>.field:first-child>label,form:is(.settings,[data-unsaved])>div:nth-child(-n+2)>input[type=hidden]:first-child+.check,form:is(.settings,[data-unsaved])>fieldset:not(:has(>legend))>div:first-child>:is(.field:first-child>label,input[type=hidden]:first-child+.check){margin-top:0}
+form:is(.settings,[data-unsaved]) .help{margin-bottom:2px}
+form:is(.settings,[data-unsaved]) h2{margin:26px -24px 12px;padding:20px 24px 0;border-top:1px solid var(--line)}
+form:is(.settings,[data-unsaved]) h2:first-child,form:is(.settings,[data-unsaved]) input[type=hidden]:first-child+h2,form:is(.settings,[data-unsaved]) fieldset>h2:first-child{margin-top:0;padding-top:0;border-top:0}
+fieldset:has(>legend){border-top:1px solid var(--line);padding:20px 0 0;margin:24px 0 0}
+form>fieldset:not(.group):has(>legend):first-of-type:not(:is(.field,.check,label,p,h2,div:not([hidden]))~*){border-top:0;padding-top:0;margin-top:0}
+legend{float:left;width:100%;padding:0 0 10px;margin:0;font-size:15px;font-weight:650}
 legend~*{clear:both}
 legend+:is(.field,p,div){margin-top:0}
-legend+.field>label:first-child,legend+label,legend+.check{margin-top:10px}
-fieldset.group{border:0;border-radius:0;padding:0;margin:16px 0 0;max-width:640px;background:none;box-shadow:none}
-.group>legend{float:none;width:auto;font-size:13px;margin:0 0 5px}
+fieldset>legend+:is(.field,div)>label:first-child,fieldset>legend+div>.field:first-child>label:first-child,legend+label,legend+.check{margin-top:0}
+legend:has(+p){padding-bottom:4px}
+form fieldset.group{border:0;padding:0;margin:16px 0 0;max-width:640px}
+.group>legend{float:none;width:auto;font-size:13px;padding:0 0 5px}
 .group .check{margin-top:6px}
 .group input[type=file]{margin-top:6px}
 .group>legend+.check,.group>legend+*>.check:first-child{margin-top:2px}
-fieldset fieldset:has(>legend):not(.group){box-shadow:none;background:color-mix(in oklab,var(--sunk) 45%,var(--card))}
 .choices{display:flex;flex-wrap:wrap;gap:0 20px;margin-bottom:8px}
 .options{max-height:260px;overflow-y:auto}
 .pair{display:flex;gap:12px}.pair label{flex:1;margin:8px 0 0}
@@ -139,48 +154,81 @@ fieldset fieldset:has(>legend):not(.group){box-shadow:none;background:color-mix(
 span.copy{display:inline-flex;vertical-align:middle}
 .reveal input,.copy input{flex:1;min-width:0}
 .copy code{overflow-wrap:anywhere}
-form[role=search]{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 320px;max-width:640px}
-form[role=search] input[type=search]{flex:1 1 200px;width:auto}
-form[role=search]:has(>.filters){max-width:none;flex-basis:100%;align-items:center}
-form[role=search]:has(>.filters) input[type=search]{max-width:520px}
-.filters{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-end}
-.filters .field{max-width:none}
-.filters label:not(.check){margin:0 0 4px}
-.filters :is(input,select):not([type=checkbox],[type=radio]){width:auto;min-width:120px}
-.filters .check{margin:0 0 6px}
+form[role=search]{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 320px;align-items:center;margin:0 0 14px}
+.bar form[role=search]{margin:0}
+.searchbox{position:relative;flex:1 1 240px;max-width:480px;display:flex;align-items:center}
+.searchbox input[type=search]{flex:1;width:100%!important;padding-left:32px}
+.searchbox>:not(button,a){flex:1;min-width:0}
+.searchbox button{position:absolute;z-index:1;left:3px;min-height:26px;min-width:26px;padding:0;border:0;background:none;box-shadow:none}
+.searchbox:has(>a) input{padding-right:52px}
+.searchbox>a{position:absolute;right:10px;font-size:13px;color:var(--muted)}
+.searchbox ::-webkit-search-cancel-button{display:none}
+form[role=search] .field{display:flex;align-items:center;gap:6px}
+form[role=search] :is(select,input:not([type=search],[type=checkbox],[type=radio])){width:auto}
+form[role=search] label{margin:0;font-weight:inherit;color:var(--muted)}
+.filters>div{min-width:260px;padding:14px!important}
+.filters>div .field{display:block}
+.filters>div .field+.field{margin-top:10px}
+.filters>div label:not(.check){margin:0 0 4px}
+.filters>div :is(select,input):not([type=checkbox],[type=radio]){width:100%}
+.filters>div button.primary{margin-top:14px;justify-content:center!important;background:var(--accent)!important;color:var(--on-accent)}
 .bar :is(input,select){width:auto}
 .bar label{display:flex;align-items:center;gap:6px;margin:0;font-weight:inherit;color:var(--muted)}
 
-/* The shell: the sidebar, the bar at the top, and the page */
+/* The shell: the sidebar and the page. In a narrow window the sidebar is behind a button. */
 .skip{position:absolute;left:-999px;top:8px;z-index:20;background:var(--card);padding:6px 12px;border-radius:var(--r)}
 .skip:focus{left:8px}
-.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
-.side{display:flex;flex-direction:column;background:var(--side);color:var(--side-fg);border-right:1px solid light-dark(transparent,var(--line));position:sticky;top:0;height:100vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff33 transparent}
+.app{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
+.phone{display:none}
+.side{display:flex;flex-direction:column;width:auto;margin:0;padding:0;border:0;background:var(--side);color:var(--side-fg);border-right:1px solid light-dark(transparent,var(--line));position:sticky;inset:0 auto auto;top:0;height:100vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff33 transparent}
 .side :focus-visible{outline-color:color-mix(in oklab,var(--accent) 55%,#fff)}
-.brand{display:flex;align-items:center;gap:10px;padding:16px 16px 14px;font-size:15px;font-weight:650;letter-spacing:-.01em;text-decoration:none;overflow-wrap:anywhere}
+.brand{display:flex;align-items:center;gap:10px;padding:16px 16px 12px;font-size:15px;font-weight:650;letter-spacing:-.01em;text-decoration:none;overflow-wrap:anywhere}
 .mark{flex:none;display:grid;place-content:center;width:26px;height:26px;border-radius:7px;background:var(--accent);color:var(--on-accent);font-size:14px;font-weight:700;text-transform:uppercase;box-shadow:inset 0 1px 0 #ffffff40,0 0 0 1px #ffffff14}
-.side nav{flex:1;padding:4px 10px 16px}
-.side nav h2{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--side-muted);margin:16px 0 4px;padding:0 8px}
+.side .find{margin:0 10px 6px;justify-content:flex-start;padding:4px 10px;background:#ffffff0d;border-color:#ffffff1f;color:var(--side-muted);box-shadow:none;font-weight:400}
+.side .find:hover{background:#ffffff1a}
+.side .find .icon{color:inherit;margin:0 4px 0 0}
+.find kbd{margin-left:auto;font:11.5px/1 inherit;font-family:inherit;opacity:.8}
+.side nav{flex:1;display:flex;flex-direction:column;padding:4px 10px 12px}
+.side nav h2{font-size:12px;font-weight:500;letter-spacing:0;color:var(--side-muted);margin:16px 0 3px;padding:0 10px}
 .side nav ul{list-style:none;margin:0;padding:0}
+.side nav ul.last{margin-top:auto;padding-top:16px}
 .side nav li{position:relative;margin:1px 0}
-.side nav a{display:block;padding:6px 8px 6px 36px;border-radius:var(--r);color:var(--side-fg);text-decoration:none;font-weight:500;overflow-wrap:anywhere}
+.side nav a{display:block;padding:5px 8px 5px 36px;border-radius:var(--r);color:var(--side-fg);text-decoration:none;font-weight:500;overflow-wrap:anywhere}
 .side nav li>.icon{position:absolute;left:10px;top:50%;translate:0 -50%;pointer-events:none;color:var(--side-muted)}
 .side nav a:hover{background:#ffffff12}
-.side nav a[aria-current]{background:#ffffff1c;color:#fff;box-shadow:inset 2px 0 color-mix(in oklab,var(--accent) 60%,#fff)}
+.side nav a[aria-current]{background:#ffffff1f;color:#fff}
 .side nav a[aria-current]+.icon{color:color-mix(in oklab,var(--accent) 45%,#fff)}
-.side .credits{display:flex;flex-wrap:wrap;gap:2px 14px;padding:12px 18px 16px;font-size:12px;color:var(--side-muted);border-top:1px solid var(--side-line)}
+.side .account{margin:0 10px;padding:8px 0;border-top:1px solid var(--side-line)}
+.side .account>summary{gap:10px;padding:6px 8px 6px 10px;border-radius:var(--r)}
+.side .account>summary:hover,.side .account[open]>summary{background:#ffffff14}
+.side .account>summary .icon{color:var(--side-muted)}
+.side .account>summary>span{flex:1;min-width:0;line-height:1.3}
+.side .account>summary :is(strong,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side .account strong{font-size:13px;font-weight:500}
+.side .account small{font-size:12px;color:var(--side-muted)}
+.side .account>div{left:0;right:0;top:auto;bottom:calc(100% + 2px);color:var(--fg)}
+.side .account>div button:not(.scheme *){white-space:normal;text-align:left}
+.side .account .scheme{display:flex;margin:4px 4px 6px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.side .account .scheme button{flex:1;justify-content:center;padding:4px;border-radius:0}
+.side .account .scheme button .icon{margin:0}
+.side .account .scheme [aria-pressed=true]{background:var(--sunk);color:var(--fg)}
+.side .credits{display:flex;flex-wrap:wrap;gap:2px 14px;padding:0 20px 14px;font-size:12px;color:var(--side-muted)}
 .side .credits a{display:inline-flex;align-items:center;gap:5px;text-decoration:none}
+.side .credits .icon{width:14px;height:14px}
 .side .credits a:hover{color:var(--side-fg)}
-.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 14px;min-height:52px;padding:8px 28px;border-bottom:1px solid var(--line);font-size:13px}
-.top form{display:flex}
-.who{display:flex;align-items:center;gap:7px;margin-right:auto;color:var(--muted);min-width:0;overflow-wrap:anywhere}
-.scheme{gap:0;border:1px solid var(--edge);border-radius:var(--r);background:var(--card);box-shadow:var(--shadow);overflow:hidden}
-.scheme button{min-height:28px;min-width:32px;padding:2px 6px;border:0;border-radius:0;box-shadow:none;background:none}
-.scheme button+button{border-left:1px solid var(--line)}
-.scheme button:focus-visible{outline-offset:-2px}
-.top button:not(.link,.scheme *){min-height:30px}
-main.page{padding:24px 28px 56px;max-width:1500px}
+/* Settings: its pages by group, beside the page */
+.settled{display:grid;grid-template-columns:200px minmax(0,1fr)}
+.groups{padding:30px 0 40px 20px;position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;scrollbar-width:thin}
+.groups h2{font-size:12px;font-weight:500;letter-spacing:0;color:var(--muted);margin:14px 0 2px;padding:0 10px}
+.groups h2:first-child{margin-top:0}
+.groups ul{list-style:none;margin:0;padding:0}
+.groups li{margin:1px 0}
+.groups a{display:block;padding:4px 10px;border-radius:var(--r);text-decoration:none;font-weight:500}
+.groups a:hover{background:var(--hover)}
+.groups a[aria-current]{background:color-mix(in oklab,var(--fg) 8%,transparent)}
+main.page{padding:28px 36px 64px;max-width:1320px}
 .head{margin:0 0 18px}
+.crumbs>.icon{width:14px;height:14px;margin:0 -2px 0 -4px}
 .crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin:0 0 4px;font-size:13px;color:var(--muted)}
 .crumbs span{color:var(--faint)}
 .crumbs span:last-child{display:none}
@@ -190,6 +238,10 @@ main.page{padding:24px 28px 56px;max-width:1500px}
 .title>:is(h1,h2){margin:0 auto 0 0}
 .title .bar{margin:0}
 .tabs{border-bottom:1px solid var(--line);margin:0 0 20px}
+.tabrow{position:relative}
+.tabrow .tabs{padding-right:100px}
+.setup{position:absolute;right:0;top:6px;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);text-decoration:none}
+.setup:hover{color:var(--fg)}
 .tabs ul{display:flex;flex-wrap:wrap;gap:0 2px;list-style:none;margin:0;padding:0}
 .tabs li{margin:0}
 .tabs a{display:block;padding:7px 12px 8px;color:var(--muted);font-weight:550;text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px;border-radius:var(--r) var(--r) 0 0}
@@ -206,7 +258,7 @@ main.page{padding:24px 28px 56px;max-width:1500px}
 table{border-collapse:collapse;width:100%;font-size:13.5px}
 th,td{text-align:left;vertical-align:top;padding:8px 14px;border-top:1px solid var(--line);max-width:380px;overflow-wrap:break-word}
 td{min-width:80px}
-thead :is(th,td){border-top:0;border-bottom:1px solid var(--line);background:var(--sunk);padding:7px 14px;font-size:11.5px;font-weight:600;letter-spacing:.045em;text-transform:uppercase;color:var(--muted);white-space:nowrap;vertical-align:bottom}
+thead :is(th,td){border-top:0;border-bottom:1px solid var(--line);background:color-mix(in oklab,var(--sunk) 55%,var(--card));padding:7px 14px;font-size:12.5px;font-weight:500;color:var(--muted);white-space:nowrap;vertical-align:bottom}
 thead+tbody tr:first-child>*{border-top:0}
 thead th a{display:inline-flex;align-items:center;gap:4px;text-decoration:none}
 thead th a:hover{color:var(--fg)}
@@ -215,13 +267,16 @@ thead th .icon{width:13px;height:13px}
 tbody th{font-weight:550;color:var(--muted);width:1%;white-space:nowrap}
 tbody tr:hover>*{background:var(--hover)}
 tbody tr:has(.tick :checked)>*{background:var(--tint)}
-td a{font-weight:500}
+td a{font-weight:500;text-decoration:none}
+td a:hover{text-decoration:underline}
+tbody tr:has(>:first-child>a,>.tick+*>a){cursor:pointer}
 .tick{min-width:0;width:1px;padding-right:2px}
 :is(th,td).num{text-align:right;font-variant-numeric:tabular-nums}
 :is(th,td).end{text-align:right;white-space:nowrap}
 td.clip{max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 td.clip .badge{vertical-align:0}
 td .file img{width:22px;height:22px;margin:-2px 4px -2px 0}
+th.tick{line-height:0}
 td.end{padding-top:5px;padding-bottom:5px}
 td.end>*{vertical-align:middle}
 td :is(button,.button){min-height:26px;padding:2px 8px;font-size:13px}
@@ -230,6 +285,8 @@ main>table,main>form>table{background:var(--card);border:1px solid var(--line)}
 .file img{width:28px;height:28px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:6px}
 .foot{position:sticky;bottom:0;z-index:2;background:var(--bg);box-shadow:0 -1px 0 var(--line);padding:10px 0;margin:12px 0 0}
 .foot .bar{margin:0}
+.when-ticked{display:none}
+form:has(td.tick :checked) .when-ticked{display:block}
 .scroll:has(+.foot){margin-bottom:0}
 .pager{display:flex;align-items:center;gap:10px;margin:12px 0 12px auto;font-size:13px;width:fit-content}
 .bar .pager{margin:0 0 0 auto}
@@ -259,14 +316,17 @@ main article,.card{background:var(--card);border:1px solid var(--line);border-ra
 .stats,.tiles{display:flex;flex-wrap:wrap;gap:0;margin:14px 0 20px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);width:fit-content;max-width:100%}
 .stat,.tile{padding:12px 22px 12px 18px;min-width:140px;border-right:1px solid var(--line)}
 :is(.stat,.tile):last-child{border-right:0}
-:is(.stat,.tile)>:first-child{display:block;font-size:11.5px;font-weight:600;letter-spacing:.045em;text-transform:uppercase;color:var(--muted)}
+:is(.stat,.tile)>:first-child{display:block;font-size:12.5px;font-weight:500;color:var(--muted)}
 .stat strong,.tile strong{display:block;font-size:20px;line-height:1.3;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .stat small{display:block;font-size:12.5px;color:var(--muted)}
 dl{display:grid;grid-template-columns:minmax(120px,max-content) minmax(0,1fr);margin:12px 0 16px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);font-size:13.5px}
 dt,dd{margin:0;padding:8px 14px;border-top:1px solid var(--line);overflow-wrap:anywhere}
 dt{color:var(--muted);font-weight:550}
 :is(dt,dd):nth-child(-n+2){border-top:0}
-.empty{border:1px dashed var(--edge);border-radius:8px;padding:28px 20px;margin:12px 0 16px;text-align:center;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin:0 0 16px}
+.cards>*{margin:0}
+.cards>.wide{grid-column:1/-1}
+.empty{border:1px dashed var(--edge);border-radius:8px;padding:44px 20px;margin:12px 0 16px;text-align:center;color:var(--muted)}
 .empty>.icon{width:22px;height:22px;color:var(--faint);margin-bottom:6px}
 .empty strong{display:block;color:var(--fg);font-size:14px}
 .empty p{margin:2px auto 0;max-width:52ch}
@@ -284,7 +344,7 @@ details[open]>summary{margin-bottom:10px}
 .menu>summary{width:auto;padding:4px 12px;font-weight:500}
 .menu>summary.icon-only{padding:4px}
 .menu>summary::before{display:none}
-.menu[open]>summary{margin:0;background:color-mix(in oklab,var(--fg) 8%,var(--card))}
+.menu[open]>summary:not(.primary){margin:0;background:color-mix(in oklab,var(--fg) 8%,var(--card))}
 .menu>div{position:absolute;z-index:8;left:0;top:calc(100% + 4px);min-width:180px;display:flex;flex-direction:column;padding:4px;background:var(--card);border:1px solid var(--edge);border-radius:8px;box-shadow:var(--pop)}
 .menu>div :is(button,.button){justify-content:flex-start;width:100%;border:0;box-shadow:none;background:none;font-weight:500;min-height:30px;padding:4px 10px;font-size:inherit}
 .menu>div :is(button,.button):hover{background:var(--hover)}
@@ -295,6 +355,47 @@ details[open]>summary{margin-bottom:10px}
 .menu.over>div{position:fixed}
 .menu.to-left>div{left:auto;right:0}
 .menu.to-top>div{top:auto;bottom:calc(100% + 4px)}
+
+/* What was done, for a few seconds */
+.toast{position:fixed;z-index:30;left:50%;bottom:24px;translate:-50%;display:flex;align-items:center;gap:8px;max-width:min(560px,90vw);margin:0;padding:10px 16px;border-radius:8px;background:light-dark(#201f1c,#edebe6);color:light-dark(#fff,#1c1b18);box-shadow:var(--pop);font-weight:500;animation:toast 6s forwards}
+.toast:hover{animation-play-state:paused}
+@keyframes toast{0%{opacity:0;transform:translateY(8px)}3%,94%{opacity:1;transform:none;visibility:visible}100%{opacity:0;visibility:hidden}}
+
+/* A page in a panel over this one (panel.js) */
+dialog{color:inherit;border:0;padding:0;background:var(--bg)}
+dialog::backdrop{background:#0006}
+.panel{box-shadow:var(--pop);overflow:hidden}
+.panel[open]{display:flex;flex-direction:column}
+.panel iframe{flex:1;width:100%;border:0;opacity:0;transition:opacity .1s}
+.panel[data-ready] iframe{opacity:1}
+.panel:is(.form,.wide){position:fixed;inset:0 0 0 auto;width:min(780px,92vw);height:100vh;max-height:none;max-width:none;margin:0;background:var(--bg);color:inherit;border-left:1px solid var(--line)}
+.panel.wide{width:min(1080px,92vw)}
+.panel.small{width:min(520px,92vw);margin:14vh auto auto;border-radius:12px;border:1px solid var(--line)}
+.panel.small iframe{flex:none;height:120px}
+.panel-bar{position:absolute;z-index:2;top:14px;right:16px;display:flex;gap:4px}
+.panel-bar .button{border-color:transparent;background:none;box-shadow:none}
+.panel-bar .button:hover{background:var(--hover)}
+[data-framed] :is(.side,.phone,.groups,.crumbs,.skip,.finder){display:none}
+[data-framed] :is(.app,.sheet){display:block;min-height:0}
+[data-framed] body{min-height:0}
+[data-framed] main.page{padding:18px 28px 28px}
+[data-framed] .head{padding-right:84px}
+[data-framed=small] main.page{padding-bottom:20px}
+[data-framed=small] main.page>:last-child{margin-bottom:0}
+[data-framed] form:is(.settings,[data-unsaved]){max-width:none;padding:0;border:0;background:none;box-shadow:none}
+[data-framed] form:is(.settings,[data-unsaved])>.bar:last-of-type{position:sticky;bottom:0;margin-inline:-28px;padding-inline:28px;background:var(--bg);border-radius:0}
+[data-framed] form:is(.settings,[data-unsaved]) h2{margin-inline:0;padding-inline:0}
+
+/* Go to */
+.finder{width:min(560px,92vw);margin:12vh auto auto;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:var(--pop);overflow:hidden}
+.finder input{min-height:48px;padding:0 18px;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;font-size:16px;outline:0;background:none}
+.finder ul{list-style:none;margin:0;padding:6px;max-height:50vh;overflow-y:auto}
+.finder li{margin:0;max-width:none}
+.finder a{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--r);text-decoration:none}
+.finder .icon{color:var(--muted)}
+.finder small{margin-left:auto;color:var(--muted)}
+.finder li:is(.on,:hover) a{background:var(--hover)}
+.finder p{padding:20px;margin:0;color:var(--muted);text-align:center}
 
 /* Code, with a button to copy it */
 .codebox{position:relative;margin:0 0 12px}
@@ -326,23 +427,29 @@ progress{appearance:none;-webkit-appearance:none;width:140px;height:6px;border:0
 .signin details button{margin-top:14px}
 .signin .check{margin-top:12px}
 
+@media (max-width:980px){
+.settled{display:block}
+.groups{display:flex;gap:2px;position:static;padding:10px 14px;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:none}
+.groups h2{display:none}
+.groups ul{display:flex;gap:2px}
+.groups a{white-space:nowrap}
+}
 @media (max-width:760px){
+:is(th,td).end:has(details,.button){position:sticky;right:0;background:var(--card);box-shadow:-8px 0 8px -8px #0003}
 .app{display:block}
-.side{position:static;height:auto;overflow:visible}
-.brand{padding:10px 14px 4px}
-.side nav{display:flex;gap:2px;overflow-x:auto;padding:4px 10px 10px;scrollbar-width:none}
-.side nav h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.side nav ul{display:flex;gap:2px}
-.side nav a{white-space:nowrap;padding:6px 10px 6px 34px}
-.side nav a[aria-current]{box-shadow:inset 0 -2px color-mix(in oklab,var(--accent) 60%,#fff)}
-.side .credits{display:none}
-.top{padding:6px 14px;gap:6px 8px}
-.who{flex:1}
-.who .badge{display:none}
-.who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.top form:has(.link){order:5;flex:1 1 100%}
-.top form[action$=logout] .button{font-size:0;gap:0;padding:4px 8px}
-main.page{padding:16px 14px 40px}
+.phone{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--side);color:var(--side-fg);font-weight:650}
+.phone a{text-decoration:none}
+.phone button{background:none;border-color:#ffffff2e;color:inherit;box-shadow:none}
+.phone button .icon{color:inherit}
+.side{position:fixed;inset:0 auto 0 0;width:min(280px,84vw);height:100dvh;max-height:none}
+.side:not(:popover-open){display:none}
+.side::backdrop{background:#0007}
+main.page{padding:18px 14px 48px}
+.setup{position:static;margin:-8px 0 16px}
+.tabrow .tabs{padding-right:0}
+form:is(.settings,[data-unsaved]){padding-inline:16px}
+form:is(.settings,[data-unsaved])>.bar:last-of-type,form:is(.settings,[data-unsaved])>fieldset>.bar:last-of-type{margin-inline:-16px;padding-inline:16px}
+form:is(.settings,[data-unsaved]) h2{margin-inline:-16px;padding-inline:16px}
 th,td{padding:7px 10px}
 thead :is(th,td){padding:6px 10px}
 /* the table scrolls sideways there, so its first column of text keeps a width that reads */
@@ -365,5 +472,5 @@ linear-gradient(90deg,color-mix(in oklab,var(--fg) 22%,transparent),transparent)
 .signin{padding-top:5vh}
 .signin .card{padding:20px 18px 22px}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-@media (forced-colors:active){.side nav a[aria-current],.tabs a[aria-current],.views a[aria-current]{outline:2px solid}}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}*{transition:none!important;scroll-behavior:auto!important}}
+@media (forced-colors:active){.side nav a[aria-current],.groups a[aria-current],.tabs a[aria-current],.views a[aria-current]{outline:2px solid}}

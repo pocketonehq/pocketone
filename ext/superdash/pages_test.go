@@ -80,11 +80,11 @@ func TestFolders(t *testing.T) {
 	user, super := s.SignedIn(devusers.UserEmail), s.SignedIn(devusers.SuperuserEmail)
 	check(s,
 		want{"/_/", user, 200, []string{"<h2>Features</h2>", `<a href="/_/notes/one">Notes &amp; such</a>`},
-			[]string{` aria-current="`, "nothing here", "&lt;One&gt;", "<h2>Data</h2>", "<h2>Settings</h2>"}},
+			[]string{`" aria-current="true"`, "nothing here", "<h2>Data</h2>", ">Settings</a>"}},
 		want{"/_/notes/one", user, 200, []string{"<h1>Notes &amp; such</h1>", "<p>body for " + devusers.UserEmail + "</p>",
 			`<a href="/_/notes/one" aria-current="page">Notes &amp; such</a>`, `<a href="/_/notes/one" aria-current="page">&lt;One&gt;</a>`,
 			`<a href="/_/notes/a%20b/two%3F">Two</a>`, "<title>&lt;One&gt; - "}, []string{"<h2>&lt;One&gt;"}},
-		want{"/_/notes/one/deeper", user, 200, []string{`<a href="/_/notes/one" aria-current="true">&lt;One&gt;</a>`, "<h2>Deeper</h2>"}, nil},
+		want{"/_/notes/one/deeper", user, 200, []string{`<a href="/_/notes/one" aria-current="true">Notes`, `<a href="/_/notes/one">Notes &amp; such</a><span aria-hidden="true">/</span><a href="/_/notes/one">&lt;One&gt;</a>`, "<h1>Deeper</h1>"}, []string{`class="tabs"`}},
 		// one row of tabs: a thing's own take the place of the area's, and ways to look at a tab are a switch below it
 		want{"/_/notes/one/thing", user, 200, []string{`<a href="/_/notes/one">Notes &amp; such</a><span aria-hidden="true">/</span><a href="/_/notes/one">Up</a>`, "<h1>Thing</h1>", `<nav class="tabs" aria-label="Thing">`, `<a href="/_/notes/one/thing" aria-current="page">Its first</a>`}, []string{`<nav class="tabs" aria-label="Notes`}},
 		want{"/_/notes/one/view", user, 200, []string{"<h1>Notes &amp; such</h1>", `<nav class="tabs" aria-label="Notes &amp; such">`, `<nav class="views" aria-label="&lt;One&gt;">`, "<title>Second look - "}, []string{"<h2>Second look", `class="crumbs"`}},
@@ -172,12 +172,41 @@ func TestHeadings(t *testing.T) {
 	super := s.SignedIn(devusers.SuperuserEmail)
 	page := s.Body(s.Do("GET", "/_/late/mail", nil, super))
 	inOrder(t, page, "<h2>Data</h2>", `/_/collections/">Collections</a>`, ">Database</a>", "<h2>Features</h2>", ` aria-current="true">Mail</a>`, ">Own</a>",
-		"<h2>Settings</h2>", ">Site</a>", ">Access</a>", ">System</a>", "</nav>",
-		"<h1>Mail</h1>", ">early in Mail</a>", ">Sender and server</a>", ` aria-current="page">late in Mail</a>`, "</nav>")
+		"<h2>System</h2>", ">Logs</a>", ">Backups</a>", ">Scheduled jobs</a>", `/_/application/">Settings</a>`, "</nav>",
+		"<h1>Mail</h1>", ">early in Mail</a>", ` aria-current="page">late in Mail</a>`, "</nav>", `<a class="setup" href="/_/mail/">`)
+	page, _, _ = strings.Cut(page, `<dialog class="finder"`) // which lists every page
 	if strings.Contains(page, "in Own") || strings.Contains(page, "Billing") {
 		t.Error("shows another item's tabs, or Billing in an app without the extension")
 	}
 	inOrder(t, s.Body(s.Do("GET", "/_/early/own", nil, super)), "<h1>Own</h1>", ">early in Own</a>", ">late in Own</a>")
+}
+
+// Settings lists its pages by group, the usual groups first. A page there has its own title and no tabs.
+func TestSettingsGroups(t *testing.T) {
+	t.Parallel()
+	s := superdashtest.New(t, nil,
+		folder{"ext-relay", "relay", map[string]string{"index.ets": "the relay", "below.ets": "<% meta('title', 'Below') %>", "+superdash.ts": `export default { menu: [{ heading: 'Settings', group: 'Mail', order: 90, tabs: [{ label: 'Relay' }] }, { heading: 'Settings', group: 'Zoo', tabs: [{ label: 'Zebras', path: 'zebras' }] }] }`}},
+		folder{"ext-extra", "extra", map[string]string{"index.ets": "reached from Logs", "+superdash.ts": `export default { menu: [{ heading: 'Logs', tabs: [] }] }`}},
+	)
+	super := s.SignedIn(devusers.SuperuserEmail)
+	inOrder(t, s.Body(s.Do("GET", "/_/relay/", nil, super)), `/_/application/" aria-current="true">Settings</a>`, `<nav class="groups" aria-label="Settings">`,
+		"<h2>App</h2>", ">General</a>", "<h2>Access</h2>", "<h2>Mail</h2>", ">Sender and server</a>", `/_/relay/" aria-current="page">Relay</a>`, "<h2>Server</h2>", ">Requests</a>", "<h2>Zoo</h2>", ">Zebras</a>", "</nav>", "<h1>Relay</h1>", "the relay")
+	check(s,
+		want{"/_/relay/", super, 200, nil, []string{`class="tabs"`, `class="crumbs"`}},
+		want{"/_/relay/below", super, 200, []string{`<a href="/_/relay/">Relay</a>`, "<h1>Below</h1>"}, nil},
+		// a folder without tabs of its own still belongs to its item
+		want{"/_/extra/", super, 200, []string{`/_/logs/" aria-current="true">Logs</a>`, "reached from Logs"}, nil},
+	)
+}
+
+// "Go to" gets the collections' names, for superusers only.
+func TestCollectionNames(t *testing.T) {
+	t.Parallel()
+	s := superdashtest.New(t, nil)
+	check(s,
+		want{"/_/collections/all-names", s.SignedIn(devusers.SuperuserEmail), 200, []string{`"users"`, `"_superusers"`}, nil},
+		want{"/_/collections/all-names", s.SignedIn(devusers.UserEmail), 404, nil, []string{"_superusers"}},
+		want{"/_/", s.SignedIn(devusers.UserEmail), 200, nil, []string{"data-collections"}})
 }
 
 var menuHref = regexp.MustCompile(`<li><a href="([^"]+)"`)
@@ -206,7 +235,7 @@ func TestBuiltin(t *testing.T) {
 			t.Errorf("%s for a user: %d", at, res.StatusCode)
 		}
 	}
-	if len(seen) != 15 {
+	if len(seen) != 13 {
 		t.Errorf("%d pages: %v", len(seen), seen)
 	}
 }
@@ -216,7 +245,7 @@ func TestRobotsTxt(t *testing.T) {
 	s := superdashtest.New(t, nil, kv.New(), settings.New(), robotstxt.New())
 	super := s.SignedIn(devusers.SuperuserEmail)
 	const at = "/_/robots-txt/"
-	check(s, want{at, super, 200, []string{`<a href="/robots.txt">`, `<option value="list" selected>`, `<textarea id="private"`}, []string{"Saved."}},
+	check(s, want{at, super, 200, []string{`href="/robots.txt" target="_blank"`, "More options", `<option value="list" selected>`, `<textarea id="private"`}, []string{"Saved."}},
 		want{at, s.SignedIn(devusers.UserEmail), 404, nil, []string{"textarea"}})
 
 	form := s.Form(at, super).With("searchEngines", "hide", "aiAnswers", "allow", "aiTraining", "block", "signalUserAgents", "*", "private", "/account\r\n/staff", "disallow", "/search")

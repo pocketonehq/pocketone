@@ -6,7 +6,7 @@ import { href, type Collection } from './records'
 export { meanwhile, print, refused }
 
 export const tabs = (ctx: pages.Context, c: { name: string; auth: boolean }, current: string) =>
-  locked(ctx) && current === 'Data' ? undefined : [['Data', href(c)], ['Schema', href(c, 'schema')], ['Rules', href(c, 'rules')], ...(c.auth ? [['Sign-in', href(c, 'sign-in')]] : [])].map(([label, href]) => ({ label, href, current: label === current ? 'page' : undefined }))
+  [['Data', href(c)], ...(locked(ctx) && ['Data', 'API'].includes(current) ? [] : [['Schema', href(c, 'schema')], ['Rules', href(c, 'rules')], ...(c.auth ? [['Sign-in', href(c, 'sign-in')]] : [])]), ['API', `/_/api-preview/${c.name}/list`]].map(([label, href]) => ({ label, href, current: label === current ? 'page' : undefined }))
 
 /** The collection with everything in it, as PocketBase's API has it. */
 export const full = (ctx: pages.Context, c: { id: string }): any => ctx.pb().collections.getOne(c.id)

@@ -61,7 +61,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	billingv1.Contract.ProvideDefault(app, api{b})
 	provideSuperdash(app)
 	apiurlv1.AddUse(app, apiurlv1.Use{Extension: Name, Text: "Webhook and checkout-page URLs start with"})
-	// owners manage their own billing; a superuser may switch it off in Access → Who can do what
+	// owners manage their own billing; a superuser may switch it off in Settings → Access → Permissions
 	accessv1.AddDefault(app, Name, accessv1.Default{Name: "owners", Grant: []string{"billing"},
 		WhoOf: func() string {
 			if s, err := b.Settings(); err == nil && s.OwnerCollection != "" {

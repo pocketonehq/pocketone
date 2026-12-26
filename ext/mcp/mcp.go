@@ -51,7 +51,7 @@ var SupportedVersions = []string{"2025-11-25", "2025-06-18", "2025-03-26"}
 
 // Config is set by whoever builds the binary (or, with Pocker, per instance).
 type Config struct {
-	// Name is serverInfo.name (default: a slug of Settings → Application name, or "pocketbase").
+	// Name is serverInfo.name (default: a slug of Settings → App → General → Name, or "pocketbase").
 	Name string
 	// Version is serverInfo.version (default "dev").
 	Version string
@@ -479,7 +479,7 @@ func (s *Server) instructionsText() string {
 }
 
 // publicOrigin is the scheme://host clients use to reach the app. The OAuth resource must match the URL the client
-// actually uses, so the request's host wins over Settings → Application URL (which defaults to localhost:8090);
+// actually uses, so the request's host wins over Settings → App → General → Application URL (which defaults to localhost:8090);
 // the setting only supplies the scheme when its host is the request's.
 func (s *Server) publicOrigin(e *core.RequestEvent) string {
 	if u := strings.TrimRight(s.cfg.PublicURL, "/"); u != "" {

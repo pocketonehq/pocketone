@@ -3,23 +3,31 @@
 import { icon as drawIcon } from './ui'
 
 type Tab = { label: string; href: string; current?: 'page' | 'true' }
-type Item = { label: string; icon: any; tabs: Tab[]; current?: 'page' | 'true' }
+type Group = { label: string; tabs: Tab[] }
+type Item = { label: string; icon: any; tabs: Tab[]; groups?: Group[]; settings?: string; current?: 'page' | 'true' }
 type Named = superdash.Options & { name: string }
 
-// The sidebar's sections, which aren't links, and the usual items in each.
+// The sidebar's sections, which aren't links, and the usual items in each. What's done often is an item of its own; what's
+// set up once is a page in Settings, which has a list of its own.
+const settings = 'Settings'
 const sections = [
   { label: 'Data', items: ['Collections', 'Database'] },
-  { label: 'Features', items: ['Mail', 'AI'] }, // and the items folders name themselves
-  { label: 'Settings', items: ['Site', 'Billing', 'Access', 'System'] },
+  { label: 'Features', items: ['Mail', 'AI', 'Billing'] }, // and the items folders name themselves
+  { label: 'System', items: ['Logs', 'Backups', 'Scheduled jobs'] },
+  { label: '', items: [settings] }, // at the bottom, without a name
 ]
+
+// The usual groups in Settings, in order. Others go after them.
+const groups = ['App', 'Access', 'Mail', 'AI', 'Billing', 'Search engines', 'Server']
 
 // The usual items' icons, and the one for an item whose folders name none.
 const icons: { [item: string]: string } = {
-  Collections: 'table-2', Database: 'database', Mail: 'mail', AI: 'sparkles', Site: 'globe', Billing: 'credit-card', Access: 'shield-check', System: 'server-cog',
+  Collections: 'table-2', Database: 'database', Mail: 'mail', AI: 'sparkles', Billing: 'credit-card', Logs: 'scroll-text', Backups: 'archive', 'Scheduled jobs': 'clock',
+  [settings]: 'settings',
 }
 const anyIcon = 'puzzle'
 
-/** Whether the app hides what changes its collections (Site > Application), against accidents on a live app. */
+/** Whether the app hides what changes its collections (Settings > General), against accidents on a live app. */
 export const locked = (ctx: pages.Context): boolean => ctx.app.settings().meta.hideControls
 
 const isSuperuser = (ctx: pages.Context) => ctx.auth!.isSuperuser()
@@ -40,12 +48,18 @@ export function href(folder: string, path = ''): string {
   return ['/_', folder, ...path.split('/').map(encodeURIComponent)].join('/')
 }
 
+type Part = { order: number; tabs: Tab[]; icon?: string; group?: string; folder: string }
+
 function menu(ctx: pages.Context) {
   const here = ctx.req.url.pathname.replace(/\/$/, '') // decoded
-  const found: Record<string, { order: number; tabs: Tab[]; icon?: string; folder: string }[]> = {}
-  let current: Tab | undefined // the tab with the longest address this page is under
+  const found: Record<string, Part[]> = {}
+  let current: { heading: string; tab?: Tab; exact: boolean } | undefined // the place with the longest address this page is under
   let longest = 0
-  let exact = false
+  const place = (heading: string, at: string, tab?: Tab) => {
+    if ((here !== at && !here.startsWith(at + '/')) || at.length <= longest) return
+    longest = at.length
+    current = { heading, tab, exact: here === at }
+  }
   for (const name of [...ctx.req.event.get('superdash').folders].map((f: string) => f.split('/')[0])) {
     let options: Named, items: superdash.MenuItem[]
     try {
@@ -57,26 +71,27 @@ function menu(ctx: pages.Context) {
       ctx.log.error(`superdash: ${name}/+superdash.ts failed:`, String(e))
       continue
     }
-    for (const { heading, order = 100, tabs, icon } of items) {
+    for (const { heading, order = 100, tabs, icon, group } of items) {
       const links = tabs.map(({ label, path }): Tab => {
         const tab: Tab = { label, href: href(name, path) }
-        const at = path ? `/_/${name}/${path}` : `/_/${name}`
-        if ((here === at || here.startsWith(at + '/')) && at.length > longest) {
-          longest = at.length
-          current = tab
-          exact = here === at
-        }
+        place(heading, path ? `/_/${name}/${path}` : `/_/${name}`, tab)
         return tab
       })
-      ;(found[heading] ??= []).push({ order, tabs: links, icon, folder: name })
+      if (!tabs.length) place(heading, '/_/' + name) // its pages are reached from the item's others
+      ;(found[heading] ??= []).push({ order, tabs: links, icon, group, folder: name })
     }
   }
-  if (current) current.current = exact ? 'page' : 'true'
+  if (current?.tab) current.tab.current = current.exact ? 'page' : 'true'
 
   const item = (label: string): Item => {
     const parts = found[label].sort((a, b) => a.order - b.order)
-    const tabs = parts.flatMap((p) => p.tabs)
-    const at = tabs.findIndex((t) => t.current)
+    let list: Group[] | undefined
+    if (label === settings) {
+      const named = parts.map((p) => p.group ?? 'App')
+      list = [...groups, ...named].filter((g, i, all) => named.includes(g) && all.indexOf(g) === i)
+        .map((g) => ({ label: g, tabs: parts.filter((p) => (p.group ?? 'App') === g).flatMap((p) => p.tabs) })).filter((g) => g.tabs.length)
+    }
+    const tabs = (list ?? parts).flatMap((p) => p.tabs)
     // the icon of the first folder that names one
     const named = parts.find((p) => p.icon)
     let icon
@@ -87,16 +102,35 @@ function menu(ctx: pages.Context) {
       ctx.log.error(`superdash: ${named!.folder}/+superdash.ts, the icon of "${label}":`, String(e))
       icon = drawIcon(anyIcon)
     }
-    return { label, icon, tabs, current: at < 0 ? undefined : at === 0 ? tabs[0].current : 'true' }
+    // the group in Settings that sets this item up
+    const setup = label === settings ? undefined : found[settings]?.filter((p) => p.group === label).sort((a, b) => a.order - b.order).flatMap((p) => p.tabs)[0]
+    return { label, icon, tabs, groups: list, settings: setup?.href, current: current?.heading !== label ? undefined : current.tab === tabs[0] ? current.tab.current : 'true' }
   }
   const usual = sections.flatMap((s) => s.items)
   const own = Object.keys(found).filter((h) => !usual.includes(h))
   return sections
     .map((s) => ({
       label: s.label,
-      items: [...s.items, ...(s.label === 'Features' ? own : [])].filter((h) => found[h]?.length).map(item),
+      items: [...s.items, ...(s.label === 'Features' ? own : [])].filter((h) => found[h]?.some((p) => p.tabs.length)).map(item),
     }))
     .filter((s) => s.items.length)
+}
+
+/** What the folders put on the home page, lower order first. */
+export function home(ctx: pages.Context): superdash.HomeCard[] {
+  const cards = [...ctx.req.event.get('superdash').folders].map((f: string) => f.split('/')[0]).flatMap((name) => {
+    try {
+      const options = optionsOf(ctx, name)
+      if (!options.home || !allowed(options, ctx)) return []
+      const made = options.home(ctx)
+      return (Array.isArray(made) ? made : made ? [made] : []).map((c) => ({ ...c, href: c.path === undefined ? undefined : href(name, c.path.replace(/\?.*/, '')) + (/\?.*/.exec(c.path)?.[0] ?? '') }))
+    } catch (e) {
+      // one that fails is left out, so the rest of the page works
+      ctx.log.error(`superdash: the home card of ${name}/+superdash.ts failed:`, String(e))
+      return []
+    }
+  })
+  return cards.sort((a, b) => (a.order ?? 100) - (b.order ?? 100))
 }
 
 /** The color of text on a background of color (#rgb or #rrggbb): white, or black where white is hard to read. */

@@ -13,13 +13,14 @@ function freeName({ providers }: Saved, type: Type, self?: Provider): string {
   return name
 }
 
-function fields(type: Type, old?: Provider): Input[] {
-  const keep = old?.keySet ? 'Leave it empty to keep the saved one. That one is only for the same name, type, endpoint and account: when you change any of them, enter the key again.' : ''
+// less marks one that few people set: it's under More options.
+function fields(type: Type, old?: Provider): (Input & { less?: boolean })[] {
+  const keep = old?.keySet ? 'Leave it empty to keep the saved one. If you change the name, type, endpoint or account, enter the key again.' : ''
   return [
     { key: 'name', label: 'Name', type: 'text', required: true, help: 'What calls put before the slash to name a model: name/model.' },
     type.account
       ? { key: 'account', label: 'Account ID', type: 'text', help: "In your Cloudflare dashboard's URL, or under Account home." }
-      : { key: 'endpoint', label: 'Endpoint', type: 'url', placeholder: type.endpoint, help: `Leave it empty for ${type.endpoint}. Include the version path, like /v1.` },
+      : { key: 'endpoint', label: 'Endpoint', type: 'url', placeholder: type.endpoint, help: `Leave it empty for ${type.endpoint}. Include the version path, like /v1.`, less: type.type !== 'openai' },
     { key: 'key', label: type.account ? 'API token' : 'API key', type: 'secret', placeholder: old?.keySet ? old.keyHint : '', help: [type.account && 'A token with Workers AI permission.', keep].filter(Boolean).join(' ') },
   ]
 }
@@ -31,7 +32,7 @@ export default {
     if (name && !old && ctx.req.method === 'GET') throw ctx.httpError(404)
     // the form says its type too, for when someone else removed the provider meanwhile
     const type = typeOf(now, ctx.req.query('type') ?? old?.type ?? ctx.req.event.request.postFormValue('type'))
-    ctx.meta('title', name ? `Edit ${name}` : 'Add provider')
+    ctx.meta('title', name || (type ? `Add ${type.title}` : 'Add provider'))
     const parents = [{ label: 'Providers', href: at }]
     if (!type) return { parents, types: now.types }
     const same = old?.type === type.type // another type is another place, with a key of its own
@@ -55,7 +56,7 @@ export default {
     try {
       const next = save(ctx, { ...now, providers: old ? now.providers.map((p: Provider) => (p === old ? values : p)) : [...now.providers, values] })
       const lost = old?.keySet && !next.providers.find((p) => p.name === values.name)!.keySet
-      return ctx.res.redirect(at, { status: 303, flash: lost ? `Saved. ${values.name} has no key now: the old one was only for where it was before.` : 'Saved.' })
+      return ctx.res.redirect(at, { status: 303, flash: lost ? `Saved. ${values.name} has no key now: the old one was only for where it was before.` : old ? `Saved ${values.name}.` : `Added ${values.name}.` })
     } catch (e) {
       return refuse(refused(e).problem)
     }

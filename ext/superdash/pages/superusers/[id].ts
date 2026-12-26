@@ -17,6 +17,6 @@ export default {
       { ...(email === who.email ? {} : { email }), ...(password || passwordConfirm ? { password, passwordConfirm } : {}) }))
     if (!saved) return again
     if (me) staySignedIn(ctx)
-    return ctx.res.redirect(ctx.req.url.pathname, { status: 303, flash: 'Saved.' })
+    return ctx.res.redirect('/_/superusers', { status: 303, flash: `Saved ${saved.email}.` })
   },
 } satisfies pages.Handlers

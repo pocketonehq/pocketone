@@ -33,8 +33,8 @@ use [API rules](/docs/api-rules).
 
 ## Where the settings are
 
-Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **robots.txt** under **Extensions** in the
-sidebar. That page holds every setting below. Change what you need and click **Save**.
+Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **robots.txt** under **Search engines**.
+That page holds every setting below. Change what you need and click **Save**.
 
 ## Keep pages out of search
 
@@ -97,7 +97,7 @@ The first three choices in the dashboard's [robots.txt settings](#where-the-sett
 | | Ask them not to | `ai-train=no` |
 | | Block training crawlers | `ai-train=no`, and [more](#ai-training-crawlers) |
 
-**Crawlers these choices are for** lists who the line is for, one per line (`*` is every crawler).
+**Crawlers these choices are for**, under **More options**, lists who the line is for, one per line (`*` is every crawler).
 
 You can also set them in `pocketone.yaml`; any key you leave out keeps its default:
 
@@ -121,7 +121,8 @@ $robotsTxt.add({ sitemap: '/feeds/sitemap.xml' })
 ```
 
 Each call adds one line: `disallow` or `allow` a path prefix, or another `sitemap`. `userAgent` picks the crawler
-(default: every crawler). The dashboard's **Paths crawlers shouldn't open** field does the same as `disallow` without code.
+(default: every crawler). The dashboard's **Paths crawlers shouldn't open** field, under **More options**, does the same
+as `disallow` without code.
 
 ## Write the whole file yourself
 

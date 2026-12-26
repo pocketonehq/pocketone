@@ -6,16 +6,21 @@
     question.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit() }
     })
+    form.addEventListener('change', () => {
+      const n = form.querySelectorAll('[name=bucket]:checked').length, said = form.querySelector('[data-picked]')
+      if (said) said.textContent = n ? 'Buckets: ' + n : 'Every bucket'
+    })
     form.addEventListener('submit', async (e) => {
       e.preventDefault()
       const asked = question.value.trim()
       if (!asked || button.disabled) return
       const body = new URLSearchParams(new FormData(form))
       const turn = document.createElement('article'), answer = document.createElement('p')
-      answer.className = 'answer writing'
+      answer.className = 'search-answer writing'
       answer.textContent = 'Working…'
       turn.append(Object.assign(document.createElement('h2'), { textContent: asked }), answer)
       list.append(turn)
+      document.querySelector('[data-again]').hidden = false
       question.value = ''
       button.disabled = true
       let text = '', done
@@ -49,6 +54,7 @@
       button.disabled = false
       question.placeholder = 'A follow-up'
       question.focus()
+      form.scrollIntoView({ block: 'end' })
     })
   }
 }

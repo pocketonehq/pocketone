@@ -153,8 +153,10 @@
       const searches = saved()
       recent.hidden = !searches.length
       recent.querySelector('ul').replaceChildren(...searches.map((q) => {
-        const li = document.createElement('li'), remove = button('Remove', () => keep(without(q)))
-        remove.ariaLabel = `Remove ${q}`
+        const li = document.createElement('li'), remove = button('', (e) => { e.stopPropagation(); keep(without(q)) }) // a menu stays open
+        remove.append(uiIcon('x'))
+        remove.className = 'icon-only'
+        remove.title = remove.ariaLabel = `Remove ${q}`
         li.append(button(q, () => { box.value = q; box.form.requestSubmit() }), remove)
         return li
       }))

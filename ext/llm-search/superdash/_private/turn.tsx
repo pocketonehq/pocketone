@@ -9,7 +9,7 @@ import type { Turn } from 'conversation'
 export default ({ question, answer, error, passages, costMicroUSD }: Turn) =>
   card(
     question,
-    error ? notice('bad', error) : <div class="answer" dangerouslySetInnerHTML={{ __html: markdown(answer) }} />,
+    error ? notice('bad', error) : <div class="search-answer" dangerouslySetInnerHTML={{ __html: markdown(answer) }} />,
     passages.length
       ? details(
           `From ${count(passages.length, 'passage')}${costMicroUSD ? `, ${cost(costMicroUSD)}` : ''}`,

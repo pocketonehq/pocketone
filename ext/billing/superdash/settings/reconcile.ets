@@ -4,15 +4,12 @@ const { path } = require('billing')
 const { found, dryRun } = data
 const errors = found?.errors ?? []
 const item = (id) => ui.link(ui.mono(id), path('billing', 'items', id))
+const again = !found || !dryRun
 -%>
 <%- include('problem') %>
-<p>This reads every item that hasn't ended from its processor again. Where the status or quantity is different there, it saves the processor's, and what the customer has changes with it. Nothing is charged. A dry run only says what would change.</p>
-<form method="post"><%- ui.buttons(
-  ui.button({ label: 'Reconcile now', icon: 'refresh-cw', primary: true, name: 'action', value: 'reconcile' }),
-  ui.button({ label: 'Dry run', name: 'action', value: 'dry' }),
-  ui.button({ label: 'Back', href: '/_/billing/settings' }),
-) %></form>
-<% if (found) { -%>
+<% if (!found) { -%>
+<p>This reads everything that hasn't ended from its processor again. Where the status or quantity is different there, it saves the processor's, and what the customer has changes with it. Nothing is charged.</p>
+<% } else { -%>
 <%- ui.notice(errors.length ? 'warn' : 'ok', `${dryRun ? 'Would change' : 'Changed'} ${found.changed.length} of ${found.checked} checked${errors.length ? `; ${count(errors.length, 'error')}` : ''}.`) %>
 <% if (found.changed.length || errors.length) { -%>
 <%- ui.table({
@@ -24,3 +21,8 @@ const item = (id) => ui.link(ui.mono(id), path('billing', 'items', id))
 }) %>
 <% if (Math.max(errors.length, found.changed.length) > 100) { %><p><small>Only the first 100 of each are shown.</small></p><% } -%>
 <% } } -%>
+<form method="post"><%- ui.buttons(
+  again ? ui.button({ label: found ? 'Compare again' : 'See what would change', primary: !found, name: 'action', value: 'dry' }) : '',
+  !found || (dryRun && found.changed.length) ? ui.button({ label: found ? 'Change them' : 'Compare and correct', primary: !!found, name: 'action', value: 'reconcile' }) : '',
+  ui.button({ label: found ? 'Close' : 'Cancel', href: '/_/billing/settings', 'data-back': true }),
+) %></form>

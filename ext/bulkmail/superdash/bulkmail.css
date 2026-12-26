@@ -1,8 +1,33 @@
 /* A campaign's or a run's progress, as wide as the numbers above it. */
 #status progress{display:block;width:100%;max-width:640px;margin:0 0 16px}
-/* The audience and schedule forms show the inputs that go with what's chosen. */
+/* In the list, under the number of a campaign that's going out. */
+#campaigns progress{display:block;width:96px;margin:6px 0 2px auto}
+/* The forms show the inputs that go with what's chosen. */
 .audience:has([name=by] [value=sql]:checked) .for-filter,.audience:has([name=by] [value=filter]:checked) .for-sql,
-.schedule:has([name=repeat_days] [value="0"]:checked) .for-repeat{display:none}
+.schedule:has([name=repeat_days] [value="0"]:checked) .for-repeat,
+.topic:not(:has([value="-new"]:checked)) .for-new,.topic:not(:has([value="-transactional"]:checked)) .for-notice,.topic:has([value="-transactional"]:checked) .for-topic{display:none}
+/* A draft's tabs are steps: one that's complete has a check. */
+.step-done .icon{color:var(--ok);margin-left:-4px;stroke-width:2.5}
+/* What a draft still needs, or that it's ready. */
+.left{max-width:720px;margin:0 0 20px;padding:16px 24px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.left h2{margin:0 0 8px}
+.left ul{list-style:none;margin:0;padding:0}
+.left li{display:flex;align-items:baseline;gap:8px;margin:0;padding:4px 0}
+.left .icon{flex:none;translate:0 3px;color:var(--faint)}
+.left.ready{display:flex;align-items:baseline;gap:10px}
+.left.ready .icon{color:var(--ok);stroke-width:2.5}
+.left p{margin:0}
 /* A variable's name and type, side by side. */
+.variable{border:0;margin:0 0 14px;padding:0}
+.variable>legend{float:none;font-size:13px;margin:0}
 .variable-head{display:flex;flex-wrap:wrap;gap:0 12px}
 .variable-head>*{flex:1 1 180px}
+/* Room to write in, before there's anything. */
+.write textarea[name=html]{min-height:180px}
+/* A message as it's read, on white as in most mail apps. */
+.message{display:block;width:100%;height:46vh;min-height:280px;margin:0 0 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color-scheme:light}
+/* One input and its button. */
+.inline{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 8px}
+.inline .field{flex:1 1 200px}
+.inline>button{margin-bottom:1px}
+.inline+.help{margin-bottom:12px}

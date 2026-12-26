@@ -2,10 +2,10 @@
 import type { Input } from 'inputs'
 import { print, refused } from 'api'
 import { save, values } from 'appsettings'
-import { parents, typed } from './_private/backups'
+import { home, parents, typed } from './_private/backups'
 
 const schedule: Input[] = [
-  { key: 'backups.cron', label: 'Schedule', type: 'text', placeholder: 'Off', help: 'A cron expression, in UTC unless the app sets another time zone. Lists, steps, ranges and @yearly, @annually, @monthly, @weekly, @daily, @midnight and @hourly work too. Empty: no automatic backups.' },
+  { key: 'backups.cron', label: 'Schedule', type: 'text', placeholder: 'Off', help: 'A cron expression. Empty: no automatic backups.' },
 ]
 const keep: Input[] = [
   { key: 'backups.cronMaxKeep', label: 'Automatic backups to keep', type: 'number', help: 'When there are more, the oldest automatic ones are deleted. Backups you make or upload stay.' },
@@ -23,11 +23,12 @@ const storage: Input[] = [
 ]
 const fields = [...schedule, ...keep, ...storage]
 
+// all at midnight
 const presets = [
-  { cron: '0 0 * * *', label: 'Every day at 00:00' },
-  { cron: '0 0 * * 0', label: 'Every Sunday at 00:00' },
-  { cron: '0 0 * * 1,3', label: 'Every Monday and Wednesday at 00:00' },
-  { cron: '0 0 1 * *', label: 'The first day of every month at 00:00' },
+  { cron: '0 0 * * *', label: 'Every day' },
+  { cron: '0 0 * * 0', label: 'Every Sunday' },
+  { cron: '0 0 * * 1,3', label: 'Every Monday and Wednesday' },
+  { cron: '0 0 1 * *', label: 'The first day of every month' },
 ]
 
 export const load = (ctx: pages.Context) => {
@@ -37,7 +38,10 @@ export const load = (ctx: pages.Context) => {
 }
 
 export const post = (ctx: pages.Context) => {
-  if (typed(ctx, 'action') !== 'test') return save(ctx, fields, ctx.data.values) ?? ctx.res.redirect(ctx.req.url.pathname, { status: 303, flash: 'Saved.' })
+  if (typed(ctx, 'action') !== 'test') {
+    // back to the backups; with S3 it stays here, where the storage can be tested
+    return save(ctx, fields, ctx.data.values) ?? ctx.res.redirect(ctx.app.settings().backups.s3.enabled ? ctx.req.url.pathname : home, { status: 303, flash: 'Saved.' })
+  }
   try {
     ctx.pb().settings.testS3('backups')
     return { result: { ok: true } }

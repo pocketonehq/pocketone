@@ -36,7 +36,7 @@ type Music interface {
 	//
 	//op: POST content read
 	Content(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ContentInput) (llmcalltypesv1.File, error)
-	// Models lists the music models of every provider in AI → Providers.
+	// Models lists the music models of every provider in Settings → AI → Providers.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)

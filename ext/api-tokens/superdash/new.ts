@@ -1,6 +1,6 @@
 // Makes a token. Its secret is in the answer to the form and nowhere else.
 import { refused } from 'api'
-import { create, crumbs, rowsOf, scopes, superusers, type Row, type Scope } from './_private/tokens'
+import { create, crumbs, grouped, rowsOf, scopes, superusers, type Row, type Scope } from './_private/tokens'
 
 type Form = {
   name: string; days: string; ownerCollection: string; owner: string
@@ -21,10 +21,11 @@ const chosen = (rows: Row[], form: Form) => rows
 export default {
   load(ctx) {
     const all = scopes(ctx)
-    ctx.meta('title', 'New token')
+    ctx.meta('title', 'New API token')
     const ownerCollection = all.collections.includes(superusers) ? superusers : all.collections[0]
     const form: Form = { name: '', days: '', ownerCollection, owner: '', full: false, levels: {}, only: {} }
-    return { parents: crumbs, collections: all.collections, rows: rowsOf(all.scopes), form }
+    const rows = rowsOf(all.scopes)
+    return { parents: crumbs, collections: all.collections, mine: ownerCollection === superusers, rows, groups: grouped(rows), form }
   },
   post(ctx) {
     const rows: Row[] = ctx.data.rows

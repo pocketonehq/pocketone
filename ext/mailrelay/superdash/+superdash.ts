@@ -1,7 +1,8 @@
 export default {
   menu: [
     {
-      heading: 'Mail',
+      heading: 'Settings',
+      group: 'Mail',
       order: 40,
       tabs: [
         { label: 'Mail relay' },

@@ -116,7 +116,7 @@ func defaultLocalPart(id string) string {
 
 // Errors returned to PocketBase (and so to whoever triggered the mail) when a message isn't relayed.
 var (
-	ErrDisabled      = errors.New("mailrelay: outgoing mail is off for this instance; configure SMTP in Mail → Sender and server")
+	ErrDisabled      = errors.New("mailrelay: outgoing mail is off for this instance; configure SMTP in Settings → Mail → Sender and server")
 	ErrRateLimited   = errors.New("mailrelay: mail limit reached for this instance, try again later")
 	ErrTooManyRcpts  = errors.New("mailrelay: too many recipients in one message")
 	ErrTooLarge      = errors.New("mailrelay: message too large")

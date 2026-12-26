@@ -37,13 +37,13 @@ func TestSuperdashRestore(t *testing.T) {
 	if _, err := s.App.DB().NewQuery("CREATE TABLE notes (title TEXT)").Execute(); err != nil {
 		t.Fatal(err)
 	}
-	for deadline := time.Now().Add(20 * time.Second); !strings.Contains(s.Body(s.Do("GET", page, nil, super)), "To any second from"); {
+	for deadline := time.Now().Add(20 * time.Second); !strings.Contains(s.Body(s.Do("GET", page, nil, super)), "back to any second from"); {
 		if time.Now().After(deadline) {
 			t.Fatal("no history after 20 s")
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
-	s.Page(page, super, 200, []string{"on the server&#39;s disk", "not uploaded files", `name="at" required step="1"`, "Keep the history in my own S3 bucket"}, []string{"isn't built yet", "Last restore"})
+	s.Page(page, super, 200, []string{"on the server&#39;s disk", "not uploaded files", `name="at"`, `step="1"`, "Keep the history in my own S3 bucket"}, []string{"isn't built yet", "Last restore"})
 
 	// the last restore, with the moment just before it
 	last := func(l litestream.LastRestore) {
@@ -125,4 +125,16 @@ func TestSuperdashSettings(t *testing.T) {
 		return e.Next()
 	})
 	s.Page(page, super, 200, []string{"The history can't be read", `name="bucket"`}, []string{`name="at"`})
+}
+
+// A history in the app's own bucket is a backup: the home page doesn't ask for one.
+func TestSuperdashHome(t *testing.T) {
+	s := superdashtest.New(t, nil, settings.New(), litestream.New(litestream.Config{}))
+	s.App.Settings().Backups.Cron = ""
+	super := s.SignedIn(devusers.SuperuserEmail)
+	s.Page("/_/", super, 200, []string{"Schedule backups"}, nil)
+	if err := litestream.SaveSettings(s.App, litestream.Settings{S3: litestream.S3Settings{Enabled: true, Bucket: "b", Region: "r", Endpoint: "http://127.0.0.1:1", AccessKey: "k", Secret: "s"}}); err != nil {
+		t.Fatal(err)
+	}
+	s.Page("/_/", super, 200, nil, []string{"Schedule backups"})
 }

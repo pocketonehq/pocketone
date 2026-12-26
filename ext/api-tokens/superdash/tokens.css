@@ -1,11 +1,16 @@
-/* The rows of the new token's form: what a token can reach, and how far. */
-.new-token:has([name=full]:checked) .scopes{display:none}
-.scopes>p{margin:12px 0}
-.scope{display:flex;gap:16px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+/* The new token's form: two inputs side by side, and rows of what a token can reach, and how far. */
+.columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 16px}
+.columns label{margin-top:0}
+.new-token:has([name=full][value=on]:checked) .scopes{display:none}
+.scopes h3{margin:22px 0 4px;color:var(--muted);font-weight:500}
+.scope{display:flex;gap:16px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
 .scope .about{flex:1;min-width:0}
 .scope .about>label{margin:0}
-.scope .about p{margin:2px 0 0}
-.scope>select{flex:0 0 140px;width:140px}
+.scope .about p{margin:1px 0 0}
+/* the text is about the level that's chosen, or the most it can be */
+.scope:has(>select [value=R]:checked) .full,.scope:not(:has(>select [value=R]:checked)) .read{display:none}
+.scope>select{flex:0 0 132px;width:132px}
+.scope>select:has([value=""]:checked){color:var(--muted)}
 .scope>select:has([value=R]:checked){border-color:var(--info);box-shadow:inset 3px 0 var(--info)}
 .scope>select:has([value=W]:checked){border-color:var(--ok);box-shadow:inset 3px 0 var(--ok)}
 .scope .only label{margin-top:10px}

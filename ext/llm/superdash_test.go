@@ -60,7 +60,7 @@ func TestDashSuperusersOnly(t *testing.T) {
 	call := addCall(s, 0, map[string]any{"kind": "text", "model": "fake/chat-1"})
 	limit := regexp.MustCompile(`/_/llm/limits/edit/\w+`).FindString(s.Page("/_/llm/limits", super, 200, nil, nil))
 	user := s.SignedIn(devusers.UserEmail)
-	for _, at := range []string{"/_/llm/", "/_/llm/calls/" + call, "/_/llm/providers", "/_/llm/providers/new", "/_/llm/providers/edit/fake", "/_/llm/providers/test/fake",
+	for _, at := range []string{"/_/llm/", "/_/llm/calls/" + call, "/_/llm/providers", "/_/llm/providers/new", "/_/llm/providers/edit/fake", "/_/llm/providers/test/fake", "/_/llm/models/about?kind=text&id=fake/chat-1",
 		"/_/llm/providers/remove/fake", "/_/llm/models", "/_/llm/limits", "/_/llm/limits/new", limit, strings.Replace(limit, "edit", "remove", 1)} {
 		s.Page(at, super, 200, nil, []string{dashKey})
 		s.Page(at, user, 404, nil, nil)
@@ -73,9 +73,9 @@ func TestDashSuperusersOnly(t *testing.T) {
 
 func TestDashUsage(t *testing.T) {
 	s, super := dash(t)
-	s.Page("/_/llm/", super, 200, []string{"No calls in this period.", `<a href="/_/llm/providers">Add a provider</a>`, "<strong>$0.00</strong>"}, []string{"Latest calls</h2>", `role="alert"`})
+	s.Page("/_/llm/", super, 200, []string{"No AI provider yet.", `href="/_/llm/providers/new"`}, []string{"Latest calls</h2>", `role="alert"`, "$0.00", ">30 days<"})
 	withFakeCloud(t, s.App)
-	s.Page("/_/llm/", super, 200, []string{"No calls in this period."}, []string{"Add a provider"})
+	s.Page("/_/llm/", super, 200, []string{"No calls yet."}, []string{"Add provider", ">30 days<"})
 
 	user, err := s.App.FindAuthRecordByEmail("users", devusers.UserEmail)
 	if err != nil {
@@ -89,13 +89,13 @@ func TestDashUsage(t *testing.T) {
 
 	const at = "/_/llm/?"
 	s.Page(at, super, 200, []string{"<strong>$1.50</strong>", "Dollars by day", "<code>fake/&lt;b&gt;</code>", "1,200 in, 34 out", "≈ $1.50", "12 seconds", "$0.0020",
-		"limit reached: &lt;each&gt; guest", "Guest abcdefgh<", ">" + devusers.UserEmail + "</a>", "/_/collections/users/records/" + user.Id, ">xyz</span>", "/_/llm/calls/" + id},
+		"limit reached: &lt;each&gt; guest", "Guest abcdefgh<", "<small>1 refused</small>", "<strong>1,234</strong>", ">" + devusers.UserEmail + "</a>", "/_/collections/users/records/" + user.Id, ">xyz</span>", "/_/llm/calls/" + id},
 		[]string{"fake/film", "<b>", "Only the first"})
 	s.Page(at+"period=today", super, 200, []string{"fake/draw"}, []string{"fake/say", `class="chart"`})
 	s.Page(at+"period=12m&show=calls", super, 200, []string{"$10.50", "Calls by month", "fake/film", "1 call<", "The app itself"}, nil)
 	s.Page(at+"show=tokens", super, 200, []string{"Tokens by day", "1,234 tokens"}, nil)
 	s.Page(at+"by=kind", super, 200, []string{"<td>Pictures</td>", "<td>Text</td>"}, nil)
-	s.Page(at+"by=subject", super, 200, []string{`<th scope="col">Person</th><th scope="col" class="num">Spent</th>`}, nil)
+	s.Page(at+"by=subject", super, 200, []string{`<th scope="col">Person</th><th scope="col" class="num line">Spent</th>`}, nil)
 	s.Page(at+"by=day", super, 200, []string{"<td>" + time.Now().UTC().Format("Jan 2") + "</td>"}, nil)
 	s.Page(at+"status=refused", super, 200, []string{"/_/llm/calls/" + refused}, []string{"/_/llm/calls/" + id})
 	s.Page(at+"status=ok&period=nope", super, 200, []string{"/_/llm/calls/" + id}, []string{"/_/llm/calls/" + refused})
@@ -111,6 +111,26 @@ func TestDashUsage(t *testing.T) {
 	s.Page(at+"status=refused&period=today&page=9", super, 200, []string{"/_/llm/calls/" + refused}, nil)
 }
 
+// A period without calls says so, and still lets another be chosen.
+func TestDashNoCallsInPeriod(t *testing.T) {
+	s, super := dash(t)
+	addCall(s, 100*24*time.Hour, map[string]any{"kind": "text", "model": "fake/old"})
+	s.Page("/_/llm/", super, 200, []string{"No calls in this period.", "period=12m"}, []string{"No AI provider yet.", "Latest calls</h2>"})
+	s.Page("/_/llm/?period=12m", super, 200, []string{"fake/old"}, nil)
+}
+
+// More than a few models are behind a line that opens.
+func TestDashManyModels(t *testing.T) {
+	s, super := dash(t)
+	for i := range 10 {
+		addCall(s, 0, map[string]any{"kind": "text", "model": fmt.Sprintf("fake/m%d", i), "cost": 1000 * (10 - i)})
+	}
+	page := s.Page("/_/llm/", super, 200, []string{"<summary>2 more</summary>"}, []string{"Only the first"})
+	if more := strings.Index(page, "<summary>2 more"); strings.Index(page, "fake/m7<") > more || strings.Index(page, "fake/m8<") < more {
+		t.Error("the dearest models aren't the ones in view")
+	}
+}
+
 func TestDashNothingSpent(t *testing.T) {
 	s, super := dash(t)
 	addCall(s, 0, map[string]any{"kind": "text", "model": "fake/free"})
@@ -124,8 +144,8 @@ func TestDashProviders(t *testing.T) {
 	cloud := httptest.NewServer(&fakeCloud{})
 	defer cloud.Close()
 	const list = "/_/llm/providers"
-	s.Page(list, super, 200, []string{"No providers yet."}, nil)
-	s.Page(list+"/new", super, 200, []string{`href="?type=vultr"`, "Cloudflare Workers AI", "OpenAI-compatible API"}, []string{"<input"})
+	s.Page(list, super, 200, []string{"No AI providers yet."}, nil)
+	s.Page(list+"/new", super, 200, []string{`href="?type=vultr"`, "Cloudflare Workers AI", "OpenAI-compatible API"}, []string{`name="key"`})
 	s.Page(list+"/new?type=cloudflare", super, 200, []string{"Account ID", "API token", "Workers AI permission", `value="cf"`}, []string{"Endpoint"})
 	s.Page(list+"/new?type=vultr", super, 200, []string{"Leave it empty for https://api.vultrinference.com/v1", `value="vultr"`}, []string{"Account ID"})
 
@@ -160,7 +180,7 @@ func TestDashProviders(t *testing.T) {
 		t.Fatalf("saved %+v", p)
 	}
 	s.Page(add, super, 200, []string{`value="openai2"`}, nil)
-	s.Page(list, super, 200, []string{"openai/…", "OpenAI-compatible API", "••••"}, []string{"No key", dashKey})
+	s.Page(list, super, 200, []string{"openai/…", "OpenAI-compatible API", "••••", "/_/llm/providers/test/openai", "/_/llm/providers/remove/openai"}, []string{"No key", dashKey})
 	if page := s.Body(s.Do("POST", list+"/test/openai", url.Values{}, super)); !strings.Contains(page, "The provider answered with this key.") {
 		t.Errorf("testing a saved one:\n%s", page)
 	}
@@ -214,7 +234,7 @@ const openRouter = `{"data":[
 func TestDashModels(t *testing.T) {
 	s, super := dash(t)
 	const at = "/_/llm/models"
-	s.Page(at, super, 200, []string{"Add a provider</a> to see its models."}, []string{"<table"})
+	s.Page(at, super, 200, []string{"No models yet.", "Add provider"}, []string{"<table"})
 	or := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, openRouter) }))
 	defer or.Close()
 	down := httptest.NewServer(nil)
@@ -226,22 +246,30 @@ func TestDashModels(t *testing.T) {
 		t.Fatal(err)
 	}
 	addCall(s, 0, map[string]any{"kind": "text", "model": "fake/chat-1", "input": 500000, "output": 500000, "cost": 250000})
-	page := s.Page(at, super, 200, []string{"4 models.", "Big &lt;One&gt; 70B", "<code>or/big/one</code>", "$3.00 in · $15.00 out per 1M tokens", "128K context", "Writes &amp; reads",
-		"$0.250/1M tokens over 1 call", "measured", "unknown", "<strong>gone</strong> didn't list its models"}, []string{"<One>", "hush-or-key"})
+	page := s.Page(at, super, 200, []string{"4 models", "Big &lt;One&gt; 70B", "<small>or/big/one</small>", "$3.00 in · $15.00 out", "per 1M tokens", "128K context",
+		"$0.250/1M tokens", "over 1 call", "measured", "Unknown", "<strong>gone</strong> didn't list its models"}, []string{"<One>", "hush-or-key"})
 	last := -1
 	for _, id := range []string{"or/small/one", "fake/chat-1", "or/big/one", "fake/chat-2"} { // cheapest first, unknown last
-		i := strings.Index(page, "<code>"+id)
+		i := strings.Index(page, "<small>"+id)
 		if i < last {
 			t.Errorf("%s is out of place", id)
 		}
 		last = i
 	}
-	page = s.Page(at+"?sort=name&q=ONE", super, 200, []string{"2 models.", `value="ONE"`}, []string{"chat-1"})
+	page = s.Page(at+"?sort=name&q=ONE", super, 200, []string{"2 models", `value="ONE"`}, []string{"chat-1"})
 	if strings.Index(page, "or/big/one") > strings.Index(page, "or/small/one") {
 		t.Error("not by name")
 	}
-	s.Page(at+"?kind=embed", super, 200, []string{"1 model.", "fake/text-embedding-3-small", `value="embed" selected`}, nil)
-	s.Page(at+"?q=nothing", super, 200, []string{"No models."}, nil)
+	s.Page(at+"?kind=embed", super, 200, []string{"1 model<", "fake/text-embedding-3-small", `value="embed" selected`}, nil)
+	s.Page(at+"?q=nothing", super, 200, []string{"No models match."}, nil)
+	s.Page(at+"?provider=or", super, 200, []string{"2 models", `value="or" selected`}, []string{"chat-1"})
+
+	// a model's own page
+	const about = at + "/about?kind=text&id="
+	s.Page(about+"or/big/one", super, 200, []string{"Big &lt;One&gt; 70B", "Writes &amp; reads", "$3.00 in · $15.00 out per 1M tokens", "131,072 tokens", `data-copy="or/big/one"`}, []string{"<One>", "hush-or-key"})
+	s.Page(about+"fake/chat-1", super, 200, []string{"$0.250/1M tokens over 1 call", "what this app was billed"}, nil)
+	s.Page(about+"or/nope", super, 404, nil, nil)
+	s.Page(at+"/about?kind=nope&id=or/big/one", super, 404, nil, nil)
 	for _, k := range []string{llmcalltypesv1.KindImage, llmcalltypesv1.KindSpeech, llmcalltypesv1.KindTranscribe, llmcalltypesv1.KindAlign, llmcalltypesv1.KindMusic, llmcalltypesv1.KindVideo} {
 		s.Page(at+"?kind="+k, super, 200, nil, nil)
 	}
@@ -251,7 +279,7 @@ func TestDashLimits(t *testing.T) {
 	s, super := dash(t)
 	withFakeCloud(t, s.App)
 	const list = "/_/llm/limits"
-	s.Page(list, super, 200, []string{"No limit: the app can spend any amount.", "No limit of their own.", "Guests: off", "Allow guests", `href="/_/llm/limits/new?scope=guests"`}, nil)
+	s.Page(list, super, 200, []string{"No limit: the app can spend any amount.", "No limit of their own.", "Off: guests&#39; calls are refused", "Allow guests", `href="/_/llm/limits/new?scope=guests"`}, nil)
 
 	add := func(scope string, pairs ...string) {
 		t.Helper()
@@ -259,7 +287,7 @@ func TestDashLimits(t *testing.T) {
 		s.Saved(s.Do("POST", at, s.Form(at, super).With(pairs...), super))
 	}
 	add("guests", "kind", "text")
-	s.Page(list, super, 200, []string{"All guests together: $1.00 a day, only Text", "count only some kinds or models", `href="/_/llm/limits/new?scope=guest"`}, []string{"Guests: off"})
+	s.Page(list, super, 200, []string{"All guests together: $1.00 a day, only Text", "count only some kinds or models", `href="/_/llm/limits/new?scope=guest"`}, []string{"Off: guests"})
 	add("guest", "scope", "guests", "amount", "0.015", "window", "month")
 	add("app", "metric", "calls", "amount", "4")
 	add("app", "metric", "calls", "amount", "1", "model", "fake/chat-1")
@@ -298,4 +326,15 @@ func TestDashLimits(t *testing.T) {
 			t.Error("still there")
 		}
 	}
+}
+
+// The home page has this month's costs once there are any.
+func TestSuperdashHome(t *testing.T) {
+	t.Parallel()
+	s, super := dash(t)
+	s.Page("/_/", super, 200, nil, []string{"Spent this month"})
+	addCall(s, 0, map[string]any{"kind": "text", "model": "fake/m", "input": 10, "cost": 1_250_000})
+	addCall(s, 0, map[string]any{"kind": "text", "model": "fake/m", "refused": "limit"})
+	addCall(s, 40*24*time.Hour, map[string]any{"kind": "text", "model": "fake/m", "cost": 9_000_000})
+	s.Page("/_/", super, 200, []string{"Spent this month", "<strong>$1.25</strong>", "1 call, 1 refused"}, nil)
 }

@@ -1,20 +1,20 @@
-// Adds or changes one field, keeping the others as they are now. A new one starts from another with ?from=<id>.
+// Adds or changes one field, keeping the others as they are now. A new one starts from another with from, that one's id.
 import { blank, options, shown, typed, types } from './fieldtypes'
 import { locked } from 'superdash'
 import { api, collection, collections, crumbs, href, many } from './records'
 import { asking, full, meanwhile, notView, others, print, records, refused, renaming } from './schema'
 
-export function load(ctx: pages.Context, id?: string) {
+export function load(ctx: pages.Context, id?: string, from?: string) {
   const c = notView(ctx, collection(ctx))
   const coll = full(ctx, c)
   const i = coll.fields.findIndex((f: any) => f.id === id)
-  const source = id ? undefined : coll.fields.find((f: any) => f.id === ctx.req.query('from') && !f.system)
+  const source = coll.fields.find((f: any) => f.id === from && !f.system)
   const type = source?.type ?? ctx.req.query('type') ?? ''
-  if (id ? i < 0 : !Object.hasOwn(types, type)) throw ctx.httpError(404)
+  if (from ? !source : id ? i < 0 : !Object.hasOwn(types, type)) throw ctx.httpError(404)
   const f = id ? coll.fields[i] : source ? { ...source, id: undefined, name: source.name + '_copy' } : blank(type)
   // a new one goes after the others, before the automatic dates at the end
   const after = id ? coll.fields[i - 1] : source ?? coll.fields.findLast((f: any) => f.type !== 'autodate')
-  ctx.meta('title', id ? f.name : 'New field')
+  ctx.meta('title', id ? f.name : source ? `Duplicate ${source.name}` : 'New field')
   return { parents: crumbs([c.name, href(c)], ['Schema', href(c, 'schema')]), c, coll, f, locked: locked(ctx), name: f.name, options: options(f), was: print(f), after: after?.id ?? '', placed: after?.id ?? '',
     raw: Object.fromEntries(options(f).map((o) => [o.name, shown(o, f)])), collections: collections(ctx), errors: {}, more: [], problem: '' }
 }

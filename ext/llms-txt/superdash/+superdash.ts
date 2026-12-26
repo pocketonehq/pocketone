@@ -1,8 +1,9 @@
 export default {
   menu: [
     {
-      heading: 'Site',
-      order: 50,
+      heading: 'Settings',
+      group: 'Search engines',
+      order: 30,
       tabs: [
         { label: 'llms.txt' },
       ],

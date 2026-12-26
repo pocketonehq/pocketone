@@ -1,5 +1,5 @@
 // Package apiurl is a PocketOne extension: it provides api-url/v1, one setting for the address this app's API is
-// reached at, edited on Site → API URL.
+// reached at, edited on Settings → App → API URL.
 package apiurl
 
 import (
@@ -70,7 +70,7 @@ func (s section) Info() settingsv1.Info {
 		Description: "Extensions put this address in links and webhook addresses that have to reach this app, such as unsubscribe links in emails.",
 		Fields: []settingsv1.Field{
 			{Key: "apiUrl", Label: "API URL", Type: settingsv1.FieldURL, Placeholder: s.app.Settings().Meta.AppURL,
-				Help: "Leave it empty when the Application URL reaches this app. Set it when that's a separate site: with the site at https://example.com and this app at https://api.example.com, enter https://api.example.com."},
+				Help: "Leave it empty when the Application URL reaches this app. When that's a separate site, enter this app's own address, such as https://api.example.com."},
 		},
 	}
 }
@@ -98,14 +98,14 @@ func (s section) Save(ctx context.Context, values json.RawMessage) (json.RawMess
 	return s.Get(ctx)
 }
 
-// Notices implements settingsv1.Noticer: Site → Application says which address extensions use, and the settings of
+// Notices implements settingsv1.Noticer: Settings → App → General says which address extensions use, and the settings of
 // each extension that uses it say what for.
 func (s section) Notices(context.Context) ([]settingsv1.Notice, error) {
 	u, err := s.address.Get()
 	if err != nil {
 		return nil, err
 	}
-	text := "Links and webhook addresses that reach this app start with the Application URL. If that's a separate site, set this app's own address."
+	text := "If the Application URL is a separate site, set this app's own address, for links and webhooks that have to reach it."
 	if u != "" {
 		text = "Links and webhook addresses that reach this app start with " + u + ", not the Application URL."
 	}

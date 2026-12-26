@@ -1,14 +1,18 @@
 <% const { typeOf } = require('./_private/llm'), { providers } = data.saved, ui = require('ui') -%>
-<% slot('actions', () => { %><%- ui.button({ label: 'Add provider', icon: 'plus', primary: true, href: '/_/llm/providers/new' }) %><% }) -%>
-<p>The companies whose AI models your pages can call with <code>$llm</code>, on your own keys.</p>
+<% if (!providers.length) { -%>
+<%- ui.empty({ title: 'No AI providers yet.', text: 'Add a company that runs AI models, with your own key, and your app can call them.', icon: 'plug' }, ui.button({ label: 'Add provider', icon: 'plus', primary: true, href: '/_/llm/providers/new', 'data-panel': true })) %>
+<% } else { -%>
+<% slot('actions', () => { %><%- ui.button({ label: 'Add provider', icon: 'plus', primary: true, href: '/_/llm/providers/new', 'data-panel': true }) %><% }) -%>
+<%- ui.lead("The companies that run your app's AI models, on your own keys.") %>
 <%- ui.table({
-  columns: ['Provider', 'Models are named', 'Key', { label: 'Test', end: true, unseen: true }, { label: 'Remove', end: true, unseen: true }],
+  columns: ['Provider', 'Key', { label: 'More', end: true, unseen: true }],
   rows: providers.map((p) => [
-    [ui.link(p.name, '/_/llm/providers/edit/' + p.name), ' ', ui.badge(typeOf(data.saved, p.type)?.title ?? p.type)],
-    ui.mono(p.name + '/…'),
+    [ui.link(p.name, '/_/llm/providers/edit/' + p.name, { 'data-panel': true }), ui.html('<br>'), ui.muted(typeOf(data.saved, p.type)?.title ?? p.type)],
     p.keySet ? p.keyHint : ui.badge('No key', 'warn'),
-    ui.form({ method: 'post', action: '/_/llm/providers/test/' + p.name }, ui.button({ label: 'Test', icon: 'plug-zap', small: true, 'data-stay': true, 'aria-label': 'Test ' + p.name }), ui.html(include('result'))),
-    ui.button({ icon: 'trash-2', small: true, href: '/_/llm/providers/remove/' + p.name, title: 'Remove ' + p.name }),
+    ui.menu({ title: 'More for ' + p.name },
+      ui.button({ label: 'Test the key', icon: 'plug-zap', href: '/_/llm/providers/test/' + p.name, 'data-panel': 'small' }),
+      ui.button({ label: 'Remove', icon: 'trash-2', danger: true, href: '/_/llm/providers/remove/' + p.name, 'data-panel': 'small' })),
   ]),
-  empty: ui.empty({ title: 'No providers yet.', text: 'Add one to call its models.', icon: 'plug' }, ui.button({ label: 'Add provider', icon: 'plus', href: '/_/llm/providers/new' })),
 }) %>
+<p class="help">Calls name a model with its provider first, as in <code><%= providers[0].name %>/…</code>.</p>
+<% } -%>

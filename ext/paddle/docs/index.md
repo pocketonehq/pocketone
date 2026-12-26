@@ -23,8 +23,7 @@ The module is `pocketone.dev/ext/paddle`.
 
 ## Keys
 
-Open your app's dashboard at `https://<your app>/_/`, click **Billing** in the sidebar, then the
-**Paddle** tab. All three come from Paddle's **Developer tools**.
+Open your app's dashboard at `https://<your app>/_/` and go to **Settings > Billing > Paddle**. All three come from Paddle's **Developer tools**.
 
 | Setting | Where to find it |
 |---|---|
@@ -32,15 +31,15 @@ Open your app's dashboard at `https://<your app>/_/`, click **Billing** in the s
 | Client-side token | Same page (`test_` in the sandbox, `live_` in production). The checkout page loads Paddle.js with it; it isn't secret. |
 | Webhook secret key | The `pdl_ntfset_` secret of the notification destination below. |
 
-The API key and token must come from the same account: both sandbox or both live. Press **Test** to check the key,
-then **Save changes**.
+The API key and token must come from the same account: both sandbox or both live. Press **Test the key** to check it,
+then **Save**.
 
 Paddle's sandbox is a separate account at [sandbox-vendors.paddle.com](https://sandbox-vendors.paddle.com), with its own
 products and keys.
 
 ## Webhooks
 
-Add a notification destination (**Developer tools → Notifications**) at the URL shown in Paddle's settings section:
+Add a notification destination (**Developer tools → Notifications**) at the address shown on that page:
 `<your app>/api/_c/billing/v1/webhook?provider=paddle`. Send these events:
 
 - `transaction.completed`, `transaction.payment_failed`
@@ -60,7 +59,7 @@ cloudflared tunnel --url http://localhost:8090
 # or: ngrok http 8090
 ```
 
-Set the app's **Application URL** (Site → Application) to the tunnel's address too, so the checkout page and
+Set the app's **Application URL** (**Settings > App > General**) to the tunnel's address too, so the checkout page and
 return URLs use it. Use sandbox keys, start a checkout, and pay with card `4242 4242 4242 4242`, any future date and
 CVC `100`.
 
@@ -73,8 +72,8 @@ and closing it sends the buyer to the cancel URL. Live checkouts need your app's
 ## Prices
 
 In Paddle, make a product with a price: with a billing cycle for a subscription SKU, without one for an order. On
-**Billing → SKUs**, open **Paddle prices** (the `_paddle_skus` collection) and add a row: the SKU and the price id
-(`pri_...`), with `sells` on. Billing → SKUs checks it.
+**Billing > SKUs**, enter its id (`pri_...`) when you add the SKU, or open a SKU and press **Add a price**. The list
+checks it. The ids are in the `_paddle_skus` collection.
 
 ## What Billing's calls do at Paddle
 

@@ -8,7 +8,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- Site → robots.txt in [Superdash](../superdash/README.md). This replaces what the extension showed in PocketBase's dashboard, which is gone.
+- Settings > Search engines > robots.txt in [Superdash](../superdash/README.md): the settings, with the less common ones under **More options**. This replaces what the extension showed in PocketBase's dashboard, which is gone.
 
 ## 0.1.0 (2026-12-24)
 

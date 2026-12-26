@@ -11,6 +11,9 @@ export const href = (page: string, name: string) => `${home}${page}?name=${encod
 export const list = (ctx: pages.Context): Backup[] =>
   ctx.pb().backups.getFullList().sort((a: Backup, b: Backup) => (a.modified < b.modified ? 1 : a.modified > b.modified ? -1 : 0))
 
+/** Whether PocketBase made it by itself, on the schedule: it names those so. */
+export const automatic = (b: Backup): boolean => b.key.startsWith('@auto_pb_backup_')
+
 /** The backup a page is about (?name=), or a 404. */
 export function named(ctx: pages.Context): Backup {
   const found = list(ctx).find((b) => b.key === ctx.req.query('name'))

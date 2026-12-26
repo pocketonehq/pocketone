@@ -1,11 +1,9 @@
-<% const { campaignHref } = require('../../_private/mail'), ui = require('ui') -%>
-<%- include('campaign') %>
+<% const { campaignHref } = require('../../_private/mail') -%>
+<link rel="stylesheet" href="<%= asset('/bulkmail/bulkmail.css') %>">
+<%- include('problem') %>
 <% if (data.message) { -%>
-<p>The message as the first recipient would get it.</p>
-<%- include('message', { message: data.message, href: campaignHref(data.c.id, 'message') }) %>
-<% } -%>
-<%- ui.heading('Send a test') %>
+<%- include('message', { message: data.message, href: campaignHref(data.c.id, 'message'), note: 'As the first recipient would get it.' }) %>
 <form method="post">
-<%- ui.input({ label: 'Test address', name: 'to', value: data.to, placeholder: data.mine, help: 'Empty sends it to you. Separate several with commas.' }) %>
-<%- ui.buttons(ui.button({ label: 'Send test', icon: 'send' })) %>
+<%- include('test', { to: data.to, mine: data.mine }) %>
 </form>
+<% } -%>

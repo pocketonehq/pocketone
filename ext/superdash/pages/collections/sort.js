@@ -20,7 +20,8 @@
             moved()
             up.focus()
           })
-          ;(row.matches('tr') ? row.cells[0] : row).append(up)
+          if (row.matches('tr')) row.cells[row.cells.length - 1].prepend(up)
+          else row.append(up)
           row.draggable = true
         }
         up.disabled = row === box.firstElementChild
@@ -51,7 +52,7 @@
     label()
   }
 
-  // the order of a collection's fields is saved with a button that shows up once it's changed
+  // the order of a collection's fields is saved with a form that shows up once it's changed
   const save = document.querySelector('[data-save-order]')
   if (save) document.querySelector('tbody[data-sort]').addEventListener('input', () => { save.hidden = false })
 }

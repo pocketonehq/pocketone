@@ -4,14 +4,14 @@ import { read, type Input } from 'inputs'
 import { labels, newRule, sort, type Rule } from 'ratelimits'
 
 const fields: Input[] = [
-  { key: 'rateLimits.enabled', label: 'Limit how many requests one IP address can send', type: 'bool', help: 'The rules below count only while this is on. Superusers are never limited.' },
+  { key: 'rateLimits.enabled', label: 'Limit how many requests one IP address can send', type: 'bool', help: 'Superusers are never limited.' },
   { key: 'rateLimits.excludedIPs', label: 'IP addresses without limits', type: 'lines', help: 'One address or subnet per line, such as 10.0.0.0/8.' },
-  { key: 'batch.enabled', label: 'Accept batch requests', type: 'bool', help: 'Lets an app create, update and delete several records in one request, which all succeed or all fail. Experimental in PocketBase.' },
+  { key: 'batch.enabled', label: 'Accept batch requests', type: 'bool', help: 'Several records created, updated and deleted in one request, which all succeed or all fail. Experimental in PocketBase.' },
   { key: 'batch.maxRequests', label: 'Most requests in a batch', type: 'number', min: 0, showIf: 'batch.enabled', required: true, help: 'Rate limits count each of them too.' },
   { key: 'batch.timeout', label: 'Longest time for a batch, in seconds', type: 'number', min: 0, showIf: 'batch.enabled', required: true },
   { key: 'batch.maxBodySize', label: 'Largest batch, in bytes', type: 'number', min: 0, showIf: 'batch.enabled', help: '0 is 128 MB.' },
   { key: 'trustedProxy.headers', label: 'Headers with the IP address', type: 'lines', help: 'One per line. The first one a request has is used. Leave it empty without a proxy.' },
-  { key: 'trustedProxy.useLeftmostIP', label: 'Use the leftmost address when a header has several', type: 'bool', help: 'Off, the rightmost is used. That is usually the one to trust, but it depends on the proxy.' },
+  { key: 'trustedProxy.useLeftmostIP', label: 'Use the leftmost address when a header has several', type: 'bool', help: 'Off, the rightmost is used, which is usually the one to trust. It depends on the proxy.' },
   { key: 'superuserIPs', label: 'IP addresses superusers can use', type: 'lines', placeholder: 'Any address', help: 'One address or subnet per line. Leave it empty for no limit.' },
 ]
 const rulesKey = 'rateLimits.rules'

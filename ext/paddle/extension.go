@@ -3,7 +3,7 @@
 //
 //	extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}, nil, nil)
 //
-// Its settings (API key, client-side token, webhook secret) are on Billing → Paddle.
+// Its settings (API key, client-side token, webhook secret) are on Settings > Billing > Paddle.
 package paddle
 
 import (
@@ -89,7 +89,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 // settingsName is where the settings live in the app's key-value store.
 const settingsName = "_paddle/settings"
 
-// Settings are Paddle's settings, edited on Billing → Paddle.
+// Settings are Paddle's settings, edited on Settings > Billing > Paddle.
 type Settings struct {
 	// APIKey is a server-side API key: pdl_live_apikey_... or, for a sandbox account, pdl_sdbx_apikey_....
 	APIKey string `json:"apiKey"`

@@ -10,6 +10,9 @@ export const href = (log: Log) => '/_/logs/' + encodeURIComponent(log.id)
 const names: { [level: number]: string } = { [-4]: 'DEBUG', 0: 'INFO', 4: 'WARN', 8: 'ERROR' }
 export const level = (n: number) => `${names[n] ?? 'UNKN'} (${n})`
 
+/** A level as the list has it. */
+export const short = (n: number) => names[n] ?? String(n)
+
 /** Conditions of a filter as one; empty ones are left out. */
 export const all = (...conditions: string[]) => conditions.filter(Boolean).map((c) => `(${c})`).join('&&')
 
@@ -28,12 +31,14 @@ export function details({ data }: Log): { key: string; text: string; code: boole
   return keys.map((key) => ({ key, text: text(key, data[key], 2), code: isObject(data[key]) }))
 }
 
-/** The few that tell entries apart in the list. */
-export function preview({ data }: Log, host: string): { key: string; text: string }[] {
-  const keys = data.type === 'request'
-    ? ['status', 'execTime', 'auth', 'authId', 'userIP', ...(data.referer && !data.referer.includes(host) ? ['referer'] : [])].filter((k) => k in data)
-    : Object.keys(data).filter((k) => !['error', 'details', '__pb_truncated__'].includes(k)).slice(0, 6)
-  return [...keys, ...['error', 'details'].filter((k) => data[k])].map((key) => ({ key, text: cut(text(key, data[key]), 80) || 'N/A' }))
+/** The few that tell entries apart, as the line the list has. */
+export function preview({ data }: Log, host: string): string {
+  const named = (k: string) => `${k}: ${text(k, data[k])}`
+  const last = ['error', 'details'].filter((k) => data[k]).map(named)
+  const parts = data.type === 'request'
+    ? [data.status, 'execTime' in data && Math.round(data.execTime * 10) / 10 + ' ms', data.auth && [data.auth, data.authId].filter(Boolean).join(' '), data.userIP, ...last, data.referer && !data.referer.includes(host) && named('referer')]
+    : [...last, ...Object.keys(data).filter((k) => !['error', 'details', '__pb_truncated__'].includes(k)).slice(0, 6).map(named)]
+  return parts.filter(Boolean).map((p) => cut(String(p), 120)).join(' · ')
 }
 
 const isObject = (v: any) => v !== null && typeof v === 'object'

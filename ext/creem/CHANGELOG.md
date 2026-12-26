@@ -8,7 +8,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- Billing → Creem in [Superdash](../superdash/README.md): the keys, the webhook URL to copy with the events to send, and **Test**. This replaces what the extension showed in PocketBase's dashboard, which is gone.
+- **Settings > Billing > Creem** in [Superdash](../superdash/README.md): the keys and the webhook as numbered steps, with its address and events to copy, and **Test the key**. It replaces what the extension showed in PocketBase's dashboard.
 
 ## 0.0.3 (2026-12-24)
 

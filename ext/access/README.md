@@ -3,7 +3,7 @@ owners: ["@benallfree"]
 version: 0.0.1
 title: "Access"
 group: binary
-summary: "The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds rows in the dashboard."
+summary: "The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds permissions in the dashboard."
 ---
 
 # Access
@@ -50,8 +50,8 @@ Three layers, each on top of the one before:
 
 1. **Extension defaults**, registered in Go (`accessv1.AddDefault`).
 2. **`pocketone.yaml`**, under `access: rows:`.
-3. **Access → Who can do what**, in the app's dashboard (`/_/`): a checkbox for each default and `pocketone.yaml` row, and
-   **More rows**, one per line.
+3. **Settings > Access > Permissions**, in the app's dashboard (`/_/`): every row of the policy, with a switch that turns
+   it on or off, and **Add permission** for your own.
 
 ```yaml
 access:
@@ -71,8 +71,12 @@ access:
 | `id` | Optional; names the row so the dashboard can switch it off (default `yaml.<n>`). |
 | `description` | Shown in the dashboard. |
 
-There, a row is a line: `who [where filter] => grant, grant`, such as
-`users where role = 'support' => billing:read`. A row whose collection isn't an auth collection, whose filter doesn't run
+In the dashboard, **Add permission** asks who gets it (**Who**, and a filter in **Only those that match**), what they
+**May use**, and whose data it reaches: **The account's own**, or **Everyone's** (`@all`). To edit your own rows as
+text, choose **Edit yours as text** in the **…** menu. A row is a line, `who [where filter] => grant, grant`, such as
+`users where role = 'support' => billing:read`.
+
+A row whose collection isn't an auth collection, whose filter doesn't run
 or whose grants aren't scopes is refused when saved, and a bad `pocketone.yaml` row stops the app at start.
 
 ## Use
@@ -100,12 +104,11 @@ accessv1.AddDefault(app, "billing", accessv1.Default{
 
 ## Integrations
 
-- [Settings](../settings/README.md): the page's form is a settings/v1 section, so the CLI and agents can change it too. The
-  page needs it.
+- [Settings](../settings/README.md): the policy is also a settings/v1 section, so the CLI and agents can change it too.
 - [KV](../kv/README.md): what the page saves is stored at `_access/settings`.
 - [API tokens](../api-tokens/README.md): an OAuth consent screen offers only the contract scopes the account holds.
 - [MCP](../mcp/README.md): `tools/list` shows each caller only the contract tools its grants allow.
-- [Superdash](../superdash/README.md): the dashboard with the **Access → Who can do what** page.
+- [Superdash](../superdash/README.md): **Settings > Access > Permissions** lists the policy, switches rows off and adds your own.
 
 ## Example
 

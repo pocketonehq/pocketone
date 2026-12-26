@@ -53,7 +53,7 @@ func secretOn(t *testing.T, page string) string {
 func TestSuperdashCreate(t *testing.T) {
 	s, tk, super := site(t, apitokens.Config{})
 	s.Page("/_/api-tokens/", super, 200, []string{"No API tokens yet.", newToken}, []string{"isn't built yet"})
-	s.Page(newToken, super, 200, []string{"Notes &lt;all&gt;", "Read only: Read notes", "Full access: Change notes", "Only these (a file id)", `data-held="_superusers"`}, []string{"Notes <all>"})
+	s.Page(newToken, super, 200, []string{"Notes &lt;all&gt;", "Read notes", "Change notes", "This app", "Only these (a file id)", `data-held="_superusers"`}, []string{"Notes <all>"})
 
 	res := s.Do("POST", newToken, s.Form(newToken, super).With("name", "<b>ci</b>", "days", "2", "level.notes", "R", "level.files", "W", "only.files", "abc, def"), super)
 	page := s.Body(res)
@@ -75,6 +75,7 @@ func TestSuperdashCreate(t *testing.T) {
 	s.Page("/_/api-tokens/", super, 200,
 		[]string{"&lt;b&gt;ci&lt;/b&gt;", secret[:10] + "…", devusers.SuperuserEmail, "Notes &lt;all&gt; (read only)", "Files: abc", "Never"},
 		[]string{secret, "<b>ci"})
+	s.Page("/_/api-tokens/"+info.Token.Id, super, 200, []string{"&lt;b&gt;ci", "<code>files=abc</code>", "Your files", "Read notes", "/revoke"}, []string{secret, "<b>ci"})
 	s.Page(newToken, super, 200, nil, []string{secret})
 }
 
@@ -150,8 +151,18 @@ func TestSuperdashRevoke(t *testing.T) {
 }
 
 func TestSuperdashSuperusersOnly(t *testing.T) {
-	s, _, _ := site(t, apitokens.Config{})
+	s, tk, super := site(t, apitokens.Config{})
+	owner, err := s.App.FindAuthRecordByEmail("users", devusers.UserEmail)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rec, err := tk.Create(owner, apitokens.CreateOptions{Name: "theirs"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Page("/_/api-tokens/nope", super, 404, nil, nil)
 	user := s.SignedIn(devusers.UserEmail)
 	s.Page("/_/api-tokens/", user, 404, nil, nil)
 	s.Page(newToken, user, 404, nil, nil)
+	s.Page("/_/api-tokens/"+rec.Id, user, 404, nil, []string{rec.GetString("prefix")})
 }

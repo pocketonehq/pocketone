@@ -1,5 +1,5 @@
 // A collection's records: search, sort and pages, and which columns to show.
-import { collection, columns, crumbs, find, hideColumns, shownColumns } from '../_private/records'
+import { collection, columns, crumbs, find, hideColumns, shownColumns, tableColumns } from '../_private/records'
 import { tabs } from '../_private/schema'
 
 const perPage = 100
@@ -26,13 +26,13 @@ export const load = (ctx: pages.Context) => {
     const all = Object.entries({ q: search, sort, page: 1, ...change }).filter(([k, v]) => v && !(k === 'page' && v === 1))
     return '?' + all.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
   }
-  return { parents: crumbs(), tabs: tabs(ctx, c, 'Data'), c, columns: shown, all: columns(c), search, sort, page, perPage, link, problem, rows: found.items, total: found.totalItems, last: found.totalPages }
+  return { parents: crumbs(), tabs: tabs(ctx, c, 'Data'), c, columns: shown, all: tableColumns(c), search, sort, page, perPage, link, problem, rows: found.items, total: found.totalItems, last: found.totalPages }
 }
 
 export const post = (ctx: pages.Context) => {
   const { c } = ctx.data
   ctx.req.body() // reads the form
   const picked = [...(ctx.req.event.request.postForm?.column ?? [])]
-  hideColumns(ctx, c, columns(c).filter((f) => f.name !== 'id' && !picked.includes(f.name)))
+  hideColumns(ctx, c, tableColumns(c).filter((f, i) => i && !picked.includes(f.name)))
   return ctx.res.redirect(ctx.req.url.pathname + ctx.req.url.search, { status: 303 })
 }

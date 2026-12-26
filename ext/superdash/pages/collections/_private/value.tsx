@@ -19,7 +19,7 @@ function value({ ctx, c, f, rec, full }: Props) {
       const shown = full ? ids : ids.slice(0, 5)
       return <>{shown.map((id, i) => {
         const r = found.find((r) => r.id === id)
-        return <>{i ? ', ' : ''}<a href={recordHref(to, id)}>{r ? label(to, r) : id}</a></>
+        return <>{i ? ', ' : ''}<a href={recordHref(to, id)} data-panel={!full}>{r ? label(to, r) : id}</a></>
       })}{ids.length > shown.length ? ', …' : ''}</>
     }
     case 'file':

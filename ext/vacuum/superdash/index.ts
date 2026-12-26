@@ -20,7 +20,9 @@ function status(ctx: pages.Context) {
 export default {
   load(ctx) {
     const page: any = load!(ctx)
-    return { ...page, status: status(ctx), own: page.settings.info.readOnly ? undefined : ctx.pb().send(api, {}) }
+    const own = page.settings.info.readOnly ? undefined : ctx.pb().send(api, {})
+    if (own) page.settings.info.description = '' // the page says it above the sizes
+    return { ...page, status: status(ctx), own }
   },
   post(ctx) {
     if (ctx.req.event.request.postFormValue('action') !== 'compact') return post!(ctx)

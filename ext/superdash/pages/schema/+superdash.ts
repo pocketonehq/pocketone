@@ -7,7 +7,7 @@ export default {
       order: 10,
       tabs: [
         { label: 'Overview', path: 'diagram' },
-        ...(locked(ctx) ? [] : [{ label: 'Export', path: 'export' }, { label: 'Import', path: 'import' }]),
+        ...(locked(ctx) ? [] : [{ label: 'Import and export', path: 'export' }]),
       ],
     },
   ],

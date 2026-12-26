@@ -1,8 +1,8 @@
 export default {
   menu: [
     {
-      heading: 'System',
-      order: 30,
+      heading: 'Scheduled jobs',
+      order: 10,
       tabs: [
         { label: 'Scheduled jobs' },
       ],

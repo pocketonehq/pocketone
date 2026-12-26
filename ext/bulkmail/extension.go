@@ -15,7 +15,7 @@ import (
 //
 // On Pocker, an instance's `extensions.bulkmail` settings apply over the Config given to New: `rate`, `daily` (0 means this app may not send bulk mail; the screens say so) and
 // `enabled`, which the host checks. `footer` replaces the default campaign footer ([DefaultFooter]); the Footer
-// setting on Mail → Bulk mail settings overrides it.
+// setting on Settings → Mail → Bulk mail overrides it.
 type Extension struct {
 	cfg Config
 }
@@ -33,11 +33,11 @@ func (p *Extension) Name() string { return Name }
 
 // YAMLConfig is the `bulkmail` section of pocketone.yaml.
 type YAMLConfig struct {
-	Footer string `yaml:"footer" json:"footer" doc:"The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Mail → Bulk mail settings is used instead."`
+	Footer string `yaml:"footer" json:"footer" doc:"The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Settings → Mail → Bulk mail is used instead."`
 }
 
 // Section is the `bulkmail` section of pocketone.yaml.
-var Section = extkit.NewSection(Name, YAMLConfig{}, "Bulk mail: the campaign footer. Mail → Bulk mail settings overrides it.")
+var Section = extkit.NewSection(Name, YAMLConfig{}, "Bulk mail: the campaign footer. Settings → Mail → Bulk mail overrides it.")
 
 // settings is the shape of the extension's settings layers.
 type settings struct {

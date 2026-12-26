@@ -102,7 +102,7 @@ func (x *Extension) Register(app core.App, _ extkit.Config) error {
 	return nil
 }
 
-// Settings are what the app's admins set in Site → sitemap.xml.
+// Settings are what the app's admins set in Settings → Search engines → sitemap.xml.
 type Settings struct {
 	// SkipPublic leaves pb_public's HTML files out (they're in by default).
 	SkipPublic bool `json:"skipPublic"`
@@ -488,18 +488,18 @@ func toTime(v any) (time.Time, error) {
 	return time.Time{}, fmt.Errorf("lastmod must be a date or a string, got %T", v)
 }
 
-// settingsSection is the form in Site → sitemap.xml.
+// settingsSection is the form in Settings → Search engines → sitemap.xml.
 type settingsSection struct{ b *builder }
 
 func (s settingsSection) Info() settingsv1.Info {
-	desc := "The pages /sitemap.xml lists for search engines: your Pages pages and pb_public HTML files, plus what extensions and pb_hooks add. Private paths (robots.txt) are left out. There's no file until it has a page to list."
+	desc := "The pages /sitemap.xml lists for search engines: your Pages pages and pb_public HTML files, plus what extensions and pb_hooks add. Private paths (robots.txt) are left out."
 	if s.b.file.AppServesOwn() {
 		desc = "Your app serves its own /sitemap.xml (pb_public, pb_pages or a route), so it replaces the generated one and these settings don't apply."
 	}
 	return settingsv1.Info{Extension: Name, Title: "sitemap.xml", Description: desc, ViewPath: sitemapxmlv1.Path,
 		Fields: []settingsv1.Field{
 			{Key: "skipPublic", Label: "Leave out pb_public's HTML files", Type: settingsv1.FieldBool,
-				Help: "By default every .html file in pb_public is listed (index.html as its folder)."},
+				Help: "Otherwise every .html file in pb_public is listed (index.html as its folder)."},
 			{Key: "urls", Label: "Extra URLs", Type: settingsv1.FieldTextarea,
 				Help: "One per line: a path on this app (/pricing) or a full URL.", Placeholder: "/pricing"},
 		}}

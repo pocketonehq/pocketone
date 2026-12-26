@@ -1,3 +1,5 @@
+import home from './_private/home'
+
 export default {
   menu: [
     {
@@ -8,8 +10,16 @@ export default {
         { label: 'Customers', path: 'customers' },
         { label: 'SKUs', path: 'skus' },
         { label: 'Events', path: 'events' },
-        { label: 'Settings', path: 'settings' },
+      ],
+    },
+    {
+      heading: 'Settings',
+      group: 'Billing',
+      order: 10,
+      tabs: [
+        { label: 'Checkout', path: 'settings' },
       ],
     },
   ],
+  home,
 } satisfies superdash.Options

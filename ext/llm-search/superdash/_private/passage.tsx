@@ -5,7 +5,7 @@ import { link, muted, spacer, toolbar } from 'ui'
 type Props = { bucket: string; source?: string; name: string; label?: string; heading?: string; lines?: [number, number]; record?: any; text: string; n?: number; score?: number }
 
 export default ({ bucket, source, name, label = name, heading, lines, record, text, n, score }: Props) => (
-  <article class="passage">
+  <article class="search-passage">
     {toolbar(
       n ? <strong>[{n}]</strong> : null,
       muted(link(bucket, href(bucket))),

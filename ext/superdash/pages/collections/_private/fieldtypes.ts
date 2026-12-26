@@ -2,7 +2,8 @@
 import { list } from './records'
 
 type Kind = 'whole' | 'number' | 'bool' | 'lines' | 'text' | 'date' | 'collection'
-type Option = { name: string; label: string; kind: Kind; help?: string; start?: any; usual?: { [label: string]: string }; more?: More }
+type Option = { name: string; label: string; kind: Kind; help?: string; start?: any; main?: true; usual?: { [label: string]: string }; more?: More }
+// main: one most fields set, so it isn't under More options
 type More = { title: string; text: string; rows: [code: string, means: string][]; end?: string } // opened under the option
 
 const pattern: Option = { name: 'pattern', label: 'Pattern', kind: 'text', help: 'A regular expression the value must match, such as ^[a-z0-9]+$' }
@@ -10,7 +11,7 @@ const domains: Option[] = [
   { name: 'onlyDomains', label: 'Only these domains', kind: 'lines', help: 'One on each line. Fill in this or the next one, not both.' },
   { name: 'exceptDomains', label: 'Any domain except', kind: 'lines' },
 ]
-const maxSelect = (what: string): Option => ({ name: 'maxSelect', label: `How many ${what} a record can have`, kind: 'whole', start: 1,
+const maxSelect = (what: string): Option => ({ name: 'maxSelect', label: `How many ${what} a record can have`, kind: 'whole', start: 1, main: true,
   help: 'Going from more than one to one keeps only the last one each record has.' })
 
 // The types of file most fields take.
@@ -40,36 +41,37 @@ const conversion: More = { title: 'How text is converted', text: "A form can onl
   ['"12.5"', 'text in double quotes becomes the text inside them'],
 ], end: 'Any other text is kept as text, and so is empty text and anything above that isn\'t valid JSON. To keep text such as 12.5 or true as it is, send it in double quotes, or inside an object: {"data": "12.5"}.' }
 
-export const types: { [type: string]: { label: string; required?: string; options: Option[] } } = {
-  text: { label: 'Plain text', options: [
+export const types: { [type: string]: { label: string; icon: string; required?: string; options: Option[] } } = {
+  text: { label: 'Plain text', icon: 'type', options: [
     { name: 'min', label: 'Shortest length', kind: 'whole' }, { name: 'max', label: 'Longest length', kind: 'whole', help: '5,000 when empty.' }, pattern,
     { name: 'autogeneratePattern', label: 'Make one up from', kind: 'text', help: 'A pattern a new record without a value gets one from, such as [a-z0-9]{8}' }] },
-  editor: { label: 'Rich text', options: [{ name: 'maxSize', label: 'Largest size in bytes', kind: 'whole', help: '5 MB when empty.' },
+  editor: { label: 'Rich text', icon: 'file-text', options: [{ name: 'maxSize', label: 'Largest size in bytes', kind: 'whole', help: '5 MB when empty.' },
     { name: 'convertURLs', label: "Keep the app's own address out of links and pictures", kind: 'bool' }] },
-  number: { label: 'Number', required: "Can't be empty or 0", options: [{ name: 'min', label: 'Smallest', kind: 'number' }, { name: 'max', label: 'Largest', kind: 'number' }, { name: 'onlyInt', label: 'Whole numbers only', kind: 'bool' }] },
-  bool: { label: 'Yes or no', required: 'Must be true', options: [] },
-  email: { label: 'Email', options: domains },
-  url: { label: 'URL', options: domains },
-  date: { label: 'Date', options: [{ name: 'min', label: 'Earliest (UTC)', kind: 'date' }, { name: 'max', label: 'Latest (UTC)', kind: 'date' }] },
-  autodate: { label: 'Automatic date', options: [{ name: 'onCreate', label: 'Set when a record is added', kind: 'bool', start: true }, { name: 'onUpdate', label: 'Set when a record is changed', kind: 'bool' }] },
-  select: { label: 'Choice', options: [{ name: 'values', label: 'Choices', kind: 'lines', help: 'One on each line.' }, maxSelect('choices')] },
-  file: { label: 'File', options: [maxSelect('files'), { name: 'maxSize', label: 'Largest file in bytes', kind: 'whole', help: '5 MB when empty.' },
-    { name: 'mimeTypes', label: 'Types of file', kind: 'lines', help: 'One on each line, such as image/png. Any type when empty.', usual: files },
+  number: { label: 'Number', icon: 'hash', required: "Can't be empty or 0", options: [{ name: 'min', label: 'Smallest', kind: 'number' }, { name: 'max', label: 'Largest', kind: 'number' }, { name: 'onlyInt', label: 'Whole numbers only', kind: 'bool', main: true }] },
+  bool: { label: 'Yes or no', icon: 'toggle-left', required: 'Must be true', options: [] },
+  email: { label: 'Email', icon: 'mail', options: domains },
+  url: { label: 'URL', icon: 'link', options: domains },
+  date: { label: 'Date', icon: 'calendar', options: [{ name: 'min', label: 'Earliest (UTC)', kind: 'date' }, { name: 'max', label: 'Latest (UTC)', kind: 'date' }] },
+  autodate: { label: 'Automatic date', icon: 'calendar-clock', options: [{ name: 'onCreate', label: 'Set when a record is added', kind: 'bool', start: true, main: true }, { name: 'onUpdate', label: 'Set when a record is changed', kind: 'bool', main: true }] },
+  select: { label: 'Choice', icon: 'list', options: [{ name: 'values', label: 'Choices', kind: 'lines', help: 'One on each line.', main: true }, maxSelect('choices')] },
+  file: { label: 'File', icon: 'paperclip', options: [maxSelect('files'), { name: 'maxSize', label: 'Largest file in bytes', kind: 'whole', help: '5 MB when empty.' },
+    { name: 'mimeTypes', label: 'Types of file', kind: 'lines', help: 'One on each line, such as image/png. Any type when empty.', usual: files, main: true },
     { name: 'thumbs', label: 'Sizes of thumbnail', kind: 'lines', help: 'One on each line, such as 480x720. 100x100 is always there.', more: thumbs },
     { name: 'protected', label: 'Protected: opening a file needs a token and the View rule', kind: 'bool' }] },
-  relation: { label: 'Relation', options: [{ name: 'collectionId', label: 'To records of', kind: 'collection' }, { name: 'minSelect', label: 'Fewest it can have', kind: 'whole' }, maxSelect('of them'),
-    { name: 'cascadeDelete', label: 'Delete this record when the one it points to is deleted', kind: 'bool' }] },
-  json: { label: 'JSON', options: [{ name: 'maxSize', label: 'Largest size in bytes', kind: 'whole', help: '1 MB when empty.', more: conversion }] },
-  geoPoint: { label: 'Place on a map', options: [] },
-  password: { label: 'Password', options: [{ name: 'min', label: 'Shortest length', kind: 'whole' }, { name: 'max', label: 'Longest length', kind: 'whole', help: '71 at most.' }, pattern,
+  relation: { label: 'Relation', icon: 'share-2', options: [{ name: 'collectionId', label: 'To records of', kind: 'collection', main: true }, { name: 'minSelect', label: 'Fewest it can have', kind: 'whole' }, maxSelect('of them'),
+    { name: 'cascadeDelete', label: 'Delete this record when the one it points to is deleted', kind: 'bool', main: true }] },
+  json: { label: 'JSON', icon: 'braces', options: [{ name: 'maxSize', label: 'Largest size in bytes', kind: 'whole', help: '1 MB when empty.', more: conversion }] },
+  geoPoint: { label: 'Place on a map', icon: 'map-pin', options: [] },
+  password: { label: 'Password', icon: 'key-round', options: [{ name: 'min', label: 'Shortest length', kind: 'whole' }, { name: 'max', label: 'Longest length', kind: 'whole', help: '71 at most.' }, pattern,
     { name: 'cost', label: 'Bcrypt cost', kind: 'whole', help: '10 when empty.' }] },
 }
 export const typeLabel = (type: string) => types[type]?.label ?? type
+export const typeIcon = (type: string) => types[type]?.icon ?? 'puzzle' // a type an extension adds
 
 // The options of every type, and the ones this field's type has.
 const common = (f: any): Option[] => [
-  ...(f.type === 'autodate' || f.primaryKey ? [] : [{ name: 'required', label: types[f.type]?.required ?? "Can't be empty", kind: 'bool' as Kind }]),
-  ...(f.type === 'password' || f.primaryKey ? [] : [{ name: 'hidden', label: 'Hidden: only superusers see it', kind: 'bool' as Kind }]),
+  ...(f.type === 'autodate' || f.primaryKey ? [] : [{ name: 'required', label: types[f.type]?.required ?? "Can't be empty", kind: 'bool' as Kind, main: true as const }]),
+  ...(f.type === 'password' || f.primaryKey ? [] : [{ name: 'hidden', label: 'Hidden: only superusers see it', kind: 'bool' as Kind, main: true as const }]),
   ...(f.type === 'password' ? [] : [{ name: 'presentable', label: 'A record goes by this field where another one points to it', kind: 'bool' as Kind }]),
   ...(f.type === 'autodate' ? [] : [{ name: 'help', label: 'Help shown under the input', kind: 'text' as Kind }]),
 ]
@@ -122,6 +124,6 @@ export function summary(f: any, name: (id: string) => string): string {
   if (f.type === 'select') out.push((f.maxSelect > 1 ? `up to ${f.maxSelect} of ` : '') + f.values.join(', '))
   if (f.type === 'file') out.push(f.maxSelect > 1 ? `up to ${f.maxSelect} files` : 'one file')
   if (f.type === 'autodate') out.push([f.onCreate && 'when added', f.onUpdate && 'when changed'].filter(Boolean).join(' and '))
-  for (const flag of ['required', 'hidden', 'presentable', 'protected']) if (f[flag]) out.push(flag)
-  return out.join(', ')
+  const flags = ['required', 'hidden', 'presentable', 'protected'].filter((flag) => f[flag]).join(', ')
+  return [...out, flags].filter(Boolean).join(' · ')
 }

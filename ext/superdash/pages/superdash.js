@@ -2,14 +2,14 @@
 {
   // Going to PocketBase's own dashboard. Browsers may keep its extensions.js for two weeks, and an old one has no way back.
   const fresh = () => fetch('/_/extensions.js', { cache: 'reload' }).catch(() => {})
-  document.querySelector('header [action="/_/switch"]')?.addEventListener('submit', async (e) => {
+  document.querySelector('[action="/_/switch"]')?.addEventListener('submit', async (e) => {
     e.preventDefault()
     await fresh()
     e.target.requestSubmit(e.submitter) // submit() would leave out the button's value
   }, { once: true })
 
   // PocketBase's own dashboard can be signed in here too: it keeps its token in this browser (../stock/main.js)
-  document.querySelector('header [action="/_/logout"]')?.addEventListener('submit', () => localStorage.removeItem('__pb_superusers__/_'))
+  document.querySelector('[action="/_/logout"]')?.addEventListener('submit', () => localStorage.removeItem('__pb_superusers__/_'))
   sessionStorage.removeItem('superdash')
 
   const query = (values) => {
@@ -29,7 +29,7 @@
     '/settings/backups': () => 'backups/',
     '/settings/crons': () => 'crons/',
     '/settings/export-collections': () => 'schema/export',
-    '/settings/import-collections': () => 'schema/import',
+    '/settings/import-collections': () => 'schema/export/import',
     '/settings/sql': () => 'sql/',
     '/login': () => 'login',
     '/request-password-reset': () => 'login/forgot',
@@ -79,7 +79,7 @@ for (const input of document.querySelectorAll('[data-reveal]')) {
   if (focused) input.focus() // moving it took the focus away
 }
 
-// Light, Dark and Auto in the header, without loading the page again: it may have changes that aren't saved.
+// Light, Dark and Auto in the account's menu, without loading the page again: it may have changes that aren't saved.
 document.querySelector('.scheme')?.addEventListener('submit', async (e) => {
   e.preventDefault()
   const { value } = e.submitter
@@ -103,11 +103,16 @@ const uiIcon = (name) => {
 // The rest is what any page can use. Every page works without it, except where its own text says so.
 
 // <form data-unsaved>: leaving it with changes asks first
-const unsaved = document.querySelector('form[data-unsaved]')
-let dirty = false
-unsaved?.addEventListener('input', (e) => { if (!e.target.matches('[data-pick]')) dirty = true })
-unsaved?.addEventListener('submit', (e) => { if (!e.submitter?.matches('[data-stay]')) dirty = false }) // data-stay saves nothing
-addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault() })
+{
+  const form = document.querySelector('form[data-unsaved]')
+  let dirty = false
+  const mark = (is) => { dirty = is; form.toggleAttribute('data-dirty', is) } // its buttons then stay in view
+  form?.addEventListener('input', (e) => { if (!e.target.matches('[data-pick]')) mark(true) })
+  form?.addEventListener('submit', (e) => { if (!e.submitter?.matches('[data-stay]')) mark(false) }) // data-stay saves nothing
+  window.unsavedChanges = () => dirty // for the page around a panel (panel.js)
+  window.savedChanges = () => { dirty = false }
+  addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault() })
+}
 
 // data-show-if="<name of a checkbox>": shown while it's ticked. What's hidden is still sent.
 function showIf() {
@@ -137,9 +142,14 @@ addEventListener('click', async (e) => {
   }, 1500)
 })
 
+// A search's filters: choosing one searches
+addEventListener('change', (e) => {
+  if (e.target.matches('form[role=search] :is(select,[type=checkbox])') && !e.target.closest('.menu')) e.target.form.requestSubmit()
+})
+
 // Tabs that scroll sideways (a narrow window) start with the current one in view.
-for (const tab of document.querySelectorAll('.tabs [aria-current]')) {
-  const row = tab.closest('ul'), at = tab.getBoundingClientRect(), box = row.getBoundingClientRect()
+for (const tab of document.querySelectorAll('.tabs [aria-current],.groups [aria-current]')) {
+  const row = tab.closest('.groups') ?? tab.closest('ul'), at = tab.getBoundingClientRect(), box = row.getBoundingClientRect()
   row.scrollLeft += at.left - box.left - (box.width - at.width) / 2
 }
 
@@ -172,6 +182,7 @@ for (const tab of document.querySelectorAll('.tabs [aria-current]')) {
     for (const menu of open()) {
       menu.open = false
       menu.querySelector('summary').focus()
+      e.preventDefault() // a panel around it stays open
     }
   })
 }

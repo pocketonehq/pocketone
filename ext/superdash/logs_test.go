@@ -37,7 +37,10 @@ func TestLogs(t *testing.T) {
 	s := superdashtest.New(t, nil)
 	super := s.SignedIn(devusers.SuperuserEmail)
 	const at = "/_/logs/"
-	s.Page(at, super, 200, []string{"No logs found.", "Total: 0"}, []string{`class="chart"`, "<table"})
+	s.Page(at, super, 200, []string{"No logs found.", "The app keeps none"}, []string{"Show those too"})
+	s.App.Settings().Logs.MaxDays = 1
+	s.Page(at, super, 200, []string{"No logs found.", "Requests by superusers are left out.", `href="?superusers=1"`}, []string{`class="chart"`, "<table", `role="search"`})
+	s.App.Settings().Logs.MaxDays = 0
 
 	addLog(s, "2026-12-20 08:15:00.000Z", 0, "GET /by-super", map[string]any{"type": "request", "auth": "_superusers", "status": 200})
 	addLog(s, "2026-12-20 08:30:00.000Z", 0, "GET /by-guest", map[string]any{"type": "request", "auth": "", "status": 200, "execTime": 1.5, "referer": "https://elsewhere.example/"})
@@ -45,8 +48,8 @@ func TestLogs(t *testing.T) {
 	addLog(s, "2026-12-21 10:00:00.000Z", 8, "an error", map[string]any{"code": 42})
 	addLog(s, "2026-12-21 11:00:00.000Z", 5, "between levels", nil)
 
-	page := s.Page(at, super, 200, []string{"Total: 4", "a &lt;warning&gt;", "who: &lt;me&gt;", "error: it &lt;broke&gt;", "ERROR (8)", "WARN (4)", "INFO (0)", "UNKN (5)",
-		"execTime: 1.5ms", "referer: https://elsewhere.example/", "2026-12-20 08:30:00", `<title>2026-12-20 09:00: 0 logs</title>`, `<title>2026-12-20 10:00: 1 log</title>`},
+	page := s.Page(at, super, 200, []string{"4 entries.", "a &lt;warning&gt;", "who: &lt;me&gt;", "error: it &lt;broke&gt;", `<span class="level bad">ERROR</span>`, `<span class="level warn">WARN</span>`, `<span class="level">INFO</span>`, `<span class="level warn">5</span>`,
+		"200 · 1.5 ms · referer: https://elsewhere.example/", "2026-12-20 08:30:00", `<title>2026-12-20 09:00: 0 logs</title>`, `<title>2026-12-20 10:00: 1 log</title>`},
 		[]string{"by-super", "<warning>", "<me>", "<broke>"})
 	inOrder(t, page, "between levels</a>", "an error</a>", "by-guest</a>")
 	if n := strings.Count(page, `class="bar" x=`); n != 28 {
@@ -61,13 +64,13 @@ func TestLogs(t *testing.T) {
 		return at + "?" + v.Encode()
 	}
 	check(s,
-		want{q("level", "4"), super, 200, []string{"Total: 3", `<option value="4" selected>`}, []string{"by-guest"}},
-		want{q("q", "warning"), super, 200, []string{"Total: 1", "&lt;warning&gt;", "Clear search"}, []string{"an error</a>"}},
-		want{q("q", "data.code = 42"), super, 200, []string{"Total: 1", "an error</a>"}, []string{"by-guest"}},
-		want{q("q", "nothing like it"), super, 200, []string{"No logs found.", "Clear search"}, nil},
+		want{q("level", "4"), super, 200, []string{"3 entries.", `<option value="4" selected>`}, []string{"by-guest"}},
+		want{q("q", "warning"), super, 200, []string{"1 entry.", "&lt;warning&gt;", ">Clear</a>"}, []string{"an error</a>"}},
+		want{q("q", "data.code = 42"), super, 200, []string{"1 entry.", "an error</a>"}, []string{"by-guest"}},
+		want{q("q", "nothing like it"), super, 200, []string{"No logs found.", ">Clear</a>"}, nil},
 		want{q("q", `nope = "<x>"`), super, 400, []string{`role="alert"`, `value="nope = &#34;&lt;x&gt;&#34;"`}, []string{"No logs found."}},
-		want{q("from", "2026-12-20T09:00", "to", "2026-12-21T10:00"), super, 200, []string{"Total: 2", "Show all times", `value="2026-12-20T09:00"`}, []string{"by-guest", "between levels"}},
-		want{q("from", "junk", "to", `"||1=1`), super, 200, []string{"Total: 4"}, []string{"Show all times"}},
+		want{q("from", "2026-12-20T09:00", "to", "2026-12-21T10:00"), super, 200, []string{"2 entries.", "Show all times", `value="2026-12-20T09:00"`}, []string{"by-guest", "between levels"}},
+		want{q("from", "junk", "to", `"||1=1`), super, 200, []string{"4 entries."}, []string{"Show all times"}},
 	)
 
 	// a bar leads to its hour, with the chart of that day around it
@@ -75,7 +78,7 @@ func TestLogs(t *testing.T) {
 	if bar == nil {
 		t.Fatalf("no link on the bar:\n%s", page)
 	}
-	s.Page(at+html.UnescapeString(bar[1]), super, 200, []string{"Total: 1", "a &lt;warning&gt;</a>", "2026-12-20 08:00: 1 log",
+	s.Page(at+html.UnescapeString(bar[1]), super, 200, []string{"1 entry.", "a &lt;warning&gt;</a>", "2026-12-20 08:00: 1 log",
 		`<g class="in" data-from="2026-12-20T10:00" data-to="2026-12-20T10:59"><title>2026-12-20 10:00: 1 log`,
 		"from=2026-12-20T09%3A00", "to=2026-12-20T09%3A59", "Earlier</a>"}, []string{"by-guest</a>", "2026-12-21 10:00: ", `<g class="in" data-from="2026-12-20T09`})
 
@@ -87,9 +90,9 @@ func TestLogs(t *testing.T) {
 		t.Errorf("%d bars, want 6", n)
 	}
 	s.Page(q("from", "2020-01-01T00:00", "to", "2020-01-01T05:59"), super, 200, []string{`class="chart"`, "No logs found.", "Earlier</a>", "Later</a>"}, nil)
-	s.Page(q("from", "1000-01-01T00:00", "to", "2999-01-01T00:00"), super, 200, []string{"Total: 4", "Earlier</a>", "2026-12-20 09:00: 0 logs"}, []string{"Later</a>"})
+	s.Page(q("from", "1000-01-01T00:00", "to", "2999-01-01T00:00"), super, 200, []string{"4 entries.", "Earlier</a>", "2026-12-20 09:00: 0 logs"}, []string{"Later</a>"})
 	s.Page(q("from", "2026-12-21T00:00", "to", "2026-12-20T00:00"), super, 200, []string{"No logs found."}, []string{`class="chart"`, "Earlier</a>", "Later</a>"})
-	s.Page(q("from", "2026-12-21T00:00"), super, 200, []string{"Total: 2", `class="chart"`}, []string{"Earlier</a>", "Later</a>"})
+	s.Page(q("from", "2026-12-21T00:00"), super, 200, []string{"2 entries.", `class="chart"`}, []string{"Earlier</a>", "Later</a>"})
 
 	// what words.js reads: a search that worked is kept, one that didn't isn't
 	s.Page(q("q", "data.code = 42"), super, 200, []string{`data-words="log"`, `data-key="pbLogsSearchHistory" data-search="data.code = 42"`, "/_/collections/words."}, nil)
@@ -97,7 +100,7 @@ func TestLogs(t *testing.T) {
 
 	// superusers' requests: a choice that's remembered
 	res := s.Do("GET", q("superusers", "1"), nil, super)
-	if page := s.Body(res); !strings.Contains(page, "by-super") || !strings.Contains(page, "Total: 5") {
+	if page := s.Body(res); !strings.Contains(page, "by-super") || !strings.Contains(page, "5 entries.") {
 		t.Errorf("superusers' requests are left out:\n%s", page)
 	}
 	after := superdashtest.After(super, res)
@@ -123,8 +126,8 @@ func TestLogPages(t *testing.T) {
 	for i := range 120 {
 		addLog(s, start.Add(time.Duration(i)*time.Minute).Format(types.DefaultDateLayout), 0, fmt.Sprintf("entry %03d.", i), nil)
 	}
-	next := regexp.MustCompile(`<a class="button" href="([^"]+)" rel="next">`)
-	page := s.Page("/_/logs/", super, 200, []string{"entry 119.", "entry 070.", "Total: 120"}, []string{"entry 069.", `rel="prev"`})
+	next := regexp.MustCompile(`<a href="([^"]+)" rel="next">`)
+	page := s.Page("/_/logs/", super, 200, []string{"entry 119.", "entry 070.", "120 entries."}, []string{"entry 069.", `rel="prev"`})
 	addLog(s, "2026-12-20 23:00:00.000Z", 0, "newer than page 1", nil)
 	for i, want := range [][2]string{{"entry 069.", "entry 020."}, {"entry 019.", "entry 000."}} {
 		m := next.FindStringSubmatch(page)
@@ -145,7 +148,7 @@ func TestLogEntry(t *testing.T) {
 	a := addLog(s, "2026-12-20 08:15:00.123Z", 8, "it's <bad>", map[string]any{"zeta": map[string]any{"deep": "<i>"}, "error": "<oops>", "status": 500, "empty": "", "no": false})
 	b := addLog(s, "2026-12-21 08:15:00.000Z", 0, "fine", nil)
 	page := s.Page("/_/logs/"+a.Id, super, 200, []string{"ERROR (8)", "2026-12-20 08:15:00.123Z", "it&#39;s &lt;bad&gt;", "&#34;deep&#34;: &#34;&lt;i&gt;&#34;", "<dd>false <button", "N/A",
-		`data-copy-from="json"`, `<div role="alert">&lt;oops&gt;`, `href="/_/logs/download?id=` + a.Id}, []string{"<bad>", "<i>", "<oops>"})
+		`<h1>it&#39;s &lt;bad&gt;</h1>`, `data-copy-from="json"`, `<div role="alert">&lt;oops&gt;`, `href="/_/logs/download?id=` + a.Id}, []string{"<bad>", "<i>", "<oops>"})
 	inOrder(t, page, "data.status", "data.error", "data.zeta")
 	s.Page("/_/logs/nope", super, 404, nil, nil)
 

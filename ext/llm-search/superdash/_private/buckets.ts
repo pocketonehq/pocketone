@@ -23,9 +23,18 @@ export const href = (bucket: string, page = '', q: any = {}) => `${root}/buckets
 export const documentHref = (d: { bucket: string; source: string; name: string }) => href(d.bucket, 'document', { source: d.source, name: d.name })
 export const recordHref = (r: { collection: string; id: string }) => `/_/collections/${encodeURIComponent(r.collection)}/records/${encodeURIComponent(r.id)}`
 
-/** The tabs of Search itself. */
-export const tabs = (current: string) =>
-  [['Buckets', ''], ['Try a search', 'search'], ['Try a chat', 'chat'], ['Embedding model', 'model']].map(([label, page]) => ({ label, href: `${root}/${page}`, current: label === current }))
+export const tryHref = (page: 'search' | 'chat', buckets: string[] = []) => `${root}/${page}` + (buckets.length ? '?' + buckets.map((b) => 'bucket=' + encodeURIComponent(b)).join('&') : '')
+/** Try it: a search and a chat, of the same buckets. Coming from one bucket, the way back is to it. */
+export function tryPage(ctx: pages.Context, current: 'search' | 'chat') {
+  ctx.meta('title', 'Try it')
+  const buckets = ask(ctx, 'buckets').buckets
+  const picked: string[] = ctx.req.query('bucket', { all: true }).filter((n: string) => buckets.some((b: any) => b.name === n))
+  const only = picked.length === 1 && buckets.find((b: any) => b.name === picked[0])
+  return {
+    buckets, picked, waiting: buckets.some(waiting), parents: crumbs(...(only ? [{ label: titleOf(only), href: href(only.name) }] : [])),
+    tabs: ([['Search', 'search'], ['Chat', 'chat']] as const).map(([label, page]) => ({ label, href: tryHref(page, picked), current: page === current })),
+  }
+}
 export const crumbs = (...more: { label: string; href: string }[]) => [{ label: 'Search', href: root + '/' }, ...more]
 
 /** The bucket in the address, or a 404. */
@@ -48,13 +57,19 @@ export const titleOf = (b: any): string => b.title || b.name
 /** One of a bucket's tabs. */
 export function bucketTab(ctx: pages.Context, b: any, current: string) {
   ctx.meta('title', titleOf(b))
-  return { b, parents: crumbs(), tabs: [['Sources', ''], ['Documents', 'documents'], ['Add', 'add'], ['Settings', 'settings']].map(([label, page]) => ({ label, href: href(b.name, page), current: label === current })) }
+  return { b, parents: crumbs(), tabs: [['Sources', ''], ['Documents', 'documents']].map(([label, page]) => ({ label, href: href(b.name, page), current: label === current })) }
 }
 /** A page below one of a bucket's tabs. */
 export function below(ctx: pages.Context, b: any, title: string, ...more: { label: string; href: string }[]) {
   ctx.meta('title', title)
   return { b, parents: crumbs({ label: titleOf(b), href: href(b.name) }, ...more) }
 }
+
+/** A page of Add source, a tab for each kind there is. */
+export const adding = (ctx: pages.Context, b: any, current: string) => ({
+  ...below(ctx, b, 'Add source'),
+  tabs: [['Files', 'add'], ['Web page or Git', 'add/url'], ['Text', 'add/text'], ['Collection', 'add/collection']].map(([label, page]) => ({ label, href: href(b.name, page), current: label === current })),
+})
 
 /** What's asked before a source takes the place of one with the same name: '' when there is none. */
 export function replaces(list: any[], name: string): string {
@@ -96,6 +111,10 @@ export const reads = (s: any): { text: string; at: string }[] => [
   ...(s.next ? [{ text: 'next check ' + until(s.next), at: date(s.next) + ' UTC' }] : []),
 ]
 
+/** Where a source's name leads: to its document when that's all it has, or else to the list of them. */
+export const oneDocument = (s: any): boolean => ['file', 'text', 'page'].includes(s.kind) && s.documents === 1
+export const sourceHref = (s: any) => (oneDocument(s) ? documentHref({ bucket: s.bucket, source: s.name, name: s.name }) : href(s.bucket, 'documents', { source: s.name }))
+
 /** What Refresh does for each kind of source that has it. */
 export const refreshes: any = {
   page: 'Fetch the page again now', git: 'Read the repository again now', collection: 'Read every record again now',
@@ -111,6 +130,7 @@ export function sourceState(s: any, model: string): State {
   if (s.status === 'reading') return { text: 'Reading…', busy: true }
   if (s.pending && !model) return { text: 'Waiting for an embedding model', error: s.error, tone: 'warn' }
   if (s.pending) return { text: `Embedding: ${s.embedded} of ${count(s.chunks, 'chunk')}`, busy: true, error: s.error }
+  if (s.embedded < s.chunks) return { text: `${count(s.chunks - s.embedded, 'chunk')} failed`, error: s.error, bad: true } // its documents say why
   return { text: 'Ready to search', error: s.error, tone: 'ok' }
 }
 /** How a document is doing. */
@@ -121,6 +141,8 @@ export function documentState(d: any, model: string): State {
   if (d.status === 'embedding' || d.embedded > 0) return { text: `Embedding: ${d.embedded} of ${count(d.chunks, 'chunk')}`, busy: true }
   return { text: 'In line', busy: true }
 }
+/** Whether some of a bucket isn't embedded, which a missing model may be the cause of (notice.ts). */
+export const waiting = (b: any): boolean => b.pending > 0 || b.errors > 0
 export function bucketState(b: any): State {
   if (b.errors) return { text: `${b.errors} failed`, bad: true }
   if (!b.documents) return { text: 'Empty' }

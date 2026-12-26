@@ -1,11 +1,9 @@
 export default {
   menu: [
     {
-      heading: 'Database',
+      heading: 'Collections',
       order: 20,
-      tabs: [
-        { label: 'API preview' },
-      ],
+      tabs: [],
     },
   ],
 } satisfies superdash.Options

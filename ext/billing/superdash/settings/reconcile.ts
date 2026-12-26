@@ -3,8 +3,8 @@ import { call, refusal } from '../_private/billing'
 
 export default {
   load(ctx) {
-    ctx.meta('title', 'Reconcile')
-    return { parents: [{ label: 'Settings', href: '/_/billing/settings' }] }
+    ctx.meta('title', 'Compare with the processors')
+    return { parents: [{ label: 'Checkout', href: '/_/billing/settings' }] }
   },
   post(ctx) {
     const dryRun = ctx.req.body().action !== 'reconcile'

@@ -28,6 +28,20 @@
     if (e.submitter?.formTarget === '_blank') setTimeout(() => e.target.dispatchEvent(new Event('input', { bubbles: true })))
   })
 
+  // What a button here saves first opens in a panel after that: the server sends back ?open=<name>, and the link with that
+  // data-open is clicked. In a narrow window, and without this script, it goes to the page itself.
+  if (window === parent) {
+    document.addEventListener('submit', (e) => {
+      if (innerWidth >= 760 && e.submitter?.matches('[data-then]')) e.submitter.value += '-panel'
+    })
+    const here = new URL(location), open = here.searchParams.get('open')
+    if (open) {
+      here.searchParams.delete('open')
+      history.replaceState(null, '', here)
+      document.querySelector(`[data-open="${CSS.escape(open)}"]`)?.click()
+    }
+  }
+
   // The audience form: another collection has its own address fields, and the old one's filter doesn't fit it.
   const audience = document.querySelector('[data-addresses]')
   audience?.elements.collection.addEventListener('change', () => {

@@ -1,0 +1,56 @@
+/* What only the AI pages have. The rest is the dashboard's kit. */
+
+/* Usage: the numbers, each a way to draw the chart, in one box with it */
+.llm-usage{margin:0 0 28px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.llm-usage>.top{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px 20px;padding:16px 16px 0 18px}
+.llm-usage .views{margin:0 0 0 auto}
+.llm-numbers{display:flex;flex-wrap:wrap;gap:4px;margin-left:-10px}
+.llm-numbers>*{display:block;min-width:104px;padding:6px 14px 8px 10px;border-radius:var(--r);text-decoration:none}
+.llm-numbers>a:hover{background:var(--hover)}
+.llm-numbers :is(span,small){display:block;font-size:12.5px;color:var(--muted)}
+.llm-numbers strong{display:block;font-size:20px;line-height:1.35;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.llm-numbers>:first-child strong{font-size:28px;line-height:1.2}
+.llm-numbers>[aria-current]{box-shadow:inset 0 -2px var(--accent);border-radius:var(--r) var(--r) 0 0}
+.llm-usage .chart{margin:0;border:0;background:none;box-shadow:none;padding:18px 18px 12px}
+.llm-usage>.none{margin:0;padding:40px 18px 44px;text-align:center;color:var(--muted);max-width:none}
+.llm-usage>.top:last-child{padding-bottom:16px}
+
+/* A quiet choice beside a heading */
+.llm-choice{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px}
+.llm-choice a{color:var(--muted);text-decoration:none}
+.llm-choice a:hover{color:var(--fg)}
+.llm-choice a[aria-current]{color:var(--fg);font-weight:600;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:.35em}
+
+/* The companies to choose from */
+.llm-types{list-style:none;margin:16px 0 0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
+.llm-types li{margin:0;max-width:none;border-top:1px solid var(--line)}
+.llm-types li:first-child{border-top:0}
+.llm-types a{display:block;padding:12px 16px;text-decoration:none}
+.llm-types a:hover{background:var(--hover)}
+.llm-types small{display:block;font-size:13px}
+
+/* Limits: who, and what is set for them */
+.llm-who{max-width:760px;margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.llm-who>section{padding:18px 20px;border-top:1px solid var(--line)}
+.llm-who>section:first-child{border-top:0}
+.llm-who header{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 16px}
+.llm-who header>div{flex:1 1 260px}
+.llm-who h2{margin:0}
+.llm-who header p{margin:2px 0 0;color:var(--muted)}
+.llm-who ul{list-style:none;margin:12px 0 0;padding:0}
+.llm-who li{display:flex;align-items:center;gap:12px;margin:0;padding:8px 0;max-width:none;border-top:1px solid var(--line)}
+.llm-who li:last-child{padding-bottom:0}
+.llm-who li>div{flex:1;min-width:0}
+.llm-who li>div>a{font-weight:600;text-decoration:none}
+.llm-who li>div>a:hover{text-decoration:underline}
+.llm-who li small{display:block}
+.llm-who li progress{flex:none;width:120px}
+.llm-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px}
+@media (max-width:760px){
+.llm-usage .views{margin:0}
+.llm-usage .views{gap:0}
+.llm-usage .views a{padding:4px 5px;font-size:13px}
+.llm-usage>.top{padding:14px 14px 0}
+.llm-numbers>:first-child{flex-basis:100%}
+.llm-who li progress{width:64px}
+}

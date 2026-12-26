@@ -3,3 +3,13 @@
 [data-rules] td:first-child{min-width:160px;width:40%;padding-left:12px}
 [data-rules] td:last-child{padding-right:12px}
 [data-rules] select{min-width:120px}
+/* What's set once or never, folded: the state is on the right of its name. */
+.part{border-top:1px solid var(--line);margin:0;padding:12px 0}
+#rules{padding-bottom:20px}
+.part>summary{width:auto;margin:0 -6px;padding:6px;font-size:15px;font-weight:650}
+.part>summary small{margin-left:auto;font-size:13px;font-weight:400}
+.part[open]{padding-bottom:20px}
+.part>details:last-child{margin-bottom:0}
+.part+.bar:last-of-type{margin-top:0}
+#requests .field:has([type=number]:not([name^="rule."])){max-width:240px}
+#requests .field:has([type=number]) .help{width:max-content;max-width:min(60ch,75vw)}

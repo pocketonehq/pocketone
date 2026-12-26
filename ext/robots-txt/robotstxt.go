@@ -104,7 +104,7 @@ func (x *Extension) Register(app core.App, cfg extkit.Config) error {
 	return nil
 }
 
-// Settings are what the app's admins set in Site → robots.txt, as stored ([Form] is the page's).
+// Settings are what the app's admins set in Settings → Search engines → robots.txt, as stored ([Form] is the page's).
 type Settings struct {
 	// NoIndex keeps search engines out of the whole app (staging, previews): X-Robots-Tag: noindex on every response
 	// and an empty sitemap. robots.txt still lets crawlers in, so they see the header.
@@ -411,7 +411,7 @@ func BindJS(app core.App, rt js.Runtime) {
 	})
 }
 
-// Form is what Site → robots.txt shows and saves. Each choice is one drop-down, so two
+// Form is what Settings → Search engines → robots.txt shows and saves. Each choice is one drop-down, so two
 // settings can't disagree; [Settings] is how they're kept.
 type Form struct {
 	SearchEngines    string `json:"searchEngines"` // SearchList, SearchAsk or SearchHide
@@ -433,7 +433,7 @@ const (
 	AIBlock = "block" // [Settings.BlockAITraining]
 )
 
-// settingsSection is the form in Site → robots.txt.
+// settingsSection is the form in Settings → Search engines → robots.txt.
 type settingsSection struct{ b *builder }
 
 func (s settingsSection) Info() settingsv1.Info {
@@ -452,7 +452,7 @@ func (s settingsSection) Info() settingsv1.Info {
 					{Value: SearchAsk, Label: "Ask not to be indexed"},
 					{Value: SearchHide, Label: "Keep it out completely"},
 				},
-				Help: "Keeping it out marks every page noindex and empties the sitemap: use it for a staging or preview app. Dev mode always does."},
+				Help: "Keep a staging or preview app out completely: every page is marked noindex and the sitemap is empty. Dev mode always does that."},
 			{Key: "aiAnswers", Label: "AI answers", Type: settingsv1.FieldSelect,
 				Options: []settingsv1.Option{
 					{Value: AIAllow, Label: "Allowed"},
@@ -465,13 +465,13 @@ func (s settingsSection) Info() settingsv1.Info {
 					{Value: AIAsk, Label: "Ask them not to"},
 					{Value: AIBlock, Label: "Block training crawlers"},
 				},
-				Help: "Blocking tells crawlers that collect pages to train AI models (GPTBot, ClaudeBot, Google-Extended, ...) to stay out of the whole app. Assistants fetching a page because someone asked are still let in."},
+				Help: "Blocking tells the crawlers that collect pages for training (GPTBot, ClaudeBot, Google-Extended, ...) to stay out of the whole app. Assistants fetching a page someone asked about are still let in."},
 			{Key: "signalUserAgents", Label: "Crawlers these choices are for", Type: settingsv1.FieldTextarea,
-				Help: "One crawler name per line; * is every crawler. Keeping the app out of search and blocking training crawlers don't depend on this list.", Placeholder: "*"},
+				Help: "One name per line; * is every crawler. Keeping the app out completely and blocking training crawlers don't depend on this list.", Placeholder: "*"},
 			{Key: "private", Label: "Private paths", Type: settingsv1.FieldTextarea,
-				Help: "One per line, such as /account; everything under it counts. Kept out of search, the sitemap and llms.txt. Anyone can read robots.txt: this doesn't protect anything.", Placeholder: "/account"},
+				Help: "One per line, with everything under it. They're kept out of search, the sitemap and llms.txt, but not protected: anyone can read robots.txt.", Placeholder: "/account"},
 			{Key: "disallow", Label: "Paths crawlers shouldn't open", Type: settingsv1.FieldTextarea,
-				Help: "One per line; everything under it counts. A search engine may still list a page here if another site links to it.", Placeholder: "/search"},
+				Help: "One per line, with everything under it. A search engine may still list a page that another site links to.", Placeholder: "/search"},
 		}}
 }
 

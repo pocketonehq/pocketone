@@ -1,13 +1,13 @@
-// A model in the table of them: its row's cells.
-import { badge, mono } from 'ui'
-import { label, prices, type Model } from './models'
+// A model in the table of them: its row's cells. The rest of what's known about it is on its own page (models/about).
+import { cut } from 'api'
+import { link, muted } from 'ui'
+import { label, notes, prices, type Model } from './models'
 
-export default (m: Model) => {
-  const about = [m.reasoning && 'reasoning', ...(m.features ?? []), m.contextTokens && `${Math.round(m.contextTokens / 1024)}K context`].filter(Boolean).join(', ')
-  const cost = prices(m)
+export default (m: Model, kind: string) => {
+  const [first, ...more] = prices(m), about = notes(m).join(', ') || cut(m.description ?? '', 90)
   return [
-    <><strong>{label(m)}</strong><br />{mono(m.id)}{m.size ? <><br />{m.size}</> : ''}</>,
-    cost.length ? cost.map((p) => <div>{p.text} <small>{p.source}</small></div>) : badge('unknown'),
-    <>{about ? <div><small>{about}</small></div> : ''}{m.languages?.length ? <div title={m.languages.join(', ')}><small>{m.languages.length} language{m.languages.length === 1 ? '' : 's'}</small></div> : ''}{m.description ?? ''}</>,
+    <>{link(label(m), `/_/llm/models/about?kind=${encodeURIComponent(kind)}&id=${encodeURIComponent(m.id)}`, { 'data-panel': true })}<br />{muted(m.id)}</>,
+    first ? <><span class="line">{first.text}</span>{[first.per, first.source === 'measured' && 'measured', more.length && `${more.length} more`].filter(Boolean).map((s, i) => <>{i ? ', ' : <br />}{muted(s)}</>)}</> : muted('Unknown'),
+    about,
   ]
 }

@@ -11,8 +11,9 @@
   const wait = () => {
     if (region?.querySelector('[data-busy]')) setTimeout(look, 3000)
   }
+  let shown // what the server said last: a script may have changed the page since
   const look = async () => {
-    if (document.hidden) return wait()
+    if (document.hidden || region.querySelector('details[open]') || document.querySelector('dialog[open]')) return wait() // in use
     let now
     try {
       const res = await fetch(location.href)
@@ -21,9 +22,11 @@
     } catch {
       return wait() // the app is restarting
     }
-    if (now.innerHTML !== region.innerHTML) {
+    if (now.innerHTML !== shown) {
+      shown = now.innerHTML
       const at = controls().indexOf(document.activeElement)
       region.replaceChildren(...now.childNodes)
+      for (const menu of region.querySelectorAll('.scroll details.menu')) menu.classList.add('over') // as superdash.js does
       if (at >= 0) controls()[at]?.focus({ preventScroll: true })
     }
     wait()

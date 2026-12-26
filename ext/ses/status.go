@@ -234,7 +234,7 @@ func (s *SES) Setup() (checklist, error) {
 			}},
 		{ID: "smtp", Title: "Send this app's mail through SES", State: smtpState, Detail: smtpDetail, Body: []string{
 			"In SES → SMTP settings, create SMTP credentials.",
-			"In Mail → Sender and server, turn on SMTP: server email-smtp.<region>.amazonaws.com, port 587, and the SMTP user name and password.",
+			"In Settings → Mail → Sender and server, turn on SMTP: server email-smtp.<region>.amazonaws.com, port 587, and the SMTP user name and password.",
 		}},
 		{ID: "notifications", Title: "Send bounces and complaints to an SNS topic", Manual: true,
 			State: notifState, Detail: notifDetail, Body: []string{
@@ -243,7 +243,7 @@ func (s *SES) Setup() (checklist, error) {
 			}},
 		{ID: "subscribe", Title: "Subscribe this app to the topic", State: subState, Detail: subDetail, Body: []string{
 			"In the topic, create a subscription: protocol HTTPS, endpoint " + endpoint,
-			"The app confirms it by itself. The endpoint has to be reachable from the internet; set the app's API URL (Site → API URL) if the Application URL doesn't reach this app.",
+			"The app confirms it by itself. The endpoint has to be reachable from the internet; set the app's API URL (Settings → App → API URL) if the Application URL doesn't reach this app.",
 		}},
 		{ID: "test", Title: "Send a test bounce", State: testState, Detail: testDetail, Action: "Send test bounce", Body: []string{
 			"Sends a message to SES's bounce simulator (" + simulatorBounce + ") through the app's mail server. Its bounce comes back through SNS like a real one, which proves the whole path. It doesn't count against your sending reputation.",

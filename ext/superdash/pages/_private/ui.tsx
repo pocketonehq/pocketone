@@ -88,6 +88,9 @@ export const muted = (...content: Content[]) => <small>{content}</small>
 /** A name as code writes it, such as a field's or a file's. */
 export const mono = (text: Content) => <code>{text}</code>
 
+/** What a page is for, in a sentence or two under its title. Most pages need none. */
+export const lead = (...content: Content[]) => <p class="lead">{content}</p>
+
 /** A row of buttons. */
 export const buttons = (...content: Content[]) => <div class="bar">{content}</div>
 
@@ -103,7 +106,7 @@ export function confirm({ label, cancel, cancelLabel = 'Cancel', danger, icon: i
   return <form method="post" class="bar" {...attrs}>
     {Object.entries(fields).map(([name, value]) => <input type="hidden" name={name} value={value} />)}
     {label === undefined ? '' : button({ label, icon: i, danger, primary: !danger })}
-    {button({ label: cancelLabel, href: cancel })}
+    {button({ label: cancelLabel, href: cancel, 'data-back': true })}
   </form>
 }
 
@@ -129,7 +132,7 @@ export function views(label: string, list: (Tab & { icon?: string })[]) {
  * title, data.parents and the 'actions' slot; a page only calls this for a second one. */
 export function header({ title, parents = [], level = 1 }: { title: Content; parents?: { label: Content; href: string }[]; level?: 1 | 2 }, ...actions: Content[]) {
   return <div class="head">
-    {parents.length ? <nav class="crumbs" aria-label="You are in">{parents.map((p) => <><a href={p.href}>{p.label}</a><span aria-hidden="true">/</span></>)}</nav> : ''}
+    {parents.length ? <nav class="crumbs" aria-label="You are in">{icon('chevron-left')}{parents.map((p) => <><a href={p.href}>{p.label}</a><span aria-hidden="true">/</span></>)}</nav> : ''}
     <div class="title">{level === 1 ? <h1>{title}</h1> : <h2>{title}</h2>}{actions.length ? <div class="bar">{actions}</div> : ''}</div>
   </div>
 }
@@ -218,16 +221,27 @@ export function secret({ saved, ...o }: Control & { saved?: boolean }) {
 }
 
 /** A search box that sends the page's address again with ?q=. clear is where to go without the search. Inputs given
- * after the options are filters sent with it: a row of them under the box. */
+ * after the options are filters sent with it, beside the box: choosing one searches. ui.filters keeps several of them, or
+ * ones to type in, behind a button. */
 export function search({ value = '', name = 'q', label = 'Search', placeholder, clear, fields = {}, ...attrs }: Attrs & { value?: string; name?: string; label?: string; placeholder?: string; clear?: string; fields?: { [name: string]: any } }, ...filters: Content[]) {
   return <form role="search">
-    <input type="search" name={name} value={value} placeholder={placeholder ?? label} aria-label={label} {...attrs} />
+    <div class="searchbox">
+      <button class="icon-only" title="Search" aria-label="Search">{icon('search')}</button>
+      <input type="search" name={name} value={value} placeholder={placeholder ?? label} aria-label={label} {...attrs} />
+      {value && clear !== undefined ? <a href={clear}>Clear</a> : ''}
+    </div>
     {Object.entries(fields).map(([n, v]) => (v ? <input type="hidden" name={n} value={v} /> : ''))}
-    {button({ label: 'Search', icon: 'search' })}
-    {value && clear !== undefined ? <a href={clear}>Clear</a> : ''}
-    {filters.length ? <div class="filters">{filters}</div> : ''}
+    {filters}
   </form>
 }
+
+/** Filters behind a button, for ui.search. on is how many are in use, which the button says. */
+export function filters({ on = 0, label = 'Filters' }: { on?: number; label?: string }, ...inputs: Content[]) {
+  return <details class="menu filters"><summary class="button">{icon('sliders-horizontal')}{label}{on ? <span class="badge">{on}</span> : ''}</summary><div>{inputs}{button({ label: 'Apply', primary: true })}</div></details>
+}
+
+/** What can be done with the rows that are ticked. It's there once one is. */
+export const selected = (...content: Content[]) => <div class="foot when-ticked"><div class="bar"><span class="muted" data-ticked>With the ticked ones:</span>{content}</div></div>
 
 // ---- tables and lists ----
 
@@ -293,6 +307,9 @@ export function notice(tone: Tone, ...content: Content[]) {
   return <div role="note" class={tone === 'warn' ? 'warn' : undefined}>{content}</div>
 }
 
+/** Cards side by side, as many as fit. */
+export const cards = (...content: Content[]) => <div class="cards">{content}</div>
+
 /** A box around things that belong together. In a template, <article> is the same box. */
 export const card = (title: Content, ...content: Content[]) => <article>{title ? <h2>{title}</h2> : ''}{content}</article>
 
@@ -303,10 +320,11 @@ export const stats = (...content: Content[]) => <div class="stats">{content}</di
 /** Something that opens when its line is clicked. In a template, <details><summary> is the same. */
 export const details = (summary: Content, ...content: Content[]) => <details><summary>{summary}</summary>{content}</details>
 
-/** A button that opens a list of buttons: the less usual things to do. It works without scripts. */
-export function menu({ label, icon: i = label === undefined ? 'ellipsis' : undefined, title }: { label?: Content; icon?: string; title?: string }, ...items: Content[]) {
+/** A button that opens a list of buttons: the less usual things to do, or with primary the page's
+ * main one when it comes in kinds. It works without scripts. */
+export function menu({ label, icon: i = label === undefined ? 'ellipsis' : undefined, title, primary }: { label?: Content; icon?: string; title?: string; primary?: boolean }, ...items: Content[]) {
   const bare = label === undefined
-  return <details class="menu"><summary class={bare ? 'button icon-only' : 'button'} aria-label={bare ? title ?? 'More' : undefined} title={title}>{i ? icon(i) : ''}{label}</summary><div>{items}</div></details>
+  return <details class="menu"><summary class={['button', bare && 'icon-only', primary && 'primary'].filter(Boolean).join(' ')} aria-label={bare ? title ?? 'More' : undefined} title={title}>{i ? icon(i) : ''}{label}</summary><div>{items}</div></details>
 }
 
 /** A value with a button that copies it, such as an id. */

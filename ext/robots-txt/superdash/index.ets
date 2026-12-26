@@ -1,1 +1,1 @@
-<%- include('settings') %>
+<%- include('settings', { more: ['signalUserAgents', 'disallow'] }) %>

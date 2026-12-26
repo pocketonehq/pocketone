@@ -30,7 +30,7 @@ type Speech interface {
 	//
 	//op: POST voices read
 	Voices(ctx context.Context, a extkit.Auth, in VoicesInput) (VoiceList, error)
-	// Models lists the speech models of every provider in AI → Providers.
+	// Models lists the speech models of every provider in Settings → AI → Providers.
 	//
 	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llmcalltypesv1.ModelsInput) (llmcalltypesv1.Models, error)

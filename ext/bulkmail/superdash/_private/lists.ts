@@ -7,12 +7,12 @@ const lists: { [name: string]: List } = {
   all: { name: 'all', collection: suppressions, field: 'reason' },
   topics: { name: 'topics', collection: unsubscribes, field: 'topic' },
 }
-export const reasons: { [reason: string]: string } = { unsubscribed: 'Unsubscribed', bounced: 'Bounced', complained: 'Complained', manual: 'Added by hand' }
+export const reasons: { [reason: string]: string } = { unsubscribed: 'Unsubscribed', bounced: 'Mail bounces', complained: 'Reported as spam', manual: 'Added by hand' }
 
 const sources: { [source: string]: string } = {
-  link: 'Unsubscribe link', 'one-click': 'One-click (mail app)', manage: 'Preferences page', js: 'Code ($bulkmail)', ses: 'Provider feedback', api: 'API', dashboard: 'Dashboard',
+  link: 'With the unsubscribe link', 'one-click': "With their mail app's button", manage: 'On their preferences page', js: 'By your code ($bulkmail)', ses: 'Reported by the mail provider', api: 'By the API', dashboard: 'In the dashboard',
 }
-export const how = (source: string): string => (source.startsWith('complaint:') ? 'Spam complaint' : sources[source] ?? source)
+export const how = (source: string): string => (source.startsWith('complaint:') ? 'Reported by the mail provider' : sources[source] ?? source)
 
 /** The list an address names, or a 404. */
 export function listOf(ctx: pages.Context): List {
@@ -32,10 +32,10 @@ export function matching(ctx: pages.Context, list: List) {
 }
 
 export const inputs = (ctx: pages.Context, list: List): Input[] => [
-  { key: 'email', label: 'Email', type: 'email', required: true },
+  { key: 'email', label: 'Address', type: 'email', required: true },
   list.field === 'topic'
     ? { key: 'topic', label: 'Topic', type: 'select', required: true, options: [{ value: '', label: 'Choose a topic' }, ...allTopics(ctx).map((t) => ({ value: t.id, label: t.name }))] }
-    : { key: 'reason', label: 'Reason', type: 'select', options: Object.entries(reasons).map(([value, label]) => ({ value, label })), help: 'Someone who unsubscribed still gets transactional mail. The others get none.' },
+    : { key: 'reason', label: 'Reason', type: 'select', options: Object.entries(reasons).map(([value, label]) => ({ value, label })), help: 'Someone who unsubscribed still gets notices about their account. With the other reasons they get no bulk mail at all.' },
 ]
 
 /** The row a page is about. */

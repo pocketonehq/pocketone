@@ -1,7 +1,8 @@
 export default {
   menu: [
     {
-      heading: 'Site',
+      heading: 'Settings',
+      group: 'App',
       order: 20,
       tabs: [
         { label: 'API URL' },

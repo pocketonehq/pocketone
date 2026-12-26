@@ -18,6 +18,6 @@ export default {
       return { problem: refused(e).problem }
     }
     if (me) staySignedIn(ctx)
-    return ctx.res.redirect('/_/superusers/' + who.id, { status: 303, flash: me ? 'Signed out everywhere else.' : 'Signed out everywhere.' })
+    return ctx.res.redirect('/_/superusers', { status: 303, flash: me ? 'Signed out everywhere else.' : `Signed ${who.email} out everywhere.` })
   },
 } satisfies pages.Handlers

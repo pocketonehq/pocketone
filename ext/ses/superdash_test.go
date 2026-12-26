@@ -21,18 +21,26 @@ func TestSuperdash(t *testing.T) {
 	s.App.Settings().Meta.AppURL = "https://site.test"
 	super := s.SignedIn(devusers.SuperuserEmail)
 	s.Page(at, super, 200, []string{
-		`title="Copy" type="button" data-copy="https://site.test/api/_c/mail.feedback.ses/v1/sns">`, // the settings
-		`<button class="button" type="button" data-copy="https://site.test/api/_c/mail.feedback.ses/v1/sns">`, "Copy the endpoint</button>",
-		"The SNS endpoint starts with https://site.test.", `<a href="/_/api-url/">API URL settings</a>`,
-		"Bulk mail waits until", "SMTP is off.", "Send test bounce", "To do"}, []string{"data-waiting", ">Done<"})
+		`title="Copy" data-copy="https://site.test/api/_c/mail.feedback.ses/v1/sns">`,
+		"The SNS endpoint starts with https://site.test.", `<a href="/_/api-url/">API URL settings</a>`, "0 of 5 steps done",
+		"Bulk mail waits until", "SMTP is off.", "Send test bounce", `aria-label="To do:"`}, []string{"data-waiting", `aria-label="Done:"`})
 	s.Page(at, s.SignedIn(devusers.UserEmail), 404, nil, []string{"SNS"})
 
-	// the settings
-	page := s.Refused(s.Do("POST", at, s.Form(at, super).With("topicArns", "<b>nope"), super), "an SNS topic ARN")
-	if f := superdashtest.ReadForm(t, page); f.Values.Get("topicArns") != "<b>nope" || strings.Contains(page, "<b>nope") {
+	// the settings, whose form is after the steps'
+	form := func(page string) *superdashtest.Form {
+		t.Helper()
+		_, after, _ := strings.Cut(page, "</section>")
+		return superdashtest.ReadForm(t, after)
+	}
+	set := func(arns string) url.Values {
+		t.Helper()
+		return form(s.Page(at, super, 200, nil, nil)).With("topicArns", arns)
+	}
+	page := s.Refused(s.Do("POST", at, set("<b>nope"), super), "an SNS topic ARN")
+	if f := form(page); f.Values.Get("topicArns") != "<b>nope" || strings.Contains(page, "<b>nope") {
 		t.Errorf("what was typed: %v", f.Values)
 	}
-	s.Saved(s.Do("POST", at, s.Form(at, super).With("topicArns", topic), super))
+	s.Saved(s.Do("POST", at, set(topic), super))
 	var saved ses.Settings
 	if _, err := kvv1.GetObject(s.App, "_ses/settings", &saved); err != nil || saved.TopicARNs != topic {
 		t.Fatalf("saved %+v, %v", saved, err)
@@ -42,9 +50,9 @@ func TestSuperdash(t *testing.T) {
 	// the steps done in the AWS console
 	press := func(step, done string) url.Values { return url.Values{"step": {step}, "done": {done}} }
 	s.Saved(s.Do("POST", at, press("identity", "true"), super))
-	s.Page(at, super, 200, []string{">Done<", "Ticked ", ">Mark as not done<"}, nil)
+	s.Page(at, super, 200, []string{`aria-label="Done:"`, "1 of 5 steps done", "Ticked ", ">Mark as not done<"}, nil)
 	s.Saved(s.Do("POST", at, press("identity", "false"), super))
-	s.Page(at, super, 200, nil, []string{">Done<", "Ticked ", ">Mark as not done<"})
+	s.Page(at, super, 200, nil, []string{`aria-label="Done:"`, "1 of 5 steps done", "Ticked ", ">Mark as not done<"})
 	s.Refused(s.Do("POST", at, press("smtp", "true"), super), "a step you tick")
 
 	// the test bounce

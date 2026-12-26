@@ -5,10 +5,10 @@ import { num } from 'api'
 const day = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d))
 export const periods = [
   { value: 'today', label: 'Today', since: (y: number, m: number, d: number) => day(y, m, d) },
-  { value: '7d', label: 'Last 7 days', since: (y: number, m: number, d: number) => day(y, m, d - 6) },
-  { value: '30d', label: 'Last 30 days', since: (y: number, m: number, d: number) => day(y, m, d - 29) },
+  { value: '7d', label: '7 days', since: (y: number, m: number, d: number) => day(y, m, d - 6) },
+  { value: '30d', label: '30 days', since: (y: number, m: number, d: number) => day(y, m, d - 29) },
   { value: 'month', label: 'This month', since: (y: number, m: number) => day(y, m, 1) },
-  { value: '12m', label: 'Last 12 months', since: (y: number, m: number) => day(y, m - 11, 1), months: true },
+  { value: '12m', label: '12 months', since: (y: number, m: number) => day(y, m - 11, 1), months: true },
 ]
 export type Period = (typeof periods)[number]
 

@@ -53,7 +53,7 @@ declare namespace contracts.llm.align.v1 {
  */
 declare function onLlmAlignAlign(handler: (e: contracts.CallEvent<contracts.llm.align.v1.AlignInput>) => void): void;
 /**
- * Models lists the alignment models of every provider in AI → Providers.
+ * Models lists the alignment models of every provider in Settings → AI → Providers.
  *
  * Runs on every models call to llm.align/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
  * refuse.

@@ -2,10 +2,16 @@
 {
   const form = document.getElementById('export'), json = document.getElementById('json')
   const all = form.querySelector('[data-all]'), ticks = [...form.querySelectorAll('[name=id]')]
-  form.querySelector('[data-show]').hidden = true
+  document.querySelector('[data-show]').hidden = true
   all.closest('[data-needs-js]').hidden = false
 
-  const count = () => { all.checked = ticks.every((t) => t.checked) }
+  const system = document.querySelector('[data-system]'), theirs = [...system.closest('details').querySelectorAll('[name=id]')]
+  const count = () => {
+    const n = ticks.filter((t) => t.checked).length
+    all.checked = n === ticks.length
+    all.indeterminate = n > 0 && n < ticks.length
+    system.textContent = `${theirs.filter((t) => t.checked).length} of ${theirs.length} chosen`
+  }
   let last = 0
   async function show() {
     count()

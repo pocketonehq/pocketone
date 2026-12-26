@@ -79,7 +79,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Text, g *extkit.Guard[Text]) 
 	},
 	extkit.Op[Text]{
 		Name:   "models",
-		Desc:   "Lists the text models of every provider in AI → Providers.",
+		Desc:   "Lists the text models of every provider in Settings → AI → Providers.",
 		Method: "GET",
 		Path:   "models",
 		In:     reflect.TypeOf(llmcalltypesv1.ModelsInput{}),

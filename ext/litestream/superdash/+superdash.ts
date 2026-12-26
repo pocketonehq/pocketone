@@ -1,8 +1,8 @@
 export default {
   menu: [
     {
-      heading: 'System',
-      order: 50,
+      heading: 'Backups',
+      order: 20,
       tabs: [
         { label: 'Point-in-time restore' },
       ],

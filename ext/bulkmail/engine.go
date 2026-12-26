@@ -337,14 +337,14 @@ func (bm *BulkMail) validateCampaign(c *core.Record) error {
 		}
 	}
 	if from, _ := bm.from(c); from.Address == "" {
-		return errors.New("set a sender address in Mail → Sender and server")
+		return errors.New("set a sender address in Settings → Mail → Sender and server")
 	}
 	return bm.checkSend(c)
 }
 
 // errNoPostal: bulk mail that isn't transactional must show a postal address (CAN-SPAM and the Gmail/Yahoo bulk
 // sender rules), so nothing sends without one.
-var errNoPostal = errors.New("set a postal address in Mail → Bulk mail settings first: every campaign that isn't transactional shows it")
+var errNoPostal = errors.New("set a postal address in Settings → Mail → Bulk mail first: every campaign that isn't transactional shows it")
 
 // errNoTopic: an unsubscribe link removes the reader from its campaign's topic only. Without a topic it would have
 // to remove them from everything, so nothing that isn't transactional sends without one.
@@ -596,7 +596,7 @@ func (bm *BulkMail) campaignOf(id string) (*core.Record, error) {
 	return bm.campaign(run.GetString("campaign"))
 }
 
-// from is the campaign's sender, else the app's (Settings > Mail).
+// from is the campaign's sender, else the app's (Settings → Mail → Sender and server).
 func (bm *BulkMail) from(c *core.Record) (mail.Address, error) {
 	addr := mail.Address{Name: c.GetString("from_name"), Address: c.GetString("from_address")}
 	if addr.Address == "" {

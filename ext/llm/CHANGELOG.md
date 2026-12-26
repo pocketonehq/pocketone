@@ -8,7 +8,9 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- The dashboard's **AI** pages, in [Superdash](../superdash/README.md): **Usage**, **Providers**, **Models** and **Limits**. They replace **Settings → Extensions → LLM** in PocketBase's dashboard, which is gone. Each call in **Usage** opens on a page with everything the ledger has on it, and **Limits** shows what's left of a limit as well as what's used.
+- AI pages in [Superdash](../superdash/README.md): **AI → Usage**, and **Providers**, **Models** and **Limits** in **Settings → AI**. They replace **Settings → Extensions → LLM** in PocketBase's dashboard, which is gone. **Limits** shows what's left of a limit as well as what's used.
+- **AI → Usage** draws what was spent, the calls or the tokens for each day or month, and opens any call to show everything the ledger has on it.
+- Each model in **Settings → AI → Models** has a page with the name to use in calls, its prices, context and languages.
 
 ### Removed
 

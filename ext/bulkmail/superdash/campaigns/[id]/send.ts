@@ -19,6 +19,6 @@ export default {
     } catch (e) {
       return no(ctx, e)
     }
-    return done(ctx, campaignHref(c.id), r.at ? `Scheduled for ${date(r.at).slice(0, 16)} UTC.` : `Sending to ${count(r.count, 'person', 'people')}.`)
+    return done(ctx, campaignHref(c.id, 'runs'), r.at ? `Scheduled for ${date(r.at).slice(0, 16)} UTC.` : `Sending to ${count(r.count, 'person', 'people')}.`)
   },
 } satisfies pages.Handlers

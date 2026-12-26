@@ -29,9 +29,9 @@ func TestMap(t *testing.T) {
 		return regexp.MustCompile(`'nonce-[^']+'`).ReplaceAllString(res.Header.Get("Content-Security-Policy"), "'nonce'"), s.Body(res)
 	}
 
-	const usual = "default-src 'none'; img-src 'self' data:; style-src 'self' 'nonce'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+	const usual = "default-src 'none'; img-src 'self' data:; style-src 'self' 'nonce'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-src 'self'; frame-ancestors 'self'"
 	const withMap = "default-src 'none'; img-src 'self' https://tile.openstreetmap.org data:; style-src 'self' 'nonce'; script-src 'self'; " +
-		"connect-src 'self' https://nominatim.openstreetmap.org/search; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+		"connect-src 'self' https://nominatim.openstreetmap.org/search; form-action 'self'; base-uri 'none'; frame-src 'self'; frame-ancestors 'self'"
 	var form string
 	for _, path := range []string{"/_/collections/things/new", thing} {
 		var got string
@@ -47,7 +47,8 @@ func TestMap(t *testing.T) {
 			t.Errorf("%s: policy %s", path, got)
 		}
 	}
-	if got, _ := policy(thing, nil); got != usual {
+	// the dashboard's pages open each other in a panel; the sign-in form goes in no frame
+	if got, _ := policy(thing, nil); got != strings.Replace(usual, "frame-src 'self'; frame-ancestors 'self'", "frame-ancestors 'none'", 1) {
 		t.Errorf("signed out: policy %s", got)
 	}
 	// a form shown again with what's wrong still has its map

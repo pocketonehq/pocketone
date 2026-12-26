@@ -1,6 +1,6 @@
 // Makes a token that signs in as an account, for testing or support.
 import { languages } from '../../../../api-preview/_private/calls'
-import { collection, crumbs, href, label, record, recordHref, refusal } from '../../../_private/records'
+import { cameFrom, collection, crumbs, label, record, recordHref, refusal, withBack } from '../../../_private/records'
 
 // The token is typed in by hand, so a copied example isn't a password to the account.
 const examples = (url: string) => [`import PocketBase from 'pocketbase';
@@ -20,9 +20,9 @@ export default {
     const c = collection(ctx)
     if (!c.auth) throw ctx.httpError(404)
     const rec = record(ctx, c)
-    const name = label(c, rec)
+    const name = label(c, rec), back = cameFrom(ctx, c), about = withBack(recordHref(c, rec.id), c, back)
     ctx.meta('title', 'Sign-in token')
-    return { parents: crumbs([c.name, href(c)], [name, recordHref(c, rec.id)]), c, rec, name, minutes: '60' }
+    return { parents: crumbs([c.name, back], [name, about]), c, rec, name, about, minutes: '60' }
   },
   post(ctx) {
     const { c, rec } = ctx.data

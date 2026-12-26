@@ -1,9 +1,9 @@
 // Adds files and zips. With add.js they go one at a time, asking about each that would replace something, and folders can
 // be added too. Without it they go in one form.
-import { bucket, bucketTab, href, own, replaces, sources, why } from 'buckets'
+import { adding, bucket, href, own, replaces, sources, why } from 'buckets'
 
 export default {
-  load: (ctx) => bucketTab(ctx, bucket(ctx), 'Add'),
+  load: (ctx) => adding(ctx, bucket(ctx), 'Files'),
   post(ctx) {
     const { b } = ctx.data
     const script = ctx.req.header('Accept') === 'application/json'

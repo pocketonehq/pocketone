@@ -5,7 +5,7 @@
 // ("roles ?= 'billing_admin'"), and the grants the row gives ("billing:refunds", "billing:read@all"). A caller holds
 // the union of the grants of every enabled row it matches; matching none, nothing. Three layers, each on top of the one
 // before: extension defaults (registered here, in Go), pocketone.yaml's app `access:`, and the rows a superuser keeps
-// in Access → Who can do what. A superuser may switch off any default or yaml row. The superusers row
+// in Settings → Access → Permissions. A superuser may switch off any default or yaml row. The superusers row
 // ([SuperuserRow]) is fixed: no layer can change or remove it.
 package accessv1
 
@@ -48,7 +48,7 @@ const (
 	SourceFixed    = "fixed"    // the superusers row
 	SourceDefault  = "default"  // an extension's default (Extension names it)
 	SourceYAML     = "yaml"     // pocketone.yaml's app `access:`
-	SourceSettings = "settings" // Access → Who can do what
+	SourceSettings = "settings" // Settings → Access → Permissions
 )
 
 // Row is one line of the policy.
@@ -119,7 +119,8 @@ func registryOf(app core.App) *registry {
 	return app.Store().GetOrSet(storeKey, func() any { return &registry{} }).(*registry)
 }
 
-// AddDefault registers extension's default row on app. A superuser may switch it off in Access → Who can do what.
+// AddDefault registers extension's default row on app. A superuser may switch it off in
+// Settings → Access → Permissions.
 func AddDefault(app core.App, extension string, d Default) {
 	r := registryOf(app)
 	r.mu.Lock()

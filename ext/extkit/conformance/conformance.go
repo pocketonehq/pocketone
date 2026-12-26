@@ -449,7 +449,7 @@ func CheckRoutes(t TB, p extkit.Extension, o Options) {
 var cronJob = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)*$`)
 
 // CheckCrons: every cron job the extension adds is named `__p1_ext_<name>_<job>__`, as [extkit.Cron] names it, so
-// Settings → Crons says whose it is and two extensions can't replace each other's.
+// Scheduled jobs says whose it is and two extensions can't replace each other's.
 func CheckCrons(t TB, p extkit.Extension, o Options) {
 	without := newApp(t, o)
 	if err := start(without, nil, nil); err != nil {

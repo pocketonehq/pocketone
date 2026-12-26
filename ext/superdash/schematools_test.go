@@ -64,6 +64,7 @@ func TestSQL(t *testing.T) {
 	run(url.Values{"query": {"  "}}, nil, []string{"data-ran", `role="alert"`})
 
 	// a write is asked about first; the answer is only for the query it was asked for
+	const asks = "may not be possible to undo"
 	const insert = "UPDATE tags SET name = 'new'"
 	name := func() string {
 		rec, err := s.App.FindAllRecords("tags")
@@ -72,18 +73,18 @@ func TestSQL(t *testing.T) {
 		}
 		return rec[0].GetString("name")
 	}
-	asked := run(url.Values{"query": {insert}}, []string{"may not be possible to undo", `class="button danger"`, "UPDATE tags SET name = &#39;new&#39;"}, []string{"data-ran"})
+	asked := run(url.Values{"query": {insert}}, []string{asks, `class="button danger"`, "UPDATE tags SET name = &#39;new&#39;"}, []string{"data-ran"})
 	if name() == "new" {
 		t.Fatal("ran without asking")
 	}
 	confirm := superdashtest.ReadForm(t, asked)
-	run(confirm.With("cancel", "1"), []string{"UPDATE tags"}, []string{"undo", "data-ran"})
-	run(confirm.With("query", "DELETE FROM tags"), []string{"undo"}, []string{"data-ran"})
-	run(confirm.With(), []string{"The query ran.", "It affected 1 row.", "data-ran"}, []string{"undo"})
+	run(confirm.With("cancel", "1"), []string{"UPDATE tags"}, []string{asks, "data-ran"})
+	run(confirm.With("query", "DELETE FROM tags"), []string{asks}, []string{"data-ran"})
+	run(confirm.With(), []string{"The query ran.", "It affected 1 row.", "data-ran"}, []string{asks})
 	if name() != "new" {
 		t.Error("not updated")
 	}
-	run(url.Values{"query": {"WITH x AS (SELECT 1) DELETE\nFROM tags"}}, []string{"undo"}, nil)
+	run(url.Values{"query": {"WITH x AS (SELECT 1) DELETE\nFROM tags"}}, []string{asks}, nil)
 
 	page = s.Refused(s.Do("POST", at, url.Values{"query": {"SELECT <nope>"}}, super), "Failed to execute query")
 	if !strings.Contains(page, "SELECT &lt;nope&gt;</textarea>") || strings.Contains(page, "data-ran") {
@@ -93,9 +94,9 @@ func TestSQL(t *testing.T) {
 
 	// an app that hides its controls asks once, whatever the query
 	s.App.Settings().Meta.HideControls = true
-	asked = run(url.Values{"query": {"SELECT 1"}}, []string{"undo"}, []string{"data-ran"})
+	asked = run(url.Values{"query": {"SELECT 1"}}, []string{asks}, []string{"data-ran"})
 	ran := run(superdashtest.ReadForm(t, asked).With(), []string{"data-ran"}, nil)
-	run(superdashtest.ReadForm(t, ran).With("query", "SELECT 2"), []string{"data-ran"}, []string{"undo"})
+	run(superdashtest.ReadForm(t, ran).With("query", "SELECT 2"), []string{"data-ran"}, []string{asks})
 }
 
 // A result as big as PocketBase gives is drawn in part and quickly; the rest goes with the page.
@@ -188,9 +189,9 @@ func TestRulesOverview(t *testing.T) {
 	}
 	super := s.SignedIn(devusers.SuperuserEmail)
 	const at = "/_/schema/diagram/rules"
-	const superusers, anyone = `<td><span class="badge">Superusers only</span></td>`, `<td><span class="badge warn">Anyone</span></td>`
+	const superusers, anyone = `<td><small>Superusers only</small></td>`, `<td><span class="badge warn">Anyone</span></td>`
 	row := func(name string, cells ...string) string {
-		return `<td><a href="/_/collections/` + name + `/rules">` + name + `</a></td>` + strings.Join(cells, "")
+		return `<td><a data-panel="wide" href="/_/collections/` + name + `/rules">` + name + `</a></td>` + strings.Join(cells, "")
 	}
 	check(s,
 		want{at, super, 200, []string{
@@ -214,7 +215,7 @@ func TestExport(t *testing.T) {
 	}
 	super := s.SignedIn(devusers.SuperuserEmail)
 	const at = "/_/schema/export"
-	check(s, want{at, super, 200, []string{"&#34;name&#34;: &#34;things&#34;", `value="` + c.Id + `" checked`}, []string{"the-client", "the-secret", "isn't built yet", `&#34;providers&#34;`}},
+	check(s, want{at, super, 200, []string{"&#34;name&#34;: &#34;things&#34;", `value="` + c.Id + `" checked`, "System collections", `aria-current="page">Import and export</a>`, `href="/_/schema/export/import"`}, []string{"the-client", "the-secret", "isn't built yet", `&#34;providers&#34;`}},
 		want{at, s.SignedIn(devusers.UserEmail), 404, nil, nil},
 		want{at + "?pick=1", super, 200, []string{">[]</pre>"}, []string{" checked"}})
 	res := s.Do("GET", at+"?pick=1&download=1&id="+c.Id+"&id="+users.Id, nil, super)
@@ -233,8 +234,11 @@ func TestImport(t *testing.T) {
 	things := everyField(s)
 	s.Add("tags", map[string]any{"name": "one"})
 	super, user := s.SignedIn(devusers.SuperuserEmail), s.SignedIn(devusers.UserEmail)
-	const at = "/_/schema/import"
-	check(s, want{at, super, 200, []string{`value="replace" checked`}, []string{"isn't built yet", "Clear"}}, want{at, user, 404, nil, nil})
+	const at = "/_/schema/export/import"
+	check(s, want{at, super, 200, []string{`value="replace" checked`, `aria-current="true">Import and export</a>`}, []string{"isn't built yet", "Clear"}}, want{at, user, 404, nil, nil})
+	if to := s.Do("GET", "/_/schema/import", nil, super).Header.Get("Location"); to != at { // where PocketBase's own links lead
+		t.Errorf("the old address leads to %q", to)
+	}
 
 	export := func() []map[string]any {
 		t.Helper()
@@ -313,7 +317,7 @@ func TestImport(t *testing.T) {
 	list[0]["fields"] = append(list[0]["fields"].([]any), map[string]any{"id": "text777", "name": "extra2", "type": "text"})
 	page := review(text(list), "replace")
 	shows(page, `<span class="badge bad">Deleted</span> <strong>tags</strong>`, `<span class="badge info">Changed</span> <strong>things</strong>`, `<span class="badge ok">Added</span> <strong>&lt;i&gt;new</strong>`, `<td>listRule</td>`, "<pre>Superusers only</pre></td><td><pre>Anyone</pre>",
-		`Field title: max</td>`, "<pre>77</pre>", "Field code <strong>deleted</strong>", "Field extra2 <strong>added</strong>", "Field a <strong>added</strong>", "Field b <strong>added</strong>", "tags, with its 1 record and their files", "things.code, in 0 records")
+		`Field title: max</td>`, "<pre>77</pre>", "Field code <strong>deleted</strong>", "Field extra2 <strong>added</strong>", "Field a <strong>added</strong>", "Field b <strong>added</strong>", " deleted, 1 changed, 1 added.", "tags, with its 1 record and their files", "things.code, in 0 records")
 	if strings.Contains(page, "Deleted</span> <strong>_") || strings.Contains(page, "Field title: min") {
 		t.Error("says a system collection is deleted, or shows what doesn't change")
 	}
@@ -352,7 +356,7 @@ func TestImport(t *testing.T) {
 	if s.Collection("added").Fields.GetByName("b") == nil {
 		t.Error("a field without an id was lost")
 	}
-	check(s, want{at, superdashtest.After(super, res), 200, []string{"Imported the collections."}, nil})
+	check(s, want{"/_/schema/diagram", superdashtest.After(super, res), 200, []string{"Imported the collections."}, nil})
 
 	// the same collections from another app have other ids, which would delete these and their records
 	list = []map[string]any{find(export(), "tags"), find(export(), "things")}

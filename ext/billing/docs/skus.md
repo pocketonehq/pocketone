@@ -6,8 +6,8 @@ description: "List what you sell in Billing: a SKU for each thing in each config
 # SKUs and prices
 
 A SKU is one thing a buyer can check out, in one configuration: a monthly plan, the same plan yearly, an add-on, a
-one-time pack. `pro.month` and `pro.year` are two SKUs. Add them in the dashboard under **Billing → SKUs**. They live
-in the `_billing_skus` collection.
+one-time pack. `pro.month` and `pro.year` are two SKUs. Add them in the dashboard with **New SKU** on
+**Billing > SKUs**. They live in the `_billing_skus` collection.
 
 | Field | What it holds |
 |---|---|
@@ -28,13 +28,15 @@ prices for your SKUs, in a collection of its own, in its own words:
 | Paddle | `_paddle_skus` | `sku`, `price_id` (`pri_...`), `sells` |
 | Creem | `_creem_skus` | `sku`, `product_id` (`prod_...`), `sells` |
 
-**Billing → SKUs** links to each one (**Stripe prices**, ...). Add a row per price: the SKU it sells and its id.
+To add a price in the dashboard, make it at the processor and copy its id. The form for a new SKU asks for the id at each
+processor you've connected. For a SKU you have, open it on **Billing > SKUs** and press **Add a price**. The menu on
+**Billing > SKUs** opens the collections themselves (**All Stripe prices**).
 
 `sells` marks the price new checkouts of the SKU use, one per SKU. A price with `sells` off still sells its SKU for
 the subscriptions already on it: their renewals and changes map back to the SKU. So to change what a SKU costs,
-add the new price with `sells` on (the old one turns off by itself) and existing subscribers keep their price.
+press **Add a price**: `sells` moves to the new price, and existing subscribers keep theirs.
 
-Billing → SKUs checks every price at its processor when it opens (**Check prices** again on a row): that it exists, is
+**Billing > SKUs** checks every price at its processor when it opens: that it exists, is
 active, and matches the SKU's kind (a subscription needs a recurring price, an order a one-time one).
 
 ## Grants and quantity
@@ -45,5 +47,5 @@ goes up by 15. Entitlements from different SKUs add up: `pro` plus an `extra-sea
 
 ## One SKU, several processors
 
-Each processor you install can have a price for a SKU. The checkout processor (Billing → Settings) is the one new
-checkouts use; the others' prices matter only when you switch. See [Payment processors](processors.md).
+Each processor you install can have a price for a SKU. The one chosen on **Settings > Billing >
+Checkout** takes new checkouts; the others' prices matter only when you switch. See [Payment processors](processors.md).

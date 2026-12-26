@@ -1,30 +1,32 @@
 <%
 const { date, num } = require('api'), ui = require('ui')
-const { customerHref, path, tone, words } = require('billing')
+const { customerHref, kinds, path, tone, words } = require('billing')
 const { offered, processor } = require('customer')
 const { c } = data
 const totals = Object.entries(c.totals ?? {})
 -%>
+<link rel="stylesheet" href="<%= asset('/billing/billing.css') %>">
+<% const grant = c.account ? [ui.button({ label: 'Grant a SKU', icon: 'plus', primary: true, href: customerHref(c.collection, c.id, 'grant'), 'data-panel': true })] : [] -%>
 <% if (c.account) { slot('actions', () => { -%>
-<%- ui.button({ label: 'Open record', icon: 'user', href: path('collections', c.collection, 'records', c.id) }) %>
-<%- ui.button({ label: 'Grant a SKU', icon: 'plus', primary: true, href: customerHref(c.collection, c.id, 'grant') }) %>
+<%- c.items.length ? grant : '' %>
+<%- ui.menu({ title: 'More' }, ui.button({ label: 'Open the account', icon: 'user', href: path('collections', c.collection, 'records', c.id) })) %>
 <% }) } else { -%>
 <%- ui.notice('warn', 'This account was deleted. Its items are still here.') %>
 <% } -%>
-<h2>Entitlements</h2>
-<% if (totals.length) { %><%- ui.stats(...totals.map(([name, n]) => ui.stat(name, typeof n === 'number' ? num(n) : JSON.stringify(n)))) %><% } else { %><p><small>Nothing active.</small></p><% } -%>
-<h2>Items</h2>
+<% if (!c.items.length) { -%>
+<%- ui.empty({ title: 'They have bought nothing yet.', text: 'You can give them a SKU without a payment.', icon: 'package' }, ...grant) %>
+<% } else { -%>
+<p class="lead billing-has"><% if (totals.length) { %>Has now: <% for (const [name, n] of totals) { %><span class="badge"><span><%= name %></span> <strong><%= typeof n === 'number' ? num(n) : JSON.stringify(n) %></strong></span> <% } } else { %>Nothing they have gives them anything now.<% } %></p>
 <%- ui.table({
-  columns: [{ label: 'SKU', nowrap: true }, 'Kind', 'Status', { label: 'Quantity', numeric: true }, 'Processor', { label: 'Renews / ends', nowrap: true }, 'Note', { label: 'Actions', end: true, unseen: true }],
+  columns: ['Item', 'Status', { label: 'Renews or ends', nowrap: true }, 'Gives now', { label: 'Actions', end: true, unseen: true }],
   rows: c.items.map((it) => [offered(c, it), it]).map(([can, it]) => [
-    [ui.mono(it.sku), it.active ? '' : [' ', ui.muted('(inactive)')]],
-    it.kind,
+    [ui.html('<strong>'), it.sku, ui.html('</strong>'), it.quantity > 1 ? ` × ${it.quantity}` : '',
+      ui.html('<span class="billing-more">'), ui.muted(kinds[it.kind], it.processor ? ` · ${processor(ctx, it)} ` : '', it.externalId ?? ''), ui.html('</span>'),
+      it.note ? [ui.html('<span class="billing-more">'), ui.muted('Note: ' + it.note), ui.html('</span>')] : ''],
     ui.badge(words(it.status), tone(it.status)),
-    it.quantity,
-    it.processor ? [processor(ctx, it), ui.html('<br>'), ui.muted(it.externalId)] : ui.muted('manual'),
-    date(it.endsAt || it.renewsAt),
-    it.note,
-    can.length ? ui.menu({ title: 'Actions for ' + it.sku }, ...can.map((a) => ui.button({ label: a.label, href: a.href, danger: a.danger }))) : '',
+    date(it.endsAt || it.renewsAt).slice(0, 10),
+    c.sources.filter((s) => s.item === it.id).map((s) => `${s.name} ${s.amount}`).join(', ') || ui.muted('nothing'),
+    can.length ? ui.menu({ title: 'Actions for ' + it.sku }, ...can.map((a) => ui.button({ label: a.label, href: a.href, danger: a.danger, 'data-panel': 'small' }))) : '',
   ]),
-  empty: 'No items.',
 }) %>
+<% } -%>

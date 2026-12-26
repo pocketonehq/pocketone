@@ -8,13 +8,12 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- AI → Search in [Superdash](../superdash/README.md). Make buckets and set their limits, add and refresh sources, read any document, try a search or a chat, and change the embedding model. It replaces Settings → Extensions → Search in PocketBase's dashboard, which is gone.
-- A bucket's documents are listed 100 to a page, and each has a page with its text, chunks, cost and error.
-- **Draw at random** on **Try a search** shows what `$llm.search.sample` returns.
+- **AI → Search** in [Superdash](../superdash/README.md): make buckets and set their limits, add and refresh sources, read any document with its chunks, cost and error, and change the embedding model. It replaces **Settings → Extensions → Search** in PocketBase's dashboard, which is gone.
+- **Try it** searches your buckets or chats with a model that answers from them. **Random passages** shows what `$llm.search.sample` returns.
 
-### Changed
+### Fixed
 
-- AI → Search in Superdash uses its components: a badge for each status, a bucket's totals as numbers, and numbers right-aligned in the tables.
+- Changing the embedding model in the dashboard works when there's content to embed again, and a source whose chunks failed to embed says how many failed.
 
 ## 0.2.0 (2026-12-24)
 

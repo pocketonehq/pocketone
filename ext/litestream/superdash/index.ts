@@ -22,7 +22,7 @@ function history(ctx: pages.Context) {
     from: when(st.window.earliest), to: when(st.window.latest), place: places[st.destination],
     min: input(earliest), max: input(new Date()),
     at: input(parse(ctx.req.query('at')) ?? new Date(Math.max(+earliest, Date.now() - 5 * 60 * 1000))),
-    last: last && { at: when(last.at), done: when(last.done), error: last.error, before: before! >= earliest ? input(before!) : '' },
+    last: last && { at: when(last.at), done: when(last.done), error: last.error, recent: Date.now() - Date.parse(last.done) < 60 * 60 * 1000, before: before! >= earliest ? input(before!) : '' },
   }
 }
 

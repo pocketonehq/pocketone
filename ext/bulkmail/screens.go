@@ -34,12 +34,12 @@ type templateInput struct {
 
 func (bm *BulkMail) bindScreens(se *core.ServeEvent) {
 	g := extkit.ExtRoutes(se, Name)
-	// Mail → Bulk mail settings' status line: whether bounces and complaints reach the app (campaigns wait for it). It's status,
+	// Settings → Mail → Bulk mail' status line: whether bounces and complaints reach the app (campaigns wait for it). It's status,
 	// not a setting, so it isn't in the settings/v1 section.
 	g.GET("/reporting", extkit.ExtJSON(func(e *core.RequestEvent) (any, error) {
 		return bm.Reporting(e.Request.Context()), nil
 	}))
-	// Mail → Bulk mail settings' footer preview, before the footer is saved. An empty footer renders the default.
+	// Settings → Mail → Bulk mail' footer preview, before the footer is saved. An empty footer renders the default.
 	g.POST("/preview-footer", extkit.ExtJSON(func(e *core.RequestEvent) (any, error) {
 		var in footerInput
 		if err := e.BindBody(&in); err != nil {

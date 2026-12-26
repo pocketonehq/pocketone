@@ -1,0 +1,15 @@
+/* A switch that works at once: a button that looks like the switch of a form. */
+.switch{position:relative;width:34px;min-height:20px!important;padding:0!important;border:0;border-radius:10px;background:var(--edge);box-shadow:none}
+.switch:hover{background:color-mix(in oklab,var(--fg) 45%,var(--card))}
+.switch::before{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--card);box-shadow:0 1px 2px #0004;transition:translate .1s}
+.switch[aria-checked=true]{background:var(--accent)}
+.switch[aria-checked=true]::before{translate:14px;background:var(--on-accent)}
+.is-off td{color:var(--muted)}
+.is-off strong{font-weight:500}
+.grant+.grant{margin-top:6px}
+td:has(>.grant){max-width:520px}
+.permission>.field:first-child>label{margin-top:0}
+@media (max-width:760px){.policy td:first-child:not(.num,.end,.tick){min-width:105px}}
+/* The form: a filter needs one collection, and scopes are typed only when none of the list is chosen. */
+.permission:has([name=who] [value="*"]:checked):not(:has([name=where]:not(:placeholder-shown))) .some{display:none}
+.permission:has([name=scope]):not(:has([name=scope] [value="-"]:checked)) .typed,.permission:has([name=scope] [value="-"]:checked) .reach{display:none}

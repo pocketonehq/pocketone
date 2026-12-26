@@ -9,8 +9,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Added
 
-- Access → API tokens in [Superdash](../superdash/README.md): list every token with its owner, scopes, expiry and last use, make one, and revoke one. This replaces what the extension showed in PocketBase's dashboard, which is gone. Times are in UTC.
-- The API tokens pages are built from Superdash's components. A new token is shown in a box with a button that copies it.
+- Settings > Access > API tokens in [Superdash](../superdash/README.md): list every token with its owner, what it can do, expiry and last use, open one to see all its scopes, make one, and revoke one. This replaces what the extension showed in PocketBase's dashboard, which is gone. Times are in UTC.
+- A new token does only what you choose, or everything its owner can do. The choices are grouped by area, such as Billing, Mail and AI. The token is shown once, with a button that copies it.
 
 ## 0.4.0 (2026-12-24)
 

@@ -44,7 +44,7 @@ type Config struct {
 	Daily int
 
 	// Footer replaces [DefaultFooter] for this app (pocketone.yaml: bulkmail.footer). The Footer setting
-	// (Mail → Bulk mail settings) overrides it.
+	// (Settings → Mail → Bulk mail) overrides it.
 	Footer string
 
 	// Mailer, when set, supplies the mail client instead of app.NewMailClient(), for example a platform relay.
@@ -57,7 +57,7 @@ type Config struct {
 // Settings are stored per app (in its key-value store, kv/v1, so they ride along in backups) and edited in Settings →
 // Bulk mail.
 type Settings struct {
-	// The default sender is the app's (Settings > Mail); a campaign's from_name / from_address override it.
+	// The default sender is the app's (Settings → Mail → Sender and server); a campaign's from_name / from_address override it.
 	PostalAddress string `json:"postalAddress"`
 	// Footer, when set, is the footer template campaigns use instead of Config.Footer or [DefaultFooter].
 	Footer string `json:"footer"`

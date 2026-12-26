@@ -52,7 +52,7 @@ export const load = (ctx: pages.Context) => {
   const [chartFrom, chartTo] = short ? [from.slice(0, 11) + '00:00', to.slice(0, 11) + '23:59'] : [from, to]
   // the same length of time, right before or after this one
   const move = (by: number) => link(ctx, { from: minute(time(from) + by), to: minute(time(to) + by), page: '', until: '' })
-  const show = { q, level, superusers, from, to, page, rows: [] as Log[], total: 0, points: [] as any[], older: '',
+  const show = { q, level, superusers, from, to, page, rows: [] as Log[], total: 0, off: ctx.app.settings().logs.maxDays === 0, points: [] as any[], older: '',
     before: width > 0 ? move(-width) : '', after: width > 0 && time(to) < Date.now() ? move(width) : '' }
   try {
     const stats: Stat[] = logs.getStats({ filter: all(wanted, between(chartFrom, chartTo)) })

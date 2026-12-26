@@ -111,21 +111,21 @@
     },
     {
       "file": "ext/llm/docs/guides/usage.webp",
-      "shows": "AI → Usage in Superdash over the last 30 days, with a bar for each day and totals by model",
+      "shows": "AI → Usage in Superdash over the last 30 days: spent, calls and tokens, a bar for each day, totals by model and the latest calls",
       "pages": [
         "/docs/ai/guides/spend"
       ],
       "feature": "dashboard: AI → Usage (ext/llm/superdash)",
-      "retake": "an app with ext/superdash, AI → Usage, with a month of sample calls to three models in _llm_calls (cost in millionths of a dollar), 1280x1080 at scale 2"
+      "retake": "an app with ext/superdash, AI → Usage, 30 days, with a month of sample calls to a dozen models in _llm_calls (cost in millionths of a dollar), 1280x1080 at scale 2"
     },
     {
       "file": "ext/llm/docs/guides/limits-settings.webp",
-      "shows": "AI → Limits in Superdash, with four limits grouped by who they're for",
+      "shows": "Settings → AI → Limits in Superdash, with four limits grouped by who they're for",
       "pages": [
         "/docs/ai/guides/limits"
       ],
-      "feature": "dashboard: AI → Limits (ext/llm/superdash)",
-      "retake": "an app with ext/superdash, AI → Limits, with four limits set, 1280x740 at scale 2"
+      "feature": "dashboard: Settings → AI → Limits (ext/llm/superdash)",
+      "retake": "an app with ext/superdash, Settings → AI → Limits, with four limits set, 1280x740 at scale 2"
     },
     {
       "file": "site/pb_pages/(main)/docs/screenshots/dashboard-superuser-login.webp",
@@ -219,12 +219,12 @@
     },
     {
       "file": "site/pb_pages/assets/home-campaigns.webp",
-      "shows": "Mail → Campaigns with three campaigns: a draft, one that repeats every week and one that's done",
+      "shows": "Mail → Campaigns with three campaigns: a draft, one that repeats every week and one that was sent",
       "pages": [
         "/"
       ],
       "feature": "dashboard: Mail → Campaigns (ext/bulkmail)",
-      "retake": "a scratch app in dev mode with SMTP off, 24 verified users and an orders collection (user, total, placed); topics New arrivals, Offers and Events; campaigns We miss you (Offers, the home page's SQL audience, sent), Friday new arrivals (New arrivals, verified users, every week, sent once) and Spring author night (Events, draft); Superdash, Mail → Campaigns (/_/bulkmail/) signed in as admin@example.com, light theme, 1280x594 at scale 2"
+      "retake": "a scratch app in dev mode with SMTP off, 24 verified users and an orders collection (user, total, placed); topics New arrivals, Offers and Events; campaigns We miss you (Offers, the home page's SQL audience, sent), Friday new arrivals (New arrivals, verified users, every week, sent once) and Spring author night (Events, draft); Superdash, Mail → Campaigns (/_/bulkmail/) signed in as admin@example.com, light theme, 1280x632 at scale 2"
     },
     {
       "file": "site/pb_pages/assets/home-oauth.webp",
@@ -241,8 +241,8 @@
       "pages": [
         "/"
       ],
-      "feature": "dashboard: System → Point-in-time restore (ext/litestream/superdash)",
-      "retake": "a scratch app with ext/superdash; delete some records and restore to just before; open System → Point-in-time restore signed in as admin@example.com, light theme, 1080x630 at scale 2"
+      "feature": "dashboard: Backups > Point-in-time restore (ext/litestream/superdash)",
+      "retake": "a scratch app named Acme with ext/superdash and ext/billing; delete some records and restore to just before; within the hour, open Backups > Point-in-time restore signed in as admin@example.com, light theme, 1080x640 at scale 2"
     }
   ]
 }

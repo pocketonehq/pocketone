@@ -242,7 +242,7 @@ func TestHTMLToText(t *testing.T) {
 	}
 }
 
-// The notice on Mail → Sender and server shows only while SMTP is off, and says when the host refuses the app's mail.
+// The notice on Settings → Mail → Sender and server shows only while SMTP is off, and says when the host refuses the app's mail.
 func TestMailNotice(t *testing.T) {
 	off := pocker.Instance{ID: "b", Extensions: map[string]any{Name: map[string]any{"send": false}}}
 	for _, c := range []struct {

@@ -45,8 +45,10 @@ Before you start:
    Scripts and styles are files in your folder.
 5. **A page works without JavaScript.** Changes are plain forms that post. Scripts only add to that.
 6. **A page has one row of tabs.** Don't call `ui.tabs` under the ones the dashboard draws ([Tabs](#titles-links-back-and-tabs)).
-7. **What can't be undone gets a page that asks first** and says what will be lost.
-8. **Escape.** `<%= %>` escapes. `<%- %>` is for components and `include()` only.
+7. **One subject per page.** A list, a form or a chart, with one primary button at most. Adding, editing and asking open in a
+   panel from the list ([Panels](#panels)); less usual actions go in `ui.menu`, and longer explanations in `ui.details`.
+8. **What can't be undone gets a page that asks first** and says what will be lost.
+9. **Escape.** `<%= %>` escapes. `<%- %>` is for components and `include()` only.
 
 ## A whole example
 
@@ -111,7 +113,7 @@ export const load = (ctx: pages.Context) => {
 <% if (orders.length) { %><p><small><%= count(data.total, 'order') %></small></p><% } -%>
 <%- ui.table({
   columns: ['Customer', { label: 'Total', numeric: true, sort: sort === 'total' ? 'ascending' : 'descending', href: link(ctx, { sort: sort === 'total' ? '' : 'total', page: '' }) }, 'State'],
-  rows: orders.map((o) => [ui.link(o.customer, `${home}/${o.id}`), '$' + o.total.toFixed(2), ui.badge(o.state, o.state === 'sent' ? 'ok' : 'info')]),
+  rows: orders.map((o) => [ui.link(o.customer, `${home}/${o.id}`, { 'data-panel': true }), '$' + o.total.toFixed(2), ui.badge(o.state, o.state === 'sent' ? 'ok' : 'info')]),
   empty: ui.empty({ title: q || state ? 'No orders match.' : 'No orders yet.', icon: 'shopping-bag' }),
 }) %>
 <%- include('pager', { page: data.page, last: data.last }) %>
@@ -188,12 +190,18 @@ export default {
 
 ## +superdash.ts
 
-- **`heading`** is the sidebar item. `Collections`, `Database`, `Mail`, `AI`, `Site`, `Billing`, `Access` and `System`
-  are there already, with their own icons: use one when your page belongs in it, and it becomes a tab beside the others.
-  Any other name is a new item under Features, and wants an `icon`.
+- **`heading`** is the sidebar item. `Collections`, `Database`, `Mail`, `AI`, `Billing`, `Logs`, `Backups`,
+  `Scheduled jobs` and `Settings` have a place and an icon already: use one when your page belongs in it, and it becomes a
+  tab beside the others. Any other name is a new item under Features, and wants an `icon`.
+- **What's set up once goes in Settings**, not beside the daily work: `heading: 'Settings'` with a `group`, such as
+  `group: 'Mail'`. The groups are `App` (the default), `Access`, `Mail`, `AI`, `Billing`, `Search engines` and `Server`, or one
+  of your own. An item with a group of the same name gets a link to it beside its tabs.
 - **`tabs`** are pages of your folder: `path: 'refunds'` is `refunds.ets`, and no `path` is `index.ets`. An item with one tab
   shows no tabs, and that tab's label is the page's title.
 - **`order`** places your tabs in a shared item: lower first, 100 without it.
+- **`home: (ctx) => ({ title, path, content })`** puts a card on the home page, for the accounts `allow` lets in. `content` is
+  made of components, `path` is the page its title opens, and returning nothing leaves it out. With `todo: true` it's a line
+  in the To do list instead: `title` is what to do, and `content` says why. Return it only while it needs doing. Keep the queries small.
 - **`menu` can be a function of `ctx`**, for tabs that depend on the account or the app's settings.
 - **`allow: (ctx) => boolean`** says who may open the pages and see the item. `ctx.auth` is the signed-in record.
   `allow: (ctx) => ctx.auth.isSuperuser() || ctx.auth.collection().name === 'staff'` lets superusers and staff in. Written
@@ -204,7 +212,7 @@ export default {
   `ctx.app`. Leave out the buttons an account can't use, and still rely on the rule: hiding a button protects nothing.
 - Without a `menu`, the pages only have their addresses.
 
-A mistake in `+superdash.ts` leaves the folder out of the sidebar. The reason is in the app's logs (System > Logs).
+A mistake in `+superdash.ts` leaves the folder out of the sidebar. The reason is in the app's logs (Logs).
 
 ## Titles, links back and tabs
 
@@ -218,6 +226,17 @@ The dashboard draws the heading, so a page never writes its own `<h1>`.
   of `parents`, or it's there twice.
 - **Ways to look at one tab** are also `tabs`, with the tab's own address as one of them. They're drawn as one joined
   control under the tabs, each with an `icon` if you give it one. Keep it to a few. In the middle of a page, `ui.views(label, list)` draws the same.
+
+## Panels
+
+`'data-panel': true` on a link or a button with `href` opens that page in a panel over the current one:
+`ui.link(o.customer, ..., { 'data-panel': true })`. It's the same page, so it also works in a new tab, on a phone and without
+scripts.
+
+- **When the page is done, redirect to the list** with a `flash`. The panel closes, and the list is drawn again with the message.
+  A redirect to the page's own address keeps the panel open.
+- `'wide'` is for more than a form, and `'small'` for a page that asks first.
+- **The first cell of a table's row is its link.** A click anywhere on the row opens it, so rows need no Edit button.
 
 ## Forms
 
@@ -279,7 +298,7 @@ Partials for `include()`: `inputs`, `problem`, `pager`, `result`, `code`, `setti
 - **Wrap a script in `{ ... }`.** All the page's scripts share one scope with the dashboard's, and a second `const` of the
   same name is an error.
 - **Colors** come from the dashboard's CSS variables, such as `var(--card)`, `var(--line)`, `var(--muted)` and `var(--accent)`, or
-  `light-dark(...)`. Don't use `prefers-color-scheme`: people can pick Light or Dark in the header.
+  `light-dark(...)`. Don't use `prefers-color-scheme`: people can pick Light or Dark in their account's menu.
 - An icon a script adds is named on the page with `<%- ui.icons('pin') %>`, and the script calls `uiIcon('pin')`.
 - **Code with colors:** `ui.code(text, { lang: 'json' })` or `ui.textarea({ code: 'sql' })`, with
   `<%- include('code') %>` after the page's scripts.
@@ -319,7 +338,7 @@ func provideSuperdash(app core.App) { // call it in Register
 and Dark, at phone width, and with no records. Send each form with something wrong in it. If you set `allow`, sign in as
 someone it lets in and as someone it doesn't. The browser's console says when the security policy blocked something.
 
-**When a page fails,** the reason is in System > Logs, not in what the server prints: `GET /api/logs?filter=level>0` with a
+**When a page fails,** the reason is in Logs, not in what the server prints: `GET /api/logs?filter=level>0` with a
 superuser's token. It names the page's template, even when the error is in the `.ts` beside it.
 
 **In a Go test**, `pocketone.dev/ext/superdash/superdashtest` signs in, opens pages and sends their forms:

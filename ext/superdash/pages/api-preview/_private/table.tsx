@@ -11,7 +11,7 @@ export default ({ kind, rows }: Params) => {
     else (parts.at(-1) ?? parts[parts.push({ rows: [] }) - 1]).rows.push(r)
   }
   return <>{parts.map((part) => <>
-    {part.heading ? <h3>{part.heading}</h3> : ''}
+    {part.heading ? <h4>{part.heading}</h4> : ''}
     {ui.table({
       columns: [kind, 'Type', 'Description'],
       rows: part.rows.map((p) => [

@@ -1,5 +1,5 @@
 // Who a campaign goes to: a collection's records that match a filter, or the rows of a query.
-import { num, refused } from 'api'
+import { count, refused } from 'api'
 import { read, type Input } from 'inputs'
 import { tab } from '../../_private/campaign'
 import { op } from '../../_private/mail'
@@ -16,12 +16,12 @@ const named = (ctx: pages.Context, name: string) => collections(ctx).find((c) =>
 
 const values = ({ audience: a }: any) => ({ by: a?.sql ? 'sql' : 'filter', collection: a?.collection ?? '', filter: a?.filter ?? '', email_field: a?.email_field || 'email', sql: a?.sql ?? '' })
 const fields = (ctx: pages.Context, c: any): Input[] => [
-  { key: 'by', label: 'Choose people with', type: 'select', options: [{ value: 'filter', label: 'A collection and a filter' }, { value: 'sql', label: 'SQL' }] },
+  { key: 'by', label: 'Choose people from', type: 'select', options: [{ value: 'filter', label: 'A collection and a filter' }, { value: 'sql', label: 'An SQL query' }] },
   { key: 'collection', label: 'Collection', type: 'select', options: [...(c.audience?.collection ? [] : [{ value: '', label: 'Choose a collection' }]), ...collections(ctx).map((c) => ({ value: c.name, label: c.type === 'view' ? `${c.name} (view)` : c.name }))],
-    help: 'A collection or a view. A view can join and compute the data a campaign needs; its columns are {{record.column}}.' },
-  { key: 'filter', label: 'Filter', type: 'text', placeholder: 'verified = true', help: 'Same syntax as API rules. Empty is everyone.' },
-  { key: 'email_field', label: 'Email field', type: 'select', options: addresses(named(ctx, values(c).collection)).map((value) => ({ value })), help: 'Another collection starts with its own.' },
-  { key: 'sql', label: 'Read-only SELECT', type: 'code', help: 'It must return an email column. An id and any other column are {{record.column}}.' },
+    help: 'The message can use any of its fields, as {{record.field}}. A view can bring data together from several collections.' },
+  { key: 'filter', label: 'Filter', type: 'text', placeholder: 'verified = true', help: 'Written like an API rule. Leave it empty to send to everyone.' },
+  { key: 'email_field', label: 'Email field', type: 'select', options: addresses(named(ctx, values(c).collection)).map((value) => ({ value })) },
+  { key: 'sql', label: 'Query', type: 'code', code: 'sql', placeholder: 'SELECT email, name FROM users', help: 'A read-only SELECT with an email column. The message can use the others, as {{record.column}}.' },
 ]
 
 // The audience as chosen. Another collection has its own email field, and the old one's filter doesn't fit it.
@@ -47,8 +47,8 @@ export default tab('audience', {
     const { c } = ctx.data, { values: typed } = read(ctx, fields(ctx, c), values(c))
     try {
       const n = op(ctx, 'count', { audience: chosen(ctx, typed, c), transactional: c.transactional, topic: c.topic })
-      const sample = n.sample.length ? `: ${n.sample.join(', ')}${n.count > n.sample.length ? '…' : ''}` : ''
-      return { values: typed, result: { ok: true, message: `${num(n.count)} ${n.count === 1 ? 'recipient' : 'recipients'} (${num(n.suppressed)} suppressed)${sample}` } }
+      const sample = n.sample.length ? `${n.count > n.sample.length ? ', such as ' : ': '}${n.sample.join(', ')}` : ''
+      return { values: typed, result: { ok: true, message: `${count(n.count, 'recipient')}${sample}.${n.suppressed ? ` ${count(n.suppressed, 'address', 'addresses')} more ${n.suppressed === 1 ? 'matches, but is' : 'match, but are'} suppressed.` : ''}` } }
     } catch (e) {
       return { values: typed, result: { ok: false, message: refused(e).problem } }
     }

@@ -1,0 +1,31 @@
+/* The Billing pages' own parts. */
+
+/* What's left to set up: numbered steps, the ones that are done ticked off */
+.billing-steps{list-style:none;padding:0;margin:0 0 20px;max-width:720px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.billing-steps>li{display:flex;align-items:center;gap:14px;max-width:none;margin:0;padding:18px 20px;border-top:1px solid var(--line)}
+.billing-steps>li:first-child{border-top:0}
+.billing-steps .mark{width:26px;height:26px;border-radius:50%;background:var(--sunk);color:var(--muted);font-size:13px;font-weight:650;box-shadow:inset 0 0 0 1px var(--edge)}
+.billing-steps [aria-current] .mark{background:var(--accent);color:var(--on-accent);box-shadow:none}
+.billing-steps .finished .mark{background:color-mix(in oklab,var(--ok) 14%,var(--card));color:var(--ok);box-shadow:none}
+.billing-steps .text{flex:1;min-width:0}
+.billing-steps strong{display:block}
+.billing-steps .finished strong{font-weight:500;color:var(--muted)}
+.billing-steps p{margin:1px 0 0;color:var(--muted)}
+@media (max-width:760px){.billing-steps>li{flex-wrap:wrap;padding:16px}.billing-steps .button{margin-left:40px}}
+
+/* A second, quieter line in a table's cell */
+td .billing-more{display:block;margin-top:1px}
+
+/* What the processors say about a SKU's prices. The list has no room for their ids, or for
+   prices that only renew. */
+[data-prices]>div+div{margin-top:4px}
+td [data-prices] :is(code,.billing-name),td [data-prices]>.billing-old{display:none}
+article [data-prices]>div{padding:9px 0;border-top:1px solid var(--line)}
+article [data-prices]>div:first-child{border-top:0;padding-top:0}
+
+/* What a customer has, under their name */
+.billing-has{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.billing-has .badge{font-size:13px;min-height:24px;border-radius:12px;padding:0 10px}
+
+/* As wide as the form below it */
+.billing-form{max-width:720px}

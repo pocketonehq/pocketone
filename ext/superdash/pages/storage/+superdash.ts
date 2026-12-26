@@ -1,8 +1,9 @@
 export default {
   menu: [
     {
-      heading: 'System',
-      order: 70,
+      heading: 'Settings',
+      group: 'Server',
+      order: 20,
       tabs: [
         { label: 'File storage' },
       ],

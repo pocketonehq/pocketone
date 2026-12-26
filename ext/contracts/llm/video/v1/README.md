@@ -5,7 +5,7 @@ summary: "Make video from a prompt (and a first frame), as a job: start it, foll
 
 # llm.video/v1
 
-A model makes a video from a prompt (and a first frame). Like music, it's a job. Every call names its model as `provider/model`: a provider the app's admins added in AI → Providers, a slash, and
+A model makes a video from a prompt (and a first frame). Like music, it's a job. Every call names its model as `provider/model`: a provider the app's admins added in Settings → AI → Providers, a slash, and
 that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`, `Job`, the errors) are in
 [`types/llm/call/v1`](../../../types/llm/call/v1/README.md).
 

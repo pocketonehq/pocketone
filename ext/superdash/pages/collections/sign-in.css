@@ -1,3 +1,27 @@
+/* A collection's Sign-in tab and its pages. */
 textarea.code{field-sizing:content;min-height:42px;max-height:60vh}
-.provider{width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-right:8px;background:#fff;border-radius:5px;padding:2px}
-.placeholders{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+form.methods{padding-top:0}
+form.methods>.bar:last-of-type{margin-top:0!important}
+.more-of input[type=number]{max-width:160px}
+.method{margin:0 -24px;padding:16px 24px 18px;border-top:1px solid var(--line)}
+input+.method{border-top:0}
+.method>.check{margin-top:0;width:fit-content}
+.method>.check+.help{font-size:inherit;margin-top:2px}
+.more-of{margin:12px 0 0 36px}
+.more-of>:first-child,.more-of>:first-child>:first-child>.field>label,.more-of details>div .field>label{margin-top:0}
+.more-of>div+div,.more-of details>div+div{margin-top:14px}
+.more-of details{margin:0}
+.more-of>.group>legend{margin-bottom:2px}
+.providers{list-style:none;margin:0 0 12px;padding:0;border:1px solid var(--line);border-radius:var(--r)}
+.providers li{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;max-width:none;margin:0;padding:8px 12px;border-top:1px solid var(--line)}
+.providers li:first-child{border-top:0}
+.providers a{font-weight:500;text-decoration:none}
+.providers a:hover{text-decoration:underline}
+.providers .client{margin-left:auto;font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.provider{width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-right:4px;background:#fff;border-radius:5px;padding:2px}
+td .provider{margin-right:10px}
+.placeholders{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:8px}
+.redirect-url{margin:0 0 18px}
+.ends{list-style:none;padding:0}
+.ends li{margin:6px 0}
+@media (max-width:760px){.method{margin-inline:-16px;padding-inline:16px}.more-of{margin-left:0}.providers .client{margin-left:32px;max-width:100%;flex-basis:100%}}

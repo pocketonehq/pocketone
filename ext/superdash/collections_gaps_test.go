@@ -23,7 +23,7 @@ func TestRecordListColumns(t *testing.T) {
 	s.Add("things", map[string]any{"title": "One", "code": "secret-code"})
 	super, user := s.SignedIn(devusers.SuperuserEmail), s.SignedIn(devusers.UserEmail)
 	const at = "/_/collections/things"
-	s.Page(at, super, 200, []string{">code</a>", "secret-code", `value="code" checked`, `href="/_/api-preview/things"`}, []string{" hidden)"})
+	s.Page(at, super, 200, []string{">code</a>", "secret-code", `value="code" checked`, `href="/_/api-preview/things/list"`}, []string{" hidden</small>"})
 
 	var keep []string
 	for _, f := range c.Fields {
@@ -36,12 +36,12 @@ func TestRecordListColumns(t *testing.T) {
 		t.Fatalf("%d to %s, %v", res.StatusCode, res.Header.Get("Location"), res.Cookies())
 	}
 	chosen := superdashtest.After(super, res)
-	s.Page(at, chosen, 200, []string{">title</a>", "Columns (2 hidden)", `value="code">`}, []string{">code</a>", "secret-code", ">price</a>"})
-	s.Page(at+"?q=secret-code", chosen, 200, []string{"1 record<"}, nil) // still searched
+	s.Page(at, chosen, 200, []string{">title</a>", "2 hidden</small>", `value="code">`}, []string{">code</a>", "secret-code", ">price</a>"})
+	s.Page(at+"?q=secret-code", chosen, 200, []string{">1 record<"}, nil) // still searched
 
-	// none left but the id, then all again
+	// none left but the one that opens the record, then all again
 	res = s.Do("POST", at, url.Values{}, super)
-	s.Page(at, superdashtest.After(super, res), 200, []string{">id</a>"}, []string{">title</a>"})
+	s.Page(at, superdashtest.After(super, res), 200, []string{">title</a>"}, []string{">id</a>", ">created</a>"})
 	res = s.Do("POST", at, url.Values{"column": append(keep, "code", "price")}, super)
 	if len(res.Cookies()) != 1 || res.Cookies()[0].MaxAge >= 0 {
 		t.Errorf("the choice isn't forgotten: %v", res.Cookies())
@@ -108,6 +108,7 @@ func TestFilterWords(t *testing.T) {
 	if !slices.Equal(found, []string{"tagfalse", "tagstrue"}) {
 		t.Errorf("relations: %v", found)
 	}
+	s.Add("things", map[string]any{"title": "One"})
 	check(s, want{at, s.SignedIn(devusers.UserEmail), 404, nil, nil},
 		want{"/_/collections/things", super, 200, []string{`data-words="filter"`, "/collections/words."}, nil},
 		want{"/_/collections/things/rules", super, 200, []string{`data-words="rule"`, "/collections/words."}, nil},
@@ -127,12 +128,12 @@ func TestRecordFormExtras(t *testing.T) {
 	odd := `<section data-x="1"><custom-tag>&nbsp;é</custom-tag><script>1 < 2</script></section><tr>`
 	f := s.Form(add, super).Set("field.title", "One").Set("field.html", odd).Set("field.at.lon", "-119.8").Set("field.at.lat", "39.5").
 		Attach("field.docs", "a.txt", []byte("a")).Attach("field.docs", "b.txt", []byte("b")).Attach("field.docs", "c.txt", []byte("c"))
-	id := s.Saved(s.Send(add, super, f))
+	id := added(s, "things", s.Send(add, super, f))
 	at := "/_/collections/things/records/" + id
 	page := s.Page(at, super, 200, []string{`data-html="own"`, `data-css="/_/collections/editor.`, "data-json", `data-draft="` + c.Id + "/" + id + `"`,
 		"openstreetmap.org/?mlat=39.5&amp;mlon=-119.8", `data-copy="` + id + `"`, `/_/collections/things/download?id=` + id, `data-sort="file"`}, []string{"<custom-tag>"})
 	s.Page(add, super, 200, []string{`data-draft="` + c.Id + `/"`}, nil)
-	s.Page(add+"?from="+id, super, 200, nil, []string{"data-draft"})
+	s.Page(at+"/duplicate", super, 200, []string{"Files aren't copied"}, []string{"data-draft"})
 
 	// rich text the editor doesn't know stays as it is
 	s.Saved(s.Send(at, super, superdashtest.ReadForm(t, page).Set("field.title", "Two")))
@@ -204,7 +205,7 @@ func TestFieldOrder(t *testing.T) {
 	everyField(s)
 	super := s.SignedIn(devusers.SuperuserEmail)
 	const at = "/_/collections/things/schema"
-	s.Page(at, super, 200, []string{`data-sort="field"`, `form="order" name="field"`, "As JSON"}, nil)
+	s.Page(at, super, 200, []string{`data-sort="field"`, `form="order" name="field"`, "/_/collections/things/json"}, nil)
 	fields := s.Collection("things").Fields
 	id := func(name string) string { return fields.GetByName(name).GetId() }
 	s.Saved(s.Do("POST", at, url.Values{"action": {"order"}, "field": {id("price"), id("id"), id("title")}}, super))
@@ -218,7 +219,7 @@ func TestFieldOrder(t *testing.T) {
 	if err := s.App.Save(u); err != nil {
 		t.Fatal(err)
 	}
-	s.Page("/_/collections/users/schema", super, 200, []string{"github"}, []string{"keep me", u.AuthToken.Secret})
+	s.Page("/_/collections/users/json", super, 200, []string{"github"}, []string{"keep me", u.AuthToken.Secret})
 
 	s.App.Settings().Meta.HideControls = true
 	s.Page(at, super, 200, nil, []string{"data-sort", "Save the order"})
@@ -231,9 +232,9 @@ func TestDuplicateField(t *testing.T) {
 	c := everyField(s)
 	super := s.SignedIn(devusers.SuperuserEmail)
 	from := func(name string) string {
-		return "/_/collections/things/new-field?from=" + c.Fields.GetByName(name).GetId()
+		return "/_/collections/things/fields/" + c.Fields.GetByName(name).GetId() + "/duplicate"
 	}
-	s.Page("/_/collections/things/fields/"+c.Fields.GetByName("some").GetId(), super, 200, []string{`href="` + from("some") + `">`, "Duplicate"}, nil)
+	s.Page("/_/collections/things/fields/"+c.Fields.GetByName("some").GetId(), super, 200, []string{`href="` + from("some") + `"`, "Duplicate"}, nil)
 	s.Saved(s.Do("POST", from("some"), s.Form(from("some"), super).With(), super))
 	c = s.Collection("things")
 	got, was := c.Fields.GetByName("some_copy").(*core.SelectField), c.Fields.GetByName("some").(*core.SelectField)
@@ -241,7 +242,7 @@ func TestDuplicateField(t *testing.T) {
 	if got.Id == was.Id || !slices.Equal(got.Values, was.Values) || got.MaxSelect != 3 || slices.Index(names, "some_copy") != slices.Index(names, "some")+1 {
 		t.Errorf("%v in %v", got, names)
 	}
-	check(s, want{from("id"), super, 404, nil, nil})
+	check(s, want{from("id"), super, 404, nil, nil}, want{"/_/collections/things/fields/nope/duplicate", super, 404, nil, nil})
 	s.Page("/_/collections/things/new-field?type=file", super, 200, []string{`data-add-to="option.mimeTypes"`, "application/pdf"}, nil)
 }
 

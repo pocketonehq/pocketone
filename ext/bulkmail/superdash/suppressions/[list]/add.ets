@@ -1,6 +1,6 @@
-<% const ui = require('ui'), { listHref } = require('../../_private/lists') -%>
+<% const ui = require('ui') -%>
 <%- include('problem') %>
-<form method="post">
+<form method="post" data-unsaved>
 <%- include('inputs', { fields: data.fields, values: data.values, errors: data.errors }) %>
-<%- ui.buttons(ui.button({ label: data.list.name === 'topics' ? 'Unsubscribe' : 'Add address', primary: true }), ui.button({ label: 'Cancel', href: listHref(data.list) })) %>
+<%- ui.buttons(ui.button({ label: data.list.name === 'topics' ? 'Unsubscribe' : 'Add address', primary: true })) %>
 </form>

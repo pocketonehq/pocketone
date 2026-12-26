@@ -807,7 +807,7 @@ func TestOldAddresses(t *testing.T) {
 	s := superdashtest.New(t, nil)
 	super := s.SignedIn(devusers.SuperuserEmail)
 	for _, path := range []string{"collections/", "collections/users/?q=verified%3Dtrue&sort=-created", "collections/users/records/" + user(s).Id,
-		"collections/" + s.Collection("users").Id + "/", "logs/?q=x&superusers=1", "application/", "mail/", "storage/", "backups/", "crons/", "schema/export", "schema/import", "sql/", "login/forgot"} {
+		"collections/" + s.Collection("users").Id + "/", "logs/?q=x&superusers=1", "application/", "mail/", "storage/", "backups/", "crons/", "schema/export", "schema/export/import", "sql/", "login/forgot"} {
 		s.Page(superdash.HomePath+path, super, 200, nil, nil)
 	}
 }

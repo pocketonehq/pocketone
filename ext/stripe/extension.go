@@ -3,7 +3,7 @@
 //
 //	extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}, nil, nil)
 //
-// Its settings (secret key, webhook signing secret, Managed Payments) are on Billing → Stripe.
+// Its settings (secret key, webhook signing secret, Managed Payments) are on Settings > Billing > Stripe.
 package stripe
 
 import (
@@ -91,7 +91,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 // settingsName is where the settings live in the app's key-value store.
 const settingsName = "_stripe/settings"
 
-// Settings are Stripe's settings, edited on Billing → Stripe.
+// Settings are Stripe's settings, edited on Settings > Billing > Stripe.
 type Settings struct {
 	// SecretKey is the API key (sk_live_..., sk_test_..., or a restricted rk_ key).
 	SecretKey string `json:"secretKey"`

@@ -2,7 +2,7 @@ import { home, list, parents, running, typed } from './_private/backups'
 
 export const load = (ctx: pages.Context) => {
   ctx.meta('title', 'New backup')
-  return { parents, name: '', error: '' }
+  return { parents, name: '', error: '', filesElsewhere: ctx.app.settings().s3.enabled }
 }
 
 // The API answers once the backup is made, which can take longer than a browser, a proxy or the app's JS limits wait. So

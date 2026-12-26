@@ -1,0 +1,52 @@
+/* The home page */
+.home{max-width:1080px}
+.home .cards{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+.home article{height:100%;margin:0}
+.home article h2{margin:0 0 10px}
+.home h2 a{text-decoration:none}
+.home h2 a:hover{text-decoration:underline}
+.home h2 .icon{color:var(--muted);margin-right:4px}
+.home article ul{list-style:none;margin:0;padding:0}
+
+.home .todo{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;box-shadow:var(--shadow);padding:14px 18px 10px;margin:0 0 16px}
+.home .todo h2{margin:0 0 4px}
+.home .todo ul{list-style:none;margin:0;padding:0}
+.home .todo li{max-width:none;margin:0}
+.home .todo .bar{display:block;position:relative;margin:0;padding:5px 0 5px 24px}
+.home .todo .icon{position:absolute;left:0;top:9px;width:14px;height:14px;color:var(--faint)}
+.home .todo small{margin-left:10px}
+.home .todo a{font-weight:550;text-decoration:none}
+.home .todo a:hover{text-decoration:underline}
+
+/* a card's numbers are in its box, without one of their own */
+.home article .stats{margin:0;gap:8px 28px;border:0;box-shadow:none;background:none}
+.home article .stats .stat:nth-child(n){flex:none;min-width:0;padding:0;border:0}
+.home .stat a{text-decoration:none}
+.home .stat a:hover{text-decoration:underline}
+
+/* a card's rows: a link, and what's known about it on the right */
+.home .rows li{display:flex;align-items:baseline;gap:12px;max-width:none;margin:0;padding:6px 0;border-top:1px solid var(--line)}
+.home .rows li:first-child{border-top:0;padding-top:0}
+.home .rows li:last-child{padding-bottom:0}
+.home .rows li>:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home .rows li>:first-child a{font-weight:500;text-decoration:none}
+.home .rows li>:first-child a:hover{text-decoration:underline}
+.home .rows li>:last-child{flex:none;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* the collections beside the newest records */
+.home .halves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:20px 44px}
+.home .halves h3{margin:-29.5px 0 10px;font-size:15px;line-height:1.3}
+
+/* requests and errors, an hour in each bar */
+.home .day{display:block;width:100%;height:90px;margin:14px 0 0;border-bottom:1px solid var(--line)}
+.home .hit{fill:transparent}.home .day g:hover .hit{fill:var(--line)}
+.home .ok{fill:var(--accent)}.home .bad{fill:var(--err)}
+.home .ends{display:flex;justify-content:space-between;margin:6px 0 0;max-width:none;font-size:12.5px;color:var(--muted)}
+.home .key{display:flex;flex-wrap:wrap;gap:2px 20px;margin:0;max-width:none;color:var(--muted)}
+.home .key strong{color:var(--fg);font-variant-numeric:tabular-nums}
+.home .key svg{width:9px;height:9px;margin-right:6px}
+
+@media (max-width:860px){
+.home .todo small{display:block;margin:0}
+.home .halves h3{margin-top:0}
+}

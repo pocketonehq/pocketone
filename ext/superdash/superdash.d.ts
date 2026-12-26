@@ -6,11 +6,33 @@ declare namespace superdash {
     menu?: MenuItem[] | ((ctx: pages.Context) => MenuItem[]);
     /** Whether the signed-in account may open the folder's pages and see it in the sidebar. Default: superusers only. */
     allow?: (ctx: pages.Context) => boolean;
+    /** What the folder puts on the dashboard's home page, for the accounts that may open its pages. */
+    home?: (ctx: pages.Context) => HomeCard | HomeCard[] | undefined;
+  }
+
+  /** A card on the home page. */
+  interface HomeCard {
+    title: string;
+    /** The page in the folder its title opens: `''` is the index. It can have a query. */
+    path?: string;
+    /** Set from path. */
+    href?: string;
+    /** Lower first. Default 100. */
+    order?: number;
+    /** Something that needs doing: a line in the list at the top of the page instead of a card. The title links to path, and content says why. */
+    todo?: boolean;
+    /** As wide as the page, for a chart or a table. */
+    wide?: boolean;
+    /** Made of the kit's components (`require('ui')`). */
+    content: Content;
   }
 
   /** An item in the sidebar, which folders can share: each adds its own tabs. */
   interface MenuItem {
-    /** The item's name: `Mail`, `Billing`, `System`, ..., or one of your own, which goes last under Features. */
+    /**
+     * The item's name: `Mail`, `Billing`, ..., or one of your own, which goes last under Features. `Settings` is for pages
+     * that set something up: it lists them by group.
+     */
     heading: string;
     /**
      * The item's icon: a Lucide name such as `shopping-bag` (search them at /_/kit/icons), or the `<svg>` of your own.
@@ -19,6 +41,12 @@ declare namespace superdash {
     icon?: string;
     /** Where these tabs go among the item's: lower first. Default 100. */
     order?: number;
+    /**
+     * In Settings, the group these pages are listed in: `App` (the default), `Access`, `Mail`, `AI`, `Billing`,
+     * `Search engines`, `Server`, or one of your own. An item with a group of the same name links to it.
+     */
+    group?: string;
+    /** Without any, the folder's pages belong to the item but are only reached from its others. */
     tabs: { label: string; /** The page in the folder. Default: its index. */ path?: string }[];
   }
 
@@ -58,6 +86,8 @@ declare namespace superdash {
     muted(...content: Content[]): Html;
     /** A name as code writes it, such as a field's or a file's. */
     mono(text: Content): Html;
+    /** What a page is for, in a sentence or two under its title. Most pages need none. */
+    lead(...content: Content[]): Html;
     /** A row of buttons. */
     buttons(...content: Content[]): Html;
     /** A row above a table or a list: a search box, selects, buttons. `ui.spacer` pushes what follows to the right. */
@@ -91,8 +121,12 @@ declare namespace superdash {
     file(o: Control): Html;
     /** A password, key or token. It's never sent back to the page: saved says there is one. */
     secret(o: Control & { saved?: boolean }): Html;
-    /** A search box that sends the page's address again with ?q=. clear is where to go without the search. Inputs after the options are filters sent with it. */
+    /** A search box that sends the page's address again with ?q=. clear is where to go without the search. Inputs after the options are filters beside it: choosing one searches. */
     search(o: Attrs & { value?: string; name?: string; label?: string; placeholder?: string; clear?: string; fields?: { [name: string]: any } }, ...filters: Content[]): Html;
+    /** Filters behind a button, for `ui.search`: several, or ones to type in. on is how many are in use. */
+    filters(o: { on?: number; label?: string }, ...inputs: Content[]): Html;
+    /** What can be done with a table's ticked rows, below it in the same form. It's there once one is ticked. */
+    selected(...content: Content[]): Html;
     /**
      * A table in a frame that scrolls sideways. empty is what to say without rows; select adds boxes to tick rows with
      * (a row's id is the value); body is the attributes of its `<tbody>`.
@@ -108,13 +142,15 @@ declare namespace superdash {
     notice(tone: Tone, ...content: Content[]): Html;
     /** A box around things that belong together. */
     card(title: Content, ...content: Content[]): Html;
+    /** Cards side by side, as many as fit. */
+    cards(...content: Content[]): Html;
     /** A number with its name, and a note under it. `ui.stats` puts several side by side. */
     stat(label: Content, value: Content, note?: Content): Html;
     stats(...content: Content[]): Html;
     /** Something that opens when its line is clicked. */
     details(summary: Content, ...content: Content[]): Html;
     /** A button that opens a list of buttons: the less usual things to do. It works without scripts. */
-    menu(o: { label?: Content; icon?: string; title?: string }, ...items: Content[]): Html;
+    menu(o: { label?: Content; icon?: string; title?: string; primary?: boolean }, ...items: Content[]): Html;
     /** A value with a button that copies it, such as an id. */
     copy(value: string, label?: string): Html;
     /** Code or other text as it's written, with a button to copy it. lang ('json', 'sql', 'filter', 'html') colors it. */

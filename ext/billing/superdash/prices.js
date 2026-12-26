@@ -1,5 +1,6 @@
 // Each "Check prices" link asks the processors about one SKU: when the page opens, and again when it's clicked. The
-// link's page has the answer in its data-prices, which goes in the data-prices beside the link.
+// link's page has the answer in its data-prices, which goes in the data-prices beside the link. A data-quiet link is
+// only for browsers without scripts, so it goes once this runs.
 {
   const check = async (link) => {
     const here = link.parentElement.querySelector('[data-prices]')
@@ -13,6 +14,7 @@
   }
   for (const link of document.querySelectorAll('[data-check]')) {
     link.addEventListener('click', (e) => { e.preventDefault(); check(link) })
+    link.hidden = link.dataset.quiet !== undefined
     check(link)
   }
 }

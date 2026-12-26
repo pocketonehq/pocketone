@@ -30,7 +30,7 @@ replaces, not code in this extension.
 **Waits on:** the host half above.
 
 Register vacuum in every instance on a multisite host (a standard member, or an extra on the host's set) so its
-System → Database size page shows the host's schedule and status. `extkit.HostProvides` already makes it read-only when the host provides
+Database → Size page shows the host's schedule and status. `extkit.HostProvides` already makes it read-only when the host provides
 `vacuum/v1`; registering it before a host provider exists would give instances' admins a setting instead.
 
 ## PocketHost on this extension

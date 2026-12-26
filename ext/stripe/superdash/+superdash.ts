@@ -1,7 +1,8 @@
 export default {
   menu: [
     {
-      heading: 'Billing',
+      heading: 'Settings',
+      group: 'Billing',
       order: 20,
       tabs: [
         { label: 'Stripe' },

@@ -4,7 +4,7 @@ import { below, bucket, href, root, tell } from 'buckets'
 export default {
   load(ctx) {
     const b = bucket(ctx)
-    return below(ctx, b, 'Delete bucket', { label: 'Settings', href: href(b.name, 'settings') })
+    return below(ctx, b, 'Delete bucket')
   },
   post(ctx) {
     const { b } = ctx.data

@@ -7,8 +7,8 @@ const form = (t: any): Form => ({
   record: t,
   values: (t) => ({ name: t.name, description: t.description }),
   fields: () => [
-    { key: 'name', label: 'Name', type: 'text', required: true, help: 'A renamed topic keeps its campaigns, mail templates and unsubscribes.' },
-    { key: 'description', label: 'Description', type: 'text', help: 'Readers see it on their preferences page.' },
+    { key: 'name', label: 'Name', type: 'text', required: true, help: 'Renaming it keeps its campaigns and unsubscribes.' },
+    { key: 'description', label: 'Description', type: 'text', help: 'Readers see it where they choose their topics.' },
   ],
   body: (_, typed) => typed,
 })

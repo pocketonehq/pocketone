@@ -137,8 +137,8 @@ func TestSignInSuperusers(t *testing.T) {
 	s := superdashtest.New(t, nil)
 	super := s.SignedIn(devusers.SuperuserEmail)
 	const at = "/_/collections/_superusers/sign-in"
-	check(s, want{at, super, 200, []string{"only have it together"}, []string{"OAuth2 providers", "oauth2.enabled"}},
-		want{at + "/new-provider", super, 404, nil, nil}, want{at + "/providers/google", super, 404, nil, nil},
+	check(s, want{at, super, 200, []string{"only have it together"}, []string{"Add provider", "oauth2.enabled"}},
+		want{at + "/providers", super, 404, nil, nil}, want{at + "/providers/google", super, 404, nil, nil},
 		want{at + "/tokens", super, 200, []string{"Password reset"}, []string{"Email verification"}}, want{at + "/tokens/verificationToken", super, 404, nil, nil})
 	v := s.Form(at, super).With("otp.enabled", "on")
 	v.Del("passwordAuth.enabled")
@@ -146,7 +146,7 @@ func TestSignInSuperusers(t *testing.T) {
 	v.Set("mfa.duration", "300")
 	res := s.Do("POST", at, v, super)
 	s.Saved(res)
-	check(s, want{at, superdashtest.After(super, res), 200, []string{"PocketBase keeps", "Sign in with a password", "Ask for two different methods"}, nil})
+	check(s, want{at, superdashtest.After(super, res), 200, []string{"PocketBase keeps &#34;Password&#34; on and &#34;Multi-factor authentication (MFA)&#34; on"}, nil})
 	if c := s.Collection("_superusers"); !c.PasswordAuth.Enabled || !c.MFA.Enabled || !c.OTP.Enabled {
 		t.Errorf("%v %v %v", c.PasswordAuth, c.MFA, c.OTP)
 	}
@@ -169,11 +169,11 @@ func TestSignInProviders(t *testing.T) {
 		}
 		return p
 	}
-	check(s, want{signInAt + "/new-provider", super, 200, []string{"/sign-in/providers/google", "/sign-in/providers/oidc3"}, nil},
-		want{signInAt + "/new-provider?q=git+Hub", super, 200, []string{"/providers/github"}, []string{"/providers/google"}},
-		want{signInAt + "/new-provider?q=zzz", super, 200, []string{"No providers found"}, nil},
+	check(s, want{signInAt + "/providers", super, 200, []string{"/sign-in/providers/google", "/sign-in/providers/oidc3"}, nil},
+		want{signInAt + "/providers?q=git+Hub", super, 200, []string{"/providers/github"}, []string{"/providers/google"}},
+		want{signInAt + "/providers?q=zzz", super, 200, []string{"No providers found"}, nil},
 		want{at("google"), super, 200, []string{"/api/oauth2-redirect</code>"}, nil},
-		want{at("nope"), super, 404, nil, nil}, want{at("google"), user, 404, nil, nil}, want{signInAt + "/new-provider", user, 404, nil, nil})
+		want{at("nope"), super, 404, nil, nil}, want{at("google"), user, 404, nil, nil}, want{signInAt + "/providers", user, 404, nil, nil})
 
 	// the first one turns OAuth2 on
 	page := s.Refused(save("google", "clientId", "kept <id>"), `id="clientSecret-error"`)

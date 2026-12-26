@@ -1,13 +1,19 @@
-<% const { bucketState, href } = require('buckets'), { num, size } = require('api'), State = require('state'), ui = require('ui') -%>
-<% slot('actions', () => { %><%- ui.button({ label: 'New bucket', icon: 'plus', primary: true, href: '/_/llm-search/new' }) %><% }) -%>
-<p>The content your app searches and grounds its AI answers in, in buckets. Your app can make the ones it needs.</p>
-<div data-load="/_/llm-search/notice"></div>
+<% const { bucketState, href, tryHref, waiting } = require('buckets'), { num, size } = require('api'), State = require('state'), ui = require('ui'), { buckets, model } = data -%>
+<% if (!buckets.length) { -%>
+<%- ui.empty({ title: 'No buckets yet.', text: 'A bucket holds content your app can search, and that its AI answers can draw on. Your app can also make the ones it needs.', icon: 'library' }, ui.button({ label: 'New bucket', icon: 'plus', primary: true, href: '/_/llm-search/new', 'data-panel': true })) %>
+<% } else { -%>
+<% slot('actions', () => { %><% if (buckets.some((b) => b.documents)) { %><%- ui.button({ label: 'Try it', icon: 'search', href: tryHref('search') }) %><% } %>
+<%- ui.button({ label: 'New bucket', icon: 'plus', primary: true, href: '/_/llm-search/new', 'data-panel': true }) %><% }) -%>
+<%- ui.lead('The content your app searches, and that its AI answers draw on, in buckets.') %>
+<% if (buckets.some(waiting)) { %><div data-load="/_/llm-search/notice"></div><% } -%>
 <%- ui.table({
-  columns: ['Bucket', 'Made by', { label: 'Sources', numeric: true }, { label: 'Documents', numeric: true }, { label: 'Size', numeric: true, nowrap: true }, 'Status'],
-  rows: data.buckets.map((b) => [
-    [ui.link(b.title || b.name, href(b.name)), b.title && b.title !== b.name ? [' ', ui.mono(b.name)] : '', b.description ? [ui.html('<br>'), ui.muted(b.description)] : ''],
-    b.owner, num(b.sources), num(b.documents), size(b.bytes), State(bucketState(b)),
+  columns: ['Bucket', { label: 'Documents', numeric: true }, 'Status'],
+  rows: buckets.map((b) => [
+    [ui.link(b.title || b.name, href(b.name)), b.title && b.title !== b.name ? [' ', ui.mono(b.name)] : '',
+      b.description || b.owner ? [ui.html('<br>'), ui.muted([b.description, b.owner && 'Made by ' + b.owner].filter(Boolean).join(' · '))] : ''],
+    [num(b.documents), b.bytes ? [ui.html('<br>'), ui.muted(size(b.bytes))] : ''], State(bucketState(b)),
   ]),
-  empty: ui.empty({ title: 'No buckets yet.', icon: 'library' }, ui.button({ label: 'New bucket', icon: 'plus', href: '/_/llm-search/new' })),
 }) %>
+<p class="help"><% if (model) { %>Embedded with <code><%= model %></code>. <% } %><%- ui.link(model ? 'Change the model' : 'Choose the embedding model', '/_/llm-search/model', { 'data-panel': true }) %></p>
 <script src="<%= asset('/llm-search/live.js') %>" defer></script>
+<% } -%>

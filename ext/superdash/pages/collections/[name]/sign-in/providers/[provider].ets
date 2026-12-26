@@ -1,4 +1,6 @@
 <% const { href } = require('../../../_private/records'); const { c, name, isNew, values, errors } = data, ui = require('ui') -%>
+<% if (!isNew) slot('actions', () => { %><%- ui.menu({ title: 'More' }, ui.button({ label: 'Remove provider', icon: 'trash-2', danger: true, href: href(c, 'sign-in', 'providers', name, 'delete') })) %><% }) -%>
+<link rel="stylesheet" href="<%= asset('/collections/sign-in.css') %>">
 <%- include('problem') %>
 <% if (data.move) { const { from, to, linked, filter, secret, confirm } = data.move -%>
 <div role="alert">
@@ -8,9 +10,9 @@
 <%- include('confirm', { form: 'edit', value: confirm, button: 'Save and change the server' }) %>
 </div>
 <% } -%>
-<p>Register this redirect URL with the provider: <%- ui.copy(ctx.app.settings().meta.appURL.replace(/\/$/, '') + '/api/oauth2-redirect') %></p>
+<p class="redirect-url">Register this redirect URL with the provider:<br><%- ui.copy(ctx.app.settings().meta.appURL.replace(/\/$/, '') + '/api/oauth2-redirect') %></p>
 <form method="post" class="settings" id="edit" data-unsaved>
 <input type="hidden" name="was" value="<%= data.was %>">
 <%- include('inputs', { fields: data.fields, values, errors }) %>
-<%- ui.buttons(ui.button({ label: isNew ? 'Add provider' : 'Save', primary: true }), isNew ? '' : ui.button({ label: 'Remove provider', icon: 'trash-2', href: href(c, 'sign-in', 'providers', name, 'delete') })) %>
+<%- ui.buttons(ui.button({ label: isNew ? 'Add provider' : 'Save', primary: true })) %>
 </form>

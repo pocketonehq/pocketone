@@ -5,7 +5,7 @@
 //	extkit.Setup(app, []extkit.Extension{kv.New(), settings.New(), bulkmail.New(bulkmail.Config{}), ses.New(ses.Config{})}, nil, nil)
 //
 // Its endpoint is mail.feedback.ses/v1 (POST /api/_c/mail.feedback.ses/v1/sns); its settings (the SNS topics it
-// accepts, the API URL) are on Mail → Amazon SES.
+// accepts, the API URL) are on Settings → Mail → Amazon SES.
 package ses
 
 import (

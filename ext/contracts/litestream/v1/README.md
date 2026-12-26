@@ -21,7 +21,7 @@ A wire contract ([litestream.go](litestream.go)).
 `Restore` answers `422 no_history` for a moment from before the history starts (the message says when that is) and
 `409 busy` while another restore runs. Only superusers may call either.
 
-- **Dashboard:** System → Point-in-time restore.
+- **Dashboard:** Backups → Point-in-time restore.
 - **CLI:** `pocketone remote litestream status`, `pocketone remote litestream restore --at -2h`.
 - **Go:** `litestreamv1.Contract.Must(app).Restore(ctx, auth, litestreamv1.RestoreInput{At: t})`, or
   `litestreamv1.NewClient(url, token, http)` from outside.

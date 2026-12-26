@@ -59,7 +59,7 @@ func (bm *BulkMail) Reporting(ctx context.Context) Reporting {
 }
 
 // errNoReporting: campaigns wait for bounce reporting unless the superuser said to send without it.
-var errNoReporting = errors.New("bounce reporting isn't verified yet: follow the setup link on Mail → Bulk mail settings and send a test bounce, " +
+var errNoReporting = errors.New("bounce reporting isn't verified yet: follow the setup link on Settings → Mail → Bulk mail and send a test bounce, " +
 	"or tick \"Send without bounce reporting\" there")
 
 // checkReporting refuses a campaign that isn't transactional while no source has verified bounce reporting.

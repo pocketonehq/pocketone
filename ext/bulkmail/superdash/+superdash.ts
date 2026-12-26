@@ -1,3 +1,5 @@
+import home from './_private/home'
+
 export default {
   menu: [
     {
@@ -8,8 +10,16 @@ export default {
         { label: 'Templates', path: 'templates' },
         { label: 'Topics', path: 'topics' },
         { label: 'Suppressions', path: 'suppressions' },
-        { label: 'Bulk mail settings', path: 'settings' },
+      ],
+    },
+    {
+      heading: 'Settings',
+      group: 'Mail',
+      order: 20,
+      tabs: [
+        { label: 'Bulk mail', path: 'settings' },
       ],
     },
   ],
+  home,
 } satisfies superdash.Options

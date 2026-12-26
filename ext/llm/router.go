@@ -20,7 +20,7 @@ import (
 )
 
 // router sends each call to the provider its model names, with the app's settings read on every call (so a save in
-// AI → Providers applies at once).
+// Settings → AI → Providers applies at once).
 type router struct {
 	app core.App
 
@@ -82,7 +82,7 @@ func (r *router) resolve(kind, ref string) (target, error) {
 	p, ok := s.provider(name)
 	if !ok {
 		return target{}, &extkit.Error{Code: llmcalltypesv1.ErrUnknownModel.Code, Status: 400,
-			Message: fmt.Sprintf("model %q: no provider named %q in AI → Providers", ref, name)}
+			Message: fmt.Sprintf("model %q: no provider named %q in Settings → AI → Providers", ref, name)}
 	}
 	d, err := newDriver(p)
 	if err != nil {
@@ -96,7 +96,7 @@ var errNoNext = &extkit.Error{Code: llmcalltypesv1.ErrLimit.Code, Status: llmcal
 	Message: "a limits handler ($llm.onCall) didn't call e.next(), so the call was refused"}
 
 // begin starts a billable call: it works out whom the call is for (the subject its context carries, else the auth
-// record a request came with), runs the OnCall hook (custom handlers, then the limits in AI → Limits), and resolves
+// record a request came with), runs the OnCall hook (custom handlers, then the limits in Settings → AI → Limits), and resolves
 // the model the handlers settled on. in points to the operation's input, which handlers may change. A refused call
 // gets a ledger row saying why and never reaches the provider.
 func (r *router) begin(ctx context.Context, a extkit.Auth, kind, op, ref string, in any) (target, error) {
@@ -128,7 +128,7 @@ func (r *router) begin(ctx context.Context, a extkit.Auth, kind, op, ref string,
 	return t, nil
 }
 
-// limitsHandler is the limits in AI → Limits as an OnCall handler.
+// limitsHandler is the limits in Settings → AI → Limits as an OnCall handler.
 func (r *router) limitsHandler(e *llmc.CallEvent) error {
 	s, err := r.settings()
 	if err != nil {

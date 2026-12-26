@@ -23,16 +23,29 @@ import (
 	"pocketone.dev/ext/superdash/superdashtest"
 )
 
-// listed is a fake whose prices are in a collection, like the real processors'. down makes every call to it fail.
+// listed is a fake whose prices are in a collection, like the real processors'. down makes every call to it fail, and
+// off is one without its keys.
 type listed struct {
 	*fakeProc
-	down bool
+	table     paymentsv1.SKUTable
+	down, off bool
 }
 
-func (p *listed) SKUs(ctx context.Context) (paymentsv1.SKUList, error) {
-	l, err := p.fakeProc.SKUs(ctx)
-	l.Collection = billing.EventsCollection // any that exists
-	return l, err
+func (p *listed) PriceFor(ctx context.Context, in paymentsv1.SKURef) (paymentsv1.PriceRef, error) {
+	return p.table.PriceFor(ctx, in)
+}
+func (p *listed) SKUFor(ctx context.Context, in paymentsv1.PriceRef) (paymentsv1.SKURef, error) {
+	return p.table.SKUFor(ctx, in)
+}
+func (p *listed) SKUs(ctx context.Context) (paymentsv1.SKUList, error) { return p.table.SKUs(ctx) }
+func (p *listed) SetSKU(ctx context.Context, in paymentsv1.SKUPrice) (paymentsv1.SKUPrice, error) {
+	return p.table.SetSKU(ctx, in)
+}
+
+func (p *listed) Info(ctx context.Context) (paymentsv1.Info, error) {
+	info, err := p.fakeProc.Info(ctx)
+	info.Configured = !p.off
+	return info, err
 }
 
 func (p *listed) Cancel(ctx context.Context, in paymentsv1.CancelInput) (paymentsv1.Subscription, error) {
@@ -42,11 +55,26 @@ func (p *listed) Cancel(ctx context.Context, in paymentsv1.CancelInput) (payment
 	return p.fakeProc.Cancel(ctx, in)
 }
 
-func (p *listed) Name() string              { return "fake" }
+func (p *listed) Name() string              { return p.name }
 func (*listed) Contracts() extkit.Contracts { return fakeExt{}.Contracts() }
 func (p *listed) Register(app core.App, _ extkit.Config) error {
+	p.table = paymentsv1.SKUTable{App: app, Spec: paymentsv1.SKUTableSpec{Processor: p.name, Collection: "_" + p.name + "_skus", ID: "pbc_" + p.name + "_skus",
+		PriceField: "price_id", PriceHelp: "The price id (sub_...)."}}
 	paymentsv1.Contract.Provide(app, p)
 	return nil
+}
+
+// start adds what the extensions add when the app starts, which the test app already did, and the processors' prices.
+func start(t *testing.T, s *superdashtest.Site, procs ...*listed) {
+	t.Helper()
+	if err := s.App.OnBootstrap().Trigger(&core.BootstrapEvent{App: s.App}, func(*core.BootstrapEvent) error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range procs {
+		if err := paymentsv1.CreateSKUTable(s.App, p.table.Spec); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 type dash struct {
@@ -63,10 +91,7 @@ func newDash(t *testing.T) *dash {
 	t.Helper()
 	p := &listed{fakeProc: newFake("fake")}
 	s := superdashtest.New(t, nil, kv.New(), access.New(), settings.New(), p, billing.New(billing.Config{}))
-	// Billing adds its settings section when the app starts, which the test app already did
-	if err := s.App.OnBootstrap().Trigger(&core.BootstrapEvent{App: s.App}, func(*core.BootstrapEvent) error { return nil }); err != nil {
-		t.Fatal(err)
-	}
+	start(t, s, p)
 	s.Add(billing.SKUsCollection, map[string]any{"key": "pro", "name": "Pro <1>", "kind": "subscription", "grants": map[string]int{"instances": 1}, "active": true})
 	s.Add(billing.SKUsCollection, map[string]any{"key": "lifetime", "kind": "order", "grants": map[string]int{"instances": 2}})
 	for _, pr := range []paymentsv1.SKUPrice{{SKU: "pro", Price: "sub_pro", Sells: true}, {SKU: "lifetime", Price: "sub_wrong", Sells: true}} {
@@ -118,10 +143,23 @@ func TestSuperdashOverview(t *testing.T) {
 	if _, err := d.event("gone"); err == nil {
 		t.Fatal("an unknown subscription was read")
 	}
-	d.Page("/_/billing/", d.super, 200, []string{`<strong>Fake</strong></dt><dd><span class="badge ok">Ready</span> <span class="badge info">takes checkouts</span> <span class="badge warn">test mode</span></dd>`, `<a href="/_/billing/customers?status=active">Active</a></span><strong>1</strong>`,
-		`<a href="/_/billing/customers?status=past_due">Past due</a></span><strong>0</strong>`, `href="` + d.at + `">buyer@example.com</a>`, "no such subscription"}, []string{"None lately", "not set up"})
+	d.Page("/_/billing/", d.super, 200, []string{`<a href="/_/billing/customers?status=active">Active</a></span><strong>1</strong>`,
+		"Needs attention", `<a href="/_/billing/events?errors=on">Webhook errors this week</a>`, "no such subscription", `href="` + d.at + `">buyer@example.com</a>`},
+		[]string{"Past due", "Trialing", "billing-steps", "check out yet"})
+
+	// what's wrong is only there when something is
+	d.proc.subs["s1"] = paymentsv1.Subscription{ID: "s1", Price: "sub_pro", Quantity: 1, Status: paymentsv1.PastDue}
+	if _, err := d.event("s1"); err != nil {
+		t.Fatal(err)
+	}
+	d.Page("/_/billing/", d.super, 200, []string{`<a href="/_/billing/customers?status=past_due">Past due</a>`}, nil)
+
+	// with sales, a processor that lost its keys is one line and not the whole page
+	d.proc.off = true
+	d.Page("/_/billing/", d.super, 200, []string{"New customers can&#39;t check out yet", `<a href="/_/billing/settings">connect a payment processor</a>`, "Latest changes"}, []string{"billing-steps"})
+	d.proc.off = false
 	user := d.SignedIn(devusers.UserEmail)
-	for _, p := range []string{"", "customers", "skus", "skus/new", "events", "settings", "settings/reconcile"} {
+	for _, p := range []string{"", "customers", "customers/grant", "skus", "skus/new", "events", "settings", "settings/reconcile"} {
 		d.Page("/_/billing/"+p, user, 404, nil, []string{"buyer@example.com"})
 	}
 	d.Page(d.at, user, 404, nil, []string{"buyer@example.com"})
@@ -132,29 +170,74 @@ func TestSuperdashEmpty(t *testing.T) {
 	t.Parallel()
 	s := superdashtest.New(t, nil, kv.New(), access.New(), billing.New(billing.Config{}))
 	super := s.SignedIn(devusers.SuperuserEmail)
-	s.Page("/_/billing/", super, 200, []string{"No payment processor is installed", "No items.", "None lately."}, nil)
-	s.Page("/_/billing/customers?q=x", super, 200, []string{"No items match."}, nil)
-	s.Page("/_/billing/skus", super, 200, []string{"No SKUs yet."}, []string{"prices.js"})
-	s.Page("/_/billing/events", super, 200, []string{"No webhook events yet."}, nil)
-	s.Page("/_/billing/settings", super, 200, []string{"None installed.", "Settings need the Settings extension"}, []string{"<fieldset"})
+	s.Page("/_/billing/", super, 200, []string{"Connect a payment processor", "Add a processor extension", "Add something to sell"}, []string{"Choose which one", "Latest changes", "Needs attention"})
+	s.Page("/_/billing/customers", super, 200, []string{"Nobody has bought anything yet."}, []string{`role="search"`, "Grant a SKU"})
+	s.Page("/_/billing/customers?q=x", super, 200, []string{"No customers match."}, nil)
+	s.Page("/_/billing/customers/grant", super, 404, nil, nil)
+	s.Page("/_/billing/skus", super, 200, []string{"Nothing to sell yet."}, []string{"prices.js"})
+	s.Page("/_/billing/skus/new", super, 200, []string{"Connect one"}, nil)
+	s.Page("/_/billing/events", super, 200, []string{"Nothing here yet."}, []string{`role="search"`, "Errors ("})
+	s.Page("/_/billing/settings", super, 200, []string{"No payment processor is installed.", "Settings need the Settings extension"}, []string{"<fieldset"})
+	s.Add(billing.SKUsCollection, map[string]any{"key": "pro", "kind": "subscription"})
+	s.Page("/_/billing/skus", super, 200, []string{">pro</a>", "Not on sale"}, []string{"New price"})
 }
+
+// The steps before the first sale, one after the other.
+func TestSuperdashSetup(t *testing.T) {
+	t.Parallel()
+	a, b := &listed{fakeProc: newFake("fake"), off: true}, &listed{fakeProc: newFake("new"), off: true}
+	s := superdashtest.New(t, nil, kv.New(), access.New(), settings.New(), named{a, "one"}, named{b, "two"}, billing.New(billing.Config{}))
+	start(t, s, a, b)
+	super := s.SignedIn(devusers.SuperuserEmail)
+	const at, conf = "/_/billing/", "/_/billing/settings"
+	current := func(title string, finished int) {
+		t.Helper()
+		page := s.Page(at, super, 200, nil, nil)
+		_, now, _ := strings.Cut(page, `aria-current="step"`)
+		if now, _, _ = strings.Cut(now, "</li>"); !strings.Contains(now, title) || strings.Count(page, `class="finished"`) != finished {
+			t.Fatalf("want %q after %d steps in\n%s", title, finished, page)
+		}
+	}
+	current("Connect a payment processor", 0)
+	s.Page(conf, super, 200, []string{`href="/_/new/" aria-label="Connect Fake"`, "webhook?provider=fake", "Not connected", "None: nobody can check out"}, []string{"Takes checkouts"})
+	b.off = false
+	current("Choose which one takes checkouts", 1)
+	s.Page(conf, super, 200, []string{`<span class="badge ok">Connected</span> <span class="badge warn">Test mode</span>`, "Fake (not connected)"}, []string{"aria-label=\"Connect"})
+	s.Saved(s.Do("POST", conf, s.Form(conf, super).With("checkoutProcessor", "new"), super))
+	current("Add something to sell", 2)
+	s.Add(billing.SKUsCollection, map[string]any{"key": "pro", "kind": "subscription", "active": true})
+	current("Give your SKU a price", 2)
+	if _, err := b.SetSKU(t.Context(), paymentsv1.SKUPrice{SKU: "pro", Price: "sub_1", Sells: true}); err != nil {
+		t.Fatal(err)
+	}
+	s.Page(at, super, 200, []string{"Nobody has bought anything yet.", "Everything is set up."}, []string{"billing-steps"})
+}
+
+// named is a second fake extension beside the first.
+type named struct {
+	*listed
+	name string
+}
+
+func (n named) Name() string { return n.name }
 
 func TestSuperdashCustomers(t *testing.T) {
 	t.Parallel()
 	d := newDash(t)
 	link := `href="` + d.at + `">buyer@example.com</a>`
 	for query, found := range map[string]bool{"": true, "?q=BUYER": true, "?q=s1": true, "?q=cus_1": true, "?q=" + d.buyer.Id: true,
-		"?status=active": true, "?status=ended": false, "?q=cus_1&status=active": true, "?q=%27%7C%7C1%3D1": false, "?q=nobody": false} {
+		"?status=active": true, "?status=ended": false, "?q=cus_1&status=active": true, "?q=pro": true, "?q=%27%7C%7C1%3D1": false, "?q=nobody": false} {
 		has, not := []string{link}, []string(nil)
 		if !found {
-			has, not = []string{"No items match."}, has
+			has, not = []string{"No customers match."}, has
 		}
 		d.Page("/_/billing/customers"+query, d.super, 200, has, not)
 	}
 	// someone with nothing yet is found too, to give them something
-	d.Page("/_/billing/customers?q="+devusers.UserEmail, d.super, 200, []string{"<h2>Accounts</h2>", ">" + devusers.UserEmail + "</a>", "No items match."}, nil)
+	d.Page("/_/billing/customers?q="+devusers.UserEmail, d.super, 200, []string{"<h2>Accounts that have bought nothing</h2>", ">" + devusers.UserEmail + "</a>"}, []string{"No customers match."})
+	d.Page("/_/billing/customers?q=buyer", d.super, 200, []string{link}, []string{"bought nothing"})
 
-	d.Page(d.at, d.super, 200, []string{"<span>instances</span><strong>3</strong>", "Cancel at period end", "Cancel now", "Change quantity", "Sync", "Refund", "2030-01-02 03:04:05",
+	d.Page(d.at, d.super, 200, []string{"<span>instances</span> <strong>3</strong>", "Cancel at period end", "Cancel now", "Change quantity", "Sync", "Refund", `>2030-01-02</td>`, `data-panel="small"`,
 		`href="/_/collections/` + d.buyer.Collection().Id + "/records/" + d.buyer.Id + `"`}, []string{">Resume<", ">Revoke<"})
 	d.Page("/_/billing/customers/users/nobody", d.super, 404, nil, nil)
 	d.Page("/_/billing/customers/nothing/nobody", d.super, 404, nil, nil)
@@ -166,7 +249,26 @@ func TestSuperdashCustomers(t *testing.T) {
 	if err := d.App.Delete(d.buyer); err != nil {
 		t.Fatal(err)
 	}
-	d.Page(d.at, d.super, 200, []string{"This account was deleted", "Cancel now"}, []string{"Grant a SKU", "Open record"})
+	d.Page(d.at, d.super, 200, []string{"This account was deleted", "Cancel now"}, []string{"Grant a SKU", "Open the account"})
+
+	// a grant has no email, so the list has the account's
+	user, err := d.App.FindAuthRecordByEmail("users", devusers.UserEmail)
+	if err != nil {
+		t.Fatal(err)
+	}
+	theirs := "/_/billing/customers/" + user.Collection().Id + "/" + user.Id
+	d.Page(theirs, d.super, 200, []string{"They have bought nothing yet.", "Grant a SKU"}, []string{"<table"})
+	const grant = "/_/billing/customers/grant"
+	d.Refused(d.post(grant, d.Form(grant, d.super).With("account", "nobody", "sku", "pro")), "No account has this email or id.")
+	page := d.Body(d.post(grant, d.Form(grant, d.super).With("account", devusers.UserEmail, "sku", "pro")))
+	if !strings.Contains(page, "They get instances 1 until you revoke it.") {
+		t.Fatalf("it didn't ask first:\n%s", page)
+	}
+	if to := d.post(grant, superdashtest.ReadForm(t, page).With("step", "grant")).Header.Get("Location"); to != theirs {
+		t.Fatalf("granted, and went to %q", to)
+	}
+	d.Page("/_/billing/customers", d.super, 200, []string{`href="` + theirs + `">` + devusers.UserEmail + "</a>", "Granted by hand"}, nil)
+	d.Page("/_/billing/customers?q="+devusers.UserEmail, d.super, 200, []string{"Granted by hand"}, []string{"bought nothing"})
 }
 
 func TestSuperdashActions(t *testing.T) {
@@ -259,7 +361,7 @@ func TestSuperdashGrant(t *testing.T) {
 	if d.instances() != 7 {
 		t.Fatalf("instances: %d", d.instances())
 	}
-	d.Page(d.at, d.super, 200, []string{"a &lt;friend&gt;", ">Revoke<", "<span>instances</span><strong>7</strong>"}, nil)
+	d.Page(d.at, d.super, 200, []string{"a &lt;friend&gt;", ">Revoke<", "<span>instances</span> <strong>7</strong>"}, nil)
 
 	for _, it := range d.items() {
 		if it.Kind == billingv1.KindManual {
@@ -281,8 +383,8 @@ func TestSuperdashSKUs(t *testing.T) {
 		t.Fatal(err)
 	}
 	at := "/_/billing/skus/" + pro.Id
-	d.Page("/_/billing/skus", d.super, 200, []string{"Pro &lt;1&gt;", "instances 1", `href="` + at + `/prices"`, "/billing/prices.", `href="/_/collections/_billing_events">Fake prices`}, nil)
-	d.Page(at, d.super, 200, []string{"Add a Fake price", "?q=sku%20%3D%20&#39;pro&#39;"}, nil)
+	d.Page("/_/billing/skus", d.super, 200, []string{"Pro &lt;1&gt;", "instances 1", `href="` + at + `/prices"`, "/billing/prices.", `href="/_/collections/_fake_skus"`, "All Fake prices"}, nil)
+	d.Page(at, d.super, 200, []string{"Add a price", `href="` + at + `/price"`, "?q=sku%20%3D%20&#39;pro&#39;", `href="` + at + `/delete"`}, nil)
 	d.Page(at+"/prices", d.super, 200, []string{"sub_pro", `<span class="badge ok">Price sub_pro</span>`}, []string{"badge bad"})
 	other, err := d.App.FindFirstRecordByData(billing.SKUsCollection, "key", "lifetime")
 	if err != nil {
@@ -297,11 +399,40 @@ func TestSuperdashSKUs(t *testing.T) {
 		t.Error("the grants typed were lost")
 	}
 	d.Refused(d.post(add, d.Form(add, d.super).With("key", "pro")), `id="key-error"`)
-	id := d.Saved(d.post(add, d.Form(add, d.super).With("key", "team", "kind", "order", "grants", "seats 5\r\nstorage gb 100")))
-	r := d.Record(billing.SKUsCollection, id)
+	// a price that's another SKU's adds nothing
+	page = d.Refused(d.post(add, d.Form(add, d.super).With("key", "team", "price.fake", "sub_pro")), "This is a price of pro already.")
+	if _, err := d.App.FindFirstRecordByData(billing.SKUsCollection, "key", "team"); err == nil || !strings.Contains(page, `value="sub_pro"`) {
+		t.Error("the SKU was added, or the price typed was lost")
+	}
+	d.Saved(d.post(add, d.Form(add, d.super).With("key", "team", "kind", "order", "grants", "seats 5\r\nstorage gb 100", "price.fake", "team_1")))
+	r, err := d.App.FindFirstRecordByData(billing.SKUsCollection, "key", "team")
+	if err != nil {
+		t.Fatal(err)
+	}
 	if r.GetString("grants") != `{"seats":5,"storage gb":100}` || !r.GetBool("active") || r.GetString("kind") != "order" {
 		t.Fatalf("added: %v", r)
 	}
+
+	sells := func(sku, want string) {
+		t.Helper()
+		if got, err := d.proc.PriceFor(t.Context(), paymentsv1.SKURef{SKU: sku}); err != nil || got.Price != want {
+			t.Fatalf("%s sells at %q, want %q (%v)", sku, got.Price, want, err)
+		}
+	}
+	sells("team", "team_1")
+
+	// a new price takes the place of the old one, which still knows its SKU, and an old one can come back
+	price := at + "/price"
+	d.Refused(d.post(price, d.Form(price, d.super).With("price", " ")), `id="price-error"`)
+	d.Refused(d.post(price, d.Form(price, d.super).With("price", "team_1")), "This is a price of team already.")
+	d.Saved(d.post(price, d.Form(price, d.super).With("price", "sub_new")))
+	sells("pro", "sub_new")
+	if got, err := d.proc.SKUFor(t.Context(), paymentsv1.PriceRef{Price: "sub_pro"}); err != nil || got.SKU != "pro" {
+		t.Fatalf("the old price is of %q (%v)", got.SKU, err)
+	}
+	d.Page(at+"/prices", d.super, 200, []string{"sub_new", "Fake, renewals only"}, nil)
+	d.Saved(d.post(price, d.Form(price, d.super).With("price", "sub_pro")))
+	sells("pro", "sub_pro")
 
 	form := d.Form(at, d.super)
 	v := form.With("name", "Pro", "grants", "instances 2")
@@ -331,11 +462,13 @@ func TestSuperdashEvents(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d.Page("/_/billing/events", d.super, 200, []string{"2 events", ok.Id, failed.Id, "subscription:&lt;gone&gt;", "/_/billing/items/" + ok.GetString("item")}, nil)
-	d.Page("/_/billing/events?errors=on", d.super, 200, []string{failed.Id, "1 event"}, []string{ok.Id})
+	d.Page("/_/billing/events", d.super, 200, []string{"Errors (1)", ok.Id, failed.Id, "subscription:&lt;gone&gt;"}, nil)
+	d.Page("/_/billing/events?q=s1", d.super, 200, []string{ok.Id}, []string{failed.Id})
+	d.Page("/_/billing/events?q=gone&errors=on", d.super, 200, []string{failed.Id, `type="hidden" name="errors" value="on"`}, []string{ok.Id})
+	d.Page("/_/billing/events?errors=on", d.super, 200, []string{failed.Id}, []string{ok.Id})
 	d.Page("/_/billing/events?processor=other", d.super, 200, []string{"No events match."}, nil)
 	d.Page("/_/billing/events?processor=fake", d.super, 200, []string{ok.Id}, nil)
-	d.Page("/_/billing/events/"+ok.Id, d.super, 200, []string{"ev_s1", "subscription active ×3", "Open the customer"}, []string{"with an error"})
+	d.Page("/_/billing/events/"+ok.Id, d.super, 200, []string{"ev_s1", "subscription active ×3", "Open the customer", "/_/billing/items/" + ok.GetString("item")}, []string{"with an error"})
 	d.Page("/_/billing/events/"+failed.Id, d.super, 200, []string{"no such subscription", "so Fake sends it again"}, []string{"Open the customer"})
 	d.Page("/_/billing/events/nope", d.super, 404, nil, nil)
 }
@@ -344,7 +477,7 @@ func TestSuperdashSettings(t *testing.T) {
 	t.Parallel()
 	d := newDash(t)
 	const at, again = "/_/billing/settings", "/_/billing/settings/reconcile"
-	d.Page(at, d.super, 200, []string{`<span class="badge ok">Ready</span> <span class="badge warn">test mode</span> <span class="badge info">takes checkouts</span> <span class="badge">merchant of record</span>`, "webhook?provider=fake", "Checkout processor"}, nil)
+	d.Page(at, d.super, 200, []string{`<span class="badge ok">Connected</span> <span class="badge warn">Test mode</span> <span class="badge info">Takes checkouts</span>`, "Handled by Fake", "webhook?provider=fake", `href="` + again + `"`}, []string{"New checkouts go to"})
 	d.Saved(d.post(at, d.Form(at, d.super).With("proration", "none", "payFirst", "on")))
 	if s, err := billing.For(d.App).Settings(); err != nil || s.Proration != "none" || !s.PayFirst || !s.Reconcile {
 		t.Fatalf("saved: %+v %v", s, err)
@@ -365,4 +498,28 @@ func TestSuperdashSettings(t *testing.T) {
 	if !strings.Contains(done, "Changed 1 of 1 checked.") || d.instances() != 0 {
 		t.Fatalf("reconcile: %d instances\n%s", d.instances(), done)
 	}
+}
+
+// The home page counts subscriptions, and says when a processor's webhooks fail, until one works again.
+func TestSuperdashHome(t *testing.T) {
+	t.Parallel()
+	s := superdashtest.New(t, nil, kv.New(), access.New(), billing.New(billing.Config{}))
+	super := s.SignedIn(devusers.SuperuserEmail)
+	s.Page("/_/", super, 200, nil, []string{"Subscriptions", "webhooks"})
+
+	owner, err := s.App.FindAuthRecordByEmail("users", devusers.UserEmail)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, status := range map[string]string{"s1": "active", "s2": "active", "s3": "past_due", "s4": "ended"} {
+		s.Add(billing.ItemsCollection, map[string]any{"owner_collection": owner.Collection().Id, "owner": owner.Id, "processor": "fake", "kind": "subscription", "external_id": id, "sku": "pro", "quantity": 1, "status": status})
+	}
+	s.Add(billing.EventsCollection, map[string]any{"processor": "fake", "event_id": "e1", "error": "no answer"})
+	const failing = "/_/billing/events?errors=on&amp;processor=fake"
+	s.Page("/_/", super, 200, []string{"Subscriptions", "<strong>2</strong>", "Past due", "<strong>1</strong>", failing}, []string{"Trialing"})
+
+	time.Sleep(5 * time.Millisecond) // the newest event is the one that counts
+	s.Add(billing.EventsCollection, map[string]any{"processor": "fake", "event_id": "e1", "result": "updated"})
+	s.Page("/_/", super, 200, []string{"Subscriptions"}, []string{failing})
+	s.Page("/_/", s.SignedIn(devusers.UserEmail), 200, nil, []string{"Subscriptions"})
 }

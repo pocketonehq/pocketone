@@ -312,7 +312,7 @@ func TestMediaAndErrors(t *testing.T) {
 	}
 }
 
-// AI → Providers: the key never comes back, and an empty key keeps the saved one for the same endpoint only.
+// Settings → AI → Providers: the key never comes back, and an empty key keeps the saved one for the same endpoint only.
 func TestSettingsSection(t *testing.T) {
 	app, _ := setup(t)
 	ctx := context.Background()

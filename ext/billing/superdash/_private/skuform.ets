@@ -1,6 +1,6 @@
-<%# The inputs of a SKU's form, in sections: data.fields, data.values, data.errors. %>
-<% for (const [legend, keys] of [['Details', ['key', 'name', 'description']], ['What it gives', ['kind', 'grants']], ['In the list', ['active', 'sort']]]) { -%>
-<fieldset><legend><%= legend %></legend>
-<%- include('inputs', { fields: data.fields.filter((f) => keys.includes(f.key)), values: data.values, errors: data.errors }) %>
-</fieldset>
-<% } -%>
+<%# The inputs of a SKU's form: data.fields, data.values, data.errors. What few set is behind More options. %>
+<% const only = (...keys) => ({ fields: data.fields.filter((f) => keys.includes(f.key)), values: data.values, errors: data.errors }) -%>
+<%- include('inputs', only('name', 'key', 'kind', 'grants', 'active')) %>
+<details<% if (data.errors.description || data.errors.sort) { %> open<% } %>><summary>More options</summary>
+<%- include('inputs', only('description', 'sort')) %>
+</details>

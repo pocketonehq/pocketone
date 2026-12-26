@@ -1,6 +1,10 @@
 <%# The inputs of a record's form. c, fields, raw: the values, errors; for a saved record also rec and prints (form.ts). %>
 <%
 const R = require('./records'), ui = require('ui')
+// what each was shown with, before the first of them, so that they're spaced alike
+if (locals.rec) for (const f of fields) { -%>
+<input type="hidden" name="field.<%= f.name %>.print" value="<%= prints[f.name] %>">
+<% }
 for (const f of fields) {
   const v = raw[f.name]
   const name = 'field.' + f.name
@@ -12,7 +16,6 @@ for (const f of fields) {
   const title = f.name + (f.type === 'date' ? ' (UTC)' : '') + (f.hidden && f.type !== 'password' ? ' (hidden)' : '')
   const o = { label: title, name, help: f.help, error }
 -%>
-<% if (locals.rec) { %><input type="hidden" name="<%= name %>.print" value="<%= prints[f.name] %>"><% } -%>
 <% if (group) { -%>
 <fieldset class="group"<% if (described) { %> aria-describedby="<%= described %>"<% } %>><legend><%= title %><% if (required) { %> *<% } %></legend>
 <% if (f.type === 'select') { -%>
@@ -26,12 +29,13 @@ for (const f of fields) {
   const type = R.many(f) ? 'checkbox' : 'radio'
 -%>
 <div class="options" data-chosen="<%= name %>"<% if (type === 'checkbox') { %> data-sort="record"<% } %>>
-<% if (type === 'radio') { %><label class="check"><input type="radio" name="<%= name %>" value=""<% if (!v.length) { %> checked<% } %>> <span>None</span></label><% } -%>
+<% if (type === 'radio' && !required) { %><label class="check"><input type="radio" name="<%= name %>" value=""<% if (!v.length) { %> checked<% } %>> <span>None</span></label><% } -%>
 <%- include('options', { to, rows, name, type, chosen: v }) %>
 </div>
-<%- ui.input({ type: 'search', 'data-pick': R.href(to, 'pick'), 'data-name': name, 'data-type': type, placeholder: 'Search ' + to.name, 'aria-label': `Search ${to.name} to choose from`, autocomplete: 'off' }) %>
-<div class="options" data-found aria-live="polite"></div>
-<% if (!to.view) { %><p class="help">Not there yet? <a href="<%= R.href(to, 'new') %>" target="_blank">Add one to <%= to.name %></a>, then search for it.</p><% } -%>
+<div class="picker" hidden>
+<%- ui.input({ type: 'search', 'data-pick': R.href(to, 'pick'), 'data-name': name, 'data-type': type, placeholder: `${type === 'radio' ? 'Choose from' : 'Add from'} ${to.name}`, 'aria-label': `Search ${to.name} to choose from`, autocomplete: 'off' }) %>
+<div class="found" data-found aria-live="polite" hidden></div>
+</div>
 <% } else if (f.type === 'file') {
   const saved = locals.rec ? R.files(ctx, c, f, rec) : []
 -%>

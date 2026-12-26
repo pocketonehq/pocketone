@@ -47,7 +47,7 @@ declare namespace contracts.llm.transcribe.v1 {
  */
 declare function onLlmTranscribeTranscribe(handler: (e: contracts.CallEvent<contracts.llm.transcribe.v1.TranscribeInput>) => void): void;
 /**
- * Models lists the transcription models of every provider in AI → Providers.
+ * Models lists the transcription models of every provider in Settings → AI → Providers.
  *
  * Runs on every models call to llm.transcribe/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
  * refuse.

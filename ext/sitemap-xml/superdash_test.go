@@ -17,7 +17,7 @@ func TestSuperdash(t *testing.T) {
 	const at = "/_/sitemap-xml/"
 	s := superdashtest.New(t, nil, kv.New(), settings.New(), sitemapxml.New(sitemapxml.Config{PublicDir: t.TempDir()}))
 	super := s.SignedIn(devusers.SuperuserEmail)
-	s.Page(at, super, 200, []string{`name="skipPublic"`, `<textarea id="urls"`, `<a href="/sitemap.xml">`, "There's no /sitemap.xml now"}, []string{"<pre"})
+	s.Page(at, super, 200, []string{`name="skipPublic"`, `<textarea id="urls"`, "There's no /sitemap.xml now"}, []string{"<pre", `href="/sitemap.xml"`})
 	s.Page(at, s.SignedIn(devusers.UserEmail), 404, nil, []string{"skipPublic"})
 	if res := s.Do("GET", "/api/_ext/sitemap-xml/file", nil, nil); res.StatusCode != 401 {
 		t.Errorf("a guest's preview: %d", res.StatusCode)
@@ -27,7 +27,7 @@ func TestSuperdash(t *testing.T) {
 	if got, err := sitemapxml.LoadSettings(s.App); err != nil || !got.SkipPublic || got.URLs != "/pricing\n/a<b>" {
 		t.Fatalf("saved %+v, %v", got, err)
 	}
-	s.Page(at, super, 200, []string{"&lt;loc&gt;http://example.com/pricing&lt;/loc&gt;", "/a&lt;b&gt;</textarea>"}, []string{"There's no /sitemap.xml", "<loc>", "/a<b>"})
+	s.Page(at, super, 200, []string{`href="/sitemap.xml"`, "&lt;loc&gt;http://example.com/pricing&lt;/loc&gt;", "/a&lt;b&gt;</textarea>"}, []string{"There's no /sitemap.xml", "<loc>", "/a<b>"})
 
 	old := s.Form(at, super)
 	s.Saved(s.Do("POST", at, s.Form(at, super).With("urls", "/theirs"), super))

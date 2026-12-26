@@ -1,11 +1,15 @@
+import home from './_private/home'
+
 export default {
   menu: [
     {
-      heading: 'Mail',
-      order: 20,
+      heading: 'Settings',
+      group: 'Mail',
+      order: 10,
       tabs: [
         { label: 'Sender and server' },
       ],
     },
   ],
+  home,
 } satisfies superdash.Options

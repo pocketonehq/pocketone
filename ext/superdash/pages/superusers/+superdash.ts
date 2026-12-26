@@ -1,7 +1,8 @@
 export default {
   menu: [
     {
-      heading: 'Access',
+      heading: 'Settings',
+      group: 'Access',
       order: 10,
       tabs: [
         { label: 'Superusers' },

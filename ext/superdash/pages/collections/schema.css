@@ -1,0 +1,51 @@
+/* A collection's Schema and Rules tabs, and the pages for one field or index. */
+
+/* Add field: the page's main button, and the types it opens */
+.add-field .menu>div{display:grid;grid:repeat(7,auto)/auto-flow minmax(170px,1fr);min-width:360px}
+.add-field .menu>div .button{gap:10px}
+
+/* The fields. A row is dragged by its handle, or moved up with the button that shows on it. */
+.kind-of{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.kind-of .icon{color:var(--muted)}
+.fields td:nth-child(n+3){color:var(--muted)}
+.fields td.end{min-width:76px;color:var(--faint)}
+.fields .handle{cursor:grab}
+.fields .up{float:none;margin:0 6px 0 0;opacity:0}
+.fields :is(tr:hover .up,.up:focus-visible){opacity:1}
+.fields .up:disabled{visibility:hidden}
+@media (hover:none){.fields .up{opacity:1}.fields .handle{display:none}}
+.quiet-heading .heading{margin-top:32px}
+.quiet-heading p{color:var(--muted)}
+
+/* A field's form */
+.about-field{display:flex;align-items:center;gap:8px;color:var(--muted);margin:-8px 0 16px}
+.set-count{font-weight:400;color:var(--muted)}
+
+/* The rules: a line for each, which opens to change it. What a line says follows the choice under it. */
+form.rules{padding-top:0!important}
+.who{margin:0 -24px;padding:0 24px;border-top:1px solid var(--line)}
+form.rules .bar:last-of-type{margin-top:0!important}
+form.rules .who:first-of-type{border-top:0}
+.who>summary{width:auto;margin:0 -24px;padding:13px 24px;border-radius:0;display:grid;grid-template-columns:auto 150px minmax(0,1fr);gap:0 8px;align-items:center}
+.who[open]>summary{margin-bottom:0}
+.who>summary:focus-visible{outline-offset:-2px}
+.who .says{display:none;align-items:center;gap:8px;min-width:0;font-weight:400}
+.who .says .icon{color:var(--muted)}
+.who .says code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who:has([value=superusers]:checked) .says.superusers,.who:has([value=anyone]:checked) .says.anyone,.who:has([value=some]:checked) .says.some{display:flex}
+.who[open] .says{display:none!important}
+.who .change{padding:0 0 20px 23px}
+.who .change>.help{margin:0 0 12px;font-size:inherit}
+.who .choices{margin:0}
+.who .choices .check{margin-top:0}
+.who textarea{margin-top:10px}
+.who .change:not(:has([value=some]:checked)) :is(textarea,.words-place,.code-place){display:none}
+@media (max-width:760px){
+.who{margin:0 -16px;padding:0 16px}
+.who>summary{margin:0 -16px;padding:12px 16px;grid-template-columns:auto minmax(0,1fr)}
+.who .says{grid-column:2}
+.who .change{padding-left:0}
+.who .choices{display:block}
+.who .choices .check{margin-top:8px}
+.add-field .menu>div{grid:auto-flow/1fr;min-width:220px;max-height:70vh;overflow-y:auto}
+}

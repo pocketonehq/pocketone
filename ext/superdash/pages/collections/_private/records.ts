@@ -38,36 +38,62 @@ export function record(ctx: pages.Context, c: Collection, id = ctx.params.id) {
 export const href = (c: { name: string }, ...path: string[]) => ['/_/collections', c.name, ...path].map((p, i) => (i ? encodeURIComponent(p) : p)).join('/')
 export const recordHref = (c: { name: string }, id: string) => href(c, 'records', id)
 
+/** The list someone came from, with its search and page: ?back= has it, or the address of the page the link was on. It's
+ * another collection's when the record was opened from a relation there. Without either it's c's own. */
+export function cameFrom(ctx: pages.Context, c: { name: string }): string {
+  const at = ctx.req.query('back') || ctx.req.header('referer').replace(/^https?:\/\/[^/]*/, '')
+  return at[0] === '?' ? href(c) + at : /^\/_\/collections\/\w+\/?(\?|$)/.test(at) ? at : href(c)
+}
+/** An address of c's that knows the list to go back to. */
+export function withBack(to: string, c: { name: string }, back: string, query: { [name: string]: string } = {}): string {
+  const own = href(c)
+  const all = { ...query, ...(back === own ? {} : { back: back.startsWith(own + '?') ? back.slice(own.length) : back }) }
+  return [to, Object.entries(all).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')].filter(Boolean).join('?')
+}
+
 export const crumbs = (...parts: [string, string][]) => [{ label: 'Collections', href: '/_/collections/' }, ...parts.map(([label, href]) => ({ label, href }))]
 
 /** The columns of a collection's table. */
 export const columns = (c: Collection) => c.fields.filter((f) => f.type !== 'password')
 export const expands = (fields: Field[]) => fields.filter((f) => f.type === 'relation').map((f) => f.name).join(',')
 
-// The columns someone hid, by the fields' ids, in a cookie for the collection's own pages. The id is always shown.
+/** The first column of a collection's table, which opens the record: what it goes by when that's text, or the id. */
+export const lead = (c: Collection): Field =>
+  c.fields.find((f) => f.name === labelFields(c)[0] && ['text', 'email', 'url', 'number', 'select', 'date'].includes(f.type)) ?? c.fields.find((f) => f.name === 'id')!
+/** The columns of a collection's table, in order: what opens the record, the id, and the rest. */
+export function tableColumns(c: Collection): Field[] {
+  const first = [lead(c), c.fields.find((f) => f.name === 'id')!]
+  return [...new Set([...first, ...columns(c)])]
+}
+
+// The columns someone hid, by the fields' ids, in a cookie for the collection's own pages. The first is always shown.
 const cookie = 'superdash_columns'
 export function shownColumns(ctx: pages.Context, c: Collection): Field[] {
   const off = ctx.req.cookie(cookie)?.split(',') ?? []
-  return columns(c).filter((f) => f.name === 'id' || !off.includes(f.id))
+  return tableColumns(c).filter((f, i) => !i || !off.includes(f.id))
 }
 export function hideColumns(ctx: pages.Context, c: Collection, off: Field[]) {
   if (off.length) ctx.res.cookie(cookie, off.map((f) => f.id).join(','), { path: href(c), maxAge: 400 * 24 * 60 * 60 })
   else ctx.res.clearCookie(cookie, { path: href(c) })
 }
 
-// When a collection marks no field presentable, the first of these names it has.
+// When a collection marks no field presentable, the first of these names it has. An account always has an email field.
 const usual = ['title', 'name', 'slug', 'email', 'username', 'nickname', 'displayName', 'label', 'subject', 'topic', 'message', 'heading', 'headline', 'header', 'caption', 'key', 'identifier']
+
+const marked = (c: Collection) => c.fields.filter((f) => f.presentable && f.type !== 'password').map((f) => f.name)
+const unmarked = (c: Collection) => [...(c.auth ? ['email'] : []), ...usual].filter((n) => c.fields.some((f) => f.name === n))
 
 /** The fields a record goes by. */
 export function labelFields(c: Collection): string[] {
-  const marked = c.fields.filter((f) => f.presentable && f.type !== 'password').map((f) => f.name)
-  if (marked.length) return marked
-  const name = usual.find((n) => c.fields.some((f) => f.name === n))
-  return name ? [name] : []
+  const names = marked(c)
+  return names.length ? names : unmarked(c).slice(0, 1)
 }
 
 /** What a record goes by, such as its title: its id when it has nothing better. */
-export const label = (c: Collection, rec: any) => cut(labelFields(c).map((n) => text(rec[n])).filter(Boolean).join(', '), 60) || rec.id
+export function label(c: Collection, rec: any): string {
+  const names = marked(c), said = (n: string) => text(rec[n])
+  return cut(names.length ? names.map(said).filter(Boolean).join(', ') : unmarked(c).map(said).find(Boolean) ?? '', 60) || rec.id
+}
 
 /** A value as text. */
 export function text(v: any): string {

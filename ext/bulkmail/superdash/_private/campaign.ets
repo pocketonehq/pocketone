@@ -1,27 +1,24 @@
-<%# The top of a campaign's tabs: its status and what can be done with it. bulkmail.js keeps both fresh while it sends. %>
-<% const { c, waiting } = data, { bar, numbers, when } = require('./bits'), { campaignHref } = require('./mail'), ui = require('ui')
+<%# The top of a campaign's tabs: its state and what can be done with it. bulkmail.js keeps both fresh while it sends. %>
+<% const { c, waiting, results } = data, { badge } = require('./bits'), { campaignHref } = require('./mail'), ui = require('ui')
 const to = (page) => campaignHref(c.id, page)
-const later = c.status === 'draft' && c.scheduled_at && new Date(c.scheduled_at.replace(' ', 'T')) > new Date()
 const act = (label, value, more) => ui.button({ label, name: 'action', value, ...more })
+const ask = (label, page, more) => ui.button({ label, href: to(page), 'data-panel': 'small', ...more })
 -%>
 <link rel="stylesheet" href="<%= asset('/bulkmail/bulkmail.css') %>">
 <script src="<%= asset('/bulkmail/bulkmail.js') %>" defer></script>
 <% slot('actions', () => { -%>
 <form method="post" id="actions" data-live>
-<% if (c.status === 'draft' || c.status === 'done') { %><%- ui.button({ label: later ? 'Schedule' : c.status === 'done' ? 'Send to new matches' : 'Send', icon: later ? 'calendar-clock' : 'send', primary: true, href: to('send') }) %><% } -%>
+<%- badge(c.status) %>
 <% if (c.status === 'sending' || c.status === 'scheduled') { %><%- act('Pause', 'pause', { icon: 'pause' }) %><% } -%>
-<% if (waiting) { %><%- ui.button({ label: 'Resume', icon: 'play', primary: true, href: to('send') }) %><% } else if (c.status === 'paused') { %><%- act('Resume', 'resume', { icon: 'play', primary: true }) %><% } -%>
-<% if (['sending', 'scheduled', 'paused'].includes(c.status)) { %><%- ui.button({ label: 'Cancel campaign', icon: 'ban', href: to('cancel') }) %><% } -%>
-<%- ui.menu({ label: 'More', icon: 'ellipsis' },
+<% if (waiting) { %><%- ask('Resume', 'send', { icon: 'play', primary: results }) %><% } else if (c.status === 'paused') { %><%- act('Resume', 'resume', { icon: 'play', primary: results }) %><% } -%>
+<% if (c.status === 'done') { %><%- ask('Send to new matches', 'send', { icon: 'send' }) %><% } -%>
+<% if (data.preview !== false) { %><%- ui.button({ label: 'Preview', icon: 'eye', href: to('preview'), 'data-panel': 'wide' }) %><% } -%>
+<%- ui.menu({ title: 'More' },
   act('Duplicate', 'duplicate', { icon: 'copy-plus' }),
-  c.status === 'sending' ? ui.button({ label: 'Delete', icon: 'trash-2', type: 'button', disabled: true, title: 'Pause or cancel it to delete it' }) : ui.button({ label: 'Delete', icon: 'trash-2', href: to('delete') })) %>
+  ['sending', 'scheduled', 'paused'].includes(c.status) ? ask('Cancel campaign', 'cancel', { icon: 'ban' }) : '',
+  c.status === 'sending' ? ui.button({ label: 'Delete', icon: 'trash-2', type: 'button', disabled: true, title: 'Pause or cancel it to delete it' }) : ask('Delete', 'delete', { icon: 'trash-2', danger: true })) %>
 </form>
 <% }) -%>
-<div id="status" data-live="<%= { sending: 4, scheduled: 30 }[c.status] %>">
-<%- numbers(c, when(c)) %>
-<%- bar(c) %>
-<% if (c.status_reason) { %><%- ui.notice(c.status === 'paused' ? 'warn' : 'info', c.status_reason) %><% } -%>
-</div>
-<%- ui.icons('send', 'calendar-clock', 'pause', 'play', 'ban', 'ellipsis', 'copy-plus', 'trash-2') %>
+<%- ui.icons('send', 'pause', 'play', 'eye', 'ban', 'ellipsis', 'copy-plus', 'trash-2') %>
 <%- include('problem') %>
 <% if (data.locked && data.fields) { %><%- ui.notice('info', data.locked) %><% } -%>

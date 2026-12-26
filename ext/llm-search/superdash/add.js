@@ -4,7 +4,7 @@
   if (form) {
     const bucket = form.dataset.add, progress = form.querySelector('[data-progress]')
     const [files, folder] = form.querySelectorAll('input[type=file]')
-    const drop = form.querySelector('.drop')
+    const drop = form.querySelector('[data-drop]')
     form.querySelector('[data-folders]').hidden = false
     files.required = false
 

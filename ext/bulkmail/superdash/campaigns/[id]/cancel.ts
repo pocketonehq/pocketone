@@ -18,6 +18,6 @@ export default {
     } catch (e) {
       return no(ctx, e)
     }
-    return done(ctx, campaignHref(c.id), 'Canceled.')
+    return done(ctx, campaignHref(c.id, 'runs'), 'Canceled.')
   },
 } satisfies pages.Handlers

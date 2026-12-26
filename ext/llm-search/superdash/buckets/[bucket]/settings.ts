@@ -1,6 +1,6 @@
 // A bucket's title, description and limits.
 import { meanwhile, print } from 'api'
-import { bucket, bucketTab, href, tell, why } from 'buckets'
+import { below, bucket, href, tell, why } from 'buckets'
 import { read, type Input } from 'inputs'
 
 const fields: Input[] = [
@@ -14,7 +14,7 @@ const MB = 1 << 20
 export default {
   load(ctx) {
     const b = bucket(ctx), { title, description, maxDocuments, maxBytes } = b
-    return { ...bucketTab(ctx, b, 'Settings'), fields, errors: {}, was: print([title, description, maxDocuments, maxBytes]), values: { title, description, maxDocuments, maxMB: Math.round(maxBytes / MB) } }
+    return { ...below(ctx, b, 'Bucket settings'), fields, errors: {}, was: print([title, description, maxDocuments, maxBytes]), values: { title, description, maxDocuments, maxMB: Math.round(maxBytes / MB) } }
   },
   post(ctx) {
     const { b, was, values: saved } = ctx.data
@@ -28,6 +28,6 @@ export default {
     } catch (e) {
       return again(why(e))
     }
-    return ctx.res.redirect(href(b.name, 'settings'), { status: 303, flash: 'Saved.' })
+    return ctx.res.redirect(href(b.name), { status: 303, flash: 'Saved the settings.' })
   },
 } satisfies pages.Handlers

@@ -21,7 +21,7 @@ import (
 // after, with what the call used and cost. The provider of the llm.* contracts triggers them; anyone binds them: an
 // app's own code ($llm.onCall in page code), or another extension (a billing extension debiting credits).
 //
-// The limits an app's admins set in AI → Limits are one OnCall handler (LimitsHandlerID), bound with
+// The limits an app's admins set in Settings → AI → Limits are one OnCall handler (LimitsHandlerID), bound with
 // LimitsPriority so it runs after handlers bound with the default priority: it counts the model and subject they
 // settled on.
 

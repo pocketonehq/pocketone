@@ -5,11 +5,11 @@ import { read, type Input } from 'inputs'
 const colors = ['#1055c9', '#a3142a', '#096d5c', '#e6620a', '#007d9c', '#3f3da9']
 const fields: Input[] = [
   { key: 'meta.appName', label: 'Name', type: 'text', required: true, help: 'Shown in this dashboard and in the emails the app sends.' },
-  { key: 'meta.appURL', label: 'URL', type: 'text', required: true, help: 'Where people open the app, such as https://example.com. Links in its emails start with it.' },
+  { key: 'meta.appURL', label: 'Application URL', type: 'text', required: true, placeholder: 'https://example.com', help: 'Where people open the app. Links in its emails start with it.' },
   { key: 'meta.accentColor', label: 'Accent color', type: 'color', options: colors.map((value) => ({ value })), help: "The color of the dashboard's buttons. Their text is white, so pick a dark one." },
   {
     key: 'meta.hideControls', label: 'Hide collection controls', type: 'bool',
-    help: "Guards a live app against accidental changes: the buttons that add, change, import and export collections are hidden, and a record has to be unlocked before it's changed.",
+    help: "Guards a live app against accidents: the buttons that change, import and export collections are hidden, and a record has to be unlocked before it's changed.",
   },
 ]
 

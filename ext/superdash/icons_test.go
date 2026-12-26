@@ -30,7 +30,8 @@ func TestIcons(t *testing.T) {
 		`>Wrong</a><svg class="icon" aria-hidden="true"><use href="#i-puzzle">`, `>None</a><svg class="icon" aria-hidden="true"><use href="#i-puzzle">`,
 		`<button class="button icon-only" aria-label="Remove 2" title="Remove 2">`,
 	}, []string{"no-such-icon"})
-	for name, n := range map[string]int{"trash-2": 3, "puzzle": 2, "rocket": 1} {
+	// the sidebar's icons are in "Go to" as well
+	for name, n := range map[string]int{"trash-2": 3, "puzzle": 4, "rocket": 2} {
 		if got := strings.Count(page, `<use href="#i-`+name+`"`); got != n {
 			t.Errorf("%s is shown %d times, want %d", name, got, n)
 		}

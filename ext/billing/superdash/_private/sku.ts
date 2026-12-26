@@ -1,16 +1,17 @@
 // The form for a SKU.
 import { print } from 'api'
 import { read, type Input } from 'inputs'
+import { kinds } from './billing'
 
 export const crumbs = [{ label: 'SKUs', href: '/_/billing/skus' }]
 
 const fields = (saved: boolean): Input[] => [
+  { key: 'name', label: 'Name', type: 'text', placeholder: 'Pro, monthly' },
   { key: 'key', label: 'SKU', type: 'text', required: true, placeholder: 'pro.month', help: 'What your code calls it.' + (saved ? ' Items and prices keep the old name when you change it here, so they stop matching this SKU.' : '') },
-  { key: 'name', label: 'Name', type: 'text' },
-  { key: 'description', label: 'Description', type: 'textarea' },
-  { key: 'kind', label: 'Kind', type: 'select', options: [{ value: 'subscription', label: 'Subscription: renews' }, { value: 'order', label: 'Order: paid once' }] },
-  { key: 'grants', label: 'Grants', type: 'lines', placeholder: 'instances 1', help: "What one unit grants while it's active: a name and a whole number on each line." },
+  { key: 'kind', label: 'Kind', type: 'select', options: [{ value: 'subscription', label: kinds.subscription + ': renews' }, { value: 'order', label: kinds.order }] },
+  { key: 'grants', label: 'Grants', type: 'lines', placeholder: 'instances 1', help: 'What the buyer gets for each unit: a name and a whole number on each line.' },
   { key: 'active', label: 'On sale', type: 'bool', help: 'People who bought it earlier keep it either way.' },
+  { key: 'description', label: 'Description', type: 'textarea' },
   { key: 'sort', label: 'Sort', type: 'number', help: 'Where it goes in the list: lower first.' },
 ]
 

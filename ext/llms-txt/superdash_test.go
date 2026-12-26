@@ -20,7 +20,7 @@ func TestSuperdash(t *testing.T) {
 	s := superdashtest.New(t, nil, kv.New(), settings.New(), llmstxt.New())
 	s.App.Settings().Meta.AppName = "Acme Notes"
 	super := s.SignedIn(devusers.SuperuserEmail)
-	s.Page(at, super, 200, []string{`<textarea id="preamble"`, `<a href="/llms.txt">`, "<pre tabindex=\"0\"># Acme Notes\n</pre>"}, []string{"the start of it"})
+	s.Page(at, super, 200, []string{`<textarea id="preamble"`, `href="/llms.txt" target="_blank"`, "<pre tabindex=\"0\"># Acme Notes\n</pre>"}, []string{"the start of it"})
 	s.Page(at, s.SignedIn(devusers.UserEmail), 404, nil, []string{"preamble"})
 	if res := s.Do("GET", "/api/_ext/llms-txt/file", nil, nil); res.StatusCode != 401 {
 		t.Errorf("a guest's preview: %d", res.StatusCode)

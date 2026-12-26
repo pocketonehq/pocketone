@@ -6,7 +6,7 @@ import { accounts, parents, superuser } from '../_private/superusers'
 export default {
   load(ctx) {
     const who = superuser(ctx)
-    ctx.meta('title', 'Delete')
+    ctx.meta('title', 'Delete superuser')
     return { parents: parents({ label: who.email, href: '/_/superusers/' + who.id }), who, me: isMe(ctx, { name: '_superusers' }, who.id), problem: '' }
   },
   post(ctx) {

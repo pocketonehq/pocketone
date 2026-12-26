@@ -1,13 +1,14 @@
-// Changes a SKU, and links to its prices.
+// Changes a SKU, and shows its prices.
 import { meanwhile } from 'api'
-import { find, processors, refusal, SKUS } from '../_private/billing'
+import { find, refusal, SKUS } from '../_private/billing'
+import { shops } from '../_private/shops'
 import { crumbs, filled, typed } from '../_private/sku'
 
 export default {
   load(ctx) {
     const sku = find(ctx, SKUS, ctx.params.id)
-    ctx.meta('title', sku.key)
-    return { parents: crumbs, sku, prices: processors(ctx).processors.filter((p: any) => p.skuCollection), ...filled(sku) }
+    ctx.meta('title', sku.name || sku.key)
+    return { parents: crumbs, sku, shops: shops(ctx), ...filled(sku) }
   },
   post(ctx) {
     const { values, errors, record } = typed(ctx)
@@ -20,6 +21,6 @@ export default {
       const { problem, errors } = refusal(e)
       return again(problem, errors)
     }
-    return ctx.res.redirect(ctx.req.url.pathname, { status: 303, flash: 'Saved.' })
+    return ctx.res.redirect('/_/billing/skus', { status: 303, flash: `Saved ${record.key}.` })
   },
 } satisfies pages.Handlers

@@ -59,8 +59,8 @@ The module is `pocketone.dev/ext/robots-txt`.
 
 ## Configure
 
-In the app's dashboard (`/_/`), click **Settings**, then **robots.txt** under **Extensions** in the sidebar. The
-page has these fields:
+In the app's dashboard (`/_/`), open **Settings > Search engines > robots.txt**. **Crawlers these choices are for** and
+**Paths crawlers shouldn't open** are under **More options**. The page has these fields:
 
 | Field | What it does |
 |---|---|
@@ -166,7 +166,7 @@ Declare `WorksWith: extkit.IDs("robotstxt/v1")`. Rules that change at run time c
 
 Another extension can provide `robotstxt/v1` and serve the file its own way from `robotstxtv1.Rules(app)`. This one
 then steps aside: no file, no `noindex` header.
-| [Superdash](../superdash/README.md) | Site → robots.txt is the form for the settings. |
+| [Superdash](../superdash/README.md) | Settings > Search engines > robots.txt is the form for the settings. |
 
 ## Example
 

@@ -191,8 +191,10 @@ func (d *dash) serve(e *core.RequestEvent) error {
 		e.Request.Body = http.MaxBytesReader(e.Response, e.Request.Body, apis.DefaultMaxBodySize)
 	}
 	if !d.site.Static(path) {
+		nonce := pageHeaders(e)
+		allowPanels(e)
 		page := map[string]any{
-			"nonce": pageHeaders(e), "folders": d.folders(), "stock": hasStock(), "scheme": colorScheme(e), "allowMap": func() { allowMap(e) },
+			"nonce": nonce, "folders": d.folders(), "stock": hasStock(), "scheme": colorScheme(e), "allowMap": func() { allowMap(e) },
 			"version": version(),
 			"lucide":  strings.TrimSpace(lucideVersion), "findIcons": func(search string, limit int) map[string]any {
 				found, total := findIcons(search, limit)
@@ -312,6 +314,12 @@ func pageHeaders(e *core.RequestEvent) (nonce string) {
 	h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'self' 'nonce-"+nonce+"'; script-src 'self'; "+
 		"connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 	return nonce
+}
+
+// allowPanels lets a page open another one in a panel over it (pages/panel.js), and be opened in one. No other site can.
+func allowPanels(e *core.RequestEvent) {
+	h := e.Response.Header()
+	h.Set("Content-Security-Policy", strings.Replace(h.Get("Content-Security-Policy"), "frame-ancestors 'none'", "frame-src 'self'; frame-ancestors 'self'", 1))
 }
 
 // allowMap lets this one page load OpenStreetMap's map pictures and search its addresses (pages/collections/map.js). The

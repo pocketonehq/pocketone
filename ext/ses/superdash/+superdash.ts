@@ -1,7 +1,8 @@
 export default {
   menu: [
     {
-      heading: 'Mail',
+      heading: 'Settings',
+      group: 'Mail',
       order: 30,
       tabs: [
         { label: 'Amazon SES' },

@@ -23,7 +23,7 @@ func TestSuperusers(t *testing.T) {
 		t.Fatal(err)
 	}
 	mine := at + "/" + me.Id
-	check(s, want{at, super, 200, []string{mine + `">` + devusers.SuperuserEmail + `</a> <small>(you)`}, nil}, want{at, user, 404, nil, nil},
+	check(s, want{at, super, 200, []string{mine + `">` + devusers.SuperuserEmail + `</a> <small>(you)`, "/_/collections/_superusers/sign-in"}, nil}, want{at, user, 404, nil, nil},
 		want{add, user, 404, nil, nil}, want{mine, user, 404, nil, nil}, want{mine + "/delete", user, 404, nil, nil}, want{at + "/nope", super, 404, nil, nil})
 
 	// one more
@@ -58,7 +58,7 @@ func TestSuperusers(t *testing.T) {
 		want{mine + "/signout", super, 200, []string{"stay signed in"}, nil}, want{other + "/signout", user, 404, nil, nil})
 	res := s.Do("POST", other+"/signout", nil, super)
 	s.Saved(res)
-	check(s, want{at, them, 401, nil, nil}, want{other, superdashtest.After(super, res), 200, []string{"Signed out everywhere."}, []string{"This is the account"}})
+	check(s, want{at, them, 401, nil, nil}, want{other, superdashtest.After(super, res), 200, []string{"Signed new@example.com out everywhere."}, []string{"This is the account"}})
 	f := s.Form(other, super)
 	s.Saved(s.Do("POST", other, f.With("email", "renamed@example.com"), super))
 	s.Refused(s.Do("POST", other, f.With("email", "again@example.com"), super), "Someone else changed this")
@@ -78,7 +78,7 @@ func TestSuperusers(t *testing.T) {
 	s.Saved(res)
 	check(s, want{at, super, 401, nil, nil}, want{at, elsewhere, 401, nil, nil})
 	super = superdashtest.After(nil, res)
-	check(s, want{mine, super, 200, []string{"Saved.", "This is the account"}, nil})
+	check(s, want{mine, super, 200, []string{"Saved " + devusers.SuperuserEmail, "This is the account"}, nil})
 	old := s.Do("POST", superdash.LoginPath, url.Values{"identity": {devusers.SuperuserEmail}, "password": {"longenough3"}}, nil).Cookies()[0]
 	for _, c := range res.Cookies() {
 		if c.Name == old.Name && (c.Path != old.Path || c.MaxAge != old.MaxAge || c.HttpOnly != old.HttpOnly || c.SameSite != old.SameSite || c.Secure != old.Secure) {

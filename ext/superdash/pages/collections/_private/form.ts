@@ -112,6 +112,8 @@ export function filled(c: Collection, rec: any, stored?: core.Record) {
 export const byHand = (c: Collection, f: Field) => c.auth && f.name === 'verified' && c.name !== '_superusers'
 export const sure = 'sure.verified'
 
+const unsaved = "This wasn't saved. Check the fields below."
+
 /** Saves the form: the saved record, or what was typed and what's wrong with it. */
 export function save(ctx: pages.Context, c: Collection, id?: string): { saved?: any; raw?: any; prints?: any; problem?: string; errors?: any } {
   ctx.req.files('') // reads the form
@@ -143,7 +145,7 @@ export function save(ctx: pages.Context, c: Collection, id?: string): { saved?: 
   const lost = [formFields(c, !id).some((f) => f.type === 'file' && ctx.req.files('field.' + f.name).length) && 'Pick the files again.',
     c.fields.some((f) => f.type === 'password' && body[f.name]) && 'Type the password again.'].filter(Boolean)
   const why = (problem: string) => [problem, ...lost].join(' ')
-  if (Object.keys(errors).length) return { raw: typed, prints, errors, problem: why("This wasn't saved. Check the fields below.") }
+  if (Object.keys(errors).length) return { raw: typed, prints, errors, problem: why(unsaved) }
   try {
     const records = api(ctx, c)
     return { saved: id ? records.update(id, body) : records.create(body) }
@@ -151,6 +153,7 @@ export function save(ctx: pages.Context, c: Collection, id?: string): { saved?: 
     const { message, fields } = refusal(e)
     if (fields.passwordConfirm) fields.password ??= fields.passwordConfirm
     for (const f of c.fields) if (f.type === 'file') fields[f.name] ??= fields[f.name + '+'] ?? fields[f.name + '-']
-    return { raw: typed, prints, errors: fields, problem: why(message) }
+    const plain = /^Failed to (create|update) record\.$/.test(message) && Object.keys(fields).length // says less than the fields do
+    return { raw: typed, prints, errors: fields, problem: why(plain ? unsaved : message) }
   }
 }

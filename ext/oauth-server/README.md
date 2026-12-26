@@ -76,7 +76,7 @@ collection's options in the dashboard (**Collections →** the collection **→ 
 OAuth2 providers (Google, GitHub, …) are offered to app users only; PocketBase doesn't allow them for superusers.
 **Register `<your app's URL>/api/_c/oauth/v1/provider/callback` as a redirect URI with each provider.**
 
-The pages show **Settings → Application → Application name**.
+The pages show **Settings → App → General → Name**.
 
 ### Behind a proxy
 
@@ -146,7 +146,7 @@ is signed in there as an app user. The client is the built-in `pocketone-cli`, n
 
 ### See and revoke what's connected
 
-Every sign-in creates an API token named "<client> (OAuth)". They're listed under **Access → API tokens** with an
+Every sign-in creates an API token named "<client> (OAuth)". They're listed under **Settings → Access → API tokens** with an
 `oauth: <client id>` label; click **Revoke** to disconnect a client. Revoking the access token also ends its refresh
 token. A client can revoke its own tokens at `POST /api/_c/oauth/v1/revoke`, which `pocketone logout` does.
 
@@ -315,7 +315,7 @@ oauthserver.New(oauthserver.Config{
 })
 ```
 
-`Branding` also takes a `Name` (default: Settings → Application name). `Accent` is the button color (default
+`Branding` also takes a `Name` (default: Settings → App → General → Name). `Accent` is the button color (default
 `#16161a`).
 
 ## Custom page templates

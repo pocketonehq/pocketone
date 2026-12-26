@@ -1,10 +1,10 @@
 export default {
   menu: [
     {
-      heading: 'System',
-      order: 60,
+      heading: 'Database',
+      order: 40,
       tabs: [
-        { label: 'Database size' },
+        { label: 'Size' },
       ],
     },
   ],

@@ -96,9 +96,7 @@
   // files aren't.
   if (form?.dataset.draft && !form.querySelector('fieldset:disabled')) {
     const key = 'superdash_draft_' + form.dataset.draft
-    const said = document.querySelector('main > .done')?.textContent
-    if (said === 'Saved.') localStorage.removeItem(key)
-    if (said === 'Added.') localStorage.removeItem(key.replace(/\/.*/, '/')) // of the page it was added on
+    form.addEventListener('submit', (e) => { if (!e.submitter?.matches('[data-stay]')) sessionStorage.setItem('superdash_sent', key) }) // records.js
 
     const inputs = () => [...form.elements].filter((el) => el.name && !el.closest('.sure') && !['hidden', 'password', 'file', 'submit'].includes(el.type) && el.localName !== 'fieldset')
     const ticks = (el) => el.type === 'checkbox' || el.type === 'radio'

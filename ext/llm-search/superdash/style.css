@@ -1,8 +1,28 @@
 /* What only Search's pages have. The rest is the dashboard's kit. */
-.passage pre{margin:0;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
-.document pre{white-space:pre-wrap;overflow-wrap:anywhere}
-.turns>:first-child{margin-top:16px}
-.answer{overflow-wrap:anywhere}
-.answer.writing{white-space:pre-wrap}
-.drop.over{border-color:var(--accent)}
-progress.whole{width:100%;max-width:640px;height:8px;border-radius:4px}
+.search-passage pre{margin:0;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.search-document pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.search-progress{width:100%;max-width:640px;height:8px;border-radius:4px}
+
+/* Files to drop, and the collections to choose from */
+.search-drop{padding:16px 18px;border:1px dashed var(--edge);border-radius:8px}
+.search-drop.over{border-color:var(--accent);background:var(--tint)}
+.search-drop>.field>label{margin-top:0}
+.search-choices{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
+.search-choices li{margin:0;max-width:none;border-top:1px solid var(--line)}
+.search-choices li:first-child{border-top:0}
+.search-choices a{display:block;padding:9px 16px;font-weight:600;text-decoration:none}
+.search-choices a:hover{background:var(--hover)}
+
+/* A chat: what was said, then one box to ask in, with its choices at its foot */
+.search-chat{max-width:820px}
+.search-answer{overflow-wrap:anywhere}
+.search-answer.writing{white-space:pre-wrap}
+.search-ask{background:var(--card);border:1px solid var(--edge);border-radius:10px;box-shadow:var(--shadow)}
+.search-ask:focus-within{border-color:var(--focus)}
+.search-ask textarea{padding:14px 16px 6px;border:0;background:none;box-shadow:none;outline:0;resize:none;font-size:15px}
+.search-ask .bar{margin:0;padding:8px 10px}
+.search-ask select{max-width:260px}
+.search-pick{padding:4px 10px 10px;max-height:300px;overflow-y:auto}
+.search-pick .group{margin:4px 0 0}
+.search-pick .check{margin-top:6px}
+.search-pick input{width:16px}

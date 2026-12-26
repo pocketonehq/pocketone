@@ -1,4 +1,4 @@
-<% const { c, waiting, r } = data, { count, date } = require('api'), { campaignHref } = require('../../_private/mail'), ui = require('ui'), people = (n) => count(n, 'person', 'people') -%>
+<% const { home } = require('../../_private/campaign'), { c, waiting, r } = data, { count, date } = require('api'), ui = require('ui'), people = (n) => count(n, 'person', 'people') -%>
 <%- include('problem') %>
 <% if (data.can) { -%>
 <p>Cancel <strong><%= c.name %></strong>? This can't be undone.</p>
@@ -9,4 +9,4 @@
 <li>No more runs are scheduled.</li>
 </ul>
 <% } -%>
-<%- ui.confirm({ label: data.can ? 'Cancel campaign' : undefined, danger: true, cancel: campaignHref(c.id), cancelLabel: 'Back' }) %>
+<%- ui.confirm({ label: data.can ? 'Cancel campaign' : undefined, danger: true, cancel: home(c), cancelLabel: 'Back' }) %>

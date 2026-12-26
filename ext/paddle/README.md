@@ -22,7 +22,7 @@ The module is `pocketone.dev/ext/paddle`. It talks to Paddle Billing's API over 
 
 ## Configure
 
-Open **Billing → Paddle** in the dashboard. **Billing → Settings** links there.
+Open **Settings > Billing > Paddle** in the dashboard.
 
 | Setting | What it does |
 |---|---|
@@ -30,9 +30,9 @@ Open **Billing → Paddle** in the dashboard. **Billing → Settings** links the
 | Client-side token | From the same page (`live_` or `test_`). The checkout page loads Paddle.js with it. It isn't secret. |
 | Webhook secret key | The secret key (`pdl_ntfset_`) of the notification destination below. |
 
-**Test** checks the API key with one read call.
+**Test the key** checks the API key with one read call.
 
-In Paddle, add a notification destination (**Developer tools → Notifications**) at the webhook URL shown on the
+In Paddle, add a notification destination (**Developer tools → Notifications**) at the address shown on the
 settings page (`<your app>/api/_c/billing/v1/webhook?provider=paddle`), with these events:
 
 - `transaction.completed`, `transaction.payment_failed`
@@ -46,8 +46,8 @@ Paddle sends webhooks only to a public HTTPS address. To try it on your own mach
 Live checkouts open on your app's own domain, so add that domain under **Checkout → Website approval** in Paddle.
 
 Paddle keeps its price id (`pri_...`) for each SKU in its own collection, `_paddle_skus` (`sku`, `price_id`,
-`sells`), linked from **Billing → SKUs** as **Paddle prices**. A subscription SKU needs a price with a billing cycle,
-a one-time SKU one without; Billing → SKUs tells you if one doesn't
+`sells`), which a SKU's form on **Billing > SKUs** fills in. A subscription SKU needs a price with a billing cycle,
+a one-time SKU one without; **Billing > SKUs** tells you if one doesn't
 match.
 
 ## Use
@@ -73,7 +73,7 @@ so reading one makes a second call for the customer.
 | [Billing](../billing/README.md) | Paddle provides [payments/v1](../contracts/payments/v1/README.md), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
 | [Settings](../settings/README.md) | Reads, saves and tests the keys (settings/v1). |
 | [KV](../kv/README.md) | Required: the keys are stored there as `_paddle/settings`. |
-| [Superdash](../superdash/README.md) | Billing → Paddle has the keys, the webhook URL to copy, and a test of the API key. |
+| [Superdash](../superdash/README.md) | Settings > Billing > Paddle has the keys, the webhook address and events to copy, and a test of the API key. |
 
 ## Example
 

@@ -1,6 +1,6 @@
 // Package litestream adds point-in-time restore to PocketBase: Litestream continuously copies the app's data.db (to
 // pb_data/litestream/ or to an S3-compatible bucket), and the app's superuser can put the database back as it was at
-// any moment inside the retention window, from System → Point-in-time restore.
+// any moment inside the retention window, from Backups → Point-in-time restore.
 //
 // A standalone app without a set:
 //

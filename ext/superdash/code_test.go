@@ -81,8 +81,8 @@ func TestCodePages(t *testing.T) {
 	super := s.SignedIn(devusers.SuperuserEmail)
 	const sql, filter, asJSON, html = `data-code="sql"`, `data-code="filter"`, `data-code="json"`, `data-code="html"`
 	for at, has := range map[string][]string{
-		"/_/sql/": {sql}, "/_/schema/import": {asJSON}, "/_/collections/new-collection": {sql},
-		"/_/collections/seen/schema": {sql, asJSON}, "/_/collections/seen/records/" + rec.Id: {html, asJSON},
+		"/_/sql/": {sql}, "/_/schema/export/import": {asJSON}, "/_/collections/new-collection": {sql},
+		"/_/collections/seen/schema": {sql}, "/_/collections/seen/json": {asJSON}, "/_/collections/seen/records/" + rec.Id: {html, asJSON},
 		"/_/collections/things/rules": {filter}, "/_/collections/things/new-index": {sql}, "/_/collections/things/indexes/idx_title": {sql},
 		"/_/collections/things/new": {asJSON, html}, "/_/collections/things/records/" + rec.Id: {asJSON, html, `&lt;/pre&gt;&lt;b&gt;`},
 		"/_/collections/users/sign-in": {filter}, "/_/collections/users/sign-in/emails/otp": {html},
@@ -97,7 +97,7 @@ func TestNoProviders(t *testing.T) {
 	t.Parallel()
 	s := superdashtest.New(t, nil)
 	super := s.SignedIn(devusers.SuperuserEmail)
-	const warning = `href="/_/collections/users/sign-in">OAuth2 is on without a provider</a>`
+	const warning = `href="/_/collections/users/sign-in"><span class="badge warn">OAuth2 is on without a provider</span></a>`
 	for _, c := range []struct {
 		on        bool
 		providers []core.OAuth2ProviderConfig

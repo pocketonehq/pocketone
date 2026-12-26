@@ -8,3 +8,9 @@ export function views(ctx: pages.Context, current: 'diagram' | 'diagram/rules') 
     { label: 'Rules', icon: 'shield-check', href: '/_/schema/diagram/rules' + query, current: current === 'diagram/rules' },
   ]
 }
+
+/** The two halves of Import and export. */
+export const transfer = (current: 'export' | 'import') => [
+  { label: 'Export', icon: 'download', href: '/_/schema/export', current: current === 'export' },
+  { label: 'Import', icon: 'upload', href: '/_/schema/export/import', current: current === 'import' },
+]

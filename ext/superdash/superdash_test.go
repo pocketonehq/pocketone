@@ -23,7 +23,7 @@ func TestSignIn(t *testing.T) {
 	t.Parallel()
 	s := superdashtest.New(t, nil)
 
-	if page := s.Body(s.Do("GET", superdash.LoginPath, nil, nil)); !strings.Contains(page, `name="identity"`) || strings.Contains(page, ">users</span>") {
+	if page := s.Body(s.Do("GET", superdash.LoginPath, nil, nil)); !strings.Contains(page, `name="identity"`) || strings.Contains(page, "<small>users</small>") {
 		t.Errorf("the sign-in page:\n%s", page)
 	}
 	if got := s.Body(s.Do("GET", "/_/assets/x.js", nil, nil)); got != "stock" {
@@ -31,8 +31,8 @@ func TestSignIn(t *testing.T) {
 	}
 
 	for _, c := range []struct{ collection, email, has, hasNot string }{
-		{core.CollectionNameSuperusers, devusers.SuperuserEmail, ">superuser</span>", "nothing here"},
-		{"users", devusers.UserEmail, ">users</span>", "/_/switch"},
+		{core.CollectionNameSuperusers, devusers.SuperuserEmail, "<small>Superuser</small>", "nothing here"},
+		{"users", devusers.UserEmail, "<small>users</small>", "/_/switch"},
 	} {
 		res := s.Do("POST", superdash.LoginPath, creds(c.email, devusers.Password), nil)
 		cookie := session(res)
@@ -127,9 +127,9 @@ func TestSameEmailTwice(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, c := range []struct{ userPassword, typed, want string }{
-		{"user-password", devusers.Password, ">superuser</span>"},
-		{"user-password", "user-password", ">users</span>"},
-		{devusers.Password, devusers.Password, ">superuser</span>"},
+		{"user-password", devusers.Password, "<small>Superuser</small>"},
+		{"user-password", "user-password", "<small>users</small>"},
+		{devusers.Password, devusers.Password, "<small>Superuser</small>"},
 	} {
 		rec.SetEmail(devusers.SuperuserEmail)
 		rec.SetPassword(c.userPassword)
@@ -196,7 +196,7 @@ func TestSwitch(t *testing.T) {
 	}
 	stock("went back", "/_/", super, true)
 	ask(dashboard, "", false)
-	s.Page("/_/logs/", super, 200, []string{"Search the logs"}, nil)
+	s.Page("/_/logs/", super, 200, []string{"<h1>Logs</h1>"}, nil)
 
 	// signing in on Superdash's own page chooses it, and signing in to see one of its pages doesn't
 	res := s.Do("GET", "/_/logs/", nil, nil)

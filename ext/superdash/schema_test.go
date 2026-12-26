@@ -31,10 +31,10 @@ func TestRules(t *testing.T) {
 	const at = "/_/collections/things/rules"
 	post := func(v url.Values) *http.Response { return s.Do("POST", at, v, super) }
 	check(s,
-		want{at, super, 200, []string{`aria-current="page">Rules</a>`, `href="/_/collections/things/schema"`, `value="superusers" checked`}, []string{"Sign in</legend>"}},
+		want{at, super, 200, []string{`aria-current="page">Rules</a>`, `href="/_/collections/things/schema"`, `value="superusers" checked`}, []string{"<strong>Sign in</strong>"}},
 		want{at, user, 404, nil, nil},
-		want{"/_/collections/users/rules", super, 200, []string{"Sign in</legend>", "Manage</legend>"}, []string{`name="who.manageRule" value="anyone"`}},
-		want{"/_/collections/_superusers/rules", super, 200, []string{"<fieldset disabled>"}, nil},
+		want{"/_/collections/users/rules", super, 200, []string{"<strong>Sign in</strong>", "<strong>Manage</strong>"}, []string{`name="who.manageRule" value="anyone"`}},
+		want{"/_/collections/_superusers/rules", super, 200, []string{"<fieldset disabled>"}, []string{">Save<"}},
 	)
 
 	s.Saved(post(s.Form(at, super).With("who.listRule", "anyone", "who.viewRule", "some", "rule.viewRule", " title != '' ")))
@@ -123,7 +123,7 @@ func TestRulesAsk(t *testing.T) {
 		page := asked(s, post(s.Form(at, super).With("who.listRule", "anyone", "rule.viewRule", "title != '<b>'")),
 			"<strong>List and search</strong><br>Old: Superusers only<br>New: Anyone, signed in or not",
 			"<strong>View</strong><br>Old: <code>done = true</code><br>New: <code>title != &#39;&lt;b&gt;&#39;</code>")
-		if strings.Contains(page, "<strong>Create</strong>") {
+		if strings.Contains(page, "<strong>Create</strong><br>") {
 			t.Errorf("%s: shows a rule that stays", name)
 		}
 		// something else than what was asked about asks again
@@ -331,7 +331,7 @@ func TestSchemaIndexes(t *testing.T) {
 		t.Fatalf("indexes: %v", c.Indexes)
 	}
 	s.Refused(add(url.Values{"sql": {"nonsense"}}), "Invalid CREATE INDEX")
-	check(s, want{at + "/schema", super, 200, []string{"idx_mine", "(price DESC)", "yes"}, nil}, want{at + "/indexes/nope", super, 404, nil, nil})
+	check(s, want{at + "/schema", super, 200, []string{"idx_mine", "(price DESC)", ">Unique</span>"}, nil}, want{at + "/indexes/nope", super, 404, nil, nil})
 	mine := at + "/indexes/idx_mine"
 	f := s.Form(mine, super)
 	s.Saved(s.Do("POST", mine, f.With("sql", "CREATE INDEX `idx_mine` ON `things` (`done`)"), super))
@@ -391,7 +391,7 @@ func TestSchemaCollections(t *testing.T) {
 	// a view's query
 	check(s, want{"/_/collections/titles/schema", super, 200, []string{"SELECT id, title FROM things"}, []string{"Add field", "Add index", "Delete all records"}},
 		want{"/_/collections/titles/new-field?type=text", super, 404, nil, nil}, want{"/_/collections/titles/delete-all", super, 404, nil, nil},
-		want{"/_/collections/titles/rules", super, 200, nil, []string{"Create</legend>"}})
+		want{"/_/collections/titles/rules", super, 200, []string{"<strong>View</strong>"}, []string{"<strong>Create</strong>"}})
 	s.Saved(s.Do("POST", "/_/collections/titles/schema", s.Form("/_/collections/titles/schema", super).With("query", "SELECT id, title, price FROM things"), super))
 	if s.Collection("titles").Fields.GetByName("price") == nil {
 		t.Error("the query wasn't changed")
@@ -407,7 +407,14 @@ func TestSchemaCollections(t *testing.T) {
 	}
 
 	// renamed
-	at := "/_/collections/things/schema"
+	check(s, want{"/_/collections/things/schema", super, 200, []string{`href="/_/collections/things/rename"`, `href="/_/collections/things/delete-collection"`}, nil},
+		want{"/_/collections/_superusers/schema", super, 200, []string{"delete-all"}, []string{"_superusers/rename", "delete-collection"}}, want{"/_/collections/_superusers/rename", super, 404, nil, nil},
+		want{"/_/collections/things/rename", s.SignedIn(devusers.UserEmail), 404, nil, nil})
+	at := "/_/collections/things/rename"
+	s.Saved(s.Do("POST", at, s.Form(at, super).With(), super)) // the same name
+	f := s.Form(at, super)
+	s.Refused(s.Do("POST", at, f.With("name", "bad name"), super), `id="name-error"`)
+	s.Refused(s.Do("POST", at, f.With("name", "items", "was", "other"), super), "Someone else changed this")
 	page := asked(s, s.Do("POST", at, s.Form(at, super).With("name", "items"), super), "collection <strong>things</strong> to <strong>items</strong>", "<li>titles (query)</li>")
 	if strings.Contains(page, "things (View rule)") {
 		t.Error("it asks to check a rule that is changed with the name")
@@ -462,7 +469,7 @@ func TestHideControls(t *testing.T) {
 	super := s.SignedIn(devusers.SuperuserEmail)
 	things := everyField(s)
 	at := "/_/collections/things/records/" + s.Add(things.Name, map[string]any{"title": "One"}).Id
-	controls := []string{"New collection", "/collections/things/schema", "/_/schema/import", "/_/schema/export", "Unlock"}
+	controls := []string{"New collection", "/collections/things/schema", "/_/schema/export", "Unlock"} // importing is reached from the export page
 	page := func(path string) string { return s.Body(s.Do("GET", path, nil, super)) }
 	all := page("/_/collections/") + page("/_/collections/things") + page(at) + page("/_/schema/diagram")
 	s.App.Settings().Meta.HideControls = true

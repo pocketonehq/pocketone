@@ -17,9 +17,9 @@ export default {
     const names: string[] = ctx.pb().collections.getFullList({ filter: "type = 'auth'", sort: 'name' }).map((c: any) => c.name)
     names.sort((a, b) => system(a) - system(b))
     const fields: Input[] = [
-      { key: 'template', label: 'Email', type: 'select', options: templates },
-      { key: 'collection', label: 'Of the collection', type: 'select', options: names.map((value) => ({ value })) },
       { key: 'email', label: 'To', type: 'email', required: true },
+      { key: 'template', label: 'Email', type: 'select', options: templates },
+      { key: 'collection', label: 'For accounts in', type: 'select', options: names.map((value) => ({ value })) },
     ]
     const { collection = '', template = '' } = ctx.req.query()
     return {

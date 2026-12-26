@@ -3,13 +3,12 @@
   // Ticking entries in the list: all at once, or a range with Shift.
   const ticks = [...document.querySelectorAll('td.tick input')]
   const all = document.querySelector('[data-all]')
-  const button = document.querySelector('[data-needs-tick]')
+  const said = document.querySelector('[data-ticked]')
   let last = -1
   function count() {
     const n = ticks.filter((t) => t.checked).length
     all.checked = n === ticks.length
-    button.disabled = !n
-    button.lastChild.textContent = n ? `Download ${n} selected as JSON` : 'Download selected as JSON' // after its icon
+    said.textContent = n + ' selected'
   }
   if (all) {
     all.addEventListener('change', () => { for (const t of ticks) t.checked = all.checked; count() })
@@ -32,13 +31,14 @@
       return Math.min(bars.length - 1, Math.max(0, Math.floor(((at - left) / width) * bars.length)))
     }
     const ends = () => [Math.min(first, last), Math.max(first, last)]
-    function mark() {
+    function markBars() {
       const [a, b] = ends()
       bars.forEach((bar, i) => bar.classList.toggle('in', dragged && first >= 0 ? i >= a && i <= b : marked[i]))
     }
-    const stop = () => { first = -1; mark() }
+    const stop = () => { first = -1; markBars() }
 
-    document.querySelector('[data-drag]').hidden = false
+    const says = chart.parentNode.querySelector('figcaption span:nth-child(2)')
+    says.textContent = says.textContent.replace('Click a bar', 'Click a bar or drag across several').replace('its time', 'their time')
     chart.style.touchAction = 'pan-y pinch-zoom' // a finger moving sideways selects; up and down still scrolls the page
     chart.style.userSelect = 'none'
     chart.addEventListener('dragstart', (e) => e.preventDefault()) // the bars are links
@@ -51,7 +51,7 @@
       if (first < 0 || !e.isPrimary || (!dragged && Math.abs(e.clientX - x) < 5)) return
       dragged = true
       last = barAt(e.clientX)
-      mark()
+      markBars()
     })
     addEventListener('pointerup', (e) => {
       if (first < 0 || !e.isPrimary) return

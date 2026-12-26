@@ -83,7 +83,7 @@ declare namespace contracts.llm.ledger.v1 {
 }
 
 /**
- * Remaining is, for each limit in AI → Limits that counts the subject's calls, how much is used and left in
+ * Remaining is, for each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left in
  * its current window, the tightest first.
  *
  * Runs on every remaining call to llm.ledger/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to

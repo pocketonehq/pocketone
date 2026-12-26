@@ -10,7 +10,7 @@ const fields: Input[] = [
   { key: 's3.region', label: 'Region', type: 'text', required: true, showIf },
   { key: 's3.accessKey', label: 'Access key', type: 'text', required: true, showIf },
   { key: 's3.secret', label: 'Secret', type: 'secret', required: true, showIf },
-  { key: 's3.forcePathStyle', label: 'Put the bucket in the path', type: 'bool', showIf, help: 'Addresses look like https://s3.amazonaws.com/BUCKET/KEY instead of https://BUCKET.s3.amazonaws.com/KEY. Some S3-compatible services need this.' },
+  { key: 's3.forcePathStyle', label: 'Put the bucket in the path', type: 'bool', showIf, help: 'Some S3-compatible services need this: https://s3.example.com/BUCKET/KEY instead of https://BUCKET.s3.example.com/KEY.' },
 ]
 
 export default {

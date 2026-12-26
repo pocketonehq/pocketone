@@ -198,7 +198,6 @@
       close.addEventListener('click', () => dialog.close())
       dialog.append(document.createElement('div'), close)
       dialog.addEventListener('submit', (e) => { e.preventDefault(); look(new FormData(e.target, e.submitter)) })
-      dialog.addEventListener('change', (e) => { if (e.target.matches('select')) look({ from: e.target.value }) })
       dialog.addEventListener('click', (e) => {
         const path = e.target.closest('[data-image]')?.dataset.image
         if (!path) return

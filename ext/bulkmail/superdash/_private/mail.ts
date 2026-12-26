@@ -34,31 +34,33 @@ export const pageOf = (ctx: pages.Context): number => Math.max(1, Math.floor(Num
 
 export const allTopics = (ctx: pages.Context): any[] => ctx.pb().collection(topics).getFullList({ sort: 'sort,created' })
 
-// The Topic select's choice that isn't a topic.
-const transactional = '-transactional'
+// The Topic select's choices that aren't topics.
+const transactional = '-transactional', another = '-new'
 
-/** The inputs that choose what mail is about, for a campaign and a mail template. */
+/** The inputs that choose what mail is about, for a campaign and a mail template (topic.ets). */
 export const topicFields = (ctx: pages.Context) => [
   {
     key: 'topic', label: 'Topic', type: 'select' as const,
-    options: [{ value: '', label: 'Choose a topic' }, { value: transactional, label: 'Transactional (account notice)' }, ...allTopics(ctx).map((t) => ({ value: t.id, label: t.name }))],
-    help: "Readers can unsubscribe from one topic and keep the others. Transactional is only for notices about someone's account or subscription, such as a billing change. It has no unsubscribe link and reaches people who unsubscribed too; bounced, complained and hand-added addresses are still skipped. Offers and announcements need a topic.",
+    options: [{ value: '', label: 'Choose a topic' }, ...allTopics(ctx).map((t) => ({ value: t.id, label: t.name })), { value: another, label: 'A new topic…' }, { value: transactional, label: 'None: a notice about their account' }],
   },
-  { key: 'new_topic', label: 'Or add a new topic', type: 'text' as const, placeholder: 'New sponsors' },
+  { key: 'new_topic', label: 'Name of the new topic', type: 'text' as const, placeholder: 'New sponsors' },
 ]
 export const topicValues = (c: any) => ({ topic: c.transactional ? transactional : c.topic, new_topic: '' })
 
 /** The record's topic as it was chosen, once its new topic is made. */
 export function pickTopic(ctx: pages.Context, typed: any, errors: any) {
-  if (typed.new_topic && !Object.keys(errors).length) {
-    try {
-      typed.topic = ctx.pb().collection(topics).create({ name: typed.new_topic }).id
-      typed.new_topic = ''
-    } catch (e) {
-      const { problem, errors: why } = refused(e)
-      errors.new_topic = why.name ?? problem
+  if (typed.topic === another && !typed.new_topic) errors.new_topic = 'Name the new topic.'
+  else if (typed.new_topic && ['', another].includes(typed.topic)) {
+    if (!Object.keys(errors).length) {
+      try {
+        typed.topic = ctx.pb().collection(topics).create({ name: typed.new_topic }).id
+        typed.new_topic = ''
+      } catch (e) {
+        const { problem, errors: why } = refused(e)
+        errors.new_topic = why.name ?? problem
+      }
     }
-  } else if (!typed.topic && !typed.new_topic) errors.topic = 'Choose a topic, or Transactional.'
+  } else if (!typed.topic) errors.topic = "Choose a topic, or that it's a notice about their account."
   return { transactional: typed.topic === transactional, topic: typed.topic === transactional ? '' : typed.topic }
 }
 
@@ -87,6 +89,10 @@ export const topicsCrumb = { label: 'Topics', href: '/_/bulkmail/topics' }
 
 /** Sends a list back to its form's page with a message. */
 export const done = (ctx: pages.Context, to: string, flash: string) => ctx.res.redirect(to, { status: 303, flash })
+
+/** A page to go to after a save: over this one in a panel, when bulkmail.js asked for that, or as a page of its own. */
+export const open = (ctx: pages.Context, action: string, name: string, href: string) =>
+  ctx.res.redirect(action.endsWith('-panel') ? `${ctx.req.url.pathname}?open=${name}` : href, 303)
 
 /** What an operation refused, shown on the page. */
 export function no(ctx: pages.Context, e: any) {

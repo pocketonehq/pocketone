@@ -10,6 +10,18 @@
     addEventListener('pageshow', () => { for (const b of buttons) b.disabled = false; label.textContent = was }, { once: true })
   })
 
+  // Cmd or Ctrl and Enter runs it
+  const keys = document.querySelector('[data-keys]')
+  if (keys) {
+    keys.textContent = /Mac|iP/.test(navigator.platform) ? '⌘ Enter' : 'Ctrl + Enter'
+    keys.hidden = false
+    box.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return
+      e.preventDefault()
+      form.requestSubmit(form.querySelector('.primary'))
+    })
+  }
+
   // The last 10 queries that ran, kept in this browser under the same name as in PocketBase's own dashboard.
   const key = 'pbSQLConsoleHistory', recent = document.getElementById('recent')
   const saved = () => { try { return JSON.parse(localStorage.getItem(key)) || [] } catch { return [] } }
@@ -41,8 +53,10 @@
       return li
     }))
   }
-  recent.hidden = false
-  draw()
+  if (recent) {
+    recent.hidden = false
+    draw()
+  }
   if (form.matches('[data-ran]')) keep([box.value, ...without(box.value)])
 
   const data = document.getElementById('result')

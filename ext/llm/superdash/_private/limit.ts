@@ -18,7 +18,7 @@ export default {
     if (!group) throw ctx.httpError(404)
     ctx.meta('title', `${id ? 'Edit' : 'Add'} limit: ${group.title}`)
     const fields: Input[] = [
-      { key: 'amount', label: 'At most', type: 'number', required: true, min: 0, help: 'Tokens and calls are whole numbers. 0 refuses every call the limit counts.' },
+      { key: 'amount', label: 'At most', type: 'number', required: true, min: 0 },
       { key: 'metric', label: 'Of', type: 'select', options: metrics },
       { key: 'window', label: 'Per', type: 'select', options: windows },
     ]
@@ -42,6 +42,6 @@ export default {
     } catch (e) {
       return refuse(refused(e).problem.replace(/^limit \d+: /i, '')) // its place in the list isn't on the page
     }
-    return ctx.res.redirect(at, { status: 303, flash: 'Saved.' })
+    return ctx.res.redirect(at, { status: 303, flash: old ? 'Saved the limit.' : 'Added the limit.' })
   },
 } satisfies pages.Handlers

@@ -1,0 +1,3 @@
+/* A job's id and its cron expression, as code writes them. */
+.jobs small{font:11.5px/1.6 var(--mono)}
+@media (max-width:760px){.jobs td:nth-child(2){min-width:170px}}

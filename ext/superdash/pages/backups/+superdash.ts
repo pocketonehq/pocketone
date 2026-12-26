@@ -1,11 +1,14 @@
+import home from './_private/home'
+
 export default {
   menu: [
     {
-      heading: 'System',
-      order: 40,
+      heading: 'Backups',
+      order: 10,
       tabs: [
         { label: 'Backups' },
       ],
     },
   ],
+  home,
 } satisfies superdash.Options

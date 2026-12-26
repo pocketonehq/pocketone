@@ -15,7 +15,7 @@ import (
 	"pocketone.dev/ext/extkit"
 )
 
-// Limits: rules in AI → Limits that every call passes before it reaches a provider. A rule is
+// Limits: rules in Settings → AI → Limits that every call passes before it reaches a provider. A rule is
 // scope × window × metric ≤ amount, optionally narrowed to one kind or one model:
 //
 //	the whole app, $5 a day                 {scope: app, window: day, metric: cost, amount: 5}
@@ -61,7 +61,7 @@ type Limit struct {
 var kinds = []string{llmcalltypesv1.KindText, llmcalltypesv1.KindImage, llmcalltypesv1.KindSpeech, llmcalltypesv1.KindTranscribe, llmcalltypesv1.KindAlign,
 	llmcalltypesv1.KindMusic, llmcalltypesv1.KindVideo, llmcalltypesv1.KindEmbed}
 
-// checkLimit validates a rule from AI → Limits, trimming its strings.
+// checkLimit validates a rule from Settings → AI → Limits, trimming its strings.
 func checkLimit(l *Limit, i int) error {
 	l.Scope, l.Window, l.Metric = strings.TrimSpace(l.Scope), strings.TrimSpace(l.Window), strings.TrimSpace(l.Metric)
 	l.Kind, l.Model = strings.TrimSpace(l.Kind), strings.TrimSpace(l.Model)
@@ -154,7 +154,7 @@ func (r *router) used(ctx context.Context, l Limit, c *call, since time.Time) (f
 
 // errGuestsUncapped refuses a guest's call when no all-guests rule covers it.
 var errGuestsUncapped = &extkit.Error{Code: llmcalltypesv1.ErrLimit.Code, Status: llmcalltypesv1.ErrLimit.Status,
-	Message: "guest calls are off until the app caps what all guests together may spend: add a limit for all guests in AI → Limits"}
+	Message: "guest calls are off until the app caps what all guests together may spend: add a limit for all guests in Settings → AI → Limits"}
 
 // admit checks every rule that applies to c. The first one used up refuses it with ErrLimit's code, naming the
 // rule and when its window resets.

@@ -46,6 +46,19 @@ func everyField(s *superdashtest.Site) *core.Collection {
 	return c
 }
 
+// added fails the test unless a record was added and the browser sent on to the list. The result is its id.
+func added(s *superdashtest.Site, collection string, res *http.Response) string {
+	s.T.Helper()
+	if to := s.Saved(res); to != collection {
+		s.T.Errorf("sent on to %s, not the list", to)
+	}
+	var ids []string
+	if err := s.App.RecordQuery(collection).Select("id").OrderBy("rowid DESC").Limit(1).Column(&ids); err != nil || len(ids) == 0 {
+		s.T.Fatalf("nothing in %s: %v", collection, err)
+	}
+	return ids[0]
+}
+
 func picture(t *testing.T) []byte {
 	t.Helper()
 	var b bytes.Buffer
@@ -64,16 +77,19 @@ func TestCollections(t *testing.T) {
 		t.Fatal(err)
 	}
 	list := s.Body(s.Do("GET", "/_/collections/", nil, super))
-	names := regexp.MustCompile(`<a href="/_/collections/([^"]+)">([^<]+)</a>`).FindAllStringSubmatch(list, -1)
-	if len(names) != len(all) || strings.Index(list, ">users<") > strings.Index(list, ">_superusers<") {
+	names := regexp.MustCompile(`<a href="/_/collections/([^"/]+)"><svg.+?</svg>([^<]+)</a>`).FindAllStringSubmatch(list, -1)
+	if len(names) != len(all) || strings.Index(list, ">users<") > strings.Index(list, "System collections (") || strings.Index(list, "System collections (") > strings.Index(list, ">_superusers<") {
 		t.Errorf("%d of %d collections:\n%s", len(names), len(all), list)
 	}
-	recordLink := regexp.MustCompile(`<td><a href="(/_/collections/[^"/]+/records/[^"]+)">`)
+	s.Page("/_/collections/?q=superu", super, 200, []string{`<details class="system" open>`, `class="none" hidden`}, nil)
+	s.Page("/_/collections/?q=nope", super, 200, nil, []string{`class="none" hidden`})
+	recordLink, opened := regexp.MustCompile(`<td[^>]*><a data-panel href="(/_/collections/[^"/]+/records/[^"]+)">`), 0
 	for _, m := range names { // each opens, and so does its first record; neither shows a password hash or a token key
 		at := "/_/collections/" + m[1]
 		pages := []string{at}
 		if link := recordLink.FindStringSubmatch(s.Body(s.Do("GET", at, nil, super))); link != nil {
 			pages = append(pages, link[1])
+			opened++
 		}
 		for _, at := range pages {
 			res := s.Do("GET", at, nil, super)
@@ -90,6 +106,9 @@ func TestCollections(t *testing.T) {
 				t.Errorf("%s for a user: %d", at, res.StatusCode)
 			}
 		}
+	}
+	if opened == 0 {
+		t.Error("no list links to its records")
 	}
 	check(s, want{"/_/collections/nope", super, 404, nil, nil}, want{"/_/collections/users/records/nope", super, 404, nil, nil},
 		want{"/_/collections/users/nope", super, 404, nil, nil})
@@ -129,7 +148,7 @@ func TestRecordList(t *testing.T) {
 		want{q("O'Hara \"x"), super, 200, []string{"No records match"}, nil},
 		want{q("in the margin"), super, 200, []string{"No records match"}, nil}, // a hidden field is searched only by name
 		want{q("nope = 1"), super, 400, []string{`role="alert"`, `value="nope = 1"`}, nil},
-		want{"/_/collections/titles", super, 200, []string{"1 to 100 of 205 records", "n 000", "Download selected as JSON"}, []string{"n 100", "New record", "Delete selected"}},
+		want{"/_/collections/titles", super, 200, []string{"1 to 100 of 205 records", "n 000", "Download as JSON"}, []string{"n 100", "New record", ">Delete<"}},
 		want{"/_/collections/titles/new", super, 404, nil, nil},
 		want{"/_/collections/tags/pick?type=radio&name=field.tag&q=re", super, 200, []string{`type="radio" name="field.tag" value="` + red.Id + `"`, "Red"}, []string{"Blue", "<html"}},
 	)
@@ -167,7 +186,7 @@ func TestRecordForm(t *testing.T) {
 		Set("field.html", "<p>Hi</p>").Set("field.due", "2026-12-25T07:36").Set("field.extra", `{"big": 12345678901234567890, "s": "x"}`).Set("field.one", "b").Set("field.some", "x", "z").
 		Set("field.tag", red.Id).Set("field.tags", blue.Id, red.Id).Set("field.at.lon", "-119.8").Set("field.at.lat", "39.5").Set("field.pin", "1234").Set("field.margin", "hidden").
 		Attach("field.photo", "portrait.png", picture(t)).Attach("field.docs", "alpha.txt", []byte("a")).Attach("field.docs", "beta.txt", []byte("b"))
-	id := s.Saved(s.Send(add, super, f))
+	id := added(s, "things", s.Send(add, super, f))
 	r := s.Record("things", id)
 	for field, want := range map[string]string{"title": "Two\nlines", "price": "2.5", "done": "true", "mail": "a@example.com", "link": "https://example.com/", "html": "<p>Hi</p>",
 		"due": "2026-12-25 07:36:00.000Z", "one": "b", "tag": red.Id, "margin": "hidden", "at": `{"lon":-119.8,"lat":39.5}`} {
@@ -264,7 +283,7 @@ func TestRecordForm(t *testing.T) {
 	}
 
 	// a duplicate has the values, and neither the id nor the files
-	dup := s.Record("things", s.Saved(s.Send(add+"?from="+id, super, superdashtest.ReadForm(t, s.Body(s.Do("GET", add+"?from="+id, nil, super))))))
+	dup := s.Record("things", added(s, "things", s.Send(at+"/duplicate", super, s.Form(at+"/duplicate", super))))
 	if dup.Id == id || dup.GetString("title") != "mine" || dup.GetString("photo") != "" || dup.GetFloat("price") != 7 {
 		t.Errorf("duplicate: %v", dup.FieldsData())
 	}
@@ -290,9 +309,9 @@ func TestDeleteRecords(t *testing.T) {
 	s.Add("things", map[string]any{"title": "t", "tag": used.Id})
 	super := s.SignedIn(devusers.SuperuserEmail)
 	at := "/_/collections/tags/delete?back=" + url.QueryEscape("?q=e") + "&id=" + used.Id + "&id=" + free.Id
-	check(s, want{at, super, 200, []string{"these 2 records", "Used", "Free", `href="/_/collections/tags?q=e">Cancel`}, []string{"More"}},
+	check(s, want{at, super, 200, []string{"these 2 records", "Used", "Free", `href="/_/collections/tags?q=e" data-back>Cancel`}, []string{"More"}},
 		want{"/_/collections/tags/delete?id=nope", super, 200, []string{"nothing selected"}, nil},
-		want{"/_/collections/tags/delete?id=" + free.Id + "&back=//example.com", super, 200, []string{`href="/_/collections/tags">Cancel`}, nil})
+		want{"/_/collections/tags/delete?id=" + free.Id + "&back=//example.com", super, 200, []string{"Delete <strong>Free</strong>?", `href="/_/collections/tags" data-back>Cancel`}, nil})
 	res := s.Send(at, super, &superdashtest.Form{})
 	page := s.Body(res)
 	if res.StatusCode != 400 || !strings.Contains(page, "Deleted 1 record.") || !strings.Contains(page, ">Used</a>") {
@@ -322,7 +341,7 @@ func TestAccounts(t *testing.T) {
 	}
 	f = superdashtest.ReadForm(t, page).Set("field.password", "longenough1")
 	f.Values.Set("passwordConfirm", "longenough1")
-	id := s.Saved(s.Send(add, super, f))
+	id := added(s, "users", s.Send(add, super, f))
 	if u := s.Record("users", id); !u.ValidatePassword("longenough1") || u.Email() != "new@example.com" {
 		t.Errorf("the account: %v", u.PublicExport())
 	}
@@ -409,7 +428,7 @@ func TestVerifiedByHand(t *testing.T) {
 	const add, box, sure = "/_/collections/users/new", "field.verified", "sure.verified"
 	s.Page(add, super, 200, []string{box}, []string{sure})
 	f := s.Form(add, super).Set("field.email", "new@example.com").Set("field.password", "longenough1").Set(box, "on")
-	id := s.Saved(s.Send(add, super, f.Set("passwordConfirm", "longenough1")))
+	id := added(s, "users", s.Send(add, super, f.Set("passwordConfirm", "longenough1")))
 	at := "/_/collections/users/records/" + id
 	verified := func() bool { return s.Record("users", id).Verified() }
 	if !verified() {
@@ -462,4 +481,72 @@ func TestVerifiedByHand(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.Page("/_/collections/_superusers/records/"+me.Id, super, 200, []string{box}, []string{sure})
+}
+
+// Saving, adding and deleting go back to the list the record was opened from, with its search. Ctrl+S stays.
+func TestBackToTheList(t *testing.T) {
+	t.Parallel()
+	s := superdashtest.New(t, nil)
+	things := everyField(s)
+	things.Fields.GetByName("tag").(*core.RelationField).CascadeDelete = true
+	if err := s.App.Save(things); err != nil {
+		t.Fatal(err)
+	}
+	red := s.Add("tags", map[string]any{"name": "Red"})
+	super := s.SignedIn(devusers.SuperuserEmail)
+	from := func(list string) func(*http.Request) {
+		return func(r *http.Request) { super(r); r.Header.Set("Referer", "http://example.com"+list) }
+	}
+	action := regexp.MustCompile(`<form class="record" method="post" action="([^"]+)"`)
+	at := "/_/collections/tags/records/" + red.Id
+	for list, want := range map[string]string{
+		"/_/collections/tags?q=e&page=2":  "/_/collections/tags?q=e&page=2",
+		"/_/collections/things?sort=tag":  "/_/collections/things?sort=tag", // from a relation there
+		"/_/collections/tags/schema":      "/_/collections/tags",
+		"/_/logs/":                        "/_/collections/tags",
+		"/_/collections/pick-image?q=tag": "/_/collections/tags",
+	} {
+		page := s.Page(at, from(list), 200, nil, nil)
+		to := html.UnescapeString(action.FindStringSubmatch(page)[1])
+		if res := s.Send(to, super, superdashtest.ReadForm(t, page)); res.StatusCode != 303 || res.Header.Get("Location") != want {
+			t.Errorf("from %s: saved, then %s", list, res.Header.Get("Location"))
+		}
+		if res := s.Send(to, super, superdashtest.ReadForm(t, page).Set("stay", "1")); !strings.HasPrefix(res.Header.Get("Location"), at) {
+			t.Errorf("from %s: Ctrl+S went to %s", list, res.Header.Get("Location"))
+		}
+	}
+	for _, elsewhere := range []string{"//example.com", "https://example.com/_/collections/tags", "/_/collections/tags/../../x"} {
+		if res := s.Send(at+"?back="+url.QueryEscape(elsewhere), super, s.Form(at, super)); res.Header.Get("Location") != "/_/collections/tags" {
+			t.Errorf("back=%s went to %s", elsewhere, res.Header.Get("Location"))
+		}
+	}
+
+	s.Page(at+"/delete", super, 200, []string{"Delete <strong>Red</strong>?", "Records in things that point to it", `href="` + at + `">Cancel`}, []string{"files", "data-back>Cancel"})
+	s.Page("/_/collections/things/records/nope/delete", super, 404, nil, nil)
+	check(s, want{at + "/delete", s.SignedIn(devusers.UserEmail), 404, nil, nil})
+	if res := s.Send(at+"/delete?back="+url.QueryEscape("?q=e"), super, &superdashtest.Form{}); res.StatusCode != 303 || res.Header.Get("Location") != "/_/collections/tags?q=e" {
+		t.Errorf("deleted: %d to %s", res.StatusCode, res.Header.Get("Location"))
+	}
+	if _, err := s.App.FindRecordById("tags", red.Id); err == nil {
+		t.Error("still there")
+	}
+	s.Page("/_/collections/tags", super, 200, []string{"No records yet", ">New record</a>"}, []string{`role="search"`, "Columns"})
+}
+
+// The list of collections asks for the numbers of records.
+func TestCollectionCounts(t *testing.T) {
+	t.Parallel()
+	s := superdashtest.New(t, nil)
+	c := everyField(s)
+	s.Add("things", map[string]any{"title": "One"})
+	view := core.NewViewCollection("titles")
+	view.ViewQuery = "SELECT id, title FROM things"
+	if err := s.App.Save(view); err != nil {
+		t.Fatal(err)
+	}
+	super := s.SignedIn(devusers.SuperuserEmail)
+	const at = "/_/collections/counts"
+	check(s, want{at, super, 200, []string{`"` + c.Id + `":1`}, []string{view.Id, s.Collection("_superusers").Id}},
+		want{at + "?system=1", super, 200, []string{`"` + s.Collection("_superusers").Id + `":`}, []string{c.Id}},
+		want{at, s.SignedIn(devusers.UserEmail), 404, nil, nil})
 }

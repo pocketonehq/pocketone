@@ -1,8 +1,9 @@
 export default {
   menu: [
     {
-      heading: 'Site',
-      order: 40,
+      heading: 'Settings',
+      group: 'Search engines',
+      order: 20,
       tabs: [
         { label: 'sitemap.xml' },
       ],

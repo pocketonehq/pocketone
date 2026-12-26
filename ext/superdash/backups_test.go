@@ -46,10 +46,13 @@ func TestBackups(t *testing.T) {
 	s := superdashtest.New(t, nil)
 	super, user := s.SignedIn(devusers.SuperuserEmail), s.SignedIn(devusers.UserEmail)
 	const at = "/_/backups/"
-	s.Page(at, super, 200, []string{"No backups yet.", `href="/_/backups/new"`}, []string{"data-busy", "<table"})
+	s.Page(at, super, 200, []string{"No backups yet.", `href="/_/backups/new"`, "Automatic backups are off."}, []string{"data-busy", "<table"})
 
 	// make one, with a name and without
-	s.Page(at+"new", super, 200, []string{"a little slower", "back them up separately", "Made for you when left empty"}, nil)
+	s.Page(at+"new", super, 200, []string{"a little slower", "Made for you when left empty"}, []string{"Back them up separately"})
+	s.App.Settings().S3.Enabled = true
+	s.Page(at+"new", super, 200, []string{"Back them up separately"}, nil)
+	s.App.Settings().S3.Enabled = false
 	page := s.Refused(s.Do("POST", at+"new", s.Form(at+"new", super).With("name", "<Bad>"), super), "end it with .zip")
 	if !strings.Contains(page, `value="&lt;Bad&gt;"`) || !strings.Contains(page, `id="name-error"`) {
 		t.Errorf("what was typed is gone:\n%s", page)
@@ -68,7 +71,7 @@ func TestBackups(t *testing.T) {
 	if len(made) != 2 || !slices.Contains(made, "first.zip") {
 		t.Fatalf("made %v", made)
 	}
-	s.Page(at, super, 200, []string{">first.zip</code></td>", "B</td>", `href="/_/backups/restore?name=first.zip"`, ">pb_backup_"}, []string{"No backups yet."})
+	s.Page(at, super, 200, []string{"<td>first.zip</td>", "B</td>", `href="/_/backups/restore?name=first.zip"`, ">pb_backup_"}, []string{"No backups yet.", ">Automatic<"})
 
 	// download: the API's own address, with a token
 	res = s.Do("GET", at+"download?name=first.zip", nil, super)
@@ -171,7 +174,7 @@ func TestRestore(t *testing.T) {
 	const at = "/_/backups/restore?name=old.zip"
 	s.Page(at, super, 200, []string{"only backups you trust", "UNIX", "superusers, is replaced", "The app restarts.", "Migrations", "<code>data.db</code>", `data-copy="old.zip"`}, []string{"data-busy"})
 	page := s.Refused(s.Do("POST", at, s.Form(at, super).With("confirm", "old"), super), "Type old.zip to restore it.")
-	if !strings.Contains(page, `name="confirm" required value="old"`) {
+	if !strings.Contains(page, `required value="old"`) {
 		t.Errorf("what was typed is gone:\n%s", page)
 	}
 	res := s.Do("POST", at, s.Form(at, super).With("confirm", "old.zip"), super)
@@ -231,6 +234,23 @@ func TestBackupSettings(t *testing.T) {
 	if now := s.App.Settings().Backups; now.Cron != "" || now.S3.Secret != "hush" {
 		t.Errorf("turned off: %+v", now)
 	}
+}
+
+// The list says when the next automatic backup is, and which ones were made by themselves.
+func TestAutomaticBackups(t *testing.T) {
+	t.Parallel()
+	s := superdashtest.New(t, nil)
+	super := s.SignedIn(devusers.SuperuserEmail)
+	s.App.Settings().Backups.Cron = "30 2 * * *"
+	next := time.Now().UTC().Truncate(24 * time.Hour).Add(2*time.Hour + 30*time.Minute)
+	if !next.After(time.Now()) {
+		next = next.Add(24 * time.Hour)
+	}
+	s.Page("/_/backups/", super, 200, []string{"Next automatic backup: " + next.Format("2006-01-02 15:04") + " UTC (every day at 02:30 UTC)", "None are kept yet."}, []string{"are off"})
+	if err := s.App.CreateBackup("@auto_pb_backup_x.zip"); err != nil {
+		t.Fatal(err)
+	}
+	s.Page("/_/backups/", super, 200, []string{"The last one was made on 20", ">Automatic</span>"}, []string{"None are kept yet."})
 }
 
 // A large upload goes through temporary files, on its way in and again when the page passes it on to the API. A real

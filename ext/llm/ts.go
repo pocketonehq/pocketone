@@ -65,7 +65,7 @@ type LlmTextAnswer = { text: string; data?: any; reasoning?: string; stopReason?
 type LlmModelsOpts = { provider?: string }
 
 /**
- * Cloud models (the llm.* contracts): each call names provider/model; providers and keys are set in AI → Providers.
+ * Cloud models (the llm.* contracts): each call names provider/model; providers and keys are set in Settings → AI → Providers.
  * Every call that reaches a provider is async (its name ends in Async) and runs off the app's VM, so other requests keep
  * being served while a model works: await it in an async handler. To stop calls early, use $llm.withContext(ctx):
  * $llm.withContext(new TimeoutContext(30)) gives up after 30 s and cancels the provider's request (call ctx.cancel()
@@ -88,7 +88,7 @@ type LlmAPI = {
     streamAsync(opts: LlmTextInput, onText?: (text: string) => boolean | void, onReasoning?: (text: string) => boolean | void): Promise<LlmTextAnswer>
     /** About how many tokens a text or a conversation is (four characters each); local, not a provider call. */
     count(textOrMessages: string | LlmMessage[] | { text?: string; system?: string; messages?: LlmMessage[] }): number
-    /** This kind's models across the providers in AI → Providers (or one: { provider }), as provider/model. */
+    /** This kind's models across the providers in Settings → AI → Providers (or one: { provider }), as provider/model. */
     modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
   }
   image: {
@@ -98,7 +98,7 @@ type LlmAPI = {
      * "reference images" take them (Vultr, OpenRouter).
      */
     generateAsync(opts: { model: string; prompt: string; references?: LlmFile[]; n?: number; size?: string; aspectRatio?: string; options?: Record<string, any> }): Promise<{ files: LlmFile[]; model: string; usage: LlmUsage }>
-    /** This kind's models across the providers in AI → Providers (or one: { provider }), as provider/model. */
+    /** This kind's models across the providers in Settings → AI → Providers (or one: { provider }), as provider/model. */
     modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
   }
   speech: {
@@ -106,13 +106,13 @@ type LlmAPI = {
     speakAsync(opts: { model: string; text: string; voice?: string; format?: string; speed?: number; instructions?: string; reference?: { audio: LlmFile; text?: string }; options?: Record<string, any> }): Promise<{ file: LlmFile; model: string; usage: LlmUsage }>
     /** A model clones when one of its voices has mode "clone". */
     voicesAsync(model: string): Promise<{ id: string; name?: string; language?: string; gender?: string; mode?: "builtin" | "design" | "clone"; description?: string }[]>
-    /** This kind's models across the providers in AI → Providers (or one: { provider }), as provider/model. */
+    /** This kind's models across the providers in Settings → AI → Providers (or one: { provider }), as provider/model. */
     modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
   }
   transcribe: {
     /** Writes down what's said in a recording. */
     transcribeAsync(opts: { model: string; audio: LlmFile; language?: string; prompt?: string; options?: Record<string, any> }): Promise<{ text: string; language?: string; model: string; usage: LlmUsage }>
-    /** This kind's models across the providers in AI → Providers (or one: { provider }), as provider/model. */
+    /** This kind's models across the providers in Settings → AI → Providers (or one: { provider }), as provider/model. */
     modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
   }
   /** Forced alignment: when each line and word of a known text is said in its audio (captions, karaoke). */
@@ -126,7 +126,7 @@ type LlmAPI = {
       model: string
       usage: LlmUsage
     }>
-    /** This kind's models across the providers in AI → Providers (or one: { provider }), as provider/model. */
+    /** This kind's models across the providers in Settings → AI → Providers (or one: { provider }), as provider/model. */
     modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
   }
   /** Music is a job: createAsync with wait ("5m") resolves once it's done, files included; without, follow it with getAsync. */
@@ -137,7 +137,7 @@ type LlmAPI = {
     getAsync(id: string): Promise<LlmJob>
     /** A finished job's file (index for jobs with several), downloaded. */
     contentAsync(id: string, index?: number): Promise<LlmFile>
-    /** This kind's models across the providers in AI → Providers (or one: { provider }), as provider/model. */
+    /** This kind's models across the providers in Settings → AI → Providers (or one: { provider }), as provider/model. */
     modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
   }
   video: {
@@ -147,13 +147,13 @@ type LlmAPI = {
     getAsync(id: string): Promise<LlmJob>
     /** A finished job's file (index for jobs with several), downloaded. */
     contentAsync(id: string, index?: number): Promise<LlmFile>
-    /** This kind's models across the providers in AI → Providers (or one: { provider }), as provider/model. */
+    /** This kind's models across the providers in Settings → AI → Providers (or one: { provider }), as provider/model. */
     modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
   }
   embed: {
     /** Turns each text into a vector, for search and similarity. */
     embedAsync(opts: { model: string; input: string[]; dimensions?: number; options?: Record<string, any> }): Promise<{ vectors: number[][]; model: string; usage: LlmUsage }>
-    /** This kind's models across the providers in AI → Providers (or one: { provider }), as provider/model. */
+    /** This kind's models across the providers in Settings → AI → Providers (or one: { provider }), as provider/model. */
     modelsAsync(opts?: LlmModelsOpts): Promise<LlmModels>
   }
   /** A generated file (with its bytes) as a PocketBase file: record.set("pictures+", $llm.file(r.files[0])). */
@@ -216,7 +216,7 @@ type LlmAPI = {
    * spent answer about that request's user or guest; on plain $llm, name a subject (or none: the whole app).
    */
   ledger: {
-    /** For each limit in AI → Limits that counts the subject's calls, how much is used and left: the tightest first. */
+    /** For each limit in Settings → AI → Limits that counts the subject's calls, how much is used and left: the tightest first. */
     remaining(opts?: { subject?: string }): LlmLimitLeft[]
     /** What the subject's calls used: "day" or "month" (UTC), or { since, until }; optionally one kind or model. */
     spent(window?: "day" | "month" | LlmLedgerWindow & { subject?: string; kind?: string; model?: string }): LlmTotals
@@ -295,13 +295,13 @@ type LlmCallDoneEvent = {
 
 /**
  * Cloud models, as $llm. $llm.for(e) is the same API with every call counted for whom the request is for (its user,
- * else its guest), so the limits in AI → Limits can cap each user and each guest: pass a route's e or a page's ctx.
+ * else its guest), so the limits in Settings → AI → Limits can cap each user and each guest: pass a route's e or a page's ctx.
  * A call a limit refuses throws with code "limit" (429), naming the limit and when it resets.
  */
 declare var $llm: LlmAPI & {
   /**
    * Runs before every call that reaches a provider, every kind: change e.model, e.subject or e.input, then e.next();
-   * or throw e.refuse("...") to refuse it. Runs before the limits in AI → Limits, which count what it settled on.
+   * or throw e.refuse("...") to refuse it. Runs before the limits in Settings → AI → Limits, which count what it settled on.
    */
   onCall(handler: (e: LlmCallEvent) => void | Promise<void>): void
   /** Runs after every call that reached a provider, with what it used and cost. It can't refuse; the call happened. */

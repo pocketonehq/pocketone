@@ -4,24 +4,30 @@
   const { width, height } = svg.viewBox.baseVal
   let scale = 0.8
 
-  /** Zooms, keeping the point of the diagram at x, y of the box where it is. */
-  function zoom(to, x = box.clientWidth / 2, y = box.clientHeight / 2) {
-    to = Math.min(2, Math.max(0.1, to))
-    const left = ((box.scrollLeft + x) / scale) * to - x, top = ((box.scrollTop + y) / scale) * to - y
-    scale = to
+  /** Zooms, keeping the point of the diagram at x, y of the window where it is. */
+  function zoom(to, x, y) {
+    const view = box.getBoundingClientRect(), was = svg.getBoundingClientRect(), old = scale
+    x ??= view.left + view.width / 2
+    y ??= view.top + view.height / 2
+    scale = Math.min(2, Math.max(0.1, to))
     svg.setAttribute('width', width * scale)
     svg.setAttribute('height', height * scale)
-    box.scrollTo(left, top)
+    const now = svg.getBoundingClientRect(), by = scale / old
+    box.scrollBy(now.left + (x - was.left) * by - x, now.top + (y - was.top) * by - y)
   }
+  // all of it, below the buttons over it
+  const { paddingTop, paddingBottom } = getComputedStyle(box)
+  const whole = () => Math.min(1, box.clientWidth / width, (box.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)) / height)
+  zoom(Math.max(0.6, whole())) // smaller can't be read
+  box.scrollTo(0, 0)
   for (const b of document.querySelectorAll('[data-zoom]')) {
     b.hidden = false
-    b.addEventListener('click', () => zoom(b.dataset.zoom === 'fit' ? Math.min(1, box.clientWidth / width, box.clientHeight / height) : scale * b.dataset.zoom))
+    b.addEventListener('click', () => zoom(b.dataset.zoom === 'fit' ? whole() : scale * b.dataset.zoom))
   }
   box.addEventListener('wheel', (e) => { // a pinch on a trackpad comes as this too
     if (!e.ctrlKey && !e.metaKey) return
     e.preventDefault()
-    const at = box.getBoundingClientRect()
-    zoom(scale * Math.exp(-e.deltaY * 0.005), e.clientX - at.left, e.clientY - at.top)
+    zoom(scale * Math.exp(-e.deltaY * 0.005), e.clientX, e.clientY)
   }, { passive: false })
 
   let from, dragged = false

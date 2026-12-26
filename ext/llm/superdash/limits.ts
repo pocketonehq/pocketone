@@ -19,7 +19,8 @@ export const load = (ctx: pages.Context) => {
       // guest calls are refused unless a limit for all guests together counts them
       const guests = g.title === 'Guests', caps = own.filter((l) => l.scope === 'guests')
       const off = guests && !caps.length
-      return { title: g.title, lines: own.map(line), none: own.length ? '' : g.none, off, some: guests && !off && caps.every((l) => l.kind || l.model),
+      const some = guests && !off && caps.every((l) => l.kind || l.model)
+      return { title: g.title, lines: own.map(line), off, says: off ? g.off : some ? g.some : own.length ? g.about : g.none,
         add: '/_/llm/limits/new?scope=' + (guests && !off ? 'guest' : g.scopes[0].value) }
     }),
   }

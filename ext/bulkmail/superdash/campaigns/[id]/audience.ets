@@ -8,5 +8,8 @@
 <div class="for-sql"><%- inputs('sql') %></div>
 </fieldset>
 <%- include('result') %>
-<%- ui.buttons(ui.button({ label: 'Save', primary: true, disabled: !!data.locked }), ui.button({ label: 'Count recipients', icon: 'users', name: 'action', value: 'count', 'data-stay': true })) %>
+<%- ui.buttons(
+  data.draft ? ui.button({ label: 'Next: send', primary: true, name: 'action', value: 'next' }) : '',
+  ui.button({ label: 'Save', primary: !data.draft, disabled: !!data.locked }),
+  ui.button({ label: 'Count recipients', icon: 'users', name: 'action', value: 'count', 'data-stay': true })) %>
 </form>

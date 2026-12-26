@@ -6,7 +6,7 @@ export const groups: Group[] = [
   {
     title: 'Buttons',
     examples: [
-      { name: 'ui.button', about: 'A button. primary is the one thing the page is for; danger is in red on the page that asks first. With href it is a link.',
+      { name: 'ui.button', about: 'A button. primary is the one thing the page is for, and there is one at most; danger is in red on the page that asks first. With href it is a link.',
         code: `ui.buttons(
   ui.button({ label: 'Save', primary: true }),
   ui.button({ label: 'Duplicate', icon: 'copy-plus', href: '#' }),
@@ -27,6 +27,12 @@ export const groups: Group[] = [
     ui.button({ label: 'Delete', icon: 'trash-2', href: '#' })),
   ui.menu({ title: 'Row actions' }, ui.button({ label: 'Rename', href: '#' })),
 )` },
+      { name: 'data-panel', about: 'On a link or a button with href: its page opens in a panel over this one, so a list stays where it is. wide is for more than a form, small for a question. When that page goes back to the list, the panel closes and the list has the news.',
+        code: `ui.buttons(
+  ui.button({ label: 'In a panel', href: '/_/kit/icons', 'data-panel': true }),
+  ui.button({ label: 'Wide', href: '/_/kit/icons', 'data-panel': 'wide' }),
+  ui.button({ label: 'Small', href: '/_/kit/icons', 'data-panel': 'small' }),
+)` },
       { name: 'ui.confirm', about: "What a page that asks first ends with: a form with the button that does it and a way back. It posts to the page's own address.",
         code: `ui.confirm({ label: 'Delete 3 records', danger: true, cancel: '#', fields: { was: 'abc' } })` },
     ],
@@ -38,6 +44,8 @@ export const groups: Group[] = [
       { name: 'ui.header', about: 'The same heading, for a page that needs a second one.',
         code: `ui.header({ title: 'Books', level: 2, parents: [{ label: 'Collections', href: '#' }, { label: 'categories', href: '#' }] },
   ui.button({ label: 'New record', icon: 'plus', primary: true, href: '#' }))`, wide: true },
+      { name: 'ui.lead', about: 'What a page is for, under its title. Most pages need none.',
+        code: `ui.lead('Addresses that get no campaigns.')`, wide: true },
       { name: 'ui.tabs', about: 'Pages side by side. A page sets data.tabs for tabs of its own. A page never shows two rows of them.',
         code: `ui.tabs('Collection', [
   { label: 'Data', href: '#', current: true },
@@ -99,11 +107,12 @@ export const groups: Group[] = [
   ui.copy('https://example.com/api/oauth2-redirect'))` },
       { name: 'ui.search', about: 'A search box that opens the same page with ?q=. clear is the address without the search.',
         code: `ui.toolbar(ui.search({ value: 'title ~ "pocket"', label: 'Search posts', clear: '#' }))`, wide: true },
-      { name: 'With filters', about: 'Inputs after the options are sent with the search: a row of them under the box.',
+      { name: 'With filters', about: 'Inputs after the options are beside the box, and choosing one searches. ui.filters keeps several, or ones to type in, behind a button; on is how many are in use.',
         code: `ui.search({ label: 'Search the logs' },
-  ui.select({ label: 'Level', name: 'level', options: ['Any', 'Error', 'Warning'] }),
-  ui.input({ label: 'From (UTC)', name: 'from', type: 'datetime-local' }),
-  ui.checkbox({ label: 'Requests by superusers', name: 'superusers' }),
+  ui.select({ name: 'level', 'aria-label': 'Level', options: ['Every level', 'Error', 'Warning'] }),
+  ui.filters({ on: 1 },
+    ui.input({ label: 'From (UTC)', name: 'from', type: 'datetime-local' }),
+    ui.checkbox({ label: 'Requests by superusers', name: 'superusers', checked: true })),
 )`, wide: true },
       { name: 'Form sections', about: 'A <fieldset> with a <legend> is a section of a form. Disabled, it locks everything in it.',
         html: `<fieldset><legend>Sender</legend>
@@ -133,6 +142,11 @@ export const groups: Group[] = [
     ],
   }),
 ]`, wide: true },
+      { name: 'ui.selected', about: 'What can be done with the ticked rows, in the same form as the table. It is there once one is ticked.',
+        html: `<form>
+<%- ui.table({ select: { name: 'id', all: 'Select all' }, columns: ['Name'], rows: [{ id: 'a1', cells: ['Kettle'] }, { id: 'b2', cells: ['Teapot'] }] }) %>
+<%- ui.selected(ui.button({ label: 'Delete', type: 'button' })) %>
+</form>`, wide: true },
       { name: 'An empty table', about: 'empty is said in place of a table with no rows: a sentence, or a ui.empty.',
         code: `ui.table({ columns: ['Name'], rows: [], empty: 'No indexes.' })`, wide: true },
       { name: 'ui.empty', about: "What's there when a list has nothing in it, with the way to add the first.",
@@ -162,6 +176,8 @@ export const groups: Group[] = [
         code: `ui.chart({ title: 'Calls by day', points: [3, 8, 5, 13, 21, 9, 12].map((value, i) => ({ label: 'Dec ' + (i + 1), value })) })`, wide: true },
       { name: 'ui.card', about: 'A box around things that belong together. In a template it is <article>.',
         code: `ui.card('Stripe', 'Connected since Dec 2.', ui.buttons(ui.button({ label: 'Settings', icon: 'settings', href: '#' })))` },
+      { name: 'ui.cards', about: 'Cards side by side, as many as fit.',
+        code: `ui.cards(ui.card('Mail', '3 campaigns this week'), ui.card('Backups', 'The last one was today.'))`, wide: true },
       { name: 'ui.details', about: 'Something that opens when its line is clicked. In a template it is <details><summary>.',
         code: `ui.details('What a rule can use', 'A rule is a filter, such as ', ui.mono('owner = @request.auth.id'), '.')` },
       { name: 'ui.copy', about: 'A value with a button that copies it.',

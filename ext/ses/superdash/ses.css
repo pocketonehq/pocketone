@@ -1,0 +1,15 @@
+/* The setup's steps: what's done is one line, and the next one is open. */
+.steps{list-style:none;max-width:720px;margin:0 0 20px;padding:0;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.steps li{max-width:none;margin:0;padding:12px 20px;border-top:1px solid var(--line)}
+.steps li:first-child{border-top:0}
+.steps details{margin:0}
+.steps summary{width:auto;margin:-4px -8px;padding:4px 8px}
+.steps summary::before{order:3;flex:none;margin-left:auto;margin-right:6px}
+.steps summary>.icon{width:18px;height:18px;color:var(--faint)}
+.steps .done>summary{font-weight:500;color:var(--muted)}
+.steps .done>summary>.icon{color:var(--ok);stroke-width:2.5}
+.steps .failed>summary>.icon{color:var(--err)}
+.steps details>div{padding:0 0 4px 24px}
+.steps p{margin:0 0 8px}
+.steps .bar{margin:12px 0 0}
+.setup-count{margin:0 0 10px;color:var(--muted)}

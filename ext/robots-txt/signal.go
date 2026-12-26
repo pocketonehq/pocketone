@@ -18,7 +18,7 @@ import (
 //	    ai_train: false
 type Config struct {
 	Enabled       *bool               `yaml:"enabled" json:"enabled" doc:"On unless false."`
-	ContentSignal ContentSignalConfig `yaml:"content_signal" json:"content_signal" doc:"The Content-Signal line (contentsignals.org): which crawlers it's for and what they may do with your pages. A value saved in Site → robots.txt is used instead."`
+	ContentSignal ContentSignalConfig `yaml:"content_signal" json:"content_signal" doc:"The Content-Signal line (contentsignals.org): which crawlers it's for and what they may do with your pages. A value saved in Settings → Search engines → robots.txt is used instead."`
 }
 
 // ContentSignalConfig is the yaml form of [ContentSignal]: unset keys keep the defaults.
@@ -30,7 +30,7 @@ type ContentSignalConfig struct {
 }
 
 // Section is the `robots-txt` section of pocketone.yaml.
-var Section = extkit.NewSection(Name, Config{}, "The generated /robots.txt: on or off, and its Content-Signal line (user agents, search, ai-input, ai-train). Values saved in Site → robots.txt are used instead.")
+var Section = extkit.NewSection(Name, Config{}, "The generated /robots.txt: on or off, and its Content-Signal line (user agents, search, ai-input, ai-train). Values saved in Settings → Search engines → robots.txt are used instead.")
 
 // ContentSignal is what the Content-Signal line says, and to whom.
 type ContentSignal struct {

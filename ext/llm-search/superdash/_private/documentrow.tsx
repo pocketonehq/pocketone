@@ -6,7 +6,7 @@ import State from 'state'
 import { link } from 'ui'
 
 export default ({ d, model, withSource }: { d: any; model: string; withSource: boolean }) => [
-  link(d.name, documentHref(d)),
+  link(d.name, documentHref(d), { 'data-panel': 'wide' }),
   ...(withSource ? [d.source] : []),
   num(d.chunks),
   size(d.size),

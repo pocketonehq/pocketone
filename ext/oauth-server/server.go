@@ -57,7 +57,7 @@ const (
 
 // Branding styles the built-in pages.
 type Branding struct {
-	// Name shown on the pages (default: Settings → Application name).
+	// Name shown on the pages (default: Settings → App → General → Name).
 	Name string
 	// LogoURL, if set, is shown above the form.
 	LogoURL string

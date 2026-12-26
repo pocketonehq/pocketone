@@ -15,7 +15,7 @@ import (
 //
 // In a pb_hooks file:
 //
-//	// at the top level: shows up in Access → API tokens and on the OAuth consent page
+//	// at the top level: shows up in Settings → Access → API tokens and on the OAuth consent page
 //	$apiTokens.registerScope({ name: "notes:read", description: "Read notes", paths: ["/api/collections/notes/records"], methods: ["GET"] })
 //	$apiTokens.registerScope({ name: "notes:write", description: "Change notes", paths: ["/api/collections/notes/records"] })
 //

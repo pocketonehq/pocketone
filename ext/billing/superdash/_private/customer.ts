@@ -4,8 +4,7 @@ import { ask, call, customerHref, settings, title, words } from './billing'
 
 export type Customer = { collection: string; id: string; account: any; name: string; items: any[]; totals: { [name: string]: number }; sources: any[] }
 
-export function customer(ctx: pages.Context): Customer {
-  const { collection, owner: id } = ctx.params
+export function customer(ctx: pages.Context, collection = ctx.params.collection, id = ctx.params.owner): Customer {
   let account: any = null
   try {
     account = ctx.pb().collection(collection).getOne(id)

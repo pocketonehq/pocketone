@@ -195,7 +195,7 @@ ${curl('POST', `${url}/api/realtime`, { token: true, body: `{ "clientId": "YOUR_
     ],
     endpoints: [{
       method: 'GET, POST', path: '/api/realtime',
-      more: <><h3>What an event has</h3>{code({ text: answer(200, { action: 'create', record: record(c) }).text.replace('"create",', '"create", // or update, or delete') })}</>,
+      more: <><h4>What an event has</h4>{code({ text: answer(200, { action: 'create', record: record(c) }).text.replace('"create",', '"create", // or update, or delete') })}</>,
     }],
   }
 }
@@ -235,14 +235,14 @@ final result = await batch.send();`),
         </ul>
       </>, 'Array'))],
       more: <>
-        <h3>The requests a batch can have</h3>
+        <h4>The requests a batch can have</h4>
         <ul>
           <li>Create: <code>POST {records}</code></li>
           <li>Update: <code>PATCH {records}/:id</code></li>
           <li>Upsert: <code>PUT {records}</code>, with an <code>id</code> in the body</li>
           <li>Delete: <code>DELETE {records}/:id</code></li>
         </ul>
-        <h3>With files</h3>
+        <h4>With files</h4>
         <p>Send the batch as <code>multipart/form-data</code>, with the requests as JSON in <code>@jsonPayload</code> and each file in <code>requests.N.fileField</code> or <code>requests[N].fileField</code>. The SDKs do this for you. By hand, in JavaScript:</p>
         {code({ text: `const batchBody = new FormData();
 

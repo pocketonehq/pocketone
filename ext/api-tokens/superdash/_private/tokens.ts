@@ -48,6 +48,25 @@ export function rowsOf(all: Scope[]): Row[] {
   return rows.sort((a, b) => a.title.localeCompare(b.title) || a.name.localeCompare(b.name))
 }
 
+// The parts of the app a contract's scopes are about, by the start of its address. The app's own scopes go first.
+const groups: [string, RegExp][] = [['Billing', /^billing/], ['Mail', /^(bulk)?mail/], ['AI', /^llm/], ['App and server', /^/]]
+
+/** The rows by what they're about: the app's own, then each group with the rows in it. */
+export function grouped(rows: Row[]): { label: string; rows: Row[] }[] {
+  const of = ({ R, W }: Row) => {
+    const path = (W ?? R)!.paths?.find((p) => p.startsWith('/api/_c/'))
+    return path ? groups.find(([, starts]) => starts.test(path.slice(8)))![0] : 'This app'
+  }
+  return ['This app', ...groups.map(([label]) => label)].map((label) => ({ label, rows: rows.filter((r) => of(r) === label) })).filter((g) => g.rows.length)
+}
+
+/** One token, or a 404. */
+export function token(ctx: pages.Context): Token {
+  const found = tokens(ctx).find((t) => t.id === ctx.params.id)
+  if (!found) throw ctx.httpError(404)
+  return found
+}
+
 /** A token's scope by its title: settings:read is "Extension settings (read only)". */
 export function named(all: Scope[], held: string): string {
   const [name, value] = held.split(/=(.*)/)

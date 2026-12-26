@@ -16,8 +16,13 @@ export function refusal(e: any): { problem: string; errors: { [path: string]: st
 
 /** The installed payment processors, and which one takes checkouts. */
 export const processors = (ctx: pages.Context) => (ctx.data.procs ??= ask(ctx, 'processors'))
-/** A processor's title, or its name when it isn't installed any more. */
-export const title = (ctx: pages.Context, name: string): string => processors(ctx).processors.find((p: any) => p.name === name)?.title || name
+/** A processor's title without what it says in brackets: "Stripe (Managed Payments)" is Stripe. */
+export const short = (p: any): string => (p.title || p.name).replace(/ \(.*\)$/, '')
+/** What to call a processor: its name when it isn't installed any more. */
+export function title(ctx: pages.Context, name: string): string {
+  const p = processors(ctx).processors.find((p: any) => p.name === name)
+  return p ? short(p) : name
+}
 
 /** Billing's own settings, or undefined in an app without ext/settings. */
 export function settings(ctx: pages.Context): any {
@@ -42,6 +47,8 @@ export const path = (...parts: string[]) => ['/_', ...parts.map(encodeURICompone
 export const customerHref = (collection: string, owner: string, ...more: string[]) => path('billing', 'customers', collection, owner, ...more)
 
 export const statuses = ['active', 'trialing', 'past_due', 'unpaid', 'paused', 'cancelling', 'ended', 'paid', 'partially_refunded', 'refunded', 'disputed']
+/** What a kind of item, or of SKU, is called. */
+export const kinds: { [kind: string]: string } = { subscription: 'Subscription', order: 'One-time purchase', manual: 'Granted by hand' }
 export const words = (status: string) => status.replace(/_/g, ' ')
 /** Statuses someone may have to do something about. */
 export const bad = (status: string) => ['past_due', 'unpaid', 'disputed'].includes(status)

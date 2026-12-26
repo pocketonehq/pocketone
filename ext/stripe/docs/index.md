@@ -25,8 +25,7 @@ The module is `pocketone.dev/ext/stripe`.
 
 ## Keys
 
-Open your app's dashboard at `https://<your app>/_/`, click **Billing** in the sidebar, then the
-**Stripe** tab.
+Open your app's dashboard at `https://<your app>/_/` and go to **Settings > Billing > Stripe**.
 
 | Setting | Where to find it |
 |---|---|
@@ -34,11 +33,11 @@ Open your app's dashboard at `https://<your app>/_/`, click **Billing** in the s
 | Webhook signing secret | The `whsec_` secret of the webhook endpoint below. |
 | Managed Payments | Stripe is merchant of record for new checkouts. Subscriptions that started without it renew as they are. |
 
-Press **Test** to check the key, then **Save changes**.
+Press **Test the key** to check it, then **Save**.
 
 ## Webhooks
 
-In Stripe, add a webhook endpoint (**Developers → Webhooks**) at the URL shown in Stripe's settings section:
+In Stripe, add a webhook endpoint (**Developers → Webhooks**) at the address shown on that page:
 `<your app>/api/_c/billing/v1/webhook?provider=stripe`. Send these events:
 
 - `checkout.session.completed`, `checkout.session.async_payment_succeeded`
@@ -64,10 +63,10 @@ test key, start a checkout, and pay with card `4242 4242 4242 4242`, any future 
 
 ## Prices
 
-In Stripe, make a product with a price: recurring for a subscription SKU, one-time for an order. On **Billing →
-SKUs**, open **Stripe prices** (the `_stripe_skus` collection) and add a row: the SKU and the price id (`price_...`),
-with `sells` on. Billing → SKUs checks it. To change a SKU's price, add the new price id with `sells` on: existing
-subscriptions keep renewing at the old one.
+In Stripe, make a product with a price: recurring for a subscription SKU, one-time for an order. On **Billing >
+SKUs**, enter its id (`price_...`) when you add the SKU, or open a SKU and press **Add a price**. The list checks it. To
+change a SKU's price, add the new one the same way: existing subscriptions keep renewing at the old one. The ids are in
+the `_stripe_skus` collection.
 
 ## What Billing's calls do at Stripe
 

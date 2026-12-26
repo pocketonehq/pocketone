@@ -9,5 +9,5 @@
 <% } -%>
 <% if (send) { -%>
 <%- ui.stats(ui.stat('Sent by the host today', `${sentToday} of ${daily}`), ui.stat('Messages a minute', `up to ${perMinute}`)) %>
-<p><small>A message counts once, whatever its number of recipients. The day starts at midnight UTC. Past a limit, mail is refused. Only the host can change the limits.</small></p>
+<%- ui.details('How the limits work', ui.html("<p>A message counts once, whatever its number of recipients. The day starts at midnight UTC. Past a limit, mail is refused. Only the host can change the limits.</p>")) %>
 <% } -%>

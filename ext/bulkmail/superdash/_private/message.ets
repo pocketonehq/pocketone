@@ -1,5 +1,6 @@
-<%# A rendered message: message (to, from, subject, text), and href, the page that shows its HTML ('' when a button opens it). %>
+<%# A rendered message: message (to, from, subject, text), href, the address of its HTML, and a note above it. %>
 <% const ui = require('ui') -%>
-<%- ui.list([['Subject', message.subject], ['To', message.to], ['From', message.from]]) %>
-<% if (href) { %><%- ui.buttons(ui.button({ label: 'Open the message in a new tab', icon: 'external-link', href, target: '_blank', rel: 'noopener' })) %><% } -%>
-<details><summary>Text version</summary><pre><%= message.text %></pre></details>
+<%- ui.list([['Subject', ui.html('<strong>' + ui.escape(message.subject) + '</strong>')], ['From', message.from], ['To', message.to]]) %>
+<iframe class="message" title="The message" sandbox="allow-popups allow-popups-to-escape-sandbox" src="<%= href %>"></iframe>
+<%- ui.toolbar(ui.muted(note), ui.spacer, ui.link('Open it in a new tab', href, { target: '_blank', rel: 'noopener' })) %>
+<%- ui.details('Text version', ui.html('<pre>' + ui.escape(message.text) + '</pre>')) %>

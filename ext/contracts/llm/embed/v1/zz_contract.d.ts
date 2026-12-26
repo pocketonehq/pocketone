@@ -33,7 +33,7 @@ declare namespace contracts.llm.embed.v1 {
  */
 declare function onLlmEmbedEmbed(handler: (e: contracts.CallEvent<contracts.llm.embed.v1.EmbedInput>) => void): void;
 /**
- * Models lists the embedding models of every provider in AI → Providers.
+ * Models lists the embedding models of every provider in Settings → AI → Providers.
  *
  * Runs on every models call to llm.embed/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
  * refuse.
