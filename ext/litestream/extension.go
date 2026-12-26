@@ -23,7 +23,7 @@ func (p *Extension) Contracts() extkit.Contracts {
 	if p.cfg.Enabled != nil && !*p.cfg.Enabled {
 		return extkit.Contracts{}
 	}
-	return extkit.Contracts{Implements: extkit.IDs("litestream/v1", "dashboard.plugin/v1"), WorksWith: extkit.IDs("settings/v1")}
+	return extkit.Contracts{Implements: extkit.IDs("litestream/v1", "superdash.pages/v1"), WorksWith: extkit.IDs("settings/v1")}
 }
 
 // applySection reads pocketone.yaml's `litestream` section, once. Fields already set in Go are kept; the section fills the rest.

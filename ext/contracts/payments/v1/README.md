@@ -68,7 +68,7 @@ func (*Extension) Migrations() []extkit.Migration {
 
 Declare `Implements: extkit.IDs("payments/v1")`. Keep the processor's keys and mode in a
 [settings/v1](../../settings/v1/README.md) section, and give it a page in a
-[dashboard plugin](../../dashboard/plugin/v1/README.md). Return that page from `Info` as `SetupURL: "/_/<name>/"`, so
+[dashboard page](../../superdash/pages/v1/README.md). Return that page from `Info` as `SetupURL: "/_/<name>/"`, so
 Billing links to it. Test `ParseWebhook` against webhooks recorded from the processor's sandbox.
 
 ## Extensions

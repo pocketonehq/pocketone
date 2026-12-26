@@ -44,7 +44,7 @@ const sessionCookie = "pb_superdash"
 //go:embed superdash.d.ts
 var jsTypes string
 
-// TypeScript implements the JS engine's Typer (extkit/js): the types of a plugin's +plugin.ts.
+// TypeScript implements the JS engine's Typer (extkit/js): the types of +superdash.ts and of what pages share.
 func (*Extension) TypeScript() string { return jsTypes }
 
 //go:embed templates/superdash
@@ -76,7 +76,7 @@ func (*Extension) Name() string { return Name }
 func (*Extension) Contracts() extkit.Contracts {
 	// without Pages, PocketBase's own dashboard stays at /_/; the sign-in page is a template
 	// set a project can eject
-	return extkit.Contracts{WorksWith: extkit.IDs("pages/v1", "dashboard.plugin/v1", "templates/v1")}
+	return extkit.Contracts{WorksWith: extkit.IDs("pages/v1", "superdash.pages/v1", "templates/v1")}
 }
 
 // Register implements [extkit.Extension].
@@ -129,7 +129,7 @@ func ours(urlPath string) bool {
 }
 
 // serve answers for the dashboard's pages, once it's known who is asking. The files at the top (the look of the sign-in
-// page) are for everyone, a plugin's for whoever is signed in, and its pages for the accounts it allows
+// page) are for everyone, a folder's for whoever is signed in, and its pages for the accounts it allows
 // (pages/+middleware.ts).
 func (d *dash) serve(e *core.RequestEvent) error {
 	path := e.Request.URL.Path
@@ -160,7 +160,7 @@ func (d *dash) serve(e *core.RequestEvent) error {
 	}
 	if !d.site.Static(path) {
 		page := map[string]any{
-			"nonce": pageHeaders(e), "plugins": d.plugins(), "stock": hasStock(), "scheme": colorScheme(e), "allowMap": func() { allowMap(e) },
+			"nonce": pageHeaders(e), "folders": d.folders(), "stock": hasStock(), "scheme": colorScheme(e), "allowMap": func() { allowMap(e) },
 			"version": version(),
 			"lucide":  strings.TrimSpace(lucideVersion), "findIcons": func(search string, limit int) map[string]any {
 				found, total := findIcons(search, limit)

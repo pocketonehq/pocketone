@@ -72,7 +72,7 @@ func (x *Extension) Name() string { return Name }
 // Contracts implements [extkit.Declarer].
 func (x *Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
-		Implements: extkit.IDs("robotstxt/v1", "dashboard.plugin/v1"),
+		Implements: extkit.IDs("robotstxt/v1", "superdash.pages/v1"),
 		Defaults:   extkit.IDs("robotstxt/v1"),
 		// sitemapxml/v1 is read per request (the Sitemap line), so it isn't declared: sitemap-xml works with robotstxt/v1,
 		// and declaring both ways would be an ordering cycle

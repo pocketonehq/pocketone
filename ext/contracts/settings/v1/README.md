@@ -42,7 +42,7 @@ with `ShowIf`, the key of a `bool` field, is only for while that one is on; `Tes
 Test. For a saved `secret`, `null` removes it: read the field with `settingsv1.Secret`, and say in `OnRemove` what stops
 working without it. A section without a `Save` method is read-only: the host sets the values.
 
-A page of the extension's own is a [dashboard plugin](../../dashboard/plugin/v1/README.md).
+A page of the extension's own is a [dashboard page](../../superdash/pages/v1/README.md).
 
 `ViewPath` is a path on the app that shows what the settings produce, such as `/robots.txt`, for a page to link to.
 
@@ -62,14 +62,12 @@ extension's settings). `Copy` is a value to show with a copy button. List return
 |---|---|
 | [settings](../../../../ext/settings/README.md) | provides (default) |
 | [access](../../../../ext/access/README.md) | works with |
-| [api-tokens](../../../../ext/api-tokens/README.md) | works with |
 | [api-url](../../../../ext/api-url/README.md) | works with |
 | [billing](../../../../ext/billing/README.md) | works with |
 | [bulkmail](../../../../ext/bulkmail/README.md) | works with |
 | [creem](../../../../ext/creem/README.md) | works with |
 | [litestream](../../../../ext/litestream/README.md) | works with |
 | [llm](../../../../ext/llm/README.md) | works with |
-| [llm-search](../../../../ext/llm-search/README.md) | works with |
 | [llms-txt](../../../../ext/llms-txt/README.md) | works with |
 | [mailrelay](../../../../ext/mailrelay/README.md) | works with |
 | [paddle](../../../../ext/paddle/README.md) | works with |

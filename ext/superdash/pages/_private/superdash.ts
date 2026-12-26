@@ -1,19 +1,19 @@
-// The sidebar and tabs, made of every plugin's +plugin.ts.
+// The sidebar and tabs, made of every folder's +superdash.ts.
 
 import { icon as drawIcon } from './ui'
 
 type Tab = { label: string; href: string; current?: 'page' | 'true' }
 type Item = { label: string; icon: any; tabs: Tab[]; current?: 'page' | 'true' }
-type Named = superdash.Plugin & { name: string }
+type Named = superdash.Options & { name: string }
 
 // The sidebar's sections, which aren't links, and the usual items in each.
 const sections = [
   { label: 'Data', items: ['Collections', 'Database'] },
-  { label: 'Features', items: ['Mail', 'AI'] }, // and the items plugins name themselves
+  { label: 'Features', items: ['Mail', 'AI'] }, // and the items folders name themselves
   { label: 'Settings', items: ['Site', 'Billing', 'Access', 'System'] },
 ]
 
-// The usual items' icons, and the one for an item whose plugins name none.
+// The usual items' icons, and the one for an item whose folders name none.
 const icons: { [item: string]: string } = {
   Collections: 'table-2', Database: 'database', Mail: 'mail', AI: 'sparkles', Site: 'globe', Billing: 'credit-card', Access: 'shield-check', System: 'server-cog',
 }
@@ -24,37 +24,37 @@ export const locked = (ctx: pages.Context): boolean => ctx.app.settings().meta.h
 
 const isSuperuser = (ctx: pages.Context) => ctx.auth!.isSuperuser()
 
-/** The plugin in folder name. One without a +plugin.ts has no place in the sidebar, and is for superusers. */
-export function pluginAt(ctx: pages.Context, name: string): Named {
-  const file = [...ctx.req.event.get('superdash').plugins].find((f: string) => f.startsWith(name + '/'))
+/** What the +superdash.ts of folder name exports. A folder without one has no place in the sidebar, and is for superusers. */
+export function optionsOf(ctx: pages.Context, name: string): Named {
+  const file = [...ctx.req.event.get('superdash').folders].find((f: string) => f.startsWith(name + '/'))
   return { name, ...(file ? require('../' + file) : {}) }
 }
 
-/** Whether the signed-in account may use the plugin. */
-export function allowed(plugin: Named, ctx: pages.Context): boolean {
-  return plugin.allow ? plugin.allow(ctx) === true : isSuperuser(ctx)
+/** Whether the signed-in account may open the folder's pages. */
+export function allowed(options: Named, ctx: pages.Context): boolean {
+  return options.allow ? options.allow(ctx) === true : isSuperuser(ctx)
 }
 
-/** The address of a plugin's page. */
-export function href(plugin: string, path = ''): string {
-  return ['/_', plugin, ...path.split('/').map(encodeURIComponent)].join('/')
+/** The address of a folder's page. */
+export function href(folder: string, path = ''): string {
+  return ['/_', folder, ...path.split('/').map(encodeURIComponent)].join('/')
 }
 
 function menu(ctx: pages.Context) {
   const here = ctx.req.url.pathname.replace(/\/$/, '') // decoded
-  const found: Record<string, { order: number; tabs: Tab[]; icon?: string; plugin: string }[]> = {}
+  const found: Record<string, { order: number; tabs: Tab[]; icon?: string; folder: string }[]> = {}
   let current: Tab | undefined // the tab with the longest address this page is under
   let longest = 0
   let exact = false
-  for (const name of [...ctx.req.event.get('superdash').plugins].map((f: string) => f.split('/')[0])) {
-    let plugin: Named, items: superdash.MenuItem[]
+  for (const name of [...ctx.req.event.get('superdash').folders].map((f: string) => f.split('/')[0])) {
+    let options: Named, items: superdash.MenuItem[]
     try {
-      plugin = pluginAt(ctx, name)
-      if (!allowed(plugin, ctx)) continue
-      items = (typeof plugin.menu === 'function' ? plugin.menu(ctx) : plugin.menu) ?? []
+      options = optionsOf(ctx, name)
+      if (!allowed(options, ctx)) continue
+      items = (typeof options.menu === 'function' ? options.menu(ctx) : options.menu) ?? []
     } catch (e) {
-      // a broken plugin is left out, so the rest of the dashboard works
-      ctx.log.error(`superdash: ${name}/+plugin.ts failed:`, String(e))
+      // a broken folder is left out, so the rest of the dashboard works
+      ctx.log.error(`superdash: ${name}/+superdash.ts failed:`, String(e))
       continue
     }
     for (const { heading, order = 100, tabs, icon } of items) {
@@ -68,7 +68,7 @@ function menu(ctx: pages.Context) {
         }
         return tab
       })
-      ;(found[heading] ??= []).push({ order, tabs: links, icon, plugin: name })
+      ;(found[heading] ??= []).push({ order, tabs: links, icon, folder: name })
     }
   }
   if (current) current.current = exact ? 'page' : 'true'
@@ -77,14 +77,14 @@ function menu(ctx: pages.Context) {
     const parts = found[label].sort((a, b) => a.order - b.order)
     const tabs = parts.flatMap((p) => p.tabs)
     const at = tabs.findIndex((t) => t.current)
-    // the icon of the first plugin that names one
+    // the icon of the first folder that names one
     const named = parts.find((p) => p.icon)
     let icon
     try {
       icon = drawIcon(named?.icon ?? icons[label] ?? anyIcon)
     } catch (e) {
       // a wrong name is said in the log, and the item keeps its place
-      ctx.log.error(`superdash: ${named!.plugin}/+plugin.ts, the icon of "${label}":`, String(e))
+      ctx.log.error(`superdash: ${named!.folder}/+superdash.ts, the icon of "${label}":`, String(e))
       icon = drawIcon(anyIcon)
     }
     return { label, icon, tabs, current: at < 0 ? undefined : at === 0 ? tabs[0].current : 'true' }

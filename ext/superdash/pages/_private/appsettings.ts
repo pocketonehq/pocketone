@@ -1,4 +1,4 @@
-// A page for some of PocketBase's own settings, by their path in them. In a plugin:
+// A page for some of PocketBase's own settings, by their path in them. In a folder:
 //
 //   index.ts    import settings from 'appsettings'
 //               export default settings([{ key: 'meta.appName', label: 'Name', type: 'text' }], { notices: 'application' })

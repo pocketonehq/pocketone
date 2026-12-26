@@ -522,20 +522,20 @@ show these lines yet.
 
 ## Dashboard pages
 
-An extension's pages in the dashboard are a plugin of [Superdash](../ext/superdash/README.md): a folder of
-[Pages](../ext/pages/README.md) files, `ext/<name>/superdash/`, served under `/_/<name>/`. Its `+plugin.ts` gives the
+An extension's pages in the dashboard, [Superdash](../ext/superdash/README.md), are a folder of
+[Pages](../ext/pages/README.md) files, `ext/<name>/superdash/`, served under `/_/<name>/`. Its `+superdash.ts` gives the
 pages an item in the sidebar and tabs. Embed the folder and provide it in `Register`, through
-[dashboard.plugin/v1](../ext/contracts/dashboard/plugin/v1/README.md):
+[superdash.pages/v1](../ext/contracts/superdash/pages/v1/README.md):
 
 ```go
 //go:embed all:superdash
 var superdashFiles embed.FS
 
-pluginv1.Contract.Provide(app, pluginv1.Folder("reports", superdashFiles, "superdash"))
+superdashv1.Contract.Provide(app, superdashv1.Folder("reports", superdashFiles, "superdash"))
 ```
 
-Superdash finds the plugins when the app starts, so nothing else lists yours. Declare
-`Implements: extkit.IDs("dashboard.plugin/v1")`, and keep this in its own file, `superdash.go`.
+Superdash finds the pages when the app starts, so nothing else lists yours. Declare
+`Implements: extkit.IDs("superdash.pages/v1")`, and keep this in its own file, `superdash.go`.
 
 - **Make them tabs of an item that's already there** when one fits, such as `heading: 'Mail'`.
 - **Keep the work in Go**, behind your contract's operations or JS API. The page calls those.

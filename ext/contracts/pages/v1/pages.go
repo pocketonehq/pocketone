@@ -39,7 +39,7 @@ type Options struct {
 	// Own are files that only the first source may have, such as "+middleware.ts"; another source's is ignored.
 	Own []string
 
-	// Extra are the site's own kinds of framework file, by name without extension, such as "+plugin": .ts or .js, in any
+	// Extra are the site's own kinds of framework file, by name without extension, such as "+superdash": .ts or .js, in any
 	// folder. Pages never serves or runs them; [Site.Find] lists them.
 	Extra []string
 }

@@ -15,8 +15,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
-	pluginv1 "pocketone.dev/ext/contracts/dashboard/plugin/v1"
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
+	superdashv1 "pocketone.dev/ext/contracts/superdash/pages/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/kv"
@@ -25,18 +25,18 @@ import (
 	"pocketone.dev/ext/superdash/superdashtest"
 )
 
-// plugin is an extension with one plugin.
-type plugin struct {
+// folder is an extension with one folder of pages.
+type folder struct {
 	ext, name string
 	files     map[string]string
 }
 
-func (p plugin) Name() string { return p.ext }
-func (p plugin) Contracts() extkit.Contracts {
-	return extkit.Contracts{Implements: extkit.IDs("dashboard.plugin/v1")}
+func (p folder) Name() string { return p.ext }
+func (p folder) Contracts() extkit.Contracts {
+	return extkit.Contracts{Implements: extkit.IDs("superdash.pages/v1")}
 }
-func (p plugin) Register(app core.App, _ extkit.Config) error {
-	pluginv1.Contract.Provide(app, pluginv1.Plugin{Name: p.name, Files: mapFS(p.files)})
+func (p folder) Register(app core.App, _ extkit.Config) error {
+	superdashv1.Contract.Provide(app, superdashv1.Pages{Name: p.name, Files: mapFS(p.files)})
 	return nil
 }
 
@@ -57,15 +57,15 @@ type want struct {
 
 const forEveryone = `, allow: () => true }`
 
-func TestPlugins(t *testing.T) {
+func TestFolders(t *testing.T) {
 	t.Parallel()
 	s := superdashtest.New(t, nil,
-		plugin{"ext-notes", "notes", map[string]string{
-			"+plugin.ts":   `export default { menu: [{ heading: 'Notes & such', tabs: [{ label: '<One>', path: 'one' }, { label: 'Two', path: 'a b/two?' }] }]` + forEveryone,
-			"index.ets":    "<p>the index</p>",
-			"one.ets":      "<p>body for <%= ctx.auth.email() %></p>",
-			"deep/x.ets":   "<% meta('title', '<Deep>'); data.parents = [{ label: 'Up', href: '/_/notes/one' }] %>deep",
-			"a b/two?.ets": "two", "app.css": "a{}",
+		folder{"ext-notes", "notes", map[string]string{
+			"+superdash.ts": `export default { menu: [{ heading: 'Notes & such', tabs: [{ label: '<One>', path: 'one' }, { label: 'Two', path: 'a b/two?' }] }]` + forEveryone,
+			"index.ets":     "<p>the index</p>",
+			"one.ets":       "<p>body for <%= ctx.auth.email() %></p>",
+			"deep/x.ets":    "<% meta('title', '<Deep>'); data.parents = [{ label: 'Up', href: '/_/notes/one' }] %>deep",
+			"a b/two?.ets":  "two", "app.css": "a{}",
 			"one/deeper.ets": "<% meta('title', 'Deeper') %>",
 			"one/thing.ets":  "<% meta('title', 'Thing'); data.parents = [{ label: 'Up', href: '/_/notes/one' }]; data.tabs = [{ label: 'Its first', href: '/_/notes/one/thing', current: true }, { label: 'Its second', href: '/_/notes/one/thing/2' }] %>",
 			"one/view.ets":   "<% meta('title', 'Second look'); data.tabs = [{ label: 'First look', href: '/_/notes/one' }, { label: 'Second look', href: '/_/notes/one/view?x=1', current: true }] %>",
@@ -73,9 +73,9 @@ func TestPlugins(t *testing.T) {
 			"refused.ets": "<% throw ctx.httpError(409, 'It <changed>.') %>",
 			"bad.ets":     "<% nope.nope %>",
 		}},
-		plugin{"ext-broken", "broken", map[string]string{"+plugin.ts": "throw new Error('menu failure')", "x.ets": "broken's x"}},
-		plugin{"ext-plain", "plain", map[string]string{"index.ets": "no +plugin.ts"}},
-		plugin{"ext-truthy", "truthy", map[string]string{"+plugin.ts": "export default { allow: async () => true }", "index.ets": "a promise isn't a yes"}},
+		folder{"ext-broken", "broken", map[string]string{"+superdash.ts": "throw new Error('menu failure')", "x.ets": "broken's x"}},
+		folder{"ext-plain", "plain", map[string]string{"index.ets": "no +superdash.ts"}},
+		folder{"ext-truthy", "truthy", map[string]string{"+superdash.ts": "export default { allow: async () => true }", "index.ets": "a promise isn't a yes"}},
 	)
 	user, super := s.SignedIn(devusers.UserEmail), s.SignedIn(devusers.SuperuserEmail)
 	check(s,
@@ -98,8 +98,8 @@ func TestPlugins(t *testing.T) {
 		want{"/_/notes/app.css", user, 200, []string{"a{}"}, nil},
 		want{"/_/notes/app.css", nil, 401, nil, []string{"a{}"}},
 		want{"/_/broken/x", super, 500, []string{"Something went wrong", "Notes &amp; such"}, []string{"menu failure", "broken's x"}},
-		want{"/_/plain", super, 200, []string{"no +plugin.ts"}, nil},
-		want{"/_/plain", user, 404, nil, []string{"no +plugin.ts"}},
+		want{"/_/plain", super, 200, []string{"no +superdash.ts"}, nil},
+		want{"/_/plain", user, 404, nil, []string{"no +superdash.ts"}},
 		want{"/_/truthy", super, 404, nil, []string{"isn't a yes"}},
 		want{"/_/notes/one", nil, 401, []string{`name="password"`}, []string{"body for", "Notes"}},
 	)
@@ -116,16 +116,16 @@ func TestPlugins(t *testing.T) {
 	check(s, want{"/_/notes/one", func(r *http.Request) { r.Header.Set("Authorization", token) }, 401, nil, nil})
 }
 
-// The app's own files: a new plugin, a replaced page, and the one file it can't replace.
+// The app's own files: a new folder, a replaced page, and the one file it can't replace.
 func TestAppFolder(t *testing.T) {
 	t.Parallel()
-	notes := plugin{"ext-notes", "notes", map[string]string{
-		"+plugin.ts": `export default { menu: [{ heading: 'Notes', tabs: [{ label: 'Notes' }] }]` + forEveryone,
-		"index.ts":   "export const load = () => ({ from: 'the extension' })",
-		"index.ets":  "built in",
+	notes := folder{"ext-notes", "notes", map[string]string{
+		"+superdash.ts": `export default { menu: [{ heading: 'Notes', tabs: [{ label: 'Notes' }] }]` + forEveryone,
+		"index.ts":      "export const load = () => ({ from: 'the extension' })",
+		"index.ets":     "built in",
 	}}
 	files := func(s *superdashtest.Site) {
-		s.Write("orders/+plugin.ts", `export default { menu: [{ heading: 'Shop', tabs: [{ label: 'Orders' }] }] , allow: (ctx) => ctx.auth.collection().name === 'users' }`)
+		s.Write("orders/+superdash.ts", `export default { menu: [{ heading: 'Shop', tabs: [{ label: 'Orders' }] }] , allow: (ctx) => ctx.auth.collection().name === 'users' }`)
 		s.Write("orders/index.ets", "<p>orders for <%= ctx.auth.email() %></p>")
 		s.Write("index.tsx", "export default () => <p>home by the app</p>")
 		s.Write("notes/index.ets", "replaced, with data from <%= data.from %>")
@@ -161,11 +161,11 @@ func inOrder(t *testing.T, page string, want ...string) {
 	}
 }
 
-// Extensions Superdash knows nothing about bring their plugins, and share its sidebar items.
+// Extensions Superdash knows nothing about bring their pages, and share its sidebar items.
 func TestHeadings(t *testing.T) {
 	t.Parallel()
-	placed := func(name string, order int) plugin {
-		return plugin{"ext-" + name, name, map[string]string{"mail.ets": "", "own.ets": "", "+plugin.ts": fmt.Sprintf(
+	placed := func(name string, order int) folder {
+		return folder{"ext-" + name, name, map[string]string{"mail.ets": "", "own.ets": "", "+superdash.ts": fmt.Sprintf(
 			`export default { menu: [{ heading: 'Own', order: %d, tabs: [{ label: '%s in Own', path: 'own' }] }, { heading: 'Mail', order: %[1]d, tabs: [{ label: '%[2]s in Mail', path: 'mail' }] }] }`, order, name)}}
 	}
 	s := superdashtest.New(t, nil, placed("late", 30), placed("early", 5))
@@ -182,7 +182,7 @@ func TestHeadings(t *testing.T) {
 
 var menuHref = regexp.MustCompile(`<li><a href="([^"]+)"`)
 
-// Every sidebar item and tab of Superdash's own plugins opens a page, for superusers only.
+// Every sidebar item and tab of Superdash's own folders opens a page, for superusers only.
 func TestBuiltin(t *testing.T) {
 	t.Parallel()
 	s := superdashtest.New(t, nil)
@@ -256,11 +256,11 @@ type kinds struct{ saved, tested json.RawMessage }
 
 func (*kinds) Name() string { return "kinds" }
 func (k *kinds) Contracts() extkit.Contracts {
-	return extkit.Contracts{Implements: extkit.IDs("dashboard.plugin/v1"), WorksWith: extkit.IDs("settings/v1")}
+	return extkit.Contracts{Implements: extkit.IDs("superdash.pages/v1"), WorksWith: extkit.IDs("settings/v1")}
 }
 func (k *kinds) Register(app core.App, _ extkit.Config) error {
 	settingsv1.Add(app, k)
-	pluginv1.Contract.Provide(app, pluginv1.Plugin{Name: "kinds", Files: mapFS(map[string]string{
+	superdashv1.Contract.Provide(app, superdashv1.Pages{Name: "kinds", Files: mapFS(map[string]string{
 		"index.ts": "import settings from 'settings'; export default settings('kinds')", "index.ets": "<%- include('settings') %>"})})
 	return nil
 }

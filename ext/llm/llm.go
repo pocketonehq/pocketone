@@ -53,7 +53,7 @@ func (*Extension) Name() string { return Name }
 func (*Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
 		Implements: extkit.IDs("llm.text/v1", "llm.image/v1", "llm.speech/v1", "llm.transcribe/v1", "llm.align/v1",
-			"llm.music/v1", "llm.video/v1", "llm.embed/v1", "llm.ledger/v1", "dashboard.plugin/v1"),
+			"llm.music/v1", "llm.video/v1", "llm.embed/v1", "llm.ledger/v1", "superdash.pages/v1"),
 		// search/v1 (enrich) isn't declared: search works with llm.embed/v1, and the two declarations would order
 		// each other; enrich looks search up at call time.
 		WorksWith: extkit.IDs("settings/v1"),

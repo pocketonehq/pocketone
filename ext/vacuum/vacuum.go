@@ -111,7 +111,7 @@ func (*Extension) Name() string { return Name }
 
 // Contracts implements extkit.Declarer.
 func (*Extension) Contracts() extkit.Contracts {
-	return extkit.Contracts{Implements: extkit.IDs("vacuum/v1", "dashboard.plugin/v1"), WorksWith: extkit.IDs("settings/v1")}
+	return extkit.Contracts{Implements: extkit.IDs("vacuum/v1", "superdash.pages/v1"), WorksWith: extkit.IDs("settings/v1")}
 }
 
 // Register implements extkit.Extension: vacuum/v1, a settings/v1 section and the schedule, unless the app's host

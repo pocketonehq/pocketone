@@ -61,7 +61,7 @@ func (*Extension) Name() string { return Name }
 
 // Contracts implements extkit.Declarer: it embeds through llm.embed/v1 and keeps its model in kv/v1.
 func (*Extension) Contracts() extkit.Contracts {
-	return extkit.Contracts{Implements: extkit.IDs("llm.search/v1", "dashboard.plugin/v1"), Requires: extkit.IDs("kv/v1"), WorksWith: extkit.IDs("llm.embed/v1")}
+	return extkit.Contracts{Implements: extkit.IDs("llm.search/v1", "superdash.pages/v1"), Requires: extkit.IDs("kv/v1"), WorksWith: extkit.IDs("llm.embed/v1")}
 }
 
 // Register implements extkit.Extension.

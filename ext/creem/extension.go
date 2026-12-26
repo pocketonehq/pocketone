@@ -60,7 +60,7 @@ func (*Extension) Name() string { return Name }
 // Contracts implements extkit.Declarer.
 func (*Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
-		Implements: extkit.IDs("payments/v1", "dashboard.plugin/v1"),
+		Implements: extkit.IDs("payments/v1", "superdash.pages/v1"),
 		Requires:   extkit.IDs("kv/v1"), // its settings are there
 		WorksWith:  extkit.IDs("settings/v1"),
 	}

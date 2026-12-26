@@ -1,4 +1,4 @@
-/* The dashboard's look, for its own pages and every plugin's. Pages get it from plain HTML and from the kit
+/* The dashboard's look, for its own pages and everyone else's. Pages get it from plain HTML and from the kit
    (_private/ui.tsx, shown at /_/kit); they don't use the class names here. */
 
 /* Colors. One that differs in the dark is light-dark(light, dark), never a media rule for the computer's own choice,

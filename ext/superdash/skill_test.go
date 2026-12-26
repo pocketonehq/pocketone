@@ -13,14 +13,14 @@ import (
 	"pocketone.dev/ext/superdash/superdashtest"
 )
 
-// The plugin the pocketone-superdash skill teaches from works as it's written there.
+// The example in the pocketone-superdash skill works as it's written there.
 func TestSkillExample(t *testing.T) {
 	t.Parallel()
 	skill, err := os.ReadFile("../../agent/skills/pocketone-superdash/SKILL.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, example, _ := strings.Cut(string(skill), "\n## A whole plugin\n")
+	_, example, _ := strings.Cut(string(skill), "\n## A whole example\n")
 	example, _, _ = strings.Cut(example, "\n## ")
 	files := regexp.MustCompile("(?s)```\\w+\n(?://|<!--) (\\S+)(?: -->)?\n(.*?)```").FindAllStringSubmatch(example, -1)
 	if len(files) != 8 {
@@ -75,7 +75,7 @@ func TestSkillExample(t *testing.T) {
 
 	// what it says about allow
 	allow := func(rule string) {
-		s.Write("orders/+plugin.ts", "export default { menu: [{ heading: 'Shop', tabs: [{ label: 'Orders' }] }], allow: (ctx) => "+rule+" }")
+		s.Write("orders/+superdash.ts", "export default { menu: [{ heading: 'Shop', tabs: [{ label: 'Orders' }] }], allow: (ctx) => "+rule+" }")
 	}
 	allow("ctx.auth.isSuperuser() || ctx.auth.collection().name === 'users'")
 	s.Page("/_/orders/", super, 200, nil, nil)

@@ -5,7 +5,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
-	pluginv1 "pocketone.dev/ext/contracts/dashboard/plugin/v1"
+	superdashv1 "pocketone.dev/ext/contracts/superdash/pages/v1"
 )
 
 //go:embed all:superdash
@@ -13,5 +13,5 @@ var superdashFiles embed.FS
 
 // provideSuperdash adds this extension's pages, the Pages files in superdash/, to Superdash.
 func provideSuperdash(app core.App) {
-	pluginv1.Contract.Provide(app, pluginv1.Folder("llms-txt", superdashFiles, "superdash"))
+	superdashv1.Contract.Provide(app, superdashv1.Folder("llms-txt", superdashFiles, "superdash"))
 }

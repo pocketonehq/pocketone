@@ -67,10 +67,10 @@ var docsSites = []docsSite{
 	},
 	{
 		// pages in the dashboard
-		Name:     "Superdash plugins",
+		Name:     "Superdash pages",
 		URL:      "https://pocketone.dev",
 		Pages:    "site/pb_pages",
-		Pick:     []string{"/docs/extensions/superdash", "/docs/contracts/dashboard.plugin"},
+		Pick:     []string{"/docs/extensions/superdash", "/docs/contracts/superdash.pages"},
 		SkillRef: "agent/skills/pocketone-superdash/reference",
 	},
 }

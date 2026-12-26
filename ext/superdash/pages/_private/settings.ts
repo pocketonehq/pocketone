@@ -1,4 +1,4 @@
-// A page for an extension's settings (settings/v1), drawn from the fields it describes. In a plugin:
+// A page for an extension's settings (settings/v1), drawn from the fields it describes. In a folder:
 //
 //   index.ts    import settings from 'settings'
 //               export default settings('robots-txt')
@@ -7,13 +7,13 @@
 // A page with more on it calls load and post itself: const { load, post } = settings('ses').
 import { read } from './inputs'
 import { meanwhile, print, refused } from './api'
-import { href, pluginAt } from './superdash'
+import { href, optionsOf } from './superdash'
 
 const api = '/api/_c/settings/v1'
 
 /** Where an extension's settings are: its Settings tab, or its first page. Nothing for one without pages. */
 function settingsPage(ctx: pages.Context, extension: string): string | undefined {
-  const tabs = (pluginAt(ctx, extension).menu ?? []).flatMap((m) => m.tabs)
+  const tabs = (optionsOf(ctx, extension).menu ?? []).flatMap((m) => m.tabs)
   return tabs.length ? href(extension, tabs.some((t) => t.path === 'settings') ? 'settings' : '') : undefined
 }
 

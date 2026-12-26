@@ -221,7 +221,7 @@ func (r *appRelay) Send(_ context.Context, m *mailer.Message) error { return r.r
 
 // Contracts implements [extkit.Declarer].
 func (p *Extension) Contracts() extkit.Contracts {
-	return extkit.Contracts{Implements: extkit.IDs("mail.fallback/v1", "dashboard.plugin/v1"), WorksWith: extkit.IDs("settings/v1")}
+	return extkit.Contracts{Implements: extkit.IDs("mail.fallback/v1", "superdash.pages/v1"), WorksWith: extkit.IDs("settings/v1")}
 }
 
 // Address is the From address the app with this id ([extkit.AppID]) sends as.

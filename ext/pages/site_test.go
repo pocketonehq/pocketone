@@ -32,23 +32,23 @@ func mapFS(files map[string]string) fstest.MapFS {
 // A site's pages from several places work as one folder: built in, an extension's, and the app's own in pb_pages.
 func TestSite(t *testing.T) {
 	dir := writeTree(t, map[string]string{
-		"+layout.ejs":              "PUBLIC <%- slot() %>",
-		"index.ejs":                "home",
-		"_desk/+middleware.ts":     "export default () => { throw new Error('the app replaced it') }",
-		"_desk/mail/index.ejs":     "app's <%= data.from %> <%- include('card', { n: 1 }) %>",
-		"_desk/mail/topics.tsx":    "export default () => <b>tsx topics</b>",
-		"_desk/orders/+plugin.ts":  "export default { name: 'orders' }",
-		"_desk/orders/index.ts":    "export const load = (ctx: any) => ({ who: ctx.auth ? ctx.auth.email() : 'nobody', card: ctx.include('card', { n: 2 }) })\nexport const post = (ctx: any) => { ctx.data.who = 'posted ' + ctx.req.body().x }",
-		"_desk/orders/index.ets":   "<%= data.who %> <%- data.card %> <%= asset('app.css') %>",
-		"_desk/orders/app.css":     "b{}",
-		"_desk/orders/[id].ets":    "order <%= params.id %>",
-		"_desk/api/index.ejs":      "a folder named api",
-		"_desk/broken.ejs":         "<% throw ctx.httpError(403, 'not you') %>",
-		"_desk/_private/other.ejs": "other",
+		"+layout.ejs":                "PUBLIC <%- slot() %>",
+		"index.ejs":                  "home",
+		"_desk/+middleware.ts":       "export default () => { throw new Error('the app replaced it') }",
+		"_desk/mail/index.ejs":       "app's <%= data.from %> <%- include('card', { n: 1 }) %>",
+		"_desk/mail/topics.tsx":      "export default () => <b>tsx topics</b>",
+		"_desk/orders/+superdash.ts": "export default { name: 'orders' }",
+		"_desk/orders/index.ts":      "export const load = (ctx: any) => ({ who: ctx.auth ? ctx.auth.email() : 'nobody', card: ctx.include('card', { n: 2 }) })\nexport const post = (ctx: any) => { ctx.data.who = 'posted ' + ctx.req.body().x }",
+		"_desk/orders/index.ets":     "<%= data.who %> <%- data.card %> <%= asset('app.css') %>",
+		"_desk/orders/app.css":       "b{}",
+		"_desk/orders/[id].ets":      "order <%= params.id %>",
+		"_desk/api/index.ejs":        "a folder named api",
+		"_desk/broken.ejs":           "<% throw ctx.httpError(403, 'not you') %>",
+		"_desk/_private/other.ejs":   "other",
 	})
 	h, p := newServer(t, dir)
 	s, err := p.Site(pagesv1.Options{
-		Name: "desk", Base: "/_/desk", Folder: "_desk", Own: []string{"+middleware.ts"}, Extra: []string{"+plugin"},
+		Name: "desk", Base: "/_/desk", Folder: "_desk", Own: []string{"+middleware.ts"}, Extra: []string{"+superdash"},
 		Sources: []pagesv1.Source{
 			{Files: mapFS(map[string]string{
 				"+layout.ets":       "[<%- slot() %>|<%= data.mw %>|<%= require('./_private/names').list(ctx) %>]",
@@ -58,10 +58,10 @@ func TestSite(t *testing.T) {
 				"index.ets":         "desk",
 				"desk.css":          "a{}",
 				"_private/card.ets": "card<%= n %>",
-				"_private/names.ts": "export const list = (ctx: any) => ctx.req.event.get('plugins').map((f: string) => require('../' + f).name).join()",
+				"_private/names.ts": "export const list = (ctx: any) => ctx.req.event.get('folders').map((f: string) => require('../' + f).name).join()",
 			})},
 			{At: "mail", Files: mapFS(map[string]string{
-				"+plugin.ts":     "export default { name: 'mail' }",
+				"+superdash.ts":  "export default { name: 'mail' }",
 				"index.ets":      "built-in",
 				"index.ts":       "export const load = () => ({ from: 'code' })",
 				"topics.ets":     "ets topics",
@@ -76,11 +76,11 @@ func TestSite(t *testing.T) {
 	if errs := s.(site).p.Errors(); len(errs) > 0 {
 		t.Fatal(errs)
 	}
-	if got := s.Find("+plugin"); !slices.Equal(got, []string{"mail/+plugin.ts", "orders/+plugin.ts"}) {
-		t.Errorf("plugins: %v", got)
+	if got := s.Find("+superdash"); !slices.Equal(got, []string{"mail/+superdash.ts", "orders/+superdash.ts"}) {
+		t.Errorf("folders: %v", got)
 	}
 	for path, want := range map[string]bool{"/_/desk/desk.css": true, "/_/desk/orders/app.css": true, "/_/desk/orders": false, "/_/desk/nope.css": false,
-		"/_/desk/mail/+plugin.ts": false, "/_/desk/_private/card.ets": false} {
+		"/_/desk/mail/+superdash.ts": false, "/_/desk/_private/card.ets": false} {
 		if s.Static(path) != want {
 			t.Errorf("Static(%s) isn't %v", path, want)
 		}
@@ -96,7 +96,7 @@ func TestSite(t *testing.T) {
 	}
 	r.Any("/_/desk/{path...}", func(e *core.RequestEvent) error {
 		e.Auth = user
-		e.Set("plugins", s.Find("+plugin"))
+		e.Set("folders", s.Find("+superdash"))
 		return s.Serve(e)
 	})
 	desk, err := r.BuildMux()

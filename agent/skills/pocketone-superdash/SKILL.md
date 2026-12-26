@@ -1,22 +1,22 @@
 ---
 name: pocketone-superdash
 description: >-
-  Write or change a plugin of Superdash, PocketOne's dashboard at /_/: pages of an app's or an extension's own in the
+  Add or change pages in Superdash, PocketOne's dashboard at /_/: an app's or an extension's own pages in the
   dashboard, with an item in its sidebar and tabs. Use when a project has a pb_pages/_superdash/ folder or an
-  ext/<name>/superdash/ folder, a +plugin.ts file, or code that calls require('ui') or uses the superdash types, when
+  ext/<name>/superdash/ folder, a +superdash.ts file, or code that calls require('ui') or uses the superdash types, when
   someone wants an admin page, back office, staff screen, report, settings page or custom dashboard page in a PocketOne
-  app, or wants to replace one of the dashboard's pages. Covers +plugin.ts, who may open a page, lists, forms, pages
+  app, or wants to replace one of the dashboard's pages. Covers +superdash.ts, who may open a page, lists, forms, pages
   that ask before deleting, the ui components and icons, scripts and styles, and testing. For the app's public pages in
   pb_pages/ and the Pages API itself, use the pocketone skill; for the rest of an extension, pocketone-extensions.
 ---
 
-# Writing a Superdash plugin
+# Adding pages to Superdash
 
-Superdash is the dashboard at `/_/`. A **plugin** is a folder of [Pages](https://pocketone.dev/docs/pages) files: `.ts`
-code, `.ets` templates, no build step. The dashboard draws the sidebar, heading and tabs around your page. Your page
+Superdash is the dashboard at `/_/`. What you add to it is a folder of [Pages](https://pocketone.dev/docs/pages) files: `.ts`
+code, `.ets` templates, no build step. Superdash draws the sidebar, heading and tabs around your page. Your page
 draws what's inside, from the dashboard's own components.
 
-| The plugin is for | Its folder | Its address |
+| The pages are for | Its folder | Its address |
 |---|---|---|
 | one app | `pb_pages/_superdash/<name>/` | `/_/<name>/` |
 | an extension | `ext/<name>/superdash/`, embedded ([below](#in-an-extension)) | `/_/<name>/` |
@@ -39,7 +39,7 @@ Before you start:
    dashboard's class names: they change.
 2. **Read and write with `ctx.pb()`.** It acts as the signed-in account, so API rules, validation and hooks all apply.
    `ctx.app` skips the rules: use it only for what the API can't do, and check yourself that the account may do it.
-3. **Only superusers get in unless you say otherwise.** `allow` in `+plugin.ts` opens the plugin to others.
+3. **Only superusers get in unless you say otherwise.** `allow` in `+superdash.ts` opens the pages to others.
 4. **No inline scripts, no `style="..."`, nothing from another server.** The page's security policy blocks them.
    Scripts and styles are files in your folder.
 5. **A page works without JavaScript.** Changes are plain forms that post. Scripts only add to that.
@@ -47,14 +47,14 @@ Before you start:
 7. **What can't be undone gets a page that asks first** and says what will be lost.
 8. **Escape.** `<%= %>` escapes. `<%- %>` is for components and `include()` only.
 
-## A whole plugin
+## A whole example
 
 It lists an app's `orders` collection (`customer` text, `total` number, `state` select of `new` and `sent`), edits an
 order and deletes one.
 
 ```
 pb_pages/_superdash/orders/
-  +plugin.ts           the sidebar item, and who may open it
+  +superdash.ts        the sidebar item, and who may open it
   _private/orders.ts   shared code, never served
   index.ts, index.ets  /_/orders
   [id]/index.ts, .ets  /_/orders/<id>
@@ -62,10 +62,10 @@ pb_pages/_superdash/orders/
 ```
 
 ```ts
-// +plugin.ts
+// +superdash.ts
 export default {
   menu: [{ heading: 'Shop', icon: 'shopping-bag', tabs: [{ label: 'Orders' }] }],
-} satisfies superdash.Plugin
+} satisfies superdash.Options
 ```
 
 ```ts
@@ -185,7 +185,7 @@ export default {
 <%- require('ui').confirm({ label: 'Delete order', icon: 'trash-2', danger: true, cancel: '/_/orders/' + data.o.id }) %>
 ```
 
-## +plugin.ts
+## +superdash.ts
 
 - **`heading`** is the sidebar item. `Collections`, `Database`, `Mail`, `AI`, `Site`, `Billing`, `Access` and `System`
   are there already, with their own icons: use one when your page belongs in it, and it becomes a tab beside the others.
@@ -196,14 +196,14 @@ export default {
 - **`menu` can be a function of `ctx`**, for tabs that depend on the account or the app's settings.
 - **`allow: (ctx) => boolean`** says who may open the pages and see the item. `ctx.auth` is the signed-in record.
   `allow: (ctx) => ctx.auth.isSuperuser() || ctx.auth.collection().name === 'staff'` lets superusers and staff in. Written
-  without the first part, it would keep superusers out. Anyone else gets a 404. It covers the plugin's pages. Static files
+  without the first part, it would keep superusers out. Anyone else gets a 404. It covers the folder's pages. Static files
   (images, `.css`, `.js`) are for everyone signed in, so keep nothing private in them.
 - What an allowed account sees still depends on each collection's API rules. A rule that's superusers only makes
   `ctx.pb()` throw for staff, and the page fails; a filter leaves records out. Fix the rules rather than switching to
   `ctx.app`. Leave out the buttons an account can't use, and still rely on the rule: hiding a button protects nothing.
 - Without a `menu`, the pages only have their addresses.
 
-A mistake in `+plugin.ts` leaves the plugin out of the sidebar. The reason is in the app's logs (System > Logs).
+A mistake in `+superdash.ts` leaves the folder out of the sidebar. The reason is in the app's logs (System > Logs).
 
 ## Titles, links back and tabs
 
@@ -264,7 +264,7 @@ Partials for `include()`: `inputs`, `problem`, `pager`, `result`, `code`, `setti
 - **`ui.chart` names only its first and last bar**, which suits days. For bars with names, put a table beside it.
 - **Long lists:** `ui.table` handles many rows. In a loop of your own, call a `.tsx` component, since `include()` in a loop is
   slow.
-- **Types:** the app's `types.d.ts` has `superdash.Plugin`, `superdash.UI` (`const ui: superdash.UI = require('ui')`) and the
+- **Types:** the app's `types.d.ts` has `superdash.Options`, `superdash.UI` (`const ui: superdash.UI = require('ui')`) and the
   modules above. Nothing checks them when the app runs.
 
 ## Scripts and styles
@@ -274,7 +274,7 @@ Partials for `include()`: `inputs`, `problem`, `pager`, `result`, `code`, `setti
 <script src="<%= asset('/orders/live.js') %>" defer></script>
 ```
 
-- `asset()` paths start at the dashboard's root, so they have the plugin's name in them.
+- `asset()` paths start at the dashboard's root, so they have the folder's name in them.
 - **Wrap a script in `{ ... }`.** All the page's scripts share one scope with the dashboard's, and a second `const` of the
   same name is an error.
 - **Colors** come from the dashboard's CSS variables, such as `var(--card)`, `var(--line)`, `var(--muted)` and `var(--accent)`, or
@@ -299,11 +299,11 @@ The folder is the same, in `ext/<name>/superdash/`. In its own file, `superdash.
 var superdashFiles embed.FS
 
 func provideSuperdash(app core.App) { // call it in Register
-	pluginv1.Contract.Provide(app, pluginv1.Folder("reports", superdashFiles, "superdash"))
+	superdashv1.Contract.Provide(app, superdashv1.Folder("reports", superdashFiles, "superdash"))
 }
 ```
 
-- `pluginv1` is `pocketone.dev/ext/contracts/dashboard/plugin/v1`. Declare `Implements: extkit.IDs("dashboard.plugin/v1")`.
+- `superdashv1` is `pocketone.dev/ext/contracts/superdash/pages/v1`. Declare `Implements: extkit.IDs("superdash.pages/v1")`.
   `all:` matters: without it Go leaves out `_private/`.
 - **Keep the work in Go.** Pages call your contract's operations: `ctx.pb().send('/api/_c/<id>/<op>', { method: 'POST', body })`. For what
   only these pages need, add an unpublished route under `/api/_ext/<name>/` with `extkit.ExtRoutes`. API rules don't
@@ -314,7 +314,7 @@ func provideSuperdash(app core.App) { // call it in Register
 
 ## Check it
 
-**In a browser:** sign in at `/_/` as a superuser. App plugins are picked up as you save; there's nothing to restart. Look at each page in Light
+**In a browser:** sign in at `/_/` as a superuser. An app's folders are picked up as you save; there's nothing to restart. Look at each page in Light
 and Dark, at phone width, and with no records. Send each form with something wrong in it. If you set `allow`, sign in as
 someone it lets in and as someone it doesn't. The browser's console says when the security policy blocked something.
 
@@ -337,6 +337,6 @@ s.Refused(s.Do("POST", "/_/reports/", s.Form("/_/reports/", super).With("title",
 ## Reference
 
 - [Superdash](reference/docs/extensions/superdash/index.md): what the dashboard has, every component, icons
-- [dashboard.plugin/v1](reference/docs/contracts/dashboard.plugin/v1/index.md): how an extension provides its plugin
+- [superdash.pages/v1](reference/docs/contracts/superdash.pages/v1/index.md): how an extension provides its pages
 - Pages (routing, `ctx`, layouts, slots): the `pocketone` skill, or [pocketone.dev/docs/pages](https://pocketone.dev/docs/pages)
 - The rest of an extension: the `pocketone-extensions` skill

@@ -8,7 +8,7 @@ build with PocketOne and Pages. This folder is a Claude Code plugin, listed in t
 |---|---|
 | [pocketone](skills/pocketone/SKILL.md) | Using PocketOne in an app: the `pocketone` binary, `pocketone.yaml`, deploying, every extension, and the app's pages in `pb_pages/` ([pages.md](skills/pocketone/pages.md): routing, `ctx`, templates, layouts, auth) |
 | [pocketone-extensions](skills/pocketone-extensions/SKILL.md) | Writing an extension and contributing it as a pull request to `ext/<name>/`: contracts, `extkit`, tests, README |
-| [pocketone-superdash](skills/pocketone-superdash/SKILL.md) | Writing a plugin of Superdash, the dashboard at `/_/`: an app's or an extension's own pages in it, their place in the sidebar, forms and components |
+| [pocketone-superdash](skills/pocketone-superdash/SKILL.md) | Adding pages to Superdash, the dashboard at `/_/`: an app's or an extension's own, their place in the sidebar, forms and components |
 
 ## Install
 

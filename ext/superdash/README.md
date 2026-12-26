@@ -3,14 +3,13 @@ owners: ["@benallfree"]
 version: 0.0.1
 title: "Superdash"
 group: authors
-summary: "A dashboard at /_/ that superusers and your app's own users sign in to. Plugins add its pages. An early version."
+summary: "A dashboard at /_/ that superusers and your app's own users sign in to. Extensions and your app can add pages. An early version."
 ---
 
 # Superdash
 
 Superdash replaces the dashboard at `/_/` with one that superusers and your app's own users can both sign in to. This
-is an early version. Its pages come from plugins, which are folders of Pages files, so an extension or your app can add
-its own. PocketBase's dashboard is still there, and superusers can [switch](#switch-dashboards) between the two.
+is an early version. Its pages are folders of Pages files, and an extension or your app can add its own. PocketBase's dashboard is still there, and superusers can [switch](#switch-dashboards) between the two.
 
 ## Install
 
@@ -72,8 +71,8 @@ one browser.
 ### The sidebar and tabs
 
 The sidebar has one item for each area of the app, and an area's pages are tabs. The items are in
-three groups: Data, Features and Settings. They all come from plugins. Superdash has its own for PocketBase's features
-([superdash/pages](pages)), and each extension brings one for its own features: an app with
+three groups: Data, Features and Settings. Superdash has the pages for PocketBase's features
+([superdash/pages](pages)), and each extension brings the pages for its own: an app with
 [Stripe](../stripe/README.md) has a Stripe tab in Billing, and an app without it doesn't. Superdash finds
 them by itself, so there's no list to keep.
 
@@ -181,23 +180,23 @@ its emails and how long its tokens last.
 
 ### Add your own pages
 
-A plugin is a folder of [Pages](../pages/README.md) files. Put it in `pb_pages/_superdash/`, and its name is its
+Your pages are a folder of [Pages](../pages/README.md) files. Put it in `pb_pages/_superdash/`, and its name is its
 address:
 
 ```
 pb_pages/_superdash/orders/
-  +plugin.ts     its place in the sidebar, and who may open it
+  +superdash.ts  its place in the sidebar, and who may open it
   index.ets      /_/orders
   refunds.ets    /_/orders/refunds
   [id].ets       /_/orders/1003
 ```
 
 ```ts
-// +plugin.ts
+// +superdash.ts
 export default {
   menu: [{ heading: 'Shop', icon: 'shopping-bag', tabs: [{ label: 'Orders' }, { label: 'Refunds', path: 'refunds' }] }],
   allow: (ctx) => ctx.auth.collection().name === 'staff',
-} satisfies superdash.Plugin
+} satisfies superdash.Options
 ```
 
 ```html
@@ -205,9 +204,9 @@ export default {
 <p>Orders for <%= ctx.auth.email() %> to pack.</p>
 ```
 
-- **`allow` says who may open the plugin's pages** and see it in the sidebar. Without it, only superusers. The
-  plugin's static files, such as images, are for everyone signed in.
-- **`heading` is the sidebar item.** Plugins that name the same one share it: `Collections`, `Database`, `Mail`, `AI`,
+- **`allow` says who may open the folder's pages** and see it in the sidebar. Without it, only superusers. The
+  folder's static files, such as images, are for everyone signed in.
+- **`heading` is the sidebar item.** Folders that name the same one share it: `Collections`, `Database`, `Mail`, `AI`,
   `Site`, `Billing`, `Access` and `System` have a fixed place, and one of your own goes last under Features. `order`
   places your tabs among the item's: lower first, 100 when you leave it out.
 - **`menu` can be a function of `ctx`**, for tabs that depend on who is signed in or on the app's settings.
@@ -224,8 +223,8 @@ export default {
   They take the place of the area's tabs, and the area is then a link above the title. When one of them is the area's own
   tab, they're ways to look at that tab: its tabs stay, with a small switch below.
   Buttons beside the title go in the `actions` slot: `<% slot('actions', () => { %><%- ui.button({ ... }) %><% }) %>`.
-- **An extension's plugin is the same folder**, embedded in its Go module
-  ([dashboard.plugin/v1](../contracts/dashboard/plugin/v1/README.md)). Test it with
+- **An extension's pages are the same folder**, embedded in its Go module
+  ([superdash.pages/v1](../contracts/superdash/pages/v1/README.md)). Test it with
   [superdashtest](superdashtest), which signs in, opens pages and sends forms.
 
 All the folders work as one, and the app's files win. `pb_pages/_superdash/robots-txt/index.ets` replaces that page,
@@ -234,7 +233,7 @@ top `+middleware.ts`, which checks `allow`. The layout, middleware and `+config`
 
 ### Components
 
-Superdash has a kit of components, so a plugin's pages look and work like its own. A page loads it once and calls a
+Superdash has a kit of components, so pages you add look and work like its own. A page loads it once and calls a
 function for each part. Text you give a function is escaped; what another function returned isn't, so they nest:
 
 ```html
@@ -254,7 +253,7 @@ In a `.ts` or `.tsx` file, `const ui: superdash.UI = require('ui')` gives the ed
 | Menu of less usual buttons | `ui.menu({ label: 'More' }, ui.button({ label: 'Duplicate', href: 'copy' }))` |
 | The end of a page that asks first | `ui.confirm({ label: 'Delete order', danger: true, cancel: back, fields: { was } })` |
 | Page heading | The layout draws it: `meta('title', ...)`, `data.parents`, and buttons in `<% slot('actions', () => { %> ... <% }) %>`. `ui.header({ title, parents }, ...buttons)` is a second one. |
-| Tabs | From `+plugin.ts`, or `data.tabs`. `ui.tabs('Order', [{ label: 'Items', href, current: true }])` |
+| Tabs | From `+superdash.ts`, or `data.tabs`. `ui.tabs('Order', [{ label: 'Items', href, current: true }])` |
 | Switch between ways to look at a page | `ui.views('Suppressions', [{ label: 'All mail', icon: 'mail', href, current: true }])` |
 | Heading in a page, with buttons | `ui.heading('Refunds', ui.button({ label: 'Add refund', icon: 'plus', href: 'refunds/new' }))` |
 | Text, number, date and other inputs | `ui.input({ label: 'Price', name: 'price', type: 'number', value, help, error, required: true })` |
@@ -292,7 +291,7 @@ In a `.ts` or `.tsx` file, `const ui: superdash.UI = require('ui')` gives the ed
 - **Plain HTML still has the dashboard's look**, so a page can mix the two.
 
 **Icons** are [Lucide](https://lucide.dev/icons/)'s, all of them, by name. Search them at `/_/kit/icons`. A page
-carries each icon it shows once, however often it shows it. A sidebar item gets one in `+plugin.ts`:
+carries each icon it shows once, however often it shows it. A sidebar item gets one in `+superdash.ts`:
 
 ```ts
 menu: [{ heading: 'Shop', icon: 'shopping-bag', tabs: [{ label: 'Orders' }] }]

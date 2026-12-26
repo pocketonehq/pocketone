@@ -33,7 +33,7 @@ export const groups: Group[] = [
   },
   {
     title: 'Where you are',
-    about: "The layout draws a page's heading from its title (meta('title')), the links in data.parents and what the page puts in the 'actions' slot. A sidebar item's tabs come from +plugin.ts.",
+    about: "The layout draws a page's heading from its title (meta('title')), the links in data.parents and what the page puts in the 'actions' slot. A sidebar item's tabs come from +superdash.ts.",
     examples: [
       { name: 'ui.header', about: 'The same heading, for a page that needs a second one.',
         code: `ui.header({ title: 'Books', level: 2, parents: [{ label: 'Collections', href: '#' }, { label: 'categories', href: '#' }] },

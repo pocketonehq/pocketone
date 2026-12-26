@@ -74,7 +74,7 @@ func (x *Extension) Name() string { return Name }
 // Contracts implements [extkit.Declarer].
 func (x *Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
-		Implements: extkit.IDs("sitemapxml/v1", "dashboard.plugin/v1"),
+		Implements: extkit.IDs("sitemapxml/v1", "superdash.pages/v1"),
 		Defaults:   extkit.IDs("sitemapxml/v1"),
 		Requires:   extkit.IDs("kv/v1"), // its settings are there
 		WorksWith:  extkit.IDs("robotstxt/v1", "settings/v1"),

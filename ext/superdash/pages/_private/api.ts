@@ -1,4 +1,4 @@
-// What every plugin's pages share: what PocketBase answered, conflicts, and numbers and dates as text.
+// What every folder's pages share: what PocketBase answered, conflicts, and numbers and dates as text.
 //   import { refused, meanwhile, print } from 'api'
 
 /** Tells whether something changed while a form was open: the form sends back the one it was shown with. */

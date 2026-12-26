@@ -8,7 +8,7 @@ meta('title', 'Icons')
 data.parents = [{ label: 'Components', href: '/_/kit/' }]
 -%>
 <link rel="stylesheet" href="<%= asset('/kit/kit.css') %>">
-<p>Every icon of <a href="https://lucide.dev/icons/" target="_blank" rel="noopener noreferrer">Lucide</a> <%= d.lucide %>. Use one by its name: <code>ui.icon('database')</code> in a page, <code>icon: 'database'</code> in <code>+plugin.ts</code>.</p>
+<p>Every icon of <a href="https://lucide.dev/icons/" target="_blank" rel="noopener noreferrer">Lucide</a> <%= d.lucide %>. Use one by its name: <code>ui.icon('database')</code> in a page, <code>icon: 'database'</code> in <code>+superdash.ts</code>.</p>
 <%- ui.toolbar(ui.search({ value: q, label: 'Search icons', placeholder: 'Search by name, such as arrow or user', clear: '/_/kit/icons' })) %>
 <% if (!total) { -%>
 <%- ui.empty({ title: 'No icon has that in its name.', icon: 'search-x' }) %>

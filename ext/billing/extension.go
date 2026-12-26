@@ -43,7 +43,7 @@ func (*Extension) Name() string { return Name }
 // Contracts implements extkit.Declarer. Billing runs with no processor (manual grants only) until one is installed.
 func (*Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
-		Implements: extkit.IDs("billing/v1", "dashboard.plugin/v1"),
+		Implements: extkit.IDs("billing/v1", "superdash.pages/v1"),
 		Defaults:   extkit.IDs("billing/v1"),
 		Requires:   extkit.IDs("kv/v1"), // its settings are there
 		WorksWith:  extkit.IDs("payments/v1", "settings/v1", "api-url/v1"),

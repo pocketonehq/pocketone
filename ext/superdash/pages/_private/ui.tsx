@@ -1,4 +1,4 @@
-// The dashboard's kit: what its pages and every plugin's are made of, so they look and work alike. /_/kit shows each one.
+// The dashboard's kit: what its pages and everyone else's are made of, so they look and work alike. /_/kit shows each one.
 //
 //   <% const ui = require('ui') %>
 //   <%- ui.button({ label: 'Save', primary: true }) %>

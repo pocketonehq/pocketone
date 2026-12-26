@@ -8,19 +8,19 @@ import (
 	"pocketone.dev/ext/superdash/superdashtest"
 )
 
-// A page has each icon it shows once, whatever plugin asked for it and however often.
+// A page has each icon it shows once, whatever folder asked for it and however often.
 func TestIcons(t *testing.T) {
 	t.Parallel()
 	own := `<svg viewBox="0 0 24 24"><path d="M1 1h22"/></svg>`
 	s := superdashtest.New(t, nil,
-		plugin{"ext-named", "named", map[string]string{
-			"+plugin.ts": `export default { menu: [{ heading: 'Named', icon: 'rocket', tabs: [{ label: 'Rows' }] }] }`,
-			"index.ets":  `<% const ui = require('ui') %><%- ui.table({ columns: ['Name', { label: 'Remove', end: true }], rows: [1, 2, 3].map((n) => ['Row ' + n, ui.button({ icon: 'trash-2', title: 'Remove ' + n })]) }) %><%- ui.icons('pin') %>`,
-			"bad.ets":    `<%- require('ui').icon('no-such-icon') %>`,
+		folder{"ext-named", "named", map[string]string{
+			"+superdash.ts": `export default { menu: [{ heading: 'Named', icon: 'rocket', tabs: [{ label: 'Rows' }] }] }`,
+			"index.ets":     `<% const ui = require('ui') %><%- ui.table({ columns: ['Name', { label: 'Remove', end: true }], rows: [1, 2, 3].map((n) => ['Row ' + n, ui.button({ icon: 'trash-2', title: 'Remove ' + n })]) }) %><%- ui.icons('pin') %>`,
+			"bad.ets":       `<%- require('ui').icon('no-such-icon') %>`,
 		}},
-		plugin{"ext-drawn", "drawn", map[string]string{"+plugin.ts": `export default { menu: [{ heading: 'Drawn', icon: '` + own + `', tabs: [{ label: 'Own' }] }] }`, "index.ets": ""}},
-		plugin{"ext-wrong", "wrong", map[string]string{"+plugin.ts": `export default { menu: [{ heading: 'Wrong', icon: 'no-such-icon', tabs: [{ label: 'Wrong' }] }] }`, "index.ets": ""}},
-		plugin{"ext-none", "none", map[string]string{"+plugin.ts": `export default { menu: [{ heading: 'None', tabs: [{ label: 'None' }] }] }`, "index.ets": ""}},
+		folder{"ext-drawn", "drawn", map[string]string{"+superdash.ts": `export default { menu: [{ heading: 'Drawn', icon: '` + own + `', tabs: [{ label: 'Own' }] }] }`, "index.ets": ""}},
+		folder{"ext-wrong", "wrong", map[string]string{"+superdash.ts": `export default { menu: [{ heading: 'Wrong', icon: 'no-such-icon', tabs: [{ label: 'Wrong' }] }] }`, "index.ets": ""}},
+		folder{"ext-none", "none", map[string]string{"+superdash.ts": `export default { menu: [{ heading: 'None', tabs: [{ label: 'None' }] }] }`, "index.ets": ""}},
 	)
 	super := s.SignedIn(devusers.SuperuserEmail)
 	page := s.Page("/_/named/", super, 200, []string{
