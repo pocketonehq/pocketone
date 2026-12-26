@@ -69,8 +69,8 @@ declare namespace superdash {
     confirm(o: Attrs & { label?: Content; cancel: string; cancelLabel?: string; danger?: boolean; icon?: string; fields?: { [name: string]: any } }): Html;
     /** Tabs: links to pages side by side, one of them current. label names them for screen readers. */
     tabs(label: string, list: { label: Content; href: string; current?: boolean | 'page' | 'true' }[]): Html;
-    /** A small switch between ways to look at one page, below its tabs. */
-    views(label: string, list: { label: Content; href: string; current?: boolean | 'page' | 'true' }[]): Html;
+    /** One joined control that switches between ways to look at a page, below its tabs. */
+    views(label: string, list: { label: Content; icon?: string; href: string; current?: boolean | 'page' | 'true' }[]): Html;
     /** A page's heading. The layout draws it; a page only calls this for a second one. */
     header(o: { title: Content; parents?: { label: Content; href: string }[]; level?: 1 | 2 }, ...actions: Content[]): Html;
     /** A label, the input given after the options, a line of help and what's wrong with it. id is the input's. */

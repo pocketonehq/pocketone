@@ -188,15 +188,16 @@ func TestRulesOverview(t *testing.T) {
 	}
 	super := s.SignedIn(devusers.SuperuserEmail)
 	const at = "/_/schema/diagram/rules"
-	row := func(what string) string {
-		return `<td><a href="/_/collections/things/rules">things</a></td><td>` + what + `</td>`
+	const superusers, anyone = `<td><span class="badge">Superusers only</span></td>`, `<td><span class="badge warn">Anyone</span></td>`
+	row := func(name string, cells ...string) string {
+		return `<td><a href="/_/collections/` + name + `/rules">` + name + `</a></td>` + strings.Join(cells, "")
 	}
 	check(s,
-		want{at, super, 200, []string{row("<code>title != &#39;&lt;b&gt;&#39;</code>"), "Second step (MFA)", `<a href="/_/schema/diagram" aria-current="true">Diagram</a>`}, []string{"_superusers"}},
-		want{at + "?rule=viewRule&system=1", super, 200, []string{row(`<span class="badge warn">Anyone</span>`), "_superusers", "rule=createRule", "Hide system collections"}, nil},
-		want{at + "?rule=deleteRule", super, 200, []string{row(`<span class="badge">Superusers only</span>`)}, nil},
-		want{at + "?rule=authRule", super, 200, []string{">users<"}, []string{">things<"}},
-		want{at + "?rule=mfaRule", super, 200, nil, []string{">things<", ">users<"}},
+		want{at, super, 200, []string{
+			row("things", "<td><code>title != &#39;&lt;b&gt;&#39;</code></td>", anyone, superusers, superusers, superusers),
+			"Second step (MFA)", "<h2>Accounts</h2>", "<td>Off</td>", "Decides who can delete a record.", `aria-current="true">Overview</a>`, "Show system collections",
+		}, []string{"_superusers", "rule=viewRule"}},
+		want{at + "?system=1", super, 200, []string{">_superusers<", "Hide system collections", `href="/_/schema/diagram?system=1"`}, nil},
 		want{at, s.SignedIn(devusers.UserEmail), 404, nil, nil},
 	)
 }

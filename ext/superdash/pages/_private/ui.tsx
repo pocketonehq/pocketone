@@ -118,10 +118,10 @@ export function tabs(label: string, list: Tab[]) {
   </ul></nav>
 }
 
-/** A small switch between ways to look at one page, below its tabs. */
-export function views(label: string, list: Tab[]) {
+/** One joined control that switches between ways to look at a page, below its tabs. */
+export function views(label: string, list: (Tab & { icon?: string })[]) {
   return <nav class="views" aria-label={label}>
-    {list.map((t) => button({ label: t.label, small: true, href: t.href, 'aria-current': t.current === true ? 'page' : t.current || undefined }))}
+    {list.map((t) => <a href={t.href} aria-current={t.current === true ? 'page' : t.current || undefined}>{t.icon ? icon(t.icon) : ''}{t.label}</a>)}
   </nav>
 }
 

@@ -44,10 +44,10 @@ export const groups: Group[] = [
   { label: 'Schema', href: '#' },
   { label: 'Rules', href: '#' },
 ])`, wide: true },
-      { name: 'ui.views', about: "A small switch between ways to look at one page. The layout draws data.tabs like this when one of them is the area's own tab.",
+      { name: 'ui.views', about: "One joined control that switches between ways to look at a page. The layout draws data.tabs like this when one of them is the area's own tab.",
         code: `ui.views('Suppressions', [
-  { label: 'All mail', href: '#', current: true },
-  { label: 'By topic', href: '#' },
+  { label: 'All mail', icon: 'mail', href: '#', current: true },
+  { label: 'By topic', icon: 'tag', href: '#' },
 ])`, wide: true },
       { name: 'ui.heading', about: 'A heading inside a page, with its buttons on the right.',
         code: `ui.heading('Indexes', ui.button({ label: 'Add index', icon: 'plus', href: '#' }))`, wide: true },

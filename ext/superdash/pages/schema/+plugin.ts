@@ -6,7 +6,7 @@ export default {
       heading: 'Database',
       order: 10,
       tabs: [
-        { label: 'Diagram', path: 'diagram' },
+        { label: 'Overview', path: 'diagram' },
         ...(locked(ctx) ? [] : [{ label: 'Export', path: 'export' }, { label: 'Import', path: 'import' }]),
       ],
     },

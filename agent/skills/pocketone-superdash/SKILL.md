@@ -215,8 +215,8 @@ The dashboard draws the heading, so a page never writes its own `<h1>`.
 - **A thing with several pages**, such as an order with Items and History, returns `tabs`: `[{ label, href, current }]`.
   They take the place of the area's tabs, and a link to the area's first page is added above the title. Leave that page out
   of `parents`, or it's there twice.
-- **Ways to look at one tab** are also `tabs`, with the tab's own address as one of them. They're drawn as a small switch
-  under the tabs. In the middle of a page, `ui.views(label, list)` draws the same.
+- **Ways to look at one tab** are also `tabs`, with the tab's own address as one of them. They're drawn as one joined
+  control under the tabs, each with an `icon` if you give it one. Keep it to a few. In the middle of a page, `ui.views(label, list)` draws the same.
 
 ## Forms
 

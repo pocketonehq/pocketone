@@ -82,7 +82,7 @@ Superdash's own, for superusers only:
 | Item | Tabs |
 |---|---|
 | Collections | No tabs: a list of every collection by name, with the system ones below yours. Each has the tabs [Data](#records), [Schema](#schema) and [Rules](#rules), and auth collections also have [Sign-in](#sign-in-options). |
-| Database | Diagram, Export, Import, API preview, SQL console |
+| Database | Overview, Export, Import, API preview, SQL console |
 | Mail | Sender and server |
 | Site | Application |
 | Access | Superusers |
@@ -149,7 +149,7 @@ its emails and how long its tokens last.
 
 ### Database
 
-- **Diagram** shows the collections and their relations, and every collection's API rules side by side.
+- **Overview** shows the collections and their relations as a diagram, and every collection's API rules in a table.
 - **Export** copies or downloads collections as JSON. **Import** shows every change, and the data it would delete, before
   you confirm it.
 - **API preview** shows how to call each collection's API: who can call it, code for the JavaScript and Dart SDKs and curl,
@@ -255,7 +255,7 @@ In a `.ts` or `.tsx` file, `const ui: superdash.UI = require('ui')` gives the ed
 | The end of a page that asks first | `ui.confirm({ label: 'Delete order', danger: true, cancel: back, fields: { was } })` |
 | Page heading | The layout draws it: `meta('title', ...)`, `data.parents`, and buttons in `<% slot('actions', () => { %> ... <% }) %>`. `ui.header({ title, parents }, ...buttons)` is a second one. |
 | Tabs | From `+plugin.ts`, or `data.tabs`. `ui.tabs('Order', [{ label: 'Items', href, current: true }])` |
-| Switch between ways to look at a page | `ui.views('Suppressions', [{ label: 'All mail', href, current: true }])` |
+| Switch between ways to look at a page | `ui.views('Suppressions', [{ label: 'All mail', icon: 'mail', href, current: true }])` |
 | Heading in a page, with buttons | `ui.heading('Refunds', ui.button({ label: 'Add refund', icon: 'plus', href: 'refunds/new' }))` |
 | Text, number, date and other inputs | `ui.input({ label: 'Price', name: 'price', type: 'number', value, help, error, required: true })` |
 | Several lines, or code | `ui.textarea({ label: 'Query', name: 'query', value, code: 'sql' })` |

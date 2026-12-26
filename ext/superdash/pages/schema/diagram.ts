@@ -6,6 +6,6 @@ import { locked } from 'superdash'
 
 export const load = (ctx: pages.Context) => {
   const collections = byName(all(ctx))
-  return { locked: locked(ctx), tabs: views(ctx), system: system(ctx), drawing: layout(collections.filter((c) => system(ctx) || !c.system)),
+  return { locked: locked(ctx), tabs: views(ctx, 'diagram'), system: system(ctx), drawing: layout(collections.filter((c) => system(ctx) || !c.system)),
     names: Object.fromEntries(collections.map((c) => [c.id, c.name])) }
 }

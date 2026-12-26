@@ -31,7 +31,7 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 ul,ol{margin:0 0 12px;padding-left:22px}
 li{margin:3px 0}
 code,pre,kbd,.code{font:12.5px/1.55 var(--mono)}
-code{background:var(--sunk);border:1px solid var(--line);border-radius:4px;padding:.5px 4px;overflow-wrap:anywhere}
+code{background:var(--sunk);border:1px solid var(--line);border-radius:4px;padding:.5px 4px;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 pre{overflow-x:auto;background:var(--sunk);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin:0 0 12px;tab-size:2}
 pre code{background:none;border:0;padding:0}
 img{max-width:100%}
@@ -169,7 +169,7 @@ form[role=search]:has(>.filters) input[type=search]{max-width:520px}
 .side nav a[aria-current]{background:#ffffff1c;color:#fff;box-shadow:inset 2px 0 color-mix(in oklab,var(--accent) 60%,#fff)}
 .side nav a[aria-current]+.icon{color:color-mix(in oklab,var(--accent) 45%,#fff)}
 .side .credits{display:flex;flex-wrap:wrap;gap:2px 14px;padding:12px 18px 16px;font-size:12px;color:var(--side-muted);border-top:1px solid var(--side-line)}
-.side .credits a{text-decoration:none}
+.side .credits a{display:inline-flex;align-items:center;gap:5px;text-decoration:none}
 .side .credits a:hover{color:var(--side-fg)}
 .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 14px;min-height:52px;padding:8px 28px;border-bottom:1px solid var(--line);font-size:13px}
 .top form{display:flex}
@@ -196,8 +196,10 @@ main.page{padding:24px 28px 56px;max-width:1500px}
 .tabs a:hover{color:var(--fg);background:var(--hover)}
 .tabs a[aria-current]{color:var(--fg);border-color:var(--accent)}
 .tabs a:focus-visible{outline-offset:-2px}
-.views{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
-.views [aria-current]{background:var(--tint);border-color:var(--accent);color:var(--fg)}
+.views{display:flex;flex-wrap:wrap;gap:2px;width:fit-content;max-width:100%;margin:0 0 16px;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--sunk)}
+.views a{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border:1px solid transparent;border-radius:var(--r);color:var(--muted);font-weight:550;text-decoration:none}
+.views a:hover{color:var(--fg)}
+.views a[aria-current]{background:light-dark(#fff,#35332d);border-color:var(--edge);color:var(--fg);box-shadow:var(--shadow)}
 
 /* Tables. .scroll is the frame around one, which scrolls sideways. */
 .scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);margin:12px 0 16px}
@@ -364,4 +366,4 @@ linear-gradient(90deg,color-mix(in oklab,var(--fg) 22%,transparent),transparent)
 .signin .card{padding:20px 18px 22px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-@media (forced-colors:active){.side nav a[aria-current],.tabs a[aria-current]{outline:2px solid}}
+@media (forced-colors:active){.side nav a[aria-current],.tabs a[aria-current],.views a[aria-current]{outline:2px solid}}

@@ -1,6 +1,7 @@
 <% const ui = require('ui') -%>
 <link rel="stylesheet" href="<%= asset('/schema/schema.css') %>">
-<%- ui.toolbar(ui.html(include('switch')), ui.spacer,
+<% slot('actions', () => { %><%- include('switch') %><% }) -%>
+<%- ui.toolbar(ui.spacer,
   ui.button({ icon: 'zoom-out', title: 'Zoom out', type: 'button', 'data-zoom': '0.8', hidden: true }),
   ui.button({ icon: 'zoom-in', title: 'Zoom in', type: 'button', 'data-zoom': '1.25', hidden: true }),
   ui.button({ label: 'Fit', icon: 'maximize', type: 'button', 'data-zoom': 'fit', hidden: true })) %>
