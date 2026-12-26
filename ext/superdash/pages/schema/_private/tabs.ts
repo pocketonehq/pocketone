@@ -4,7 +4,7 @@ import { rules, rulesOf } from '../../collections/_private/schema'
 
 export const kinds = [
   ...rules.map((r) => ({ ...r, has: (c: any) => rulesOf(c).includes(r), of: (c: any) => c[r.name] })),
-  { name: 'mfaRule', label: 'Second step (MFA)', help: 'Which accounts need a second step to sign in.', anyone: 'Every account', nobody: '', has: (c: any) => c.type === 'auth' && c.mfa.enabled, of: (c: any) => c.mfa.rule },
+  { name: 'mfaRule', label: 'Second step (MFA)', help: 'Decides which accounts need a second step to sign in.', anyone: 'Every account', nobody: '', has: (c: any) => c.type === 'auth' && c.mfa.enabled, of: (c: any) => c.mfa.rule },
 ]
 export const system = (ctx: pages.Context): string => (ctx.req.query('system') ? '1' : '')
 /** rule is the kind on this page; without one it's the diagram. */

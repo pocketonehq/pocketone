@@ -1,7 +1,7 @@
 <% const { href } = require('../../collections/_private/records'), ui = require('ui'), { kind, rows } = data -%>
 <link rel="stylesheet" href="<%= asset('/schema/schema.css') %>">
 <%- ui.toolbar(ui.html(include('switch'))) %>
-<p><small><%= kind.help %></small></p>
+<p><%= kind.help %><% if (kind.name !== 'mfaRule' && kind.name !== 'authRule') { %> Superusers can always do everything; this is for everyone else.<% } %></p>
 <%- ui.table({
   columns: ['Collection', kind.label + ' rule'],
   rows: rows.map(({ c, rule }) => [

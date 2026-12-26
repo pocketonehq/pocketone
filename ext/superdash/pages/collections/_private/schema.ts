@@ -12,13 +12,13 @@ export const tabs = (ctx: pages.Context, c: { name: string; auth: boolean }, cur
 export const full = (ctx: pages.Context, c: { id: string }): any => ctx.pb().collections.getOne(c.id)
 
 export const rules: { name: string; label: string; help: string; auth?: true; anyone?: string; nobody?: string }[] = [
-  { name: 'listRule', label: 'List and search', help: 'Which records a list has. The others are left out.' },
-  { name: 'viewRule', label: 'View', help: 'Who can open one record.' },
-  { name: 'createRule', label: 'Create', help: 'Who can add a record. The fields have the values being added.' },
-  { name: 'updateRule', label: 'Update', help: 'Who can change a record. The fields have the values from before the change; @request.body has the new ones.' },
-  { name: 'deleteRule', label: 'Delete', help: 'Who can delete a record.' },
-  { name: 'authRule', label: 'Sign in', help: 'Which accounts can sign in, such as verified = true.', auth: true, anyone: 'Any account', nobody: 'Nobody' },
-  { name: 'manageRule', label: 'Manage', help: 'Who can change an account like a superuser, such as its email and password without the old one. It applies together with the Create and Update rules.', auth: true, anyone: '' },
+  { name: 'listRule', label: 'List and search', help: "Decides which records someone gets when they ask the API for several at once, such as a page of results or a search. Records that don't match the rule are left out of the results, without an error." },
+  { name: 'viewRule', label: 'View', help: 'Decides who can get a single record by its id.' },
+  { name: 'createRule', label: 'Create', help: "Decides who can add a record. In this rule, a field's name stands for the value being added." },
+  { name: 'updateRule', label: 'Update', help: "Decides who can change a record. In this rule, a field's name stands for the value already saved, and @request.body has the new one." },
+  { name: 'deleteRule', label: 'Delete', help: 'Decides who can delete a record.' },
+  { name: 'authRule', label: 'Sign in', help: 'Decides which accounts can sign in. With verified = true, only accounts with a confirmed email address can.', auth: true, anyone: 'Any account', nobody: 'Nobody' },
+  { name: 'manageRule', label: 'Manage', help: "Decides who can change someone else's account the way a superuser can, such as giving it a new email address, or a new password without the old one. The Create and Update rules have to allow it too.", auth: true, anyone: '' },
 ]
 export const rulesOf = (c: { type: string }) => rules.filter((r) => (c.type === 'view' ? ['listRule', 'viewRule'].includes(r.name) : !r.auth || c.type === 'auth'))
 
