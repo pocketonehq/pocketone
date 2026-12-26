@@ -43,3 +43,14 @@ func TestIcons(t *testing.T) {
 	}
 	s.Page("/_/named/bad", super, 500, []string{"Something went wrong"}, nil)
 }
+
+// The page that finds icons searches by name, and has them a page at a time.
+func TestFindIcons(t *testing.T) {
+	t.Parallel()
+	s := superdashtest.New(t, nil)
+	super := s.SignedIn(devusers.SuperuserEmail)
+	s.Page("/_/kit/icons?q=Bike", super, 200, []string{"<code>bike</code>", `value="bike"`}, []string{"<code>trash-2</code>", "page=2"})
+	s.Page("/_/kit/icons?q=nosuch", super, 200, []string{"No icon has that in its name."}, nil)
+	s.Page("/_/kit/icons", super, 200, []string{"<code>a-arrow-down</code>", "page=2"}, nil)
+	s.Page("/_/kit/icons?page=2", super, 200, []string{"page=3"}, []string{"<code>a-arrow-down</code>"})
+}

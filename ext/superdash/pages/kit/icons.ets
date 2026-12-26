@@ -1,7 +1,7 @@
 <%
 // The icons there are, searched by name on the server: a page has only the ones it shows.
 const ui = require('ui'), { link, num } = require('api'), d = ctx.req.event.get('superdash')
-const q = (ctx.req.query.q ?? '').trim().toLowerCase(), per = 120, page = Math.max(1, parseInt(ctx.req.query.page) || 1)
+const q = (ctx.req.query('q') ?? '').trim().toLowerCase(), per = 120, page = Math.max(1, parseInt(ctx.req.query('page')) || 1)
 const { names, total } = d.findIcons(q, page * per)
 const shown = names.slice((page - 1) * per)
 meta('title', 'Icons')
