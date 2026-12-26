@@ -15,6 +15,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
 	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/superdash"
 	"pocketone.dev/ext/superdash/superdashtest"
 )
 
@@ -344,7 +345,7 @@ func TestSignInTokens(t *testing.T) {
 	if c := s.Collection("users"); c.AuthToken.Secret == before.AuthToken.Secret || len(c.AuthToken.Secret) < 30 || c.AuthToken.Duration != before.AuthToken.Duration || c.PasswordResetToken != before.PasswordResetToken {
 		t.Error("the secret wasn't changed, or something else was")
 	}
-	check(s, want{"/_/", user, 200, []string{`name="password"`}, nil}, want{at, super, 200, nil, nil})
+	check(s, want{superdash.LoginPath, user, 200, []string{`name="password"`}, nil}, want{at, super, 200, nil, nil})
 
 	// superusers' own: this browser stays signed in
 	const own = "/_/collections/_superusers/sign-in/tokens"

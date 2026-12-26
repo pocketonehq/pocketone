@@ -4,7 +4,7 @@
 //
 // PocketBase mounts its own dashboard as the wildcard /_/{path...}. Superdash answers for those addresses in a
 // middleware, before the route, so PocketBase's code is unchanged. PocketBase's
-// dashboard opens there instead in a browser that chose it (switch.go).
+// dashboard opens at /_/ itself until a superuser chooses this one (switch.go).
 package superdash
 
 import (
@@ -22,6 +22,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 
+	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	templatesv1 "pocketone.dev/ext/contracts/templates/v1"
 	"pocketone.dev/ext/extkit"
 )
@@ -61,6 +62,31 @@ type Config struct {
 	AppPages *bool `json:"app_pages"`
 }
 
+// Settings is pocketone.yaml's `superdash` section.
+type Settings struct {
+	Enabled     *bool    `yaml:"enabled" doc:"On unless false. Off, PocketBase's own dashboard is the only one."`
+	Collections []string `yaml:"collections" doc:"The auth collections whose accounts may sign in to Superdash, besides superusers. In the standard extensions: superusers only."`
+	AppPages    *bool    `yaml:"app_pages" doc:"Whether the app's own files in pb_pages/_superdash are used. On unless false."`
+}
+
+// Section is the `superdash` section of pocketone.yaml.
+var Section = extkit.NewSection(Name, Settings{}, "Superdash, the other dashboard at /_/: on or off, who may sign in besides superusers, and whether the app's own pages in it are used.")
+
+// Layer is the section as the extension's settings.
+func (s Settings) Layer() map[string]any {
+	m := map[string]any{}
+	if s.Enabled != nil {
+		m["enabled"] = *s.Enabled
+	}
+	if s.Collections != nil {
+		m["collections"] = s.Collections
+	}
+	if s.AppPages != nil {
+		m["app_pages"] = *s.AppPages
+	}
+	return m
+}
+
 // Extension is the dashboard.
 type Extension struct{ cfg Config }
 
@@ -76,7 +102,7 @@ func (*Extension) Name() string { return Name }
 func (*Extension) Contracts() extkit.Contracts {
 	// without Pages, PocketBase's own dashboard stays at /_/; the sign-in page is a template
 	// set a project can eject
-	return extkit.Contracts{WorksWith: extkit.IDs("pages/v1", "superdash.pages/v1", "templates/v1")}
+	return extkit.Contracts{Requires: extkit.IDs("kv/v1"), WorksWith: extkit.IDs("pages/v1", "superdash.pages/v1", "templates/v1")}
 }
 
 // Register implements [extkit.Extension].
@@ -96,6 +122,12 @@ func (x *Extension) Register(app core.App, layers extkit.Config) error {
 	templatesv1.Add(app, TemplateSet, files)
 
 	d := &dash{app: app, cfg: cfg, builtin: builtin}
+	app.OnRecordAfterDeleteSuccess(core.CollectionNameSuperusers).BindFunc(func(e *core.RecordEvent) error {
+		if err := kvv1.Delete(e.App, prefsName(e.Record)); err != nil {
+			e.App.Logger().Error("superdash: deleting a superuser's preferences", "error", err)
+		}
+		return e.Next()
+	})
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		d.api.router = se.Router
 		if d.site, err = d.newSite(); err != nil {
@@ -136,7 +168,7 @@ func (d *dash) serve(e *core.RequestEvent) error {
 	if !ours(path) {
 		return e.Next()
 	}
-	if wantsStock(e) {
+	if path == HomePath && d.opensStock(e) {
 		e.Response.Header().Set("Cache-Control", "no-store") // the same address can be Superdash next time
 		return e.Next()
 	}
@@ -185,7 +217,8 @@ func loadSession() *hook.Handler[*core.RequestEvent] {
 		Id:       "superdashSession",
 		Priority: apis.DefaultLoadAuthTokenMiddlewarePriority - 1,
 		Func: func(e *core.RequestEvent) error {
-			if !ours(e.Request.URL.Path) {
+			path, token := e.Request.URL.Path, e.Request.Header.Get("Authorization")
+			if !ours(path) && path != LoginPath && (path != SwitchPath || token != "") { // PocketBase's dashboard sends its token there
 				return e.Next()
 			}
 			e.Request.Header.Del("Authorization")
@@ -312,7 +345,7 @@ func (d *dash) render(e *core.RequestEvent, page string, status int, data PageDa
 
 func (d *dash) logout(e *core.RequestEvent) error {
 	setSession(e, "", -1)
-	return e.Redirect(http.StatusSeeOther, HomePath)
+	return e.Redirect(http.StatusSeeOther, LoginPath)
 }
 
 // onColor is the color of text on a background of color (#rgb or #rrggbb; "" is the default accent): white, or black

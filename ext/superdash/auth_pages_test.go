@@ -239,7 +239,7 @@ func TestMFANotBypassed(t *testing.T) {
 	// a cookie that isn't one
 	v = visit(s)
 	v.cookies["pb_superdash_signin"] = "!!"
-	v.sees(v.do("GET", "/_/", nil), 200, `name="password"`)
+	v.sees(v.do("GET", "/_/login", nil), 200, `name="password"`)
 }
 
 func TestOTP(t *testing.T) {
@@ -247,7 +247,7 @@ func TestOTP(t *testing.T) {
 	s := superdashtest.New(t, nil)
 	change(s, func(c *core.Collection) { c.OTP.Enabled = true })
 	v := visit(s)
-	v.sees(v.do("GET", "/_/", nil), 200, "/_/login/otp")
+	v.sees(v.do("GET", "/_/login", nil), 200, "/_/login/otp")
 	v.sees(v.do("GET", "/_/login/otp", nil), 200, `name="email"`)
 	v.sees(v.post("/_/login/otp", "email", "<nope>"), 400, "&lt;nope&gt;")
 	v.goes(v.post("/_/login/otp", "email", devusers.UserEmail), "/_/login")
@@ -435,7 +435,7 @@ func TestReturnAddress(t *testing.T) {
 			t.Errorf("%q leads to %q, want %q", next, got, want)
 		}
 	}
-	// opening the home page starts over; what a page loads by itself isn't where to go
+	// opening the sign-in page itself starts over; what a page loads by itself isn't where to go
 	v := visit(s)
 	v.do("GET", "/_/logs/", nil)
 	v.with = func(r *http.Request) { r.Header.Set("Sec-Fetch-Dest", "empty") }
@@ -445,7 +445,7 @@ func TestReturnAddress(t *testing.T) {
 	v.goes(in(v), "/_/logs/")
 	v = visit(s)
 	v.do("GET", "/_/logs/", nil)
-	v.do("GET", "/_/", nil)
+	v.do("GET", "/_/login", nil)
 	v.goes(in(v), "/_/")
 	// signing in always makes a new session
 	v = visit(s)
@@ -509,7 +509,7 @@ func TestEmailLinks(t *testing.T) {
 			v.sees(v.post(l.path, "token", token), 400, "has expired or was already used")
 			v.sees(v.post(l.path, "token", token, "password", "new password", "passwordConfirm", "new password"), 400, "has expired or was already used")
 		}
-		v.goes(v.do("GET", l.path, nil), "/_/")
+		v.goes(v.do("GET", l.path, nil), "/_/login")
 	}
 
 	// verification, asked for again with an old link
@@ -559,7 +559,7 @@ func TestForgottenPassword(t *testing.T) {
 	t.Parallel()
 	s := superdashtest.New(t, nil)
 	v := visit(s)
-	v.sees(v.do("GET", "/_/", nil), 200, "/_/login/forgot")
+	v.sees(v.do("GET", "/_/login", nil), 200, "/_/login/forgot")
 	v.sees(v.do("GET", "/_/login/forgot", nil), 200, `name="email"`)
 	v.sees(v.post("/_/login/forgot", "email", "nope"), 400, "Enter an email address.")
 	nonce := regexp.MustCompile(`nonce="[^"]+"`)

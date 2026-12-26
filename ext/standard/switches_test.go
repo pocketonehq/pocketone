@@ -80,3 +80,21 @@ func TestSwitchesInCode(t *testing.T) {
 		}
 	}
 }
+
+// Superdash's section has all its settings, not only the switch.
+func TestSuperdashSection(t *testing.T) {
+	if l := standard.ConfiguredSwitches("superdash"); l != nil {
+		t.Errorf("without a section: %v", l)
+	}
+	extkit.SetSectionSource(yamlSource{"superdash": "{collections: [staff], app_pages: false}"})
+	defer extkit.SetSectionSource(nil)
+	set := standard.New()
+	var cfg struct {
+		Collections []string `json:"collections"`
+		AppPages    *bool    `json:"app_pages"`
+	}
+	l := standard.ConfiguredSwitches(set.Superdash.Name())
+	if err := l.Decode(&cfg); err != nil || !l.Enabled() || len(cfg.Collections) != 1 || cfg.Collections[0] != "staff" || cfg.AppPages == nil || *cfg.AppPages {
+		t.Errorf("%v: %+v, %v", l, cfg, err)
+	}
+}

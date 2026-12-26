@@ -36,6 +36,7 @@ require (
 	pocketone.dev/ext/ses v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/sitemap-xml v0.0.0-00010101000000-000000000000
+	pocketone.dev/ext/superdash v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/templates v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/uicache v0.0.0-00010101000000-000000000000
 )

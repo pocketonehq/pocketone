@@ -539,7 +539,7 @@ Superdash finds the pages when the app starts, so nothing else lists yours. Decl
 
 - **Make them tabs of an item that's already there** when one fits, such as `heading: 'Mail'`.
 - **Keep the work in Go**, behind your contract's operations or JS API. The page calls those.
-- **Don't add to PocketBase's own dashboard** (`se.UIExtensions`). Superdash replaces it, and
+- **Don't add to PocketBase's own dashboard** (`se.UIExtensions`). Extension pages go in Superdash, and
   `go run ./.github/extensions check` fails when a script in `ext/` adds to one of its screens. The one
   exception is Superdash's own link back to it.
 

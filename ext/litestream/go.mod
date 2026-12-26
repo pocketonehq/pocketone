@@ -72,6 +72,7 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 	pocketone.dev/ext/config v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/jsvm v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/kv v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/multisite v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/pages v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/sandbox v0.0.0-00010101000000-000000000000 // indirect

@@ -46,6 +46,7 @@ import (
 	"pocketone.dev/ext/ses"
 	"pocketone.dev/ext/settings"
 	sitemapxml "pocketone.dev/ext/sitemap-xml"
+	"pocketone.dev/ext/superdash"
 	"pocketone.dev/ext/templates"
 	"pocketone.dev/ext/uicache"
 )
@@ -76,6 +77,7 @@ type Set struct {
 	LLMChat     *llmchat.Extension
 	LLMSearch   *llmsearch.Extension
 	UICache     *uicache.Extension
+	Superdash   *superdash.Extension
 	KV          *kv.Extension
 
 	// Providers is the `providers:` section of pocketone.yaml: which extension provides a contract when several do.
@@ -117,7 +119,9 @@ func New() *Set {
 		LLMChat:     llmchat.New(),
 		LLMSearch:   llmsearch.New(),
 		UICache:     uicache.New(),
-		KV:          kv.New(),
+		// an app names its own collections in pocketone.yaml
+		Superdash: superdash.New(superdash.Config{Collections: []string{core.CollectionNameSuperusers}}),
+		KV:        kv.New(),
 	}
 }
 
@@ -146,7 +150,7 @@ type member struct {
 func (s *Set) members() []member {
 	m := []member{
 		{"Access", s.Access}, {"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"APIURL", s.APIURL}, {"OAuthServer", s.OAuthServer}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"LLMsTxt", s.LLMsTxt}, {"RobotsTxt", s.RobotsTxt}, {"SitemapXML", s.SitemapXML}, {"Pages", s.Pages},
-		{"S3Fallback", s.S3Fallback}, {"S3Redirect", s.S3Redirect}, {"Litestream", s.Litestream}, {"BulkMail", s.BulkMail}, {"SES", s.SES}, {"Deploy", s.Deploy}, {"UICache", s.UICache}, {"KV", s.KV}, {"LLM", s.LLM}, {"LLMChat", s.LLMChat}, {"LLMSearch", s.LLMSearch},
+		{"S3Fallback", s.S3Fallback}, {"S3Redirect", s.S3Redirect}, {"Litestream", s.Litestream}, {"BulkMail", s.BulkMail}, {"SES", s.SES}, {"Deploy", s.Deploy}, {"UICache", s.UICache}, {"Superdash", s.Superdash}, {"KV", s.KV}, {"LLM", s.LLM}, {"LLMChat", s.LLMChat}, {"LLMSearch", s.LLMSearch},
 	}
 	for i := range m { // a typed nil pointer in an interface isn't nil
 		if isNil(m[i].ext) {
@@ -203,6 +207,8 @@ func isNil(e extkit.Extension) bool {
 	case *llmsearch.Extension:
 		return v == nil
 	case *uicache.Extension:
+		return v == nil
+	case *superdash.Extension:
 		return v == nil
 	case *kv.Extension:
 		return v == nil

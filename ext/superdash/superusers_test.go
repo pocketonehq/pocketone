@@ -110,7 +110,7 @@ func TestSuperusers(t *testing.T) {
 	if res := s.Do("POST", mine+"/delete", nil, super); res.StatusCode != 303 || res.Header.Get("Location") != "/_/" {
 		t.Errorf("deleting yourself: %d %s", res.StatusCode, res.Header.Get("Location"))
 	}
-	check(s, want{"/_/", super, 200, []string{`name="password"`}, nil})
+	check(s, want{superdash.LoginPath, super, 200, []string{`name="password"`}, nil})
 	s.Refused(s.Do("POST", other+"/delete", nil, them), "only existing superuser")
 	if n, _ := s.App.CountRecords(core.CollectionNameSuperusers); n != 1 {
 		t.Errorf("%d superusers", n)

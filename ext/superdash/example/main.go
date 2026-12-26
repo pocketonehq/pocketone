@@ -11,6 +11,7 @@ import (
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/pages"
 	"pocketone.dev/ext/superdash"
 )
@@ -19,7 +20,7 @@ func main() {
 	app := pocketbase.New()
 	devusers.Register(app)                // local testing: superuser admin@example.com and user user@example.com, password "password"
 	jsvm.MustRegister(app, jsvm.Config{}) // runs the pages' code
-	exts := []extkit.Extension{pages.New(pages.Config{}), superdash.New(superdash.Config{})}
+	exts := []extkit.Extension{kv.New(), pages.New(pages.Config{}), superdash.New(superdash.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}

@@ -6,5 +6,5 @@
 <button>Email me a new link</button>
 </form>{{end}}
 {{if .Forgot}}<p class="links"><a href="/_/login/forgot">Ask for a new link</a></p>{{end}}
-{{if .SignIn}}<p class="links"><a href="/_/">Sign in to the dashboard</a></p>{{end}}
+{{if .SignIn}}<p class="links"><a href="/_/login/new">Sign in to the dashboard</a></p>{{end}}
 {{template "foot" .}}

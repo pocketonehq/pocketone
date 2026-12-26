@@ -143,6 +143,7 @@ require (
 	pocketone.dev/ext/ses v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/sitemap-xml v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/superdash v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/templates v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/uicache v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/quickjs v0.1.0 // indirect

@@ -24,6 +24,7 @@ const (
 	codePath   = LoginPath + "/code"
 	oauth2Path = LoginPath + "/oauth2"
 	forgotPath = LoginPath + "/forgot"
+	startOver  = LoginPath + "/new"
 )
 
 // PocketBase's own return address for OAuth2, which is the one registered with an app's providers.
@@ -33,9 +34,11 @@ const oauth2RedirectPath = "/api/oauth2-redirect"
 const statePrefix = "superdash."
 
 func (d *dash) routes(r *router.Router[*core.RequestEvent]) {
-	home := func(e *core.RequestEvent) error { return e.Redirect(http.StatusSeeOther, HomePath) }
 	r.GET(LoginPath, d.step)
-	r.GET(LoginPath+"/{path...}", home) // a reload of a page that answered a form
+	r.GET(LoginPath+"/{path...}", func(e *core.RequestEvent) error { // "Start over", and a reload of a page that answered a form
+		setFlow(e, flow{})
+		return e.Redirect(http.StatusSeeOther, LoginPath)
+	})
 	r.GET(otpPath, func(e *core.RequestEvent) error { return d.render(e, "otp", http.StatusOK, PageData{}) })
 	r.GET(forgotPath, func(e *core.RequestEvent) error { return d.render(e, "forgot", http.StatusOK, PageData{}) })
 	r.GET(oauth2Path+"/{collection}/{provider}", d.startOAuth2)
@@ -166,7 +169,10 @@ func (d *dash) collections(f flow, method string) ([]*core.Collection, error) {
 
 // ways fills in how someone can sign in now.
 func (d *dash) ways(f flow, data *PageData) error {
-	data.Second, data.Again = f.account != nil, pageAddress(f.Next)
+	data.Second, data.Again = f.account != nil, startOver
+	if f.Next != "" {
+		data.Again = pageAddress(f.Next)
+	}
 	passwords, err := d.collections(f, core.MFAMethodPassword)
 	if err != nil {
 		return err
@@ -239,13 +245,16 @@ func (d *dash) codePage(e *core.RequestEvent, f flow, status int, problem string
 	return d.render(e, "code", status, data)
 }
 
-// step is the page of a sign-in that's between two steps.
+// step is the sign-in page, or the next one of a sign-in that's between two steps.
 func (d *dash) step(e *core.RequestEvent) error {
 	f := d.flow(e)
 	problem := f.Problem
 	f.Problem = ""
 	if f.account == nil && len(f.OTPs) == 0 && problem == "" {
-		return e.Redirect(http.StatusSeeOther, pageAddress(f.Next))
+		if d.signedIn(e) && !d.opensStock(e) {
+			return e.Redirect(http.StatusSeeOther, HomePath)
+		}
+		f = flow{}
 	}
 	setFlow(e, f)
 	if len(f.OTPs) > 0 {
@@ -268,6 +277,11 @@ func (d *dash) proceed(e *core.RequestEvent, f flow, res answer) error {
 		rec, err := d.app.FindAuthRecordByToken(res.Token, core.TokenTypeAuth)
 		if err != nil {
 			return e.InternalServerError("", fmt.Errorf("superdash: the auth endpoint's token isn't valid: %w", err))
+		}
+		if rec.IsSuperuser() && f.Next == "" { // signing in here for the dashboard itself, not one of its pages, chooses it
+			if err := d.prefer(rec, Name); err != nil {
+				return e.InternalServerError("", err)
+			}
 		}
 		setSession(e, res.Token, int(rec.Collection().AuthToken.Duration))
 		setFlow(e, flow{})

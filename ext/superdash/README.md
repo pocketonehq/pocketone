@@ -8,19 +8,21 @@ summary: "A dashboard at /_/ that superusers and your app's own users sign in to
 
 # Superdash
 
-Superdash replaces the dashboard at `/_/` with one that superusers and your app's own users can both sign in to. This
-is an early version. Its pages are folders of Pages files, and an extension or your app can add its own. PocketBase's dashboard is still there, and superusers can [switch](#switch-dashboards) between the two.
+Superdash is a second dashboard at `/_/`, which superusers and your app's own users can both sign in to. This is an
+early version. PocketBase's dashboard opens there until a superuser [chooses Superdash](#switch-dashboards). Its pages
+are folders of Pages files, and an extension or your app can add its own.
 
 ## Install
 
-Superdash isn't in the `pocketone` binary. Add it to your own Go build:
+Superdash is built into `pocketone`. Every app has it, and `superdash: {enabled: false}` in `pocketone.yaml` turns it
+off. In a Go build without the [standard set](../standard/README.md), add it yourself:
 
 ```go
-extkit.Setup(app, []extkit.Extension{pages.New(pages.Config{}), superdash.New(superdash.Config{})}, nil, nil)
+extkit.Setup(app, []extkit.Extension{kv.New(), pages.New(pages.Config{}), superdash.New(superdash.Config{})}, nil, nil)
 ```
 
-It needs [Pages](../pages/README.md) and a JS engine ([jsvm](../jsvm/README.md)), which the standard extensions
-include. With Pages off, PocketBase's dashboard stays at `/_/`.
+It needs the [Key-Value Store](../kv/README.md), [Pages](../pages/README.md) and a JS engine
+([jsvm](../jsvm/README.md)). With Pages off, PocketBase's dashboard is the only one.
 
 The module is `pocketone.dev/ext/superdash`.
 
@@ -28,7 +30,7 @@ The module is `pocketone.dev/ext/superdash`.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `collections` | every auth collection | The auth collections whose accounts may sign in, each in the ways the collection allows, in the order they're tried. Superusers always can. |
+| `collections` | superusers only in `pocketone`; every auth collection in a Go build that adds Superdash itself | The auth collections whose accounts may sign in, each in the ways the collection allows, in the order they're tried. Superusers always can. |
 | `app_pages` | `true` | Whether to use the app's own files in `pb_pages/_superdash/`. Turn it off to open the dashboard when one of them breaks it. |
 
 In `pocketone.yaml`:
@@ -40,7 +42,7 @@ superdash:
 
 ## Use
 
-Open `/_/` and sign in with your email (or username) and password. There's no account type to choose: Superdash tries
+Open `/_/login` and sign in with your email (or username) and password. There's no account type to choose: Superdash tries
 the superusers, then each auth collection that may sign in, and uses the first account the password fits. The page also
 offers one-time passwords and OAuth2 providers when a collection has them on. After signing in you go to the page you
 asked for.
@@ -54,19 +56,22 @@ asked for.
   an account when the collection's create rule allows it.
 - **Forgotten password** emails a link to set a new one. It says the same whether or not the address has an account.
 - You stay signed in for as long as the collection's auth token lasts. Changing the password signs the account out.
-- Links to `/_/#/...` open here: password resets, email confirmations and email changes for every auth collection, the link
+- When Superdash is the dashboard you chose, links to `/_/#/...` open here: password resets, email confirmations and email changes for every auth collection, the link
   to set up a new app, and bookmarks of PocketBase's dashboard. An address Superdash has no page for
-  switches to PocketBase's dashboard.
+  opens in PocketBase's dashboard.
 
 ### Switch dashboards
 
-**Go back to the old superadmin**, at the top of Superdash, opens PocketBase's dashboard at `/_/`. **Try the new Superdash!**, at the
-top of PocketBase's dashboard and under its sign-in form, opens Superdash there again. A cookie keeps the choice, so it's for
-one browser.
+PocketBase's dashboard opens at `/_/` until you choose Superdash with **Try the new Superdash!**, at the top of
+PocketBase's dashboard and under its sign-in form. **Go back to the old superadmin**, at the top of Superdash, chooses
+PocketBase's again. Each superuser has their own choice, saved with their account, so it's the same in every browser.
 
-- Each dashboard has its own sign-in.
-- The old one has PocketBase's screens only. The extensions' pages are in Superdash.
-- Superdash's other addresses, such as `/_/logs/`, open Superdash either way.
+- Choosing Superdash in PocketBase's dashboard signs you in there too. Signing in at `/_/login` also chooses it.
+- When you chose Superdash and sign in to PocketBase's dashboard in another browser, Superdash opens.
+- PocketBase's dashboard has PocketBase's screens only. The extensions' pages are in Superdash.
+- Superdash's other addresses, such as `/_/logs/`, open Superdash whatever you chose.
+- Your app's own users sign in at `/_/login`. Once they're signed in, `/_/` is Superdash for them, since PocketBase's
+  dashboard is for superusers only.
 
 ### The sidebar and tabs
 
@@ -329,6 +334,7 @@ import (
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/kv"
 	"pocketone.dev/ext/pages"
 	"pocketone.dev/ext/superdash"
 )
@@ -337,7 +343,7 @@ func main() {
 	app := pocketbase.New()
 	devusers.Register(app)                // local testing: superuser admin@example.com and user user@example.com, password "password"
 	jsvm.MustRegister(app, jsvm.Config{}) // runs the pages' code
-	exts := []extkit.Extension{pages.New(pages.Config{}), superdash.New(superdash.Config{})}
+	exts := []extkit.Extension{kv.New(), pages.New(pages.Config{}), superdash.New(superdash.Config{})}
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		log.Fatal(err)
 	}
@@ -354,7 +360,11 @@ middleware, before the route, so no PocketBase code changes. Its pages, the exte
 site ([pages/v1](../contracts/pages/v1/README.md)). The sign-in forms call
 PocketBase's own auth endpoints in-process and keep the token in an HttpOnly, SameSite=Lax cookie
 limited to `/_/`. The API ignores that cookie. A sign-in under way is in a second one, for up to an hour.
-The choice of colors is in a cookie of its own, and so is the choice of dashboard. Forms posted from another site are refused.
+The choice of colors is in a cookie of its own. Forms posted from another site are refused.
+
+A superuser's choice of dashboard is in [kv/v1](../contracts/kv/v1/README.md) as `_superdash/prefs/<superuser id>`, and is
+deleted with the superuser. PocketBase's dashboard keeps its token in the browser's storage, not in a cookie, so its page
+asks Superdash for the choice with that token when it opens (`POST /_/switch`).
 
 ## License
 

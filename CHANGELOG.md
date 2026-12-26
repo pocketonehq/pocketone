@@ -50,11 +50,11 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ### Upgrading
 
-- Extensions no longer add pages to PocketBase's dashboard: **Settings → Extensions**, Mail and Billing are gone. Their pages are in [Superdash](ext/superdash/README.md), which you add to a Go build. Without it, change an extension's settings through the [settings API](ext/contracts/settings/v1/README.md) or the `settings_*` MCP tools.
+- Extensions no longer add pages to PocketBase's dashboard: **Settings → Extensions**, Mail and Billing are gone. Their pages are in [Superdash](ext/superdash/README.md): click **Try the new Superdash!** at the top of the dashboard. You can also change an extension's settings through the [settings API](ext/contracts/settings/v1/README.md) or the `settings_*` MCP tools.
 - In Go, `Contract.UI`, `llm.UI`, `ses.UI`, `litestream.UI` and `vacuum.UI` are gone. An extension of your own brings its pages through [`superdash.pages/v1`](ext/contracts/superdash/pages/v1/README.md).
 - `setupUrl` in the models, payment processor and bounce reporting answers is now a path such as `/_/stripe/`, not `#/settings/extensions/stripe`.
 - **Key-Value Store:** only code in the app reaches it: its HTTP API, `pocketone remote kv`, MCP tools and token scopes are gone. Follow [its upgrade steps](ext/kv/CHANGELOG.md).
-- **Turning the Key-Value Store off** (`kv: {enabled: false}`) now turns off the extensions that keep their settings in it: Access, API URL, Billing, Bulk Mail, Creem, LLM, LLM Search, llms.txt, OAuth Server, Paddle, robots.txt, Amazon SES, sitemap.xml and Stripe. Remove the switch if you use any of them. Go builds that register one of these add `kv.New()`.
+- **Turning the Key-Value Store off** (`kv: {enabled: false}`) now turns off the extensions that keep their settings in it: Access, API URL, Billing, Bulk Mail, Creem, LLM, LLM Search, llms.txt, OAuth Server, Paddle, robots.txt, Amazon SES, sitemap.xml, Stripe and Superdash. Remove the switch if you use any of them. Go builds that register one of these add `kv.New()`.
 - The WASM extension (`ext/wasm`, `$wasm`) is gone. PocketOne's JS engine now has the standard `WebAssembly` API and Node's `node:wasi`, which run the same `.pb.wasm` files. Before upgrading an app that uses `$wasm`:
   1. Load each program from its file, `const markdown = require(__hooks + "/markdown.pb.wasm")` or `import * as markdown from "./markdown.pb.wasm"`, and replace `await $wasm.run.async("markdown", input)` with `markdown.runJSON(input)` when the input and the output are JSON, or `markdown.run(text)` when they're text; `$wasm.call.async("markdown", "fn", input)` becomes `markdown.runJSON(input, "fn")`. A failed call throws an `Error` with the program's stderr in its message; there's no `WasmError`. See [WebAssembly](ext/jsvm/wasm/docs/index.md).
   2. A program now runs on the app's JS thread, with the app's time and memory limits. Move one that takes long into a `Worker`.
@@ -63,7 +63,8 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ### Added
 
-- Agent Skills: a third skill, `pocketone-superdash`, teaches coding agents to add pages to [Superdash](ext/superdash/README.md), the dashboard at `/_/`. Update with `/plugin marketplace update pocketone` or `npx skills add pocketonehq/pocketone`.
+- [Superdash](ext/superdash/README.md), a second dashboard, is in every app. PocketBase's dashboard stays the default at `/_/`; **Try the new Superdash!** at its top switches, and each superuser's choice is saved with their account. It has the pages for PocketBase's features and for the extensions. To let your app's own users sign in to it at `/_/login`, name their collections in `pocketone.yaml`: `superdash: {collections: [staff]}`. `superdash: {enabled: false}` turns it off.
+- Agent Skills: a third skill, `pocketone-superdash`, teaches coding agents to add pages to [Superdash](ext/superdash/README.md). Update with `/plugin marketplace update pocketone` or `npx skills add pocketonehq/pocketone`.
 
 ### Changed
 

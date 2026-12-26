@@ -210,11 +210,11 @@
     },
     {
       "file": "site/pb_pages/(main)/docs/screenshots/dashboard-settings.webp",
-      "shows": "Settings in the dashboard: application, mail, files storage, backups, crons, a page per extension, collection export and import",
+      "shows": "Settings in the dashboard: application, mail, files storage, backups, crons, collection export and import",
       "pages": [
         "/docs/running"
       ],
-      "feature": "dashboard: Settings → Application, and the Settings sidebar (core ui; the Extensions group from extensions)",
+      "feature": "dashboard: Settings → Application, and the Settings sidebar (core ui)",
       "retake": "top nav → Settings; a scratch app with the collections from the Collections and fields, API rules and Authentication pages' migrations and a few posts; dashboard /_/ signed in as a superuser, light theme, 1280x800"
     },
     {
@@ -224,7 +224,7 @@
         "/"
       ],
       "feature": "dashboard: Mail → Campaigns (ext/bulkmail)",
-      "retake": "a scratch app in dev mode with SMTP off, 24 verified users and an orders collection (user, total, placed); topics New arrivals, Offers and Events; campaigns We miss you (Offers, the home page's SQL audience, sent), Friday new arrivals (New arrivals, verified users, every week, sent once) and Spring author night (Events, draft); /_/#/bulkmail signed in as admin@example.com, light theme, 1080x500 at scale 2"
+      "retake": "a scratch app in dev mode with SMTP off, 24 verified users and an orders collection (user, total, placed); topics New arrivals, Offers and Events; campaigns We miss you (Offers, the home page's SQL audience, sent), Friday new arrivals (New arrivals, verified users, every week, sent once) and Spring author night (Events, draft); Superdash, Mail → Campaigns (/_/bulkmail/) signed in as admin@example.com, light theme, 1280x594 at scale 2"
     },
     {
       "file": "site/pb_pages/assets/home-oauth.webp",

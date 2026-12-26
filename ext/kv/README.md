@@ -58,7 +58,7 @@ routerAdd("POST", "/api/storytime/minutes", (e) => {
 
 | Extension | How they fit |
 |---|---|
-| [Access](../access/README.md), [API URL](../api-url/README.md), [Billing](../billing/README.md), [Bulk Mail](../bulkmail/README.md), [Creem](../creem/README.md), [LLM](../llm/README.md), [LLM Search](../llm-search/README.md), [llms.txt](../llms-txt/README.md), [OAuth Server](../oauth-server/README.md), [Paddle](../paddle/README.md), [robots.txt](../robots-txt/README.md), [Amazon SES](../ses/README.md), [sitemap.xml](../sitemap-xml/README.md), [Stripe](../stripe/README.md) | Keep their settings and keys here, and need a provider of kv/v1. |
+| [Access](../access/README.md), [API URL](../api-url/README.md), [Billing](../billing/README.md), [Bulk Mail](../bulkmail/README.md), [Creem](../creem/README.md), [LLM](../llm/README.md), [LLM Search](../llm-search/README.md), [llms.txt](../llms-txt/README.md), [OAuth Server](../oauth-server/README.md), [Paddle](../paddle/README.md), [robots.txt](../robots-txt/README.md), [Amazon SES](../ses/README.md), [sitemap.xml](../sitemap-xml/README.md), [Stripe](../stripe/README.md), [Superdash](../superdash/README.md) | Keep their settings and keys here, and need a provider of kv/v1. |
 | [Contracts](../contracts/README.md) | kv/v1 is the contract. Other extensions keep their own values through it (`kvv1.GetObject(app, name, &v)`, `kvv1.SetObject`, ...) and declare `Requires: kv/v1`. Another extension can provide it in place of this one. |
 | [Pages](../pages/README.md) | Page code gets `$kv`. |
 | [Multisite](../multisite/README.md) | Every instance that runs PocketOne has its own store, in its own `_params`. |

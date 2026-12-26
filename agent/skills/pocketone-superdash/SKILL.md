@@ -23,10 +23,11 @@ draws what's inside, from the dashboard's own components.
 
 Before you start:
 
-- **The app needs Superdash.** It isn't in the stock `pocketone` binary yet: the app is a Go build that adds
-  `superdash.New(superdash.Config{})` ([install](reference/docs/extensions/superdash/index.md#install)). If `/_/` has no
-  sidebar with Collections and Database, it isn't there, or the browser chose the old dashboard
-  (**Try the new Superdash!** goes back).
+- **The app needs Superdash.** The `pocketone` binary has it, unless `pocketone.yaml` says `superdash: {enabled: false}`. A
+  Go build without the standard set adds it ([install](reference/docs/extensions/superdash/index.md#install)).
+- **Sign in at `/_/login`.** `/_/` is PocketBase's dashboard until the superuser chooses Superdash, and signing in there
+  chooses it. Only superusers may sign in until `superdash: {collections: [staff]}` in `pocketone.yaml` names other auth
+  collections.
 - **Read the Pages guide** if you don't know Pages: `pages.md` in the `pocketone` skill, or
   [pocketone.dev/docs/pages](https://pocketone.dev/docs/pages). Page code runs in the app's JS engine, not Node, and
   `ctx.pb()` and `ctx.app` return results directly, without `await`.

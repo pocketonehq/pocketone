@@ -6,7 +6,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
-- New: a dashboard at `/_/` that superusers and your app's own users can both sign in to. A link at the top of each dashboard switches between it and PocketBase's, and a cookie remembers which one opens at `/_/`.
+- New: a second dashboard at `/_/` that superusers and your app's own users can both sign in to. PocketBase's opens until a superuser chooses this one with **Try the new Superdash!**. Each superuser's choice is saved with their account. Users sign in at `/_/login`.
 - New: a sidebar with an item for each area of the app, and tabs for its pages. Superdash has the pages for PocketBase's features, and every extension can bring its own through `superdash.pages/v1`. They are a folder of [Pages](../pages/README.md) files, and an app adds its own, or replaces a page, in `pb_pages/_superdash/`. Collections lists the app's collections, and each opens its records to search, sort, add, edit, duplicate and delete, with their files. Its Schema and Rules tabs change its fields, indexes and API rules, and collections can be added, renamed, duplicated and deleted. Auth collections have a Sign-in tab.
 - New: pages for the rest of PocketBase's dashboard: a diagram of the collections with their rules, export, import with a review of every change, API preview, a SQL console, application, request, mail and file storage settings, superusers, backups, scheduled jobs and logs.
 - New: sign in with a password, a one-time password, OAuth2 or MFA, reset a forgotten password, and go on to the page you asked for. The links in PocketBase's emails, the link to set up a new app, and bookmarks of its dashboard open in Superdash.

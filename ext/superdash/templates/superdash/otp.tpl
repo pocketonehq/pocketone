@@ -7,5 +7,5 @@
 <input id="email" name="email" type="email" value="{{.Identity}}" autocomplete="email" required autofocus>
 <button class="primary">Send one-time password</button>
 </form>
-<p class="links"><a href="/_/">Back to sign in</a></p>
+<p class="links"><a href="/_/login/new">Back to sign in</a></p>
 {{template "foot" .}}

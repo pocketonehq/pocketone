@@ -10,6 +10,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - `ext/wasm` is no longer in the set: `set.WASM` and the `wasm` section of `pocketone.yaml` are gone. The steps for an app that uses `$wasm` are in [PocketOne's changelog](../../CHANGELOG.md).
 
+### Added
+
+- [Superdash](../superdash/README.md) (`superdash`) joins the set, on by default: a second dashboard, which a superuser chooses with a link at the top of PocketBase's. Only superusers may sign in to it until `superdash: {collections: [...]}` names other auth collections. `superdash: {enabled: false}` turns it off. `set.Superdash` configures it in a Go build.
+
 ### Changed
 
 - `Set.Register` and `Set.NewApp` run the app's JS with no time, memory or recursion limits, except those set in `jsvm.Config.VM`: the app is the only one in its process. Isolate hosts keep limits on every app.

@@ -8,6 +8,10 @@
     e.target.requestSubmit(e.submitter) // submit() would leave out the button's value
   }, { once: true })
 
+  // PocketBase's own dashboard can be signed in here too: it keeps its token in this browser (../stock/main.js)
+  document.querySelector('header [action="/_/logout"]')?.addEventListener('submit', () => localStorage.removeItem('__pb_superusers__/_'))
+  sessionStorage.removeItem('superdash')
+
   const query = (values) => {
     const set = Object.entries(values).filter(([, v]) => v)
     return set.length ? '?' + new URLSearchParams(set) : ''
@@ -27,7 +31,7 @@
     '/settings/export-collections': () => 'schema/export',
     '/settings/import-collections': () => 'schema/import',
     '/settings/sql': () => 'sql/',
-    '/login': () => '',
+    '/login': () => 'login',
     '/request-password-reset': () => 'login/forgot',
   }
   function followHash() {
@@ -36,21 +40,21 @@
     const [, action, token] = hash.match(/^#\/(?:auth\/(?=confirm))?(confirm-verification|confirm-password-reset|confirm-email-change|pbinstall)\/([^/?]+)/) ?? []
     const [path, search] = hash.slice(1).split('?')
     const to = moved[path.replace(/\/$/, '')]
-    if (!token && !to && !navigator.cookieEnabled) return // the switch below is a cookie
-    history.replaceState(null, '', location.pathname + location.search)
+    const again = new URLSearchParams(location.search).has('classic') // the build hasn't got PocketBase's own
+    history.replaceState(null, '', location.pathname + (again ? '' : location.search))
     if (to) return location.replace('/_/' + to(new URLSearchParams(search)))
-    // the links in emails, and the one to set up a new app: the token is posted, so it's in no address. A page that only
-    // PocketBase's own dashboard has opens there: the browser keeps what's after # when it's sent on.
+    // a page that only PocketBase's own dashboard has opens there, and the choice of dashboard stays as it is
+    if (!token) return again || fresh().then(() => location.replace('/_/?classic' + hash))
+    // the links in emails, and the one to set up a new app: the token is posted, so it's in no address
     const form = document.createElement('form'), input = document.createElement('input')
     form.method = 'post'
-    form.action = token ? '/_/login/' + action : '/_/switch' + hash
+    form.action = '/_/login/' + action
     form.hidden = true
-    input.name = token ? 'token' : 'to'
-    input.value = token || 'stock'
+    input.name = 'token'
+    input.value = token
     form.append(input)
     document.documentElement.append(form)
-    if (token) form.submit()
-    else fresh().then(() => form.submit())
+    form.submit()
   }
   addEventListener('hashchange', followHash)
   followHash()

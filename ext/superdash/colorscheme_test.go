@@ -36,7 +36,7 @@ func TestColorScheme(t *testing.T) {
 		t.Fatalf("cookies %v", cookies)
 	}
 	s.Page("/_/", superdashtest.After(user, res), 200, []string{dark, pressed("dark")}, []string{pressed("")})
-	s.Page("/_/", superdashtest.After(nil, res), 200, []string{dark, "Sign in"}, nil)
+	s.Page(superdash.LoginPath, superdashtest.After(nil, res), 200, []string{dark, "Sign in"}, nil)
 	s.Page(superdash.LoginPath+"/forgot", superdashtest.After(nil, res), 200, []string{dark}, nil)
 
 	for _, scheme := range []string{"", "junk"} {

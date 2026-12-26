@@ -1,8 +1,10 @@
 package superdash_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -10,6 +12,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 
+	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	"pocketone.dev/ext/devusers"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/superdash"
@@ -20,15 +23,11 @@ func TestSignIn(t *testing.T) {
 	t.Parallel()
 	s := superdashtest.New(t, nil)
 
-	if page := s.Body(s.Do("GET", "/_/", nil, nil)); !strings.Contains(page, `name="identity"`) || strings.Contains(page, ">users</span>") {
+	if page := s.Body(s.Do("GET", superdash.LoginPath, nil, nil)); !strings.Contains(page, `name="identity"`) || strings.Contains(page, ">users</span>") {
 		t.Errorf("the sign-in page:\n%s", page)
 	}
 	if got := s.Body(s.Do("GET", "/_/assets/x.js", nil, nil)); got != "stock" {
 		t.Errorf("PocketBase's dashboard files: %q", got)
-	}
-
-	if res := s.Do("GET", superdash.LoginPath, nil, nil); res.Header.Get("Location") != superdash.HomePath { // a reload after a failed sign-in
-		t.Errorf("GET %s: %d", superdash.LoginPath, res.StatusCode)
 	}
 
 	for _, c := range []struct{ collection, email, has, hasNot string }{
@@ -147,39 +146,134 @@ func TestSameEmailTwice(t *testing.T) {
 	}
 }
 
-// A cookie decides which dashboard opens at /_/. Superdash's own pages open either way.
+// auth signs PocketBase's own dashboard in: it sends its token itself.
+func auth(t *testing.T, s *superdashtest.Site, collection, email string) func(*http.Request) {
+	t.Helper()
+	rec, err := s.App.FindAuthRecordByEmail(collection, email)
+	if err != nil {
+		t.Fatal(err)
+	}
+	token, err := rec.NewAuthToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return func(r *http.Request) { r.Header.Set("Authorization", token) }
+}
+
+// PocketBase's dashboard opens at /_/ until a superuser chooses Superdash, whose own pages open either way. The choice is
+// the superuser's, in any browser.
 func TestSwitch(t *testing.T) {
 	t.Parallel()
 	s := superdashtest.New(t, nil)
-	super := s.SignedIn(devusers.SuperuserEmail)
-	s.Page("/_/", super, 200, []string{`action="/_/switch"`, `name="to" value="stock"`, "Go back to the old superadmin"}, nil)
-	to := func(which string) *http.Cookie {
+	stock := func(name, path string, as func(*http.Request), want bool) {
 		t.Helper()
-		res := s.Do("POST", superdash.SwitchPath, url.Values{"to": {which}}, nil)
-		if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/_/" || len(res.Cookies()) != 1 {
-			t.Fatalf("to %s: %d, %q, %v", which, res.StatusCode, res.Header.Get("Location"), res.Cookies())
-		}
-		return res.Cookies()[0]
-	}
-	stock := to("stock")
-	if !stock.HttpOnly || stock.Path != "/_/" || stock.MaxAge <= 0 {
-		t.Errorf("cookie %v", stock)
-	}
-	for name, sign := range map[string]func(*http.Request){"signed in": super, "signed out": func(*http.Request) {}} {
-		old := func(r *http.Request) { sign(r); r.AddCookie(stock) }
-		if res := s.Do("GET", "/_/", nil, old); s.Body(res) != "stock" || res.Header.Get("Cache-Control") != "no-store" {
-			t.Errorf("%s, /_/ isn't PocketBase's: %d, %v", name, res.StatusCode, res.Header)
+		res := s.Do("GET", path, nil, as)
+		if got := s.Body(res) == "stock"; got != want || (want && res.Header.Get("Cache-Control") != "no-store") {
+			t.Errorf("%s, %s is PocketBase's: %v, want %v (%v)", name, path, got, want, res.Header)
 		}
 	}
-	s.Page("/_/logs/", func(r *http.Request) { super(r); r.AddCookie(stock) }, 200, []string{"Search the logs"}, nil)
-	if back := to("superdash"); back.MaxAge >= 0 || back.Value != "" {
-		t.Errorf("back: cookie %v", back)
+	ask := func(as func(*http.Request), to string, want bool) *http.Response {
+		t.Helper()
+		res := s.Do("POST", superdash.SwitchPath, url.Values{"to": {to}}, as)
+		if got := s.Body(res); res.StatusCode != 200 || !strings.Contains(got, fmt.Sprintf(`"superdash":%v`, want)) || (session(res) != nil) != want {
+			t.Errorf("to %q: %d %s, cookies %v", to, res.StatusCode, got, res.Cookies())
+		}
+		return res
 	}
-	if res := s.Do("POST", superdash.SwitchPath, url.Values{"to": {"stock"}}, func(r *http.Request) { r.Header.Set("Sec-Fetch-Site", "cross-site") }); res.StatusCode != http.StatusForbidden {
+	dashboard := auth(t, s, core.CollectionNameSuperusers, devusers.SuperuserEmail)
+
+	stock("signed out", "/_/", nil, true)
+	ask(dashboard, "", false) // no choice yet
+	super := superdashtest.After(nil, ask(dashboard, "superdash", true))
+	stock("chose Superdash", "/_/", super, false)
+	stock("a link made for PocketBase's", "/_/?classic", super, true)
+	s.Page("/_/", super, 200, []string{`action="/_/switch"`, `name="to" value="stock"`, "Go back to the old superadmin"}, nil)
+	stock("another browser, signed out", "/_/", nil, true)
+	stock("another browser, once it asked", "/_/", superdashtest.After(nil, ask(dashboard, "", true)), false)
+
+	if res := s.Do("POST", superdash.SwitchPath, url.Values{"to": {"stock"}}, super); res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/_/" {
+		t.Errorf("back: %d, %q", res.StatusCode, res.Header.Get("Location"))
+	}
+	stock("went back", "/_/", super, true)
+	ask(dashboard, "", false)
+	s.Page("/_/logs/", super, 200, []string{"Search the logs"}, nil)
+
+	// signing in on Superdash's own page chooses it, and signing in to see one of its pages doesn't
+	res := s.Do("GET", "/_/logs/", nil, nil)
+	res = s.Do("POST", superdash.LoginPath, creds(devusers.SuperuserEmail, devusers.Password), superdashtest.After(nil, res))
+	if res.Header.Get("Location") != "/_/logs/" {
+		t.Errorf("signed in to see a page: %q", res.Header.Get("Location"))
+	}
+	stock("signed in to see a page", "/_/", superdashtest.After(nil, res), true)
+	stock("signed in on Superdash's page", "/_/", s.SignedIn(devusers.SuperuserEmail), false)
+
+	// PocketBase's is for superusers only
+	stock("a user", "/_/", s.SignedIn(devusers.UserEmail), false)
+
+	for name, as := range map[string]func(*http.Request){
+		"a user's token": auth(t, s, "users", devusers.UserEmail), "no token at all": func(r *http.Request) { r.Header.Set("Authorization", "nope") },
+	} {
+		if res := s.Do("POST", superdash.SwitchPath, url.Values{"to": {"superdash"}}, as); res.StatusCode != http.StatusUnauthorized || session(res) != nil {
+			t.Errorf("%s: %d", name, res.StatusCode)
+		}
+	}
+	if res := s.Do("POST", superdash.SwitchPath, url.Values{"to": {"stock"}}, func(r *http.Request) { super(r); r.Header.Set("Sec-Fetch-Site", "cross-site") }); res.StatusCode != http.StatusForbidden {
 		t.Errorf("from another site: %d", res.StatusCode)
 	}
 	if js := s.Body(s.Do("GET", "/_/extensions.js", nil, nil)); !strings.Contains(js, "Try the new Superdash!") {
 		t.Errorf("PocketBase's dashboard has no way to Superdash:\n%s", js)
+	}
+}
+
+// Each superuser has their own choice, and it goes when they do.
+func TestChoiceIsEachSuperusers(t *testing.T) {
+	t.Parallel()
+	s := superdashtest.New(t, nil)
+	other := s.Add(core.CollectionNameSuperusers, map[string]any{"email": "other@example.com", "password": devusers.Password})
+	s.SignedIn(devusers.SuperuserEmail)
+	names := func() (out []string) {
+		entries, err := kvv1.List(s.App, "_superdash/prefs/")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range entries {
+			out = append(out, strings.TrimPrefix(e.Name, "_superdash/prefs/")+" "+e.Value)
+		}
+		return out
+	}
+	first, err := s.App.FindAuthRecordByEmail(core.CollectionNameSuperusers, devusers.SuperuserEmail)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := names(); !slices.Equal(got, []string{first.Id + ` {"dashboard":"superdash"}`}) {
+		t.Errorf("saved: %q", got)
+	}
+	if res := s.Do("POST", superdash.SwitchPath, nil, auth(t, s, core.CollectionNameSuperusers, other.Email())); !strings.Contains(s.Body(res), "false") {
+		t.Error("another superuser has the first one's choice")
+	}
+	if err := s.App.Delete(first); err != nil {
+		t.Fatal(err)
+	}
+	if got := names(); len(got) != 0 {
+		t.Errorf("after the superuser is deleted: %q", got)
+	}
+}
+
+// The sign-in page has an address of its own, since /_/ is PocketBase's dashboard for whoever is signed out.
+func TestSignInPage(t *testing.T) {
+	t.Parallel()
+	s := superdashtest.New(t, nil)
+	s.Page(superdash.LoginPath, nil, 200, []string{`name="identity"`}, nil)
+	if res := s.Do("GET", superdash.LoginPath, nil, s.SignedIn(devusers.UserEmail)); res.Header.Get("Location") != superdash.HomePath {
+		t.Errorf("signed in already: %d", res.StatusCode)
+	}
+	if res := s.Do("POST", superdash.LogoutPath, url.Values{}, nil); res.Header.Get("Location") != superdash.LoginPath {
+		t.Errorf("signing out leads to %q", res.Header.Get("Location"))
+	}
+	for _, path := range []string{"/new", "/confirm-verification"} {
+		if res := s.Do("GET", superdash.LoginPath+path, nil, nil); res.Header.Get("Location") != superdash.LoginPath {
+			t.Errorf("%s leads to %q", path, res.Header.Get("Location"))
+		}
 	}
 }
 

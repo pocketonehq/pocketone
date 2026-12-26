@@ -4,6 +4,7 @@ import (
 	"pocketone.dev/ext/access"
 	"pocketone.dev/ext/extkit"
 	robotstxt "pocketone.dev/ext/robots-txt"
+	"pocketone.dev/ext/superdash"
 )
 
 // Switch is the pocketone.yaml section of a standard member that has no section of its own: `api-tokens: {enabled: false}`
@@ -28,7 +29,7 @@ func init() {
 	}
 }
 
-// ConfiguredSwitches is the settings layer a single app reads from pocketone.yaml: each switch section's `enabled`.
+// ConfiguredSwitches is the settings layer a single app reads from pocketone.yaml: each switch section's `enabled`, and superdash's settings.
 // RegisterWith uses it; Pocker passes its isolate_config section, then each instance's own `extensions.<name>`.
 func ConfiguredSwitches(name string) extkit.Config {
 	if name == access.Name { // its own section, which also holds the policy's rows
@@ -40,6 +41,12 @@ func ConfiguredSwitches(name string) extkit.Config {
 	if name == robotstxt.Name { // its own section, which also holds the Content-Signal defaults
 		if v, found := robotstxt.Section.Get(); found && v.Enabled != nil {
 			return extkit.Config{{"enabled": *v.Enabled}}
+		}
+		return nil
+	}
+	if name == superdash.Name { // its own section, with all its settings
+		if v, found := superdash.Section.Get(); found {
+			return extkit.Config{v.Layer()}
 		}
 		return nil
 	}
