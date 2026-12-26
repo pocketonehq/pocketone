@@ -48,8 +48,7 @@ export default {
 - **Keep the work in Go.** A page calls your extension's contract operations with `ctx.pb().send(...)`, as the
   signed-in account, or its JS API.
 - **A page for your settings** ([settings/v1](../../../settings/v1/README.md)) is two lines: `index.ts` is
-  `export default require('settings')('my-extension')`, and `index.ets` is `<%- include('settings') %>`. It can't show
-  secret fields yet.
+  `export default require('settings')('my-extension')`, and `index.ets` is `<%- include('settings') %>`.
 - **Build pages from Superdash's components** (`require('ui')`): buttons, inputs, tables, notices and the rest, listed in
   [Components](../../../../superdash/README.md#components) and shown at `/_/kit`. They give every plugin the same look.
 - **`icon` is the sidebar item's icon**: any [Lucide](https://lucide.dev/icons/) name, or an `<svg>` of your own. The

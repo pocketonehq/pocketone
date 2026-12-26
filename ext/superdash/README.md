@@ -265,6 +265,7 @@ In a `.ts` or `.tsx` file, `const ui: superdash.UI = require('ui')` gives the ed
 | File | `ui.file({ label: 'Invoice', name: 'invoice', accept: '.pdf' })` |
 | Secret | `ui.secret({ label: 'API key', name: 'key', saved: true })` |
 | A control of your own, with a label | `ui.field({ label: 'Address', id: 'address', help }, ui.copy(address))` |
+| Small form, such as one button beside the title | `ui.form({ method: 'post' }, ui.button({ label: 'Mark sent', name: 'action', value: 'sent' }))` |
 | Form section | `<fieldset><legend>Sender</legend> ... </fieldset>` |
 | Search box | `ui.search({ value: data.q, label: 'Search orders', clear: '/_/orders' })`. Inputs after the options are filters sent with it: `ui.search({ ... }, ui.select({ label: 'State', name: 'state', options }))` |
 | Toolbar | `ui.toolbar(ui.search({ ... }), ui.spacer, ui.button({ ... }))` |

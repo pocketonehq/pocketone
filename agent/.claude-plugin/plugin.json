@@ -1,6 +1,6 @@
 {
   "name": "pocketone",
-  "description": "Build with PocketOne (the pocketone binary, pocketone.yaml, deploying, writing extensions and contracts), including its server-rendered pages.",
+  "description": "Build with PocketOne (the pocketone binary, pocketone.yaml, deploying, writing extensions and contracts), including its server-rendered pages and pages in its dashboard.",
   "author": {
     "name": "PocketHost",
     "url": "https://pocketone.dev"

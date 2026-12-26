@@ -25,7 +25,8 @@ and Pages' own plugin system (`+config.js` `plugins`).
 
 This skill covers using PocketOne in an app, its pages included: for anything in `pb_pages/` (routes, ETS templates,
 layouts, `ctx`, Pages plugins), read [pages.md](pages.md). Writing an extension and contributing it as a pull request
-to `ext/<name>/` is the **`pocketone-extensions`** skill.
+to `ext/<name>/` is the **`pocketone-extensions`** skill. Pages in the
+dashboard at `/_/` (`pb_pages/_superdash/`) are the **`pocketone-superdash`** skill.
 
 ## Install
 

@@ -65,6 +65,14 @@ var docsSites = []docsSite{
 		Pick:     []string{"/docs/writing-an-extension", "/docs/internals", "/docs/contracts", "/docs/types", "/docs/extensions", "/docs/config-reference"},
 		SkillRef: "agent/skills/pocketone-extensions/reference",
 	},
+	{
+		// pages in the dashboard
+		Name:     "Superdash plugins",
+		URL:      "https://pocketone.dev",
+		Pages:    "site/pb_pages",
+		Pick:     []string{"/docs/extensions/superdash", "/docs/contracts/dashboard.plugin"},
+		SkillRef: "agent/skills/pocketone-superdash/reference",
+	},
 }
 
 // agentOutDirs are the generated folders that sync also prunes (a removed page drops its copy).

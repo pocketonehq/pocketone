@@ -9,10 +9,11 @@ PocketOne is new, so coding agents haven't seen much of it. Two things close tha
 
 ## Agent Skills
 
-The `pocketone` plugin has two skills:
+The `pocketone` plugin has three skills:
 
 - **pocketone:** using PocketOne in an app: the `pocketone` binary and its commands, `pocketone.yaml`, deploying, every extension, and the app's pages in `pb_pages/` (routing, `ctx`, templates, layouts, auth).
 - **pocketone-extensions:** writing your own extension and contributing it as a pull request: contracts, `extkit`, tests, and the README and changelog CI checks.
+- **pocketone-superdash:** adding your own pages to [Superdash](/docs/extensions/superdash), the dashboard at `/_/`: the sidebar, lists, forms, components and who may open them.
 
 Each skill carries a copy of the docs in its `reference/` folder, so it works offline.
 

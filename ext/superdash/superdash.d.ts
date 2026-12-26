@@ -123,3 +123,54 @@ declare namespace superdash {
     chart(o: { title: string; points: { label: string; value: number; text?: string; href?: string }[] }): Html;
   }
 }
+
+/** What every plugin's pages share. */
+declare module 'api' {
+  /** What the API said when it refused a change, for the page to show again. Anything but a refusal is thrown on. */
+  export function refused(e: any): { problem: string; errors: { [path: string]: string } };
+  /** A short fingerprint of a value: a form sends back the one it was drawn with, which tells whether something changed since. */
+  export function print(value: any): string;
+  /** What to say when something did. */
+  export const meanwhile: string;
+  /** 1234567 as 1,234,567. */
+  export function num(n: number): string;
+  /** 1 record, 2 records. */
+  export function count(n: number, one: string, more?: string): string;
+  /** 1.5 MB. */
+  export function size(bytes: number): string;
+  /** A date and time as PocketBase has it, in UTC, without the fraction of a second. */
+  export function date(value: any): string;
+  /** Text cut to max characters (120) with an ellipsis. */
+  export function cut(text: string, max?: number): string;
+  /** The page's address with some of its query changed. An empty value leaves that part out. */
+  export function link(ctx: pages.Context, change: { [name: string]: string | number | undefined }): string;
+}
+
+/** Forms drawn from a list of fields, with `include('inputs', { fields, values, errors })`. */
+declare module 'inputs' {
+  export type Input = {
+    /** The input's name. */
+    key: string;
+    label: string;
+    type: 'text' | 'textarea' | 'code' | 'lines' | 'secret' | 'bool' | 'number' | 'select' | 'url' | 'email' | 'date' | 'color' | 'readonly' | 'heading';
+    /** Colors a code input, on a page that has include('code'). */
+    code?: 'sql' | 'filter' | 'json' | 'html';
+    help?: string;
+    placeholder?: string;
+    options?: { value: string; label?: string }[];
+    required?: boolean;
+    /** The key of a bool: shown while it's on. */
+    showIf?: string;
+    /** What stops working without a secret. */
+    onRemove?: string;
+    min?: number;
+    max?: number;
+  };
+  /** What was typed, on top of the values the form was drawn from. Only a number that isn't one is an error here. */
+  export function read(ctx: pages.Context, fields: Input[], values: any): { values: any; errors: { [key: string]: string } };
+}
+
+/** The page of an extension's settings (settings/v1), with `include('settings')`. */
+declare module 'settings' {
+  export default function settings(extension: string): pages.Handlers;
+}

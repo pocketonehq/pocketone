@@ -61,6 +61,10 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - In Go, `Contract.UI`, `llm.UI`, `ses.UI`, `litestream.UI` and `vacuum.UI` are gone. An extension of your own brings its pages through [`dashboard.plugin/v1`](ext/contracts/dashboard/plugin/v1/README.md).
 - `setupUrl` in the models, payment processor and bounce reporting answers is now a path such as `/_/stripe/`, not `#/settings/extensions/stripe`.
 
+### Added
+
+- Agent Skills: a third skill, `pocketone-superdash`, teaches coding agents to add pages to [Superdash](ext/superdash/README.md), the dashboard at `/_/`. Update with `/plugin marketplace update pocketone` or `npx skills add pocketonehq/pocketone`.
+
 ### Changed
 
 - **No JS limits on your own app.** An app run by the `pocketone` binary has no limit on its hooks' memory, running time, `sleep()` or recursion below 40,000 calls, as with PocketBase. Before, JS stopped at 64 MiB, 5 seconds of computing or 30 seconds in all, and `sleep()` returned after 10 seconds. To keep the old limits, set `app: js_limits: {memory: 64MiB, task_time: 5s, task_wall: 30s, await_time: 15m}` in `pocketone.yaml`. Apps on an isolates host keep their limits.

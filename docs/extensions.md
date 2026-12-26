@@ -539,8 +539,6 @@ Superdash finds the plugins when the app starts, so nothing else lists yours. De
 
 - **Make them tabs of an item that's already there** when one fits, such as `heading: 'Mail'`.
 - **Keep the work in Go**, behind your contract's operations or JS API. The page calls those.
-- **Say what's coming with a stub:** `<%- include('stub', { about, has }) %>` holds a feature's tab until its page is
-  built.
 - **Don't add to PocketBase's own dashboard** (`se.UIExtensions`). Superdash replaces it, and
   `go run ./.github/extensions check` fails when a script in `ext/` adds to one of its screens. The one
   exception is Superdash's own link back to it.
