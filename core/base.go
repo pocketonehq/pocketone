@@ -165,6 +165,7 @@ type appHooks struct {
 	_onFilesystemNewWriter *hook.Hook[*FilesystemNewWriterEvent]
 	_onFilesystemDelete    *hook.Hook[*FilesystemDeleteEvent]
 	onFilesystemCreate     *hook.Hook[*FilesystemCreateEvent] // PocketOne
+	onRequestAuthField     *hook.Hook[*RequestAuthFieldEvent] // PocketOne
 
 	// realtime api event hooks
 	onRealtimeConnectRequest   *hook.Hook[*RealtimeConnectRequestEvent]
@@ -339,6 +340,7 @@ func (app *BaseApp) initHooks() {
 		_onFilesystemNewWriter: &hook.Hook[*FilesystemNewWriterEvent]{},
 		_onFilesystemDelete:    &hook.Hook[*FilesystemDeleteEvent]{},
 		onFilesystemCreate:     &hook.Hook[*FilesystemCreateEvent]{}, // PocketOne
+		onRequestAuthField:     &hook.Hook[*RequestAuthFieldEvent]{}, // PocketOne
 
 		// realtime API event hooks
 		onRealtimeConnectRequest:   &hook.Hook[*RealtimeConnectRequestEvent]{},
@@ -1253,6 +1255,11 @@ func (app *BaseApp) OnMailerRecordAuthAlertSend(tags ...string) *hook.TaggedHook
 // PocketOne: see [App.OnFilesystemCreate].
 func (app *BaseApp) OnFilesystemCreate() *hook.Hook[*FilesystemCreateEvent] {
 	return app.hooks.onFilesystemCreate
+}
+
+// PocketOne: see [App.OnRequestAuthField].
+func (app *BaseApp) OnRequestAuthField() *hook.Hook[*RequestAuthFieldEvent] {
+	return app.hooks.onRequestAuthField
 }
 
 func (app *BaseApp) onFilesystemNewWriter() *hook.Hook[*FilesystemNewWriterEvent] {

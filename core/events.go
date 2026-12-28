@@ -229,6 +229,27 @@ type FilesystemCreateEvent struct {
 	Filesystem *filesystem.System
 }
 
+// PocketOne: RequestAuthFieldEvent is triggered when an API rule or filter reads @request.auth.<Field>.
+// A handler may set Values to answer instead of the account's record. A rule can then only ask whether one of them is
+// what it names, with "?=", and each "?=" is a question of its own: `F ?= "a" && F ?= "b"` is true for an account with
+// both. Any other operator fails the rule, as an error does. So an answer with fewer values never passes a rule that
+// one with more doesn't.
+type RequestAuthFieldEvent struct {
+	hook.Event
+
+	App App
+
+	// Auth is the signed-in account.
+	Auth *Record
+
+	// Field is what follows "@request.auth.", with its modifier if any, e.g. "org.members.name" or "tags:each".
+	Field string
+
+	// Values is the answer. Left nil, the record is read; empty, the field has no value. They're text: a number
+	// or true in a rule matches none of them. A hidden field is asked about too, so answer only what the account may know.
+	Values []string
+}
+
 type FilesystemDeleteEvent struct {
 	hook.Event
 	*filesystem.DeleteEvent

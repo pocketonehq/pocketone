@@ -183,6 +183,11 @@ func buildResolversExpr(
 	op fexpr.SignOp,
 	right *ResolverResult,
 ) (dbx.Expression, error) {
+	// PocketOne: a list that is known already
+	if left.OneOf != nil || right.OneOf != nil {
+		return buildOneOfExpr(left, op, right)
+	}
+
 	var expr dbx.Expression
 
 	switch op {
@@ -324,7 +329,12 @@ func resolveToken(token fexpr.Token, fieldResolver FieldResolver) (*ResolverResu
 
 		args, _ := token.Meta.([]fexpr.Token)
 		return fn(func(argToken fexpr.Token) (*ResolverResult, error) {
-			return resolveToken(argToken, fieldResolver)
+			arg, err := resolveToken(argToken, fieldResolver)
+			// PocketOne: a list isn't a value to calculate with
+			if err == nil && arg != nil && arg.OneOf != nil {
+				return nil, fmt.Errorf("%q can't be used in a function, only with %q", argToken.Literal, fexpr.SignAnyEq)
+			}
+			return arg, err
 		}, args...)
 	}
 
