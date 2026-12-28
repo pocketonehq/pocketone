@@ -361,3 +361,58 @@ func TestGuideHasEveryCheck(t *testing.T) {
 		}
 	}
 }
+
+func TestRootCmdAndInstallerFunc(t *testing.T) {
+	r := run(t, app(t, map[string]string{
+		"pb_hooks/bare.pb.js": `// $app.rootCmd.addCommand(x)
+$app.rootCmd.addCommand(new Command({ use: "a" }))
+if ($app.rootCmd) { console.log("there") }
+$app.rootCmd.addCommand(new Command({ use: "b" }))
+$app.onServe().bindFunc((event) => {
+  event.installerFunc = null
+  return event.next()
+})
+$app.onServe().bindFunc((e) => {
+  e.installerFunc = (app, superuser, url) => {}
+  return e.next()
+})
+if (!$app.rootCmd) { console.log("none") }
+$app.rootCmd
+  .addCommand(new Command({ use: "c" }))
+const s = "$app.rootCmd.addCommand("
+`,
+		"pb_hooks/guarded.pb.js": `if ($app.rootCmd) {
+  const c = new Command({ use: "a", run: () => { console.log("x") } })
+  $app.rootCmd.addCommand(c)
+}
+if (process.env.X && typeof $app.rootCmd !== "undefined") $app.rootCmd.addCommand(c)
+$app.rootCmd?.addCommand(c)
+$app.rootCmd && $app.rootCmd.addCommand(new Command({}))
+const n = $app.rootCmd ? $app.rootCmd.commands() : []
+if (!$app.rootCmd) { console.log("none") } else { $app.rootCmd.addCommand(c) }
+const add = (c) => {
+  if (!$app.rootCmd) return
+  $app.rootCmd.addCommand(c)
+}
+try { $app.rootCmd.addCommand(c) } catch (e) {}
+$app.onServe().bindFunc((e) => {
+  if (e.installerFunc) {
+    e.installerFunc = null
+  }
+  if (e.installerFunc) e.installerFunc = () => {}
+  if (e.installerFunc === null) console.log("off")
+  return e.next()
+})
+`,
+	}), Options{From: "0.42.0"})
+	same(t, r,
+		"installer-func pb_hooks/bare.pb.js:10",
+		"root-cmd pb_hooks/bare.pb.js:2",
+		"root-cmd pb_hooks/bare.pb.js:4",
+		"installer-func pb_hooks/bare.pb.js:6",
+		"root-cmd pb_hooks/bare.pb.js:14",
+	)
+	if r.Findings[0].Severity != Blocks || r.Findings[1].Severity != Check || r.Findings[3].Severity != Check {
+		t.Errorf("only a function installer blocks: %+v", r.Findings)
+	}
+}

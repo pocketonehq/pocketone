@@ -186,6 +186,8 @@ func Run(ctx context.Context, dir string, opts Options) (Report, error) {
 	out = append(out, se...)
 	out = append(out, sandboxAPI(files)...)
 	out = append(out, sandboxPath(files)...)
+	out = append(out, rootCmd(files)...)
+	out = append(out, installerFunc(files)...)
 	out = append(out, egressPrivate(files)...)
 	if v.below(0, 42) {
 		out = append(out, authHeader(files)...)
@@ -280,6 +282,11 @@ func matches(files []file, re *regexp.Regexp, mk func(f file, m []string) Findin
 // literals is matches on the text with strings kept.
 func literals(files []file, re *regexp.Regexp, mk func(f file, m []string) Finding) []Finding {
 	return find(files, re, true, nil, mk)
+}
+
+// where is matches without the ones keep turns down. keep gets the match's span.
+func where(files []file, re *regexp.Regexp, keep func(f file, start, end int) bool, mk func(f file, m []string) Finding) []Finding {
+	return find(files, re, false, keep, mk)
 }
 
 // literalsWhere is literals without the matches keep turns down. keep gets the match's span.

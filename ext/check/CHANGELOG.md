@@ -13,6 +13,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 ### Added
 
 - `syntax-error` lists the hook files, migrations and imported files that can't be parsed, with the line and the error. An app with one doesn't start outside dev mode. It says so when the file is a rich text document saved with a script's name.
+- `root-cmd` lists `$app.rootCmd.addCommand(...)`, and `installer-func` lists code that sets `event.installerFunc`: on a shared host with PocketOne v0.0.1-alpha.18 or older, both stop the app from starting. Code that first checks the value is there, such as `if ($app.rootCmd)`, isn't listed.
 
 ## 0.0.3 (2026-12-27)
 

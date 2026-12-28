@@ -20,6 +20,8 @@ const (
 	IDPocketPages0x = "pocketpages-0.x"
 	IDSandboxAPI    = "sandbox-api"
 	IDSandboxPath   = "sandbox-path"
+	IDRootCmd       = "root-cmd"
+	IDInstallerFunc = "installer-func"
 	IDEgressPrivate = "egress-private"
 	IDJSON1MB       = "json-1mb"
 	IDAuthHeader042 = "auth-header-0.42"
