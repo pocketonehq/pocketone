@@ -152,15 +152,16 @@ func RequireSuperuserOrOwnerAuth(ownerIdPathParam string) *hook.Handler[*core.Re
 // a valid record Authorization header and the auth record's collection to
 // match the one from the route path parameter (default to "collection" if collectionParam is empty).
 func RequireSameCollectionContextAuth(collectionPathParam string) *hook.Handler[*core.RequestEvent] {
+	// PocketOne: resolve the default before concurrent requests share the handler.
+	if collectionPathParam == "" {
+		collectionPathParam = "collection"
+	}
+
 	return &hook.Handler[*core.RequestEvent]{
 		Id: DefaultRequireSameCollectionContextAuthMiddlewareId,
 		Func: func(e *core.RequestEvent) error {
 			if e.Auth == nil {
 				return e.UnauthorizedError("The request requires valid record authorization token.", nil)
-			}
-
-			if collectionPathParam == "" {
-				collectionPathParam = "collection"
 			}
 
 			collection, _ := e.App.FindCachedCollectionByNameOrId(e.Request.PathValue(collectionPathParam))
