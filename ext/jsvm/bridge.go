@@ -23,6 +23,7 @@ type members struct {
 	methods map[string]int   // js name -> method index on the type
 	fields  map[string][]int // js name -> field index path (on the struct type)
 	keys    []string         // enumerable: field names, promoted ones included, embedded structs not
+	nulls   map[string][]int // hidden fields JS may set to null (js.Nuller)
 }
 
 var memberCache sync.Map // memberKey -> *members
@@ -58,7 +59,16 @@ func membersFor(t reflect.Type, hider js.Hider) *members {
 	if st.Kind() == reflect.Struct {
 		var embedded []reflect.StructField
 		for _, f := range reflect.VisibleFields(st) {
-			if !f.IsExported() || (hider != nil && hider.HideField(st, f)) {
+			if !f.IsExported() {
+				continue
+			}
+			if hider != nil && hider.HideField(st, f) {
+				if n, ok := hider.(js.Nuller); ok && n.NullableField(st, f) {
+					if m.nulls == nil {
+						m.nulls = map[string][]int{}
+					}
+					m.nulls[jsName(f.Name)] = f.Index
+				}
 				continue
 			}
 			if f.Anonymous {
@@ -771,6 +781,12 @@ func avmGoSet(ctx *JSContext, h uint32, key string, val JSValue) (rc int32) {
 			}
 			f.Set(gv)
 			return 1
+		}
+		if tag := C.avm_tag(val); tag == C.JS_TAG_NULL || tag == C.JS_TAG_UNDEFINED {
+			if idx, ok := vm.membersOf(d.Type()).nulls[key]; ok {
+				d.FieldByIndex(idx).SetZero()
+				return 1
+			}
 		}
 	case reflect.Map:
 		gv, err := vm.fromJS(val, d.Type().Elem())

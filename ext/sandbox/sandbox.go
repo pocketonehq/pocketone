@@ -80,6 +80,8 @@ type Sandbox struct {
 	realDir   string // dir with symlinks resolved, when different
 	root      *os.Root
 	templates *template.Registry // the app's, like jsvm's own
+
+	commandOnce sync.Once // logs once that commands don't run
 }
 
 // ErrSandboxed is returned by bindings that are disabled in the sandbox.
@@ -435,6 +437,11 @@ func (s *Sandbox) OnInit(rt js.Runtime) {
 	}
 	_ = rt.Set("$template", tpl)
 
+	// Command and $app.rootCmd
+	if err := s.bindCommands(rt); err != nil {
+		panic(err)
+	}
+
 	// Go-side readers take a JS-supplied limit: clamp it
 	max := s.maxAllocation()
 	clamp := func(n int) int {
@@ -511,6 +518,9 @@ var hiddenPackages = map[string]bool{
 	"os/exec":             true,
 	"net":                 true, // raw listeners and connections
 	"syscall":             true,
+	// console commands: they run, print and write files as the host's process (JS gets stand-ins, command.go)
+	"github.com/spf13/cobra": true,
+	"github.com/spf13/pflag": true,
 }
 
 // hiddenTypes: types (package path + name) whose members are hidden and that no method may return to JS.
@@ -574,6 +584,12 @@ var hiddenFields = map[string]map[string]bool{
 	},
 }
 
+// nullableFields: hidden fields JS may still set to null. A serve event's InstallerFunc is handed superuser access, so
+// a hook can turn the installer off, as PocketBase's docs show, and can't read it or put its own there.
+var nullableFields = map[string]map[string]bool{
+	"ganigeorgiev.com/pocketbase/pocketbase/core": {"InstallerFunc": true},
+}
+
 // methodPkgs is the package of t and of every embedded type (recursively) that has the method name.
 func methodPkgs(t reflect.Type, name string, depth int) []string {
 	out := []string{pkgOf(t)}
@@ -618,6 +634,11 @@ func serveHook(t reflect.Type) bool {
 // HideField implements js.Hider.
 func (s *Sandbox) HideField(t reflect.Type, f reflect.StructField) bool {
 	return isHiddenType(t) || hiddenFields[pkgOf(t)][f.Name] || isHiddenType(f.Type)
+}
+
+// NullableField implements js.Nuller.
+func (s *Sandbox) NullableField(t reflect.Type, f reflect.StructField) bool {
+	return nullableFields[pkgOf(t)][f.Name]
 }
 
 // HideMethod implements js.Hider. A method promoted from an embedded type (a PocketBase app embeds *core.BaseApp)

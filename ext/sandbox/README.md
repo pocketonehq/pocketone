@@ -67,6 +67,9 @@ There's nothing to operate day to day. Hooks that stick to normal app code (`rou
 - `$os.cmd`, `$os.exec`, `$os.exit` and `$filesystem.local` fail with "not available on this host (sandboxed)";
   `$os.args` is empty; process-wide Go methods such as `$app.restart` read as `undefined`. The app's `types.d.ts`
   declares each of them `never`, so `tsc` and your editor refuse a call to one before you deploy it.
+- `$app.rootCmd.addCommand(new Command(...))` is accepted and ignored, with one line in the app's log: a sandboxed app has
+  no command line. A `Command` there is a plain JS object that can't be run.
+- `event.installerFunc` in a serve hook can only be set to `null`.
 - Files outside the app's folder can't be read or written, by any API, including through `..` or symlinks.
 - `$os.getenv` and `process.env` see only the app's own environment. `process.argv` is empty, and Node's `os` gives
   placeholder values for the host's name, user, home folder, CPUs and network. `fs.symlink` fails.
@@ -89,7 +92,7 @@ Under Pocker, `console.*` output and hook errors go to the instance's own `logs/
 ### Building on Sandbox
 
 - **`Sandbox`** is a jsvm extension (`OnInit`, `Modules`, `HTTPClient`, `FileSystem`, `HideField`/`HideMethod` to hide
-  process-reaching Go members, and `FilterTypes` to declare those members `never` in the app's `types.d.ts`); add it
+  process-reaching Go members, and `FilterTypes` to declare those members `never` in the app's `types.d.ts`, `NullableField` for one JS may only set to `null`); add it
   to `jsvm.Config.Extensions`.
 - **`GuardedDBConnect(maxQuery)`** is a `core.DBConnectFunc`: set it as the app's `DBConnect` to open the databases
   through SQLite's authorizer, with a deadline for statements that have none.
@@ -205,7 +208,8 @@ The following are gone from JS:
 - `$filesystem.local`;
 - PocketBase internals that reach the whole process: `$app.restart`, `bootstrap`, `$app.onTerminate` (use
   `onTerminate(...)`), binding or firing hooks from a running handler, `*sql.DB` handles;
-- Go's `os/exec`, `net`, `syscall` and `database/sql/driver`.
+- Go's `os/exec`, `net`, `syscall`, `database/sql/driver`, and its console commands (`$app.rootCmd` and `Command` are JS stand-ins that
+  run nothing).
 
 A field-name mapper hides them, so they read as `undefined`. Everything a normal app uses still works: `routerAdd`,
 `onRecord*`, `cronAdd`, `$app.findRecordById` and the rest. The app's own serve hook stays open:

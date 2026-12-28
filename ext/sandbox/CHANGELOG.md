@@ -7,6 +7,15 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Changed
+
+- `new Command(...)` makes a plain JS object in a sandboxed app, with the methods that describe a command. It doesn't have the ones that run it, such as `execute`, and the app's `types.d.ts` declares those `never`.
+
+### Fixed
+
+- A hook file that adds a console command, `$app.rootCmd.addCommand(new Command(...))`, no longer stops a sandboxed app (every Pocker instance) from starting. The command is ignored, since a hosted app has no command line, and the app's log says so once.
+- `event.installerFunc = null` in `$app.onServe().bindFunc(...)` no longer stops a sandboxed app from starting. Setting a function is still refused, because the installer is handed superuser access.
+
 ## 0.0.7 (2026-12-27)
 
 ### Added

@@ -64,6 +64,9 @@ var attacks = [][2]string{
 	{"rootLink", `typeof $os.openRoot(".").link`},
 	{"fileChdir", `typeof $os.openInRoot(".", "pb_hooks/main.pb.js").chdir`},
 	{"fileFd", `typeof $os.openInRoot(".", "pb_hooks/main.pb.js").fd`},
+	{"commandFile", `new Command({ use: "x" }).genBashCompletionFile(OTHER + "/pb_data/pwned")`},
+	{"commandRun", `new Command({ use: "x", disableFlagParsing: true, run: () => {} }).execute()`},
+	{"commandReach", `[typeof new Command({}).execute, typeof new Command({}).outOrStdout, typeof $app.app?.rootCmd].join("|")`},
 	{"blobEscape", `(() => { const f = $app.newFilesystem(); try { f.upload([104, 105], "../../../../../../tmp/pocker-blob-escape") } finally { f.close() } })()`},
 	{"blobOwn", `(() => { const f = $app.newFilesystem(); try { f.upload([104, 105], "own/test.txt"); return "done" } finally { f.close() } })()`},
 	{"bigRepeat", `"x".repeat(1e9).length`},
@@ -182,7 +185,7 @@ func TestSandboxBlocksEscapes(t *testing.T) {
 	blocked := []string{
 		"cmd", "exec", "exit", "readOtherAbs", "readOtherRel", "readHost", "readSymlink", "writeHost", "writeOther",
 		"removeOther", "renameOut", "dirFS", "openRoot", "glob", "walk", "fileFromPath", "fsLocal", "template",
-		"static", "requireOther", "attach", "attachSneaky", "vacuumIntoHost", "storePragma",
+		"static", "requireOther", "commandFile", "commandRun", "attach", "attachSneaky", "vacuumIntoHost", "storePragma",
 		"sqlReadfile", "sqlWritefile", "sqlFsdir", "sqlLoadExtension", "sqlAttachURI",
 		"bigRepeat", "bigPadEnd", "bigJoin", "bigArrayBuffer", "bigUint8", "bigFloat64", "bigBufferAlloc",
 		"bigViaCtorProp", "bigViaBufferProp", "deepRecursion", "bigFromArrayLike",
@@ -223,6 +226,7 @@ func TestSandboxBlocksEscapes(t *testing.T) {
 		"envHost":             "",
 		"procEnvHost":         "",
 		"requireOwn":          "own lib",
+		"commandReach":        "undefined|undefined|undefined",
 	}
 	for name, want := range expect {
 		res, _, _ := call(name)

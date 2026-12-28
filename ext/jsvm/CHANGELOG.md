@@ -10,6 +10,7 @@ Sections named after a PocketOne release are from before extensions had versions
 ### Added
 
 - In Go, `jsvm.Settings.CheckSyntax` parses the hook and migration files an app loads at start, without running them, and reports the ones with a syntax error. `pocketone check` uses it.
+- In Go, an extension that hides fields from JS can let JS set one to `null` and nothing else (`js.Nuller` in `ext/extkit/js`).
 
 ## 0.3.0 (2026-12-27)
 

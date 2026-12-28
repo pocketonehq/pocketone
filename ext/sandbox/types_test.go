@@ -68,8 +68,9 @@ func TestFilterTypes(t *testing.T) {
 	gone := map[string][]string{
 		"$os":         {"exec", "cmd", "exit"},
 		"$filesystem": {"local"},
-		"core":        {"restart", "bootstrap", "unsafeWithoutHooks", "onTerminate", "cron", "server", "installerFunc"},
+		"core":        {"restart", "bootstrap", "unsafeWithoutHooks", "onTerminate", "cron", "server"},
 		"hook":        {"bind", "bindFunc", "unbind", "trigger"},
+		"cobra":       {"execute", "genBashCompletionFile", "outOrStdout"},
 	}
 	for ns, names := range gone {
 		for _, n := range names {
@@ -83,8 +84,8 @@ func TestFilterTypes(t *testing.T) {
 	}
 	// every name the sandbox hides is gone, wherever the generator declared it
 	for ns, names := range hiddenMembers() {
-		for n := range names {
-			if has(got, ns, n) {
+		for n, typ := range names {
+			if typ == hiddenType && has(got, ns, n) {
 				t.Errorf("%s.%s: hidden by the sandbox but still declared", ns, n)
 			}
 		}
@@ -93,6 +94,8 @@ func TestFilterTypes(t *testing.T) {
 		"$os":         {"readFile", "getenv", "args", "mkdirAll"},
 		"$filesystem": {"fileFromPath", "s3"},
 		"core":        {"findRecordById", "save", "db", "onRecordCreate"},
+		"pocketbase":  {"rootCmd"},
+		"cobra":       {"addCommand", "flags", "use", "run"},
 		"router":      {"bindFunc"}, // a router's bindFunc is not hook.Hook's
 	}
 	for ns, names := range kept {
@@ -101,6 +104,9 @@ func TestFilterTypes(t *testing.T) {
 				t.Errorf("%s.%s: the sandbox keeps it, so its declaration should stay", ns, n)
 			}
 		}
+	}
+	if !strings.Contains(got, "  installerFunc: null | undefined\n") || strings.Contains(got, "  installerFunc: (") {
+		t.Error("installerFunc may only be set to null, so that should be its type")
 	}
 	if strings.Contains(got, "(sql.DB)") {
 		t.Error("a method returning *sql.DB is hidden, so its declaration should go")
@@ -145,10 +151,17 @@ func TestFilterTypesCheckWithTSC(t *testing.T) {
 			return e.json(200, { text, key: $os.getenv("APP_KEY"), id: rec.id })
 		})
 		onRecordCreate((e) => { e.next() }, "posts")
+		if ($app.rootCmd) {
+			const cmd = new Command({ use: "hello", run: (cmd, args) => { console.log("hi") } })
+			cmd.flags().string("name", "", "a name")
+			$app.rootCmd.addCommand(cmd)
+		}
+		$app.rootCmd?.addCommand(new Command({ use: "other" }))
+		const off = (e: core.ServeEvent) => { e.installerFunc = null }
 	`); err != nil {
 		t.Fatalf("tsc should accept what the sandbox runs: %v\n%s", err, out)
 	}
-	for _, bad := range []string{`$os.exec("ls")`, `$os.cmd("ls")`, `$app.restart()`, `$app.unsafeWithoutHooks()`,
+	for _, bad := range []string{`$os.exec("ls")`, `$os.cmd("ls")`, `$app.restart()`, `$app.unsafeWithoutHooks()`, `new Command({}).execute()`,
 		`$filesystem.local("/")`, `const h = null! as hook.Hook<core.RecordEvent>; h.bindFunc((e: core.RecordEvent) => e.next())`} {
 		out, err := run(bad)
 		if err == nil || strings.Count(out, "error TS") != 1 || !strings.Contains(out, "TS2349") {
