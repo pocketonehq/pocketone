@@ -1,6 +1,6 @@
 // Package check reads an app folder (and optionally its pb_data/data.db) and reports what won't work, or might not,
 // when the app moves to PocketOne on the newest PocketBase: code written for an older PocketBase, PocketPages too old
-// to run, calls the sandbox turns off, requests the egress policy refuses, and data an upgrade makes unsavable.
+// to run, files with syntax errors, calls the sandbox turns off, requests the egress policy refuses, and data an upgrade makes unsavable.
 //
 // It only reads: no app is started, nothing is written, no network. The database is opened read-only, so run it on a
 // copy or a stopped app, never on a database another process is writing.
@@ -105,6 +105,10 @@ type Options struct {
 	// OwnHosts are names outgoing-calls leaves out, with everything under them: the host's own ("example.com" also
 	// covers "app.example.com"). The app's own address, this machine and private networks are always left out.
 	OwnHosts []string
+	// Syntax finds the hook and migration files that can't be parsed (syntax-error). This package has no JavaScript
+	// parser, so whoever builds the binary passes the one its engine has: jsvm.Settings{}.CheckSyntax of ext/jsvm, with
+	// the app's `quickjs` settings. nil leaves the check out.
+	Syntax SyntaxFunc
 	// Checker names what ran the check, for the report ("pocketone 0.0.12").
 	Checker string
 }
@@ -175,6 +179,11 @@ func Run(ctx context.Context, dir string, opts Options) (Report, error) {
 		return r, err
 	}
 	out = append(out, pp...)
+	se, err := syntaxErrors(ctx, dir, opts)
+	if err != nil {
+		return r, err
+	}
+	out = append(out, se...)
 	out = append(out, sandboxAPI(files)...)
 	out = append(out, sandboxPath(files)...)
 	out = append(out, egressPrivate(files)...)

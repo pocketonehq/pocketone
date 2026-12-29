@@ -14,6 +14,7 @@ import (
 
 // Check ids, also the guide's anchors.
 const (
+	IDSyntaxError   = "syntax-error"
 	IDHooks022      = "hooks-0.22-api"
 	IDPocketPages09 = "pocketpages-0.9"
 	IDPocketPages0x = "pocketpages-0.x"

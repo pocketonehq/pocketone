@@ -18,13 +18,51 @@ It exits with 1 when a finding blocks. A finding is one of:
 - **blocks**: the app won't start, or that part of it fails every time, until it's changed.
 - **check**: it might work differently. Look at it and test it.
 
-The checks look for known patterns in `pb_hooks`, `pb_migrations` and `pb_pages` (`node_modules` is skipped, apart
+Apart from `syntax-error`, which parses the files, the checks look for known patterns in `pb_hooks`, `pb_migrations` and `pb_pages` (`node_modules` is skipped, apart
 from the PocketPages version). Code that builds names or URLs at run time isn't seen, so test the app after the
 findings are fixed.
 
 **With an LLM.** The JSON report and this page are enough for a coding agent to make the changes: give it
 `pocketone check --json` from the app folder and this page's Markdown, have it fix one finding id at a time, and run
 `pocketone check` again until nothing blocks.
+
+<a id="syntax-error"></a>
+
+## syntax-error
+
+**Blocks.**
+
+A hook or migration file that isn't valid JavaScript or TypeScript stops the app from starting:
+
+```
+failed to execute main.pb.js:
+ - SyntaxError: unexpected token in expression: '=' at pb_hooks/main.pb.js:12:15
+```
+
+In dev mode, or with `--hooksWatch` on (`pocketone serve` has it on by default), the app logs the error and starts
+without that hook file. A broken migration stops it either way.
+
+The check parses the files with PocketOne's own JavaScript engine, without running them:
+
+- the files that load at start: `*.pb.js`, `.cjs`, `.mjs`, `.ts`, `.cts` and `.mts` directly in `pb_hooks`, and the
+  migrations directly in `pb_migrations`
+- the files their `import` statements name, and the ones those import. Files loaded with `require()` or `import()`
+  aren't checked.
+
+A migration that calls `migrate()` is parsed only when it runs, so an error in it is listed only with `--db`, and only
+if the database shows that it hasn't run yet.
+
+Hook files are read in strict mode, unless the app's `pocketone.yaml` has `quickjs: { strict: false }`
+([Hook files run in strict mode](https://pocketone.dev/docs/quickjs/goja#hook-files-run-in-strict-mode)).
+
+Go to the line in the finding and fix the error there or just before it. If the app doesn't need the file, remove it or
+rename it so that it no longer ends in `.pb.js`.
+
+**Rich text.** If the finding says the file is a rich text document, it was saved in the RTF format under a `.js`
+name. It begins with `{\rtf`, and the code is inside the document. Open it in the program that made it, copy the code,
+and save it as plain text. In TextEdit, choose Format > Make Plain Text before you save.
+
+**Confirm:** `pocketone check --db` (on a copy or a stopped app) shows no `syntax-error`, and the app starts.
 
 <a id="hooks-0.22-api"></a>
 

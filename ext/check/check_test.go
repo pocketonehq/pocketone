@@ -309,7 +309,7 @@ func TestCap(t *testing.T) {
 func TestCommand(t *testing.T) {
 	dir := app(t, map[string]string{"pb_hooks/main.pb.js": "onBeforeServe((e) => {})\n"})
 	var out bytes.Buffer
-	cmd := NewCommand("pocketone test")
+	cmd := NewCommand("pocketone test", nil)
 	cmd.SetOut(&out)
 	cmd.SetErr(&out)
 	cmd.SetArgs([]string{dir, "--json", "--from", "0.22.1"})
@@ -326,7 +326,7 @@ func TestCommand(t *testing.T) {
 
 	out.Reset()
 	clean := app(t, map[string]string{"pb_hooks/main.pb.js": "onBootstrap((e) => { e.next() })\n"})
-	cmd = NewCommand("pocketone test")
+	cmd = NewCommand("pocketone test", nil)
 	cmd.SetOut(&out)
 	cmd.SetArgs([]string{clean})
 	if err := cmd.Execute(); err != nil || !strings.Contains(out.String(), "No known problems found.") {
@@ -355,7 +355,7 @@ func TestGuideHasEveryCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, id := range []string{IDHooks022, IDPocketPages09, IDPocketPages0x, IDSandboxAPI, IDSandboxPath, IDEgressPrivate, IDJSON1MB, IDAuthHeader042, IDOutgoingCalls} {
+	for _, id := range []string{IDSyntaxError, IDHooks022, IDPocketPages09, IDPocketPages0x, IDSandboxAPI, IDSandboxPath, IDEgressPrivate, IDJSON1MB, IDAuthHeader042, IDOutgoingCalls} {
 		if !strings.Contains(string(b), "\n<a id=\""+id+"\"></a>\n\n## "+id+"\n") {
 			t.Errorf("docs/index.md has no anchored section ## %s", id)
 		}

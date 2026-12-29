@@ -14,13 +14,17 @@ import (
 // oneMB is PocketBase 0.28's default limit for a json field with no maxSize (it was 5 MB before).
 const oneMB = 1 << 20
 
+func openDB(path string) (*sql.DB, error) {
+	return sql.Open("sqlite", "file:"+path+"?mode=ro&immutable=1")
+}
+
 // json1MB finds json fields with no maxSize that hold a value over 1 MB. Since PocketBase 0.28 such records read
 // fine but can't be saved. db is opened read-only; a missing db is no finding.
 func json1MB(ctx context.Context, path string) ([]Finding, error) {
 	if _, err := os.Stat(path); os.IsNotExist(err) {
 		return nil, nil
 	}
-	db, err := sql.Open("sqlite", "file:"+path+"?mode=ro&immutable=1")
+	db, err := openDB(path)
 	if err != nil {
 		return nil, err
 	}

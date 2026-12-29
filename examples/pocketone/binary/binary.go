@@ -114,7 +114,7 @@ func Main(o Options) {
 	app.RootCmd.PersistentFlags().StringVar(&envPath, "env-file", "", "secrets for $VAR references in the config file (default .env beside it); never passed to the app")
 	app.RootCmd.AddCommand(config.NewCommand(func() config.Options { return cfgOpts }))
 	// `check [folder]`: what won't work when an app moves to PocketOne and the newest PocketBase
-	app.RootCmd.AddCommand(check.NewCommand(app.RootCmd.Name() + " " + o.Version))
+	app.RootCmd.AddCommand(check.NewCommand(app.RootCmd.Name()+" "+o.Version, checkSyntax))
 	// `docker seed|update`: a Docker host's release binaries, with a `docker` section in pocketone.yaml
 	if sc, found := docker.Section.Get(); found {
 		app.RootCmd.AddCommand(docker.NewCommand(func() (docker.SectionConfig, func(string) string) { return sc, cfg.ResolvePath }))

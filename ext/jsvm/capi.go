@@ -354,6 +354,23 @@ func (cshim) avm_eval_strict(ctx *JSContext, code uintptr, n uint64, file uintpt
 	return lib.XJS_Eval(ctx.tls, ctx.p, code, lib.Tsize_t(n), file, lib.MJS_EVAL_TYPE_GLOBAL|lib.MJS_EVAL_FLAG_STRICT)
 }
 
+// avm_parse compiles a script without running it and returns whether it could; if not, the exception is pending.
+func (c cshim) avm_parse(ctx *JSContext, code, file string, strict bool) bool {
+	cc, cf := mustCString(code), mustCString(file)
+	defer c.free(cc)
+	defer c.free(cf)
+	flags := int32(lib.MJS_EVAL_TYPE_GLOBAL | lib.MJS_EVAL_FLAG_COMPILE_ONLY)
+	if strict {
+		flags |= lib.MJS_EVAL_FLAG_STRICT
+	}
+	v := lib.XJS_Eval(ctx.tls, ctx.p, cc, lib.Tsize_t(len(code)), cf, flags)
+	if valTag(v) == lib.EJS_TAG_EXCEPTION {
+		return false
+	}
+	lib.XFreeValue(ctx.tls, ctx.p, v)
+	return true
+}
+
 // avm_call calls fn; argv points at argc values in Go memory, copied to C memory for the call.
 func (cshim) avm_call(ctx *JSContext, fn, this JSValue, argc int32, argv *JSValue) JSValue {
 	if argc == 0 {

@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Added
+
+- In Go, `jsvm.Settings.CheckSyntax` parses the hook and migration files an app loads at start, without running them, and reports the ones with a syntax error. `pocketone check` uses it.
+
 ## 0.3.0 (2026-12-27)
 
 ### Upgrading

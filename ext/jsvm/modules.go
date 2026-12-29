@@ -160,6 +160,9 @@ func (m *moduleState) dirOf(name string) string {
 func (vm *VM) normalizeModule(base, spec string) (string, error) {
 	dir := vm.mods.dirOf(base)
 	found, _, ok := vm.mods.resolve(dir, spec, true)
+	if !ok && vm.parseOnly {
+		return "missing:" + spec, nil
+	}
 	if !ok {
 		return "", fmt.Errorf("Cannot find module '%s' from '%s'", spec, dir)
 	}
@@ -186,6 +189,9 @@ func init() {
 // loadModule compiles the module at path: an ES module as is, a CommonJS, JSON or .wasm one as a small ES module that
 // re-exports what require() returns.
 func (vm *VM) loadModule(path string) (uintptr, error) {
+	if vm.parseOnly {
+		return vm.parseModule(path)
+	}
 	if vm.mods.isESM(path) {
 		src, ok := vm.mods.read(path)
 		if !ok {
