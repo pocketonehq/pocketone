@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.fieldWithType.html
 
 **Hierarchy**
 
-- [_sBwwOTJ](https://pocketbase.io/jsvm/types/core._sBwwOTJ.html)
+- [_sNtKxDT](https://pocketbase.io/jsvm/types/core._sNtKxDT.html)
 
   - fieldWithType
 

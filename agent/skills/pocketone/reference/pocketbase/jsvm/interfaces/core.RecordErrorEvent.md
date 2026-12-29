@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RecordErrorEvent.html
 
 **Hierarchy**
 
-- [_sdwesxX](https://pocketbase.io/jsvm/types/core._sdwesxX.html)
+- [_sijJdED](https://pocketbase.io/jsvm/types/core._sijJdED.html)
 
   - RecordErrorEvent
 

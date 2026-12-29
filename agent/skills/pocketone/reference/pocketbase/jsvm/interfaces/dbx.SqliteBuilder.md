@@ -6,7 +6,7 @@ SqliteBuilder is the builder for SQLite databases.
 
 **Hierarchy**
 
-- [_skECPKh](https://pocketbase.io/jsvm/types/dbx._skECPKh.html)
+- [_sScipCA](https://pocketbase.io/jsvm/types/dbx._sScipCA.html)
 
   - SqliteBuilder
 

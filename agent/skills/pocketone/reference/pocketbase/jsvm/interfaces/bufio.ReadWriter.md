@@ -6,7 +6,7 @@ ReadWriter stores pointers to a [Reader] and a [Writer]. It implements [io.ReadW
 
 **Hierarchy**
 
-- [_sbhkGTZ](https://pocketbase.io/jsvm/types/bufio._sbhkGTZ.html)
+- [_sBYFgiD](https://pocketbase.io/jsvm/types/bufio._sBYFgiD.html)
 
   - ReadWriter
 

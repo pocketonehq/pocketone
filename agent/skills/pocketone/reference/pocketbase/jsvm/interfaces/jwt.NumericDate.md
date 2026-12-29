@@ -6,7 +6,7 @@ NumericDate represents a JSON numeric date value, as referenced at [https://data
 
 **Hierarchy**
 
-- [_shLbFKt](https://pocketbase.io/jsvm/types/jwt._shLbFKt.html)
+- [_shZEhTK](https://pocketbase.io/jsvm/types/jwt._shZEhTK.html)
 
   - NumericDate
 

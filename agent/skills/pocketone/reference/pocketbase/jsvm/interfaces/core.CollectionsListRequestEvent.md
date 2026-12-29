@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.CollectionsListRequestEvent.h
 
 **Hierarchy**
 
-- [_sUSZtIr](https://pocketbase.io/jsvm/types/core._sUSZtIr.html)
+- [_sxRbpMi](https://pocketbase.io/jsvm/types/core._sxRbpMi.html)
 
   - CollectionsListRequestEvent
 

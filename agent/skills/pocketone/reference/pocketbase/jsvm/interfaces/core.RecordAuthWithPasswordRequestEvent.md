@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RecordAuthWithPasswordRequest
 
 **Hierarchy**
 
-- [_suspYPM](https://pocketbase.io/jsvm/types/core._suspYPM.html)
+- [_sesVOpN](https://pocketbase.io/jsvm/types/core._sesVOpN.html)
 
   - RecordAuthWithPasswordRequestEvent
 

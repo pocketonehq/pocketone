@@ -6,7 +6,7 @@ SqliteQueryBuilder is the query builder for SQLite databases.
 
 **Hierarchy**
 
-- [_sQQJVtz](https://pocketbase.io/jsvm/types/dbx._sQQJVtz.html)
+- [_sEXObZt](https://pocketbase.io/jsvm/types/dbx._sEXObZt.html)
 
   - SqliteQueryBuilder
 

@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.BackupEvent.html
 
 **Hierarchy**
 
-- [_suvuSQG](https://pocketbase.io/jsvm/types/core._suvuSQG.html)
+- [_sQLeYIV](https://pocketbase.io/jsvm/types/core._sQLeYIV.html)
 
   - BackupEvent
 

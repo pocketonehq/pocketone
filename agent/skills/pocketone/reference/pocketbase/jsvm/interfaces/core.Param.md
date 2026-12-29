@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.Param.html
 
 **Hierarchy**
 
-- [_sviweZi](https://pocketbase.io/jsvm/types/core._sviweZi.html)
+- [_sMBVZsl](https://pocketbase.io/jsvm/types/core._sMBVZsl.html)
 
   - Param
 

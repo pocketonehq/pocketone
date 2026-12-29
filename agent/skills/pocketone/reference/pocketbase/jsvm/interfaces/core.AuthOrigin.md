@@ -6,7 +6,7 @@ AuthOrigin defines a Record proxy for working with the authOrigins collection.
 
 **Hierarchy**
 
-- [_ssbBWDa](https://pocketbase.io/jsvm/types/core._ssbBWDa.html)
+- [_slikuNt](https://pocketbase.io/jsvm/types/core._slikuNt.html)
 
   - AuthOrigin
 

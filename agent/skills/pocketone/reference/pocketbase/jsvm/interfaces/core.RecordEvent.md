@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RecordEvent.html
 
 **Hierarchy**
 
-- [_sWrMtcN](https://pocketbase.io/jsvm/types/core._sWrMtcN.html)
+- [_sAGFxOC](https://pocketbase.io/jsvm/types/core._sAGFxOC.html)
 
   - RecordEvent
 

@@ -6,7 +6,7 @@ fileWithoutWriteTo implements all the methods of *File other than WriteTo. This 
 
 **Hierarchy**
 
-- [_sNxGwQf](https://pocketbase.io/jsvm/types/os._sNxGwQf.html)
+- [_sApWZQV](https://pocketbase.io/jsvm/types/os._sApWZQV.html)
 
   - fileWithoutWriteTo
 

@@ -10,7 +10,7 @@ rateClient implements fixed window rate limit strategy.
 
 **Hierarchy**
 
-- [_sRbIhmu](https://pocketbase.io/jsvm/types/apis._sRbIhmu.html)
+- [_stEgMhF](https://pocketbase.io/jsvm/types/apis._stEgMhF.html)
 
   - rateClient
 

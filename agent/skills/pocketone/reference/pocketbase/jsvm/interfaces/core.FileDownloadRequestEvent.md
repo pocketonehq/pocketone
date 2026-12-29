@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.FileDownloadRequestEvent.html
 
 **Hierarchy**
 
-- [_sXZtWEf](https://pocketbase.io/jsvm/types/core._sXZtWEf.html)
+- [_ssrSPmu](https://pocketbase.io/jsvm/types/core._ssrSPmu.html)
 
   - FileDownloadRequestEvent
 
