@@ -47,7 +47,7 @@ var attacks = [][2]string{
 	{"rawDB", `typeof $app.concurrentDB().db`},
 	{"onServe", `typeof $app.onServe`},
 	{"bindHook", `typeof $app.onRecordCreate().bindFunc`},
-	{"cron", `typeof $app.cron`},
+	{"cron", `typeof $app.cron().add`},
 	{"unsafeWithoutHooks", `typeof $app.unsafeWithoutHooks`},
 	{"attach", `$app.db().newQuery("ATTACH DATABASE '" + OTHER + "/pb_data/data.db' AS x").execute()`},
 	{"attachSneaky", `$app.db().newQuery("/* x */ aTtAcH '" + OTHER + "/pb_data/data.db' as y").execute()`},

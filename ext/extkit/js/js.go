@@ -201,6 +201,12 @@ type (
 	Nuller interface {
 		NullableField(t reflect.Type, f reflect.StructField) bool
 	}
+	// Replacer gives JS something else for a method its Hider hides: a narrower version of what it returns. A nil result
+	// leaves the method hidden. The function it returns gets the Go value JS reads the method from and returns the
+	// function JS calls. The engine asks once per type.
+	Replacer interface {
+		ReplaceMethod(t reflect.Type, m reflect.Method) func(recv any) any
+	}
 	// Binder exposes an extension's Go API to an app's JS (e.g. as a $name global), on each of the app's runtimes.
 	// Under a multisite host, what it exposes must be safe for a hostile tenant to call on its own app.
 	Binder interface {

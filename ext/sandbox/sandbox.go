@@ -549,7 +549,8 @@ var hiddenMethods = map[string]map[string]bool{
 		// process lifecycle: one app must not restart, re-bootstrap or migrate the shared process
 		"Restart": true, "RestoreBackup": true, "Bootstrap": true, "ResetBootstrapState": true,
 		"RunAllMigrations": true, "RunSystemMigrations": true, "RunAppMigrations": true,
-		// process-level hooks and the cron scheduler (JS functions run on other goroutines; use cronAdd). OnServe is
+		// process-level hooks and the cron scheduler (JS functions run on other goroutines; use cronAdd; $app.cron()
+		// gives JS a stand-in, cron.go). OnServe is
 		// not among them: each app has its own, fired once when that app starts serving (Pocker's buildHandler), and
 		// hook files bind it to register a superuser UI extension (e.uiExtensions) or routes; the event's Server,
 		// Listener and CertManager stay hidden (hiddenFields)

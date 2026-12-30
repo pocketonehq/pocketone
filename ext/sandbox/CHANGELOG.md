@@ -13,6 +13,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Fixed
 
+- `$app.cron().setTimezone(new Timezone("America/New_York"))` works in a sandboxed app, and the app's cron expressions are then read in that time zone. It stopped the app from starting. The rest of `$app.cron()` stays hidden; add and remove jobs with `cronAdd` and `cronRemove`.
 - A hook file that adds a console command, `$app.rootCmd.addCommand(new Command(...))`, no longer stops a sandboxed app (every Pocker instance) from starting. The command is ignored, since a hosted app has no command line, and the app's log says so once.
 - `event.installerFunc = null` in `$app.onServe().bindFunc(...)` no longer stops a sandboxed app from starting. Setting a function is still refused, because the installer is handed superuser access.
 

@@ -68,9 +68,10 @@ func TestFilterTypes(t *testing.T) {
 	gone := map[string][]string{
 		"$os":         {"exec", "cmd", "exit"},
 		"$filesystem": {"local"},
-		"core":        {"restart", "bootstrap", "unsafeWithoutHooks", "onTerminate", "cron", "server"},
+		"core":        {"restart", "bootstrap", "unsafeWithoutHooks", "onTerminate", "server"},
 		"hook":        {"bind", "bindFunc", "unbind", "trigger"},
 		"cobra":       {"execute", "genBashCompletionFile", "outOrStdout"},
+		"cron":        {"add", "removeAll", "jobs", "stop", "setInterval"},
 	}
 	for ns, names := range gone {
 		for _, n := range names {
@@ -93,7 +94,8 @@ func TestFilterTypes(t *testing.T) {
 	kept := map[string][]string{
 		"$os":         {"readFile", "getenv", "args", "mkdirAll"},
 		"$filesystem": {"fileFromPath", "s3"},
-		"core":        {"findRecordById", "save", "db", "onRecordCreate"},
+		"core":        {"findRecordById", "save", "db", "onRecordCreate", "cron"},
+		"cron":        {"setTimezone"},
 		"pocketbase":  {"rootCmd"},
 		"cobra":       {"addCommand", "flags", "use", "run"},
 		"router":      {"bindFunc"}, // a router's bindFunc is not hook.Hook's
@@ -157,11 +159,15 @@ func TestFilterTypesCheckWithTSC(t *testing.T) {
 			$app.rootCmd.addCommand(cmd)
 		}
 		$app.rootCmd?.addCommand(new Command({ use: "other" }))
+		$app.cron().setTimezone(new Timezone("America/New_York"))
+		onBootstrap((e) => { e.next(); e.app.cron().setTimezone(new Timezone("America/New_York")) })
 		const off = (e: core.ServeEvent) => { e.installerFunc = null }
 	`); err != nil {
 		t.Fatalf("tsc should accept what the sandbox runs: %v\n%s", err, out)
 	}
 	for _, bad := range []string{`$os.exec("ls")`, `$os.cmd("ls")`, `$app.restart()`, `$app.unsafeWithoutHooks()`, `new Command({}).execute()`,
+		// PocketBase's types leave cron off the global $app, where it is any; an event's app has it
+		`(null! as core.App).cron().add("x", "* * * * *", () => {})`, `(null! as core.App).cron().stop()`,
 		`$filesystem.local("/")`, `const h = null! as hook.Hook<core.RecordEvent>; h.bindFunc((e: core.RecordEvent) => e.next())`} {
 		out, err := run(bad)
 		if err == nil || strings.Count(out, "error TS") != 1 || !strings.Contains(out, "TS2349") {

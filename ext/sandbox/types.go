@@ -69,6 +69,10 @@ func hiddenMembers() map[string]map[string]string {
 	for _, n := range missingCommandMethods() {
 		add("cobra", jsName(n))
 	}
+	delete(out["core"], "cron") // $app.cron() gives the stand-in (cron.go)
+	for _, n := range missingCronMethods() {
+		add("cron", jsName(n))
+	}
 	return out
 }
 
