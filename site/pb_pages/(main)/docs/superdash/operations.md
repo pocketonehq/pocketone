@@ -29,6 +29,9 @@ A backup is a copy of all of the app's data in one file.
 - **Schedule and storage**, in the page's **…** menu, makes them automatically and can keep them in S3 storage.
 - **A backup's … menu** downloads, restores or deletes it. Restoring replaces all of the app's data and restarts it, so it
   asks you to type the backup's name.
+- **Upload a backup**, in the page's **…** menu, adds a `.zip` you have. It can be larger than the 100 MB Cloudflare takes
+  in one request, because it's sent in parts. Keep the page open until it says the backup is uploaded. While it's
+  saved, the server needs free disk space for up to four times the file's size.
 
 If the app keeps its uploaded files in S3 storage, they aren't in the backup.
 
