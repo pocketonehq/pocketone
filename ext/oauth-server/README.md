@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.2.0
+version: 0.3.0
 title: "OAuth Server"
 group: binary
 summary: "An OAuth 2.1 authorization server, so the CLI and MCP clients can sign in and get API tokens."
