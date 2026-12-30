@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+- Fixed: a backup over 100 MB couldn't be uploaded to an app behind Cloudflare, and the page said "Uploading…" for good. The browser now sends a backup in parts of 32 MB, so neither Cloudflare's limit nor the 5 minutes a request may take applies to the whole file. It shows how much has been sent, sends a part again when the connection breaks, and says why when the upload fails.
+
 ## 0.0.2 (2026-12-29)
 
 - Fixed: buttons that test something without leaving the page said "Not found. There's no such page, or your account can't open it." instead of the result. They are the S3 tests in File storage and Backups, **Send test email**, **Try the query**, **Count recipients** in Bulk Mail, and the tests of AI providers, payment processors and extension settings. File storage runs its test when it opens, so it showed this each time with S3 on.

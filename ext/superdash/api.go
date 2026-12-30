@@ -26,6 +26,7 @@ type dash struct {
 	builtin  *template.Template // the built-in template set, for an app without templates/v1
 	api      api
 	site     pagesv1.Site // its pages, made when the app starts serving
+	uploads  uploads      // backups on their way in (parts.go)
 }
 
 // api calls the app's own REST API in-process, through a handler built from its router.

@@ -3,14 +3,12 @@ package superdash
 import (
 	"cmp"
 	"io"
-	"mime/multipart"
 	"net/http"
 	"net/url"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
-	"pocketone.dev/ext/extkit"
 )
 
 // Where superdash.js posts the token of a link that PocketBase made for its own dashboard: /_/#/auth/confirm-...,
@@ -211,22 +209,7 @@ func (d *dash) setupBackup(e *core.RequestEvent) error {
 	}
 
 	name := file.FileName()
-	pr, pw := io.Pipe()
-	w := multipart.NewWriter(pw)
-	copied := make(chan struct{})
-	go func() {
-		defer extkit.Recover(e.App, "superdash: a backup's upload")
-		defer close(copied)
-		defer pw.CloseWithError(io.ErrUnexpectedEOF) // after a panic the reader gets this; otherwise the pipe is closed already
-		part, err := w.CreateFormFile("file", name)
-		if err == nil {
-			_, err = io.Copy(part, file)
-		}
-		pw.CloseWithError(cmp.Or(err, w.Close()))
-	}()
-	res, err := d.api.send(e, request{method: http.MethodPost, path: "/api/backups/upload", token: token, contentType: w.FormDataContentType(), body: pr})
-	pr.Close() // ends the copy when PocketBase refused before the end
-	<-copied   // it reads this request's body
+	res, err := d.uploadBackup(e, token, name, file)
 	if err != nil {
 		return e.InternalServerError("", err)
 	}

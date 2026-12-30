@@ -146,6 +146,7 @@ func (x *Extension) Register(app core.App, layers extkit.Config) error {
 			Id: "superdashPages", Priority: apis.DefaultBodyLimitMiddlewarePriority - 1, Func: d.serve, // it sets its own body limit
 		})
 		d.routes(se.Router)
+		d.partsRoutes(se.Router)
 		d.stockRoutes(se)
 		stock, err := stockExtension()
 		if err != nil {
@@ -189,6 +190,9 @@ func (d *dash) serve(e *core.RequestEvent) error {
 	}
 	if err := http.NewCrossOriginProtection().Check(e.Request); err != nil {
 		return errCrossOrigin(e, err)
+	}
+	if path == partsPath { // its routes check who it is
+		return e.Next()
 	}
 	// A superuser's upload can be as large as the collection's file fields allow, which PocketBase checks when the page
 	// passes it on.
