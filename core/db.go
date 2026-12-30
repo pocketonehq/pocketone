@@ -350,11 +350,38 @@ func (app *BaseApp) update(model Model, withValidations bool, isForAuxDB bool) e
 						return errors.New("primary key change is not allowed")
 					}
 
-					_, err = db.Update(e.Model.TableName(), data, dbx.HashExp{
-						idColumn: e.Model.LastSavedPK(),
-					}).Execute()
+					update := func(db dbx.Builder) error {
+						_, err := db.Update(e.Model.TableName(), data, dbx.HashExp{
+							idColumn: e.Model.LastSavedPK(),
+						}).Execute()
 
-					return err
+						return err
+					}
+
+					record, fileFields := fileFieldsToUpdate(e.Model, data)
+					if len(fileFields) == 0 {
+						return update(db)
+					}
+
+					// PocketOne: read the files that are about to be overwritten in the same
+					// transaction as the update so that no other write can happen in between
+					runInTransaction := e.App.RunInTransaction
+					if isForAuxDB {
+						runInTransaction = e.App.AuxRunInTransaction
+					}
+
+					return runInTransaction(func(txApp App) error {
+						txDB := txApp.NonconcurrentDB()
+						if isForAuxDB {
+							txDB = txApp.AuxNonconcurrentDB()
+						}
+
+						if err := rememberOverwrittenFiles(txDB, record, fileFields); err != nil {
+							return err
+						}
+
+						return update(txDB)
+					})
 				}
 
 				return db.Model(e.Model).Update()

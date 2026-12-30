@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"database/sql"
 	"database/sql/driver"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	validation "ganigeorgiev.com/pocketbase/ozzo-validation/v4"
 	"ganigeorgiev.com/pocketbase/pocketbase/core/validators"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
@@ -32,6 +34,10 @@ var looseFilenameRegex = regexp.MustCompile(`^[^\./\\][^/\\]+$`)
 const (
 	deletedFilesPrefix  = internalCustomFieldKeyPrefix + "_deletedFilesPrefix_"
 	uploadedFilesPrefix = internalCustomFieldKeyPrefix + "_uploadedFilesPrefix_"
+
+	// PocketOne: the db value replaced by the last record update
+	// (empty if the update didn't write the field, nil if it isn't known)
+	overwrittenFilesPrefix = internalCustomFieldKeyPrefix + "_overwrittenFilesPrefix_"
 )
 
 var (
@@ -342,6 +348,8 @@ func (f *FileField) Intercept(
 	switch actionName {
 	case InterceptorActionCreateExecute, InterceptorActionUpdateExecute:
 		oldValue := f.getLatestOldValue(app, record)
+		// PocketOne: reset from a previous save
+		record.SetRaw(overwrittenFilesPrefix+f.Name, nil)
 
 		err := f.processFilesToUpload(app.Context(), app, record)
 		if err != nil {
@@ -351,6 +359,12 @@ func (f *FileField) Intercept(
 		err = actionFunc()
 		if err != nil {
 			return errors.Join(err, f.afterRecordExecuteFailure(context.Background(), app, record))
+		}
+
+		// PocketOne: prefer the value that the update replaced, since another save could have
+		// changed it during the upload (nil if a hook did the write or for custom field types)
+		if overwritten := record.GetRaw(overwrittenFilesPrefix + f.Name); overwritten != nil {
+			oldValue = overwritten
 		}
 
 		f.rememberFilesToDelete(app, record, oldValue)
@@ -524,6 +538,74 @@ func (f *FileField) rememberFilesToDelete(app App, record *Record, oldValue any)
 	}
 
 	record.SetRaw(deletedFilesPrefix+f.Name, toDelete)
+}
+
+// PocketOne: fileFieldsToUpdate returns the record behind model and its file fields
+// that are part of the exported update data. The other file fields are marked as not overwritten.
+func fileFieldsToUpdate(model Model, data map[string]any) (*Record, []*FileField) {
+	record, ok := model.(*Record)
+	if !ok {
+		proxy, ok := model.(RecordProxy)
+		if !ok {
+			return nil, nil
+		}
+		record = proxy.ProxyRecord()
+	}
+	if record == nil {
+		return nil, nil
+	}
+
+	var result []*FileField
+	for _, field := range record.Collection().Fields {
+		if f, ok := field.(*FileField); ok {
+			if _, ok := data[f.Name]; ok {
+				result = append(result, f)
+			} else {
+				record.SetRaw(overwrittenFilesPrefix+f.Name, "")
+			}
+		}
+	}
+
+	return record, result
+}
+
+// PocketOne: rememberOverwrittenFiles stores in the record the current db values of the
+// specified file fields so that the replaced files can be deleted after the update.
+//
+// It must be called in the same transaction as the update.
+func rememberOverwrittenFiles(db dbx.Builder, record *Record, fields []*FileField) error {
+	// start with a write that matches no row to take the write lock before reading, otherwise
+	// SQLite refuses the update at once if another process has written after the read
+	_, err := db.Update(record.TableName(), dbx.Params{idColumn: record.LastSavedPK()}, dbx.NewExp("1=0")).Execute()
+	if err != nil {
+		return err
+	}
+
+	cols := make([]string, len(fields))
+	for i, f := range fields {
+		cols[i] = "[[" + f.Name + "]]"
+	}
+
+	row := dbx.NullStringMap{}
+	err = db.Select(cols...).
+		From(record.TableName()).
+		AndWhere(dbx.HashExp{idColumn: record.LastSavedPK()}).
+		Limit(1).
+		One(&row)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+
+	for _, f := range fields {
+		// the record was deleted in the meantime and the new files will have no owner
+		if err != nil && len(f.extractUploadableFiles(f.toSliceValue(record.GetRaw(f.Name)))) > 0 {
+			return err
+		}
+
+		record.SetRaw(overwrittenFilesPrefix+f.Name, row[f.Name].String)
+	}
+
+	return nil
 }
 
 func (f *FileField) processFilesToDelete(ctx context.Context, app App, record *Record) error {

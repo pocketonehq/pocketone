@@ -215,6 +215,11 @@ func (r *runner) processRequestAuthField() (*search.ResolverResult, error) {
 		return r.resolver.resolveStaticRequestField(r.activeProps[1:]...)
 	}
 
+	// PocketOne: OnRequestAuthField handlers may answer instead of the record.
+	if result, err := r.resolver.answerRequestAuthField(r.fieldName); result != nil || err != nil {
+		return result, err
+	}
+
 	// resolve the auth collection field
 	// ---
 	collection := r.resolver.requestInfo.Auth.Collection()

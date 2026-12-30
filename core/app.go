@@ -1272,8 +1272,24 @@ type App interface {
 
 	// ---------------------------------------------------------------
 	// Filesystem event hooks
-	// (not publicly exposed until file_field refactoring)
 	// ---------------------------------------------------------------
+
+	// PocketOne: OnFilesystemCreate hook is triggered every time app.NewFilesystem() or app.NewBackupsFilesystem()
+	// creates a filesystem, before the default one. A handler may supply its own (see [FilesystemCreateEvent]).
+	// Plugins may trigger it for their own kinds too. NewFilesystem and NewBackupsFilesystem call
+	// SetContext(app.Context()) on the filesystem they return, including one a handler supplies.
+	OnFilesystemCreate() *hook.Hook[*FilesystemCreateEvent]
+
+	// ---------------------------------------------------------------
+	// API rule event hooks
+	// ---------------------------------------------------------------
+
+	// PocketOne: OnRequestAuthField hook is triggered when an API rule or filter reads a field of the signed-in account
+	// (@request.auth.*) other than the ones it always has, such as its id, collection and email. A handler may answer with values of its
+	// own (see [RequestAuthFieldEvent]); otherwise the account's record is read.
+	OnRequestAuthField() *hook.Hook[*RequestAuthFieldEvent]
+
+	// (the hooks below are not publicly exposed until file_field refactoring)
 
 	// onFilesystemNewWriter is an internal hook for app.NewFilesystem()
 	// instances that is triggered on every storage filesystem writer initialization
