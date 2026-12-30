@@ -7,7 +7,7 @@ source: "ext/oauth-server/README.md"
 
 # OAuth Server
 
-Version 0.2.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.3.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [Sign in with OAuth](/docs/oauth). This page is the technical reference.
 

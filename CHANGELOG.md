@@ -48,10 +48,21 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+## v0.0.1-alpha.19 (2026-12-29)
+
 ### Fixed
 
 - Concurrent requests to refresh a token or request an email change no longer race when the route first handles authenticated requests. Thanks to @xhmax1018 ([pull request 22](https://github.com/pocketonehq/pocketone/pull/22)).
 - The same race is fixed for custom routes that use `$apis.requireSuperuserOrOwnerAuth()` (`apis.RequireSuperuserOrOwnerAuth("")` in Go) with the default path parameter.
+
+### Extensions
+
+- [Billing](ext/billing/CHANGELOG.md#022-2026-12-29) 0.2.1 → 0.2.2
+- [Check](ext/check/CHANGELOG.md#010-2026-12-29) 0.0.3 → 0.1.0 (has upgrade steps)
+- [JSVM](ext/jsvm/CHANGELOG.md#031-2026-12-29) 0.3.0 → 0.3.1
+- [LLM Search](ext/llm-search/CHANGELOG.md#022-2026-12-29) 0.2.1 → 0.2.2
+- [OAuth Server](ext/oauth-server/CHANGELOG.md#030-2026-12-29) 0.2.0 → 0.3.0 (has upgrade steps)
+- [Pages](ext/pages/CHANGELOG.md#041-2026-12-29) 0.4.0 → 0.4.1
 
 ## v0.0.1-alpha.18 (2026-12-27)
 

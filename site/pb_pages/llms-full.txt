@@ -31829,7 +31829,7 @@ Source: https://pocketone.dev/docs/extensions/check
 
 # Check
 
-Version 0.0.3 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 `pocketone check` reads an app folder and lists what won't work, or might not, once the app runs on PocketOne and the
 newest PocketBase: files with syntax errors, code written for PocketBase 0.22, the retired PocketPages 0.x (0.9 and older don't start), calls
@@ -32935,7 +32935,7 @@ Source: https://pocketone.dev/docs/extensions/jsvm
 
 # JSVM
 
-Version 0.3.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.3.1 · Owners: [@benallfree](https://github.com/benallfree)
 
 PocketOne's JS engine for `pb_hooks` and `pb_migrations`. It runs the same JS API as PocketBase (`$app`, `onX`,
 `routerAdd`, `cronAdd`, `$http`, `$security`, ...) on QuickJS, with one VM per app:
@@ -34706,7 +34706,7 @@ Source: https://pocketone.dev/docs/extensions/llm-search
 
 # LLM Search
 
-Version 0.2.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.2.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 LLM Search is retrieval-augmented generation (RAG) for PocketOne apps, part of [AI in your app](https://pocketone.dev/docs/extensions/llm). It
 keeps **buckets**, knowledge bases of your content, and runs the pipeline: **ingestion** (sources become documents,
@@ -35664,7 +35664,7 @@ Source: https://pocketone.dev/docs/extensions/oauth-server
 
 # OAuth Server
 
-Version 0.2.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.3.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [Sign in with OAuth](https://pocketone.dev/docs/oauth). This page is the technical reference.
 
@@ -36057,7 +36057,7 @@ Source: https://pocketone.dev/docs/extensions/pages
 
 # Pages
 
-Version 0.4.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.4.1 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [PocketOne apps](https://pocketone.dev/docs/pages/sites). This page is the technical reference.
 
@@ -41674,7 +41674,7 @@ Source: https://pocketone.dev/docs/extensions/billing
 
 # Billing
 
-Version 0.2.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.2.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 Billing lets an app sell. You list SKUs (each thing you sell, in each configuration), each with a price at your payment processor and what it grants (`instances: 1`,
 `seats: 5`). Signed-in users, or visitors when pay-first is on, check out. Billing keeps every subscription and order

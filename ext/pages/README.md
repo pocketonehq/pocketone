@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.4.0
+version: 0.4.1
 title: "Pages"
 group: binary
 summary: "Server-rendered pages from a pb_pages folder."

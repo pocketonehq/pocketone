@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.1.0 (2026-12-29)
+
 ### Upgrading
 
 - In Go, `check.NewCommand` takes the parser for `syntax-error` as its second argument: `jsvm.Settings{}.CheckSyntax`, or `nil` to leave the check out. A host that calls `check.Run` sets `Options.Syntax` to get the check.
