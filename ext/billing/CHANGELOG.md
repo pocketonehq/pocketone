@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.2.2 (2026-12-29)
+
 ### Fixed
 
 - Two webhooks for one purchase handled at the same time could store the older state over the newer one. The purchase is now read again when its item changed meanwhile. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).

@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.2.2 (2026-12-29)
+
 ### Fixed
 
 - Changing the embedding model while documents were being added or embedded, or when the change failed part way, could leave documents that were never embedded with the new model. A model you set is also no longer replaced by the automatic choice. Thanks to @barakplasma ([pull request 23](https://github.com/pocketonehq/pocketone/pull/23)).

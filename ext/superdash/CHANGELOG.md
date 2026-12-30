@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.2 (2026-12-29)
+
 - Fixed: buttons that test something without leaving the page said "Not found. There's no such page, or your account can't open it." instead of the result. They are the S3 tests in File storage and Backups, **Send test email**, **Try the query**, **Count recipients** in Bulk Mail, and the tests of AI providers, payment processors and extension settings. File storage runs its test when it opens, so it showed this each time with S3 on.
 
 ## 0.0.1 (2026-12-27)

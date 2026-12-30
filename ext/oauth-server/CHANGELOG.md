@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.3.0 (2026-12-29)
+
 ### Upgrading
 
 - If you ejected the `oauth` templates, add the **Go to** link (`{{.ReturnURL}}`) from the built-in `done.tpl` and

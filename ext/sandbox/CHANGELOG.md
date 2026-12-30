@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.0.8 (2026-12-29)
+
 ### Changed
 
 - `new Command(...)` makes a plain JS object in a sandboxed app, with the methods that describe a command. It doesn't have the ones that run it, such as `execute`, and the app's `types.d.ts` declares those `never`.
