@@ -48,6 +48,12 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+## v0.0.1-alpha.20 (2026-12-30)
+
+### Extensions
+
+- [JSVM](ext/jsvm/CHANGELOG.md#032-2026-12-30) 0.3.1 → 0.3.2
+
 ### PocketBase
 
 - Built on PocketBase v0.44.0 ([CHANGELOG.pocketbase.md](CHANGELOG.pocketbase.md)):
