@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.3.1
+version: 0.3.2
 title: "JSVM"
 group: binary
 summary: "PocketOne's JS engine: one QuickJS VM per app, real globals, async handlers, hard limits."

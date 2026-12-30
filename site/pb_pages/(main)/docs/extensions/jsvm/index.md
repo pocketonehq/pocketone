@@ -7,7 +7,7 @@ source: "ext/jsvm/README.md"
 
 # JSVM
 
-Version 0.3.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.3.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 PocketOne's JS engine for `pb_hooks` and `pb_migrations`. It runs the same JS API as PocketBase (`$app`, `onX`,
 `routerAdd`, `cronAdd`, `$http`, `$security`, ...) on QuickJS, with one VM per app:
