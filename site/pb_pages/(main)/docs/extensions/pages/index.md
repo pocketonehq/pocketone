@@ -7,7 +7,7 @@ source: "ext/pages/README.md"
 
 # Pages
 
-Version 0.4.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.4.1 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [PocketOne apps](/docs/pages/sites). This page is the technical reference.
 

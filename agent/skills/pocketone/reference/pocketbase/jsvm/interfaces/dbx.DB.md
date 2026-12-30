@@ -6,7 +6,7 @@ DB enhances sql.DB by providing a set of DB-agnostic query building methods. DB 
 
 **Hierarchy**
 
-- [_sJfDoYb](https://pocketbase.io/jsvm/types/dbx._sJfDoYb.html)
+- [_skWdRHu](https://pocketbase.io/jsvm/types/dbx._skWdRHu.html)
 
   - DB
 

@@ -181,6 +181,8 @@ type VM struct {
 	objProto   JSValue               // prototype of Go objects (toJSON, toString, ...); constructors' prototypes inherit it
 	mods       *moduleState          // require() and import resolution (set by bindNode)
 	srcMaps    map[string]*sourceMap // TypeScript files by the name in stack traces
+	parseOnly  bool                  // it only parses: importing a module never runs one (syntax.go)
+	parseErr   error                 // what a TypeScript file it imported failed with, which JS can't carry
 
 	// OnTask, when set, wraps every JS handler call (hooks, routes, cron, migrations): an error refuses the call.
 	OnTask func() (done func(), err error)

@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.CollectionErrorEvent.html
 
 **Hierarchy**
 
-- [_saLUuqH](https://pocketbase.io/jsvm/types/core._saLUuqH.html)
+- [_sOqeBBs](https://pocketbase.io/jsvm/types/core._sOqeBBs.html)
 
   - CollectionErrorEvent
 

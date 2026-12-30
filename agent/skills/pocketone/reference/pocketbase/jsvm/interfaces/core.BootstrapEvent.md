@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.BootstrapEvent.html
 
 **Hierarchy**
 
-- [_sVdqKWN](https://pocketbase.io/jsvm/types/core._sVdqKWN.html)
+- [_sNSgmMo](https://pocketbase.io/jsvm/types/core._sNSgmMo.html)
 
   - BootstrapEvent
 

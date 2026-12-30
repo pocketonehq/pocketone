@@ -4,6 +4,6 @@ Source: https://pocketbase.io/jsvm/interfaces/dbx.structValue.html
 
 **Hierarchy**
 
-- [_sNSExRc](https://pocketbase.io/jsvm/types/dbx._sNSExRc.html)
+- [_sGkeHND](https://pocketbase.io/jsvm/types/dbx._sGkeHND.html)
 
   - structValue

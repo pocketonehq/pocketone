@@ -80,6 +80,7 @@ func (p *Notion) FetchAuthUser(token *oauth2.Token) (*AuthUser, error) {
 	user := &AuthUser{
 		Id:           extracted.Bot.Owner.User.Id,
 		Name:         extracted.Bot.Owner.User.Name,
+		Username:     toUsername(extracted.Bot.Owner.User.Name),
 		Email:        extracted.Bot.Owner.User.Person.Email,
 		AvatarURL:    extracted.Bot.Owner.User.AvatarURL,
 		RawUser:      rawUser,

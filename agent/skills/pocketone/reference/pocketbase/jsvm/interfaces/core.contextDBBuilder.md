@@ -8,7 +8,7 @@ Note that this is intended to be used as a lighter version of dbx.DB.WithContext
 
 **Hierarchy**
 
-- [_sVECIRq](https://pocketbase.io/jsvm/types/core._sVECIRq.html)
+- [_slDitNN](https://pocketbase.io/jsvm/types/core._slDitNN.html)
 
   - contextDBBuilder
 

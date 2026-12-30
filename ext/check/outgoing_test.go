@@ -192,7 +192,7 @@ func TestOutgoingFlag(t *testing.T) {
 	dir := app(t, map[string]string{"pb_hooks/a.pb.js": "$http.send({ url: 'https://api.example.com' })\n"})
 	for _, on := range []bool{false, true} {
 		var out bytes.Buffer
-		cmd := NewCommand("pocketone test")
+		cmd := NewCommand("pocketone test", nil)
 		cmd.SetOut(&out)
 		args := []string{dir}
 		if on {

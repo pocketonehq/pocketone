@@ -599,6 +599,22 @@ func BindSecurity(vm *VM) {
 	})
 }
 
+// BindInflector registers $inflector.* with common string transformations.
+func BindInflector(vm *VM) {
+	if !vm.onLoop() {
+		_ = vm.Do(func() { BindInflector(vm) })
+		return
+	}
+	vm.namespace("$inflector", map[string]any{
+		"ucFirst":     inflector.UcFirst,
+		"sentenize":   inflector.Sentenize,
+		"snakecase":   inflector.Snakecase,
+		"camelize":    inflector.Camelize,
+		"slugify":     inflector.Slugify,
+		"singularize": inflector.Singularize,
+	})
+}
+
 // BindFilesystem registers $filesystem.* with the filesystem package helpers.
 func BindFilesystem(vm *VM) {
 	if !vm.onLoop() {

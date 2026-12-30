@@ -7,7 +7,7 @@ source: "ext/superdash/README.md"
 
 # Superdash
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 Superdash is a second dashboard at `/_/`, which superusers and your app's own users can both sign in to. This is an
 early version. PocketBase's dashboard opens there until a superuser [chooses Superdash](#switch-dashboards). Its pages

@@ -5,6 +5,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 	"testing"
@@ -1107,20 +1108,102 @@ func TestFileFieldInterceptTx(t *testing.T) {
 		}
 	}
 
-	// failed transaction
-	txErr := testApp.RunInTransaction(tx(false))
-	if txErr == nil {
-		t.Fatal("Expected transaction error")
-	}
-	// there shouldn't be any fails associated with the record id
-	checkRecordFiles(t, testApp, record, []string{})
+	t.Run("tx failure", func(t *testing.T) {
+		txErr := testApp.RunInTransaction(tx(false))
+		if txErr == nil {
+			t.Fatal("Expected transaction error")
+		}
 
-	txErr = testApp.RunInTransaction(tx(true))
-	if txErr != nil {
-		t.Fatalf("Expected transaction to succeed, got %v", txErr)
+		// there shouldn't be any files associated with the record id
+		checkRecordFiles(t, testApp, record, []string{})
+	})
+
+	t.Run("tx success", func(t *testing.T) {
+		txErr := testApp.RunInTransaction(tx(true))
+		if txErr != nil {
+			t.Fatalf("Expected transaction to succeed, got %v", txErr)
+		}
+
+		// only the last updated files should remain
+		checkRecordFiles(t, testApp, record, []string{f3.Name, f4.Name})
+	})
+}
+
+func TestFileFieldInvalidNewRecordIdConflict(t *testing.T) {
+	testApp, _ := tests.NewTestApp()
+	defer testApp.Cleanup()
+
+	demo1, err := testApp.FindCollectionByNameOrId("demo1")
+	if err != nil {
+		t.Fatal(err)
 	}
-	// only the last updated files should remain
-	checkRecordFiles(t, testApp, record, []string{f3.Name, f4.Name})
+
+	existingRecord, err := testApp.FindFirstRecordByFilter(demo1, "file_one != '' && file_many:length=0")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("path as id", func(t *testing.T) {
+		dummyFile, err := filesystem.NewFileFromBytes([]byte("test"), "new1.txt")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		record := core.NewRecord(demo1)
+		record.Set("id", existingRecord.Id+"/"+existingRecord.GetString("file_one"))
+		record.Set("file_one", dummyFile)
+
+		err = testApp.Save(record)
+		if err == nil {
+			t.Fatal("Expected record save to fail with validation error")
+		}
+
+		t.Run("existing record files should remain unmodified", func(t *testing.T) {
+			checkRecordFiles(t, testApp, existingRecord, []string{existingRecord.GetString("file_one")})
+		})
+
+		t.Run("new record shouldn't have any persisted files", func(t *testing.T) {
+			checkRecordFiles(t, testApp, record, []string{})
+		})
+	})
+
+	t.Run("valid but existing id with overwritten file name", func(t *testing.T) {
+		dummyFile, err := filesystem.NewFileFromBytes([]byte("existing_id"), "new1.txt")
+		if err != nil {
+			t.Fatal(err)
+		}
+		dummyFile.Name = existingRecord.GetString("file_one")
+
+		record := core.NewRecord(demo1)
+		record.Set("id", existingRecord.Id)
+		record.Set("file_one", dummyFile)
+
+		err = testApp.Save(record)
+		if err == nil {
+			t.Fatal("Expected record save to fail with validation error")
+		}
+
+		fsys, err := testApp.NewFilesystem()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer fsys.Close()
+
+		reader, err := fsys.GetReader(record.BaseFilesPath() + "/" + existingRecord.GetString("file_one"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		contentBytes, err := io.ReadAll(reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		contentStr := string(contentBytes)
+
+		if contentStr == "" || strings.Contains(contentStr, "existing_id") {
+			t.Fatalf("Expected original file to remain unmodified, got\n%s", contentStr)
+		}
+	})
 }
 
 func TestFileFieldCreateRecordWithManyFileFields(t *testing.T) {

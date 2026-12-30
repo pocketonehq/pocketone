@@ -254,6 +254,32 @@ func TestRealtimeSubscribe(t *testing.T) {
 			},
 		},
 		{
+			Name:   "oauth2 subscription with extra sec-fetch-site check",
+			Method: http.MethodPost,
+			URL:    "/api/realtime",
+			Body: strings.NewReader(`{
+				"clientId":"` + client.Id() + `",
+				"subscriptions":["@oauth2"]
+			}`),
+			Headers:        map[string]string{"sec-fetch-site": "none"},
+			ExpectedStatus: 204,
+			ExpectedEvents: map[string]int{
+				"*":                          0,
+				"OnRealtimeSubscribeRequest": 1,
+			},
+			BeforeTestFunc: func(t testing.TB, app *tests.TestApp, e *core.ServeEvent) {
+				app.SubscriptionsBroker().Register(client)
+			},
+			AfterTestFunc: func(t testing.TB, app *tests.TestApp, res *http.Response) {
+				defer resetClient()
+
+				requireConfirmation, ok := client.Get("@oauth2RequireConfirmation").(bool)
+				if !ok || !requireConfirmation {
+					t.Fatalf("Expected requireConfirmation to be true, got false (%v)", ok)
+				}
+			},
+		},
+		{
 			Name:   "existing client with valid topic length",
 			Method: http.MethodPost,
 			URL:    "/api/realtime",

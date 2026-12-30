@@ -190,14 +190,13 @@ func getAuthTokenFromRequest(e *core.RequestEvent) string {
 
 // loadAuthToken attempts to load the auth context based on the "Authorization: TOKEN" header value.
 //
+// This middleware is registered by default for all routes.
+//
 // This middleware does nothing in case of:
 //   - missing, invalid or expired token
 //   - e.Auth is already loaded by another middleware
 //
-// This middleware is registered by default for all routes.
-//
-// Note: We don't throw an error on invalid or expired token to allow
-// users to extend with their own custom handling in external middleware(s).
+// See also [apis.rejectUnknownToken] middleware.
 func loadAuthToken() *hook.Handler[*core.RequestEvent] {
 	return &hook.Handler[*core.RequestEvent]{
 		Id:       DefaultLoadAuthTokenMiddlewareId,

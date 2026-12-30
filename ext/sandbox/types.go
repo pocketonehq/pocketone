@@ -22,16 +22,32 @@ var disabledGlobals = map[string][]string{
 	"$filesystem": {"local"},
 }
 
-// hiddenMembers maps a declaration namespace to the JS names of the members to drop. A Go package's namespace in the
-// generated declarations is its last path element (net/http → http).
-func hiddenMembers() map[string]map[string]bool {
-	out := map[string]map[string]bool{}
-	add := func(ns, name string) {
+// What a hidden member is declared as.
+const (
+	hiddenType   = "never"
+	nullableType = "null | undefined" // JS may set it to null (nullableFields)
+)
+
+// memberDocs are the doc comments those declarations get.
+var memberDocs = map[string]string{
+	hiddenType:   "Not available in this app: the sandbox hides it.",
+	nullableType: "Set it to null to turn it off. The sandbox refuses anything else.",
+}
+
+// standInPackages are hidden packages whose types stay declared, since JS gets stand-ins for them (command.go).
+var standInPackages = map[string]bool{"github.com/spf13/cobra": true, "github.com/spf13/pflag": true}
+
+// hiddenMembers maps a declaration namespace to the JS names of the members to redeclare, and as what. A Go
+// package's namespace in the generated declarations is its last path element (net/http → http).
+func hiddenMembers() map[string]map[string]string {
+	out := map[string]map[string]string{}
+	set := func(ns, name, typ string) {
 		if out[ns] == nil {
-			out[ns] = map[string]bool{}
+			out[ns] = map[string]string{}
 		}
-		out[ns][name] = true
+		out[ns][name] = typ
 	}
+	add := func(ns, name string) { set(ns, name, hiddenType) }
 	for ns, names := range disabledGlobals {
 		for _, n := range names {
 			add(ns, n)
@@ -45,6 +61,18 @@ func hiddenMembers() map[string]map[string]bool {
 			}
 		}
 	}
+	for pkg, names := range nullableFields {
+		for n := range names {
+			set(pkg[strings.LastIndex(pkg, "/")+1:], jsName(n), nullableType)
+		}
+	}
+	for _, n := range missingCommandMethods() {
+		add("cobra", jsName(n))
+	}
+	delete(out["core"], "cron") // $app.cron() gives the stand-in (cron.go)
+	for _, n := range missingCronMethods() {
+		add("cron", jsName(n))
+	}
 	return out
 }
 
@@ -52,6 +80,9 @@ func hiddenMembers() map[string]map[string]bool {
 var hiddenReturn = func() *regexp.Regexp {
 	var alts []string
 	for pkg := range hiddenPackages {
+		if standInPackages[pkg] {
+			continue
+		}
 		alts = append(alts, regexp.QuoteMeta(pkg[strings.LastIndex(pkg, "/")+1:])+`\.\w`)
 	}
 	for t := range hiddenTypes {
@@ -70,16 +101,21 @@ var (
 	memberLine = regexp.MustCompile(`^  (let |const )?([A-Za-z_$][\w$]*)\??\s*[:(<]`)
 )
 
-// filterTypes redeclares as `never` the members in hidden (per top-level namespace) and every member whose declared
+// filterTypes redeclares the members in hidden (per top-level namespace), and as `never` every member whose declared
 // type names a hidden type, replacing the doc comment right above each.
-func filterTypes(decl string, hidden map[string]map[string]bool) string {
+func filterTypes(decl string, hidden map[string]map[string]string) string {
 	lines := strings.Split(decl, "\n")
 	out := make([]string, 0, len(lines))
 	var pending []string // a doc comment waiting for the line it documents
 	inComment := false
 	ns, iface := "", ""
 	replaced := map[string]bool{}
+	open := 0 // braces a redeclared member leaves open: the rest of its declaration goes too
 	for _, line := range lines {
+		if open > 0 {
+			open += strings.Count(line, "{") - strings.Count(line, "}")
+			continue
+		}
 		trimmed := strings.TrimSpace(line)
 		if inComment || (strings.HasPrefix(trimmed, "/**") && strings.HasPrefix(line, "  ") && ns != "") {
 			pending = append(pending, line)
@@ -97,20 +133,26 @@ func filterTypes(decl string, hidden map[string]map[string]bool) string {
 		drop := false
 		if ns != "" {
 			if m := memberLine.FindStringSubmatch(line); m != nil {
-				drop = hidden[ns][m[2]] || hiddenReturn.MatchString(declaredType(line, m[0]))
+				typ, ok := hidden[ns][m[2]]
+				if !ok {
+					typ = hiddenType
+				}
+				drop = ok || hiddenReturn.MatchString(declaredType(line, m[0]))
 				key := ns + "." + iface + "." + m[2]
 				if drop && !replaced[key] { // once per interface: its merged declarations repeat members
 					replaced[key] = true
-					out = append(out, "  /** Not available in this app: the sandbox hides it. */")
+					out = append(out, "  /** "+memberDocs[typ]+" */")
 					if m[1] != "" {
-						out = append(out, "  let "+m[2]+": never")
+						out = append(out, "  let "+m[2]+": "+typ)
 					} else {
-						out = append(out, "  "+m[2]+": never")
+						out = append(out, "  "+m[2]+": "+typ)
 					}
 				}
 			}
 		}
-		if !drop {
+		if drop {
+			open = strings.Count(line, "{") - strings.Count(line, "}")
+		} else {
 			out = append(out, pending...)
 			out = append(out, line)
 		}

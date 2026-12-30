@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RecordConfirmEmailChangeReque
 
 **Hierarchy**
 
-- [_sqImPku](https://pocketbase.io/jsvm/types/core._sqImPku.html)
+- [_smydsei](https://pocketbase.io/jsvm/types/core._smydsei.html)
 
   - RecordConfirmEmailChangeRequestEvent
 

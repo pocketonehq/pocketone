@@ -6,7 +6,7 @@ ExternalAuth defines a Record proxy for working with the externalAuths collectio
 
 **Hierarchy**
 
-- [_sGVykXd](https://pocketbase.io/jsvm/types/core._sGVykXd.html)
+- [_sDEpNZL](https://pocketbase.io/jsvm/types/core._sDEpNZL.html)
 
   - ExternalAuth
 

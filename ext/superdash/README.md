@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-version: 0.0.1
+version: 0.0.2
 title: "Superdash"
 group: authors
 summary: "A dashboard at /_/ that superusers and your app's own users sign in to. Extensions and your app can add pages. An early version."

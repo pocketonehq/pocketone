@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.MailerEvent.html
 
 **Hierarchy**
 
-- [_spQUMeC](https://pocketbase.io/jsvm/types/core._spQUMeC.html)
+- [_sqscusU](https://pocketbase.io/jsvm/types/core._sqscusU.html)
 
   - MailerEvent
 

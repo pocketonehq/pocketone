@@ -77,6 +77,7 @@ func (p *Monday) FetchAuthUser(token *oauth2.Token) (*AuthUser, error) {
 	user := &AuthUser{
 		Id:           extracted.Data.Me.Id,
 		Name:         extracted.Data.Me.Name,
+		Username:     toUsername(extracted.Data.Me.Name),
 		AvatarURL:    extracted.Data.Me.Avatar,
 		RawUser:      rawUser,
 		AccessToken:  token.AccessToken,

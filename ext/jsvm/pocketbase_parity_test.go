@@ -65,6 +65,7 @@ var parityJS = []string{
 	`JSON.stringify({ a: toBytes("hi"), b: [toBytes("")] })`,
 	`JSON.stringify(toBytes("hi"), null, 1)`,
 	`JSON.stringify($security.md5("a"))`,
+	`[$inflector.ucFirst("test one"), $inflector.sentenize("test one"), $inflector.snakecase("testOne two"), $inflector.camelize("test_one two"), $inflector.singularize("tests"), $inflector.slugify("Здравей, Wörld 123!", "-"), $inflector.slugify("!@#", "-"), Object.keys($inflector).sort()]`,
 	`toString(toBytes("hé"))`,
 	// functions kept in Go
 	`(() => { $app.store().set("fn", (a) => a + 1); return [typeof $app.store().get("fn"), $app.store().get("fn")(4)] })()`,

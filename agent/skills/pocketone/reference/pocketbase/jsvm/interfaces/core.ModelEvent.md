@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.ModelEvent.html
 
 **Hierarchy**
 
-- [_sXEbJGA](https://pocketbase.io/jsvm/types/core._sXEbJGA.html)
+- [_sJOsWXm](https://pocketbase.io/jsvm/types/core._sJOsWXm.html)
 
   - ModelEvent
 

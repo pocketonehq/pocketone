@@ -309,7 +309,7 @@ func TestCap(t *testing.T) {
 func TestCommand(t *testing.T) {
 	dir := app(t, map[string]string{"pb_hooks/main.pb.js": "onBeforeServe((e) => {})\n"})
 	var out bytes.Buffer
-	cmd := NewCommand("pocketone test")
+	cmd := NewCommand("pocketone test", nil)
 	cmd.SetOut(&out)
 	cmd.SetErr(&out)
 	cmd.SetArgs([]string{dir, "--json", "--from", "0.22.1"})
@@ -326,7 +326,7 @@ func TestCommand(t *testing.T) {
 
 	out.Reset()
 	clean := app(t, map[string]string{"pb_hooks/main.pb.js": "onBootstrap((e) => { e.next() })\n"})
-	cmd = NewCommand("pocketone test")
+	cmd = NewCommand("pocketone test", nil)
 	cmd.SetOut(&out)
 	cmd.SetArgs([]string{clean})
 	if err := cmd.Execute(); err != nil || !strings.Contains(out.String(), "No known problems found.") {
@@ -355,9 +355,64 @@ func TestGuideHasEveryCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, id := range []string{IDHooks022, IDPocketPages09, IDPocketPages0x, IDSandboxAPI, IDSandboxPath, IDEgressPrivate, IDJSON1MB, IDAuthHeader042, IDOutgoingCalls} {
+	for _, id := range []string{IDSyntaxError, IDHooks022, IDPocketPages09, IDPocketPages0x, IDSandboxAPI, IDSandboxPath, IDEgressPrivate, IDJSON1MB, IDAuthHeader042, IDOutgoingCalls} {
 		if !strings.Contains(string(b), "\n<a id=\""+id+"\"></a>\n\n## "+id+"\n") {
 			t.Errorf("docs/index.md has no anchored section ## %s", id)
 		}
+	}
+}
+
+func TestRootCmdAndInstallerFunc(t *testing.T) {
+	r := run(t, app(t, map[string]string{
+		"pb_hooks/bare.pb.js": `// $app.rootCmd.addCommand(x)
+$app.rootCmd.addCommand(new Command({ use: "a" }))
+if ($app.rootCmd) { console.log("there") }
+$app.rootCmd.addCommand(new Command({ use: "b" }))
+$app.onServe().bindFunc((event) => {
+  event.installerFunc = null
+  return event.next()
+})
+$app.onServe().bindFunc((e) => {
+  e.installerFunc = (app, superuser, url) => {}
+  return e.next()
+})
+if (!$app.rootCmd) { console.log("none") }
+$app.rootCmd
+  .addCommand(new Command({ use: "c" }))
+const s = "$app.rootCmd.addCommand("
+`,
+		"pb_hooks/guarded.pb.js": `if ($app.rootCmd) {
+  const c = new Command({ use: "a", run: () => { console.log("x") } })
+  $app.rootCmd.addCommand(c)
+}
+if (process.env.X && typeof $app.rootCmd !== "undefined") $app.rootCmd.addCommand(c)
+$app.rootCmd?.addCommand(c)
+$app.rootCmd && $app.rootCmd.addCommand(new Command({}))
+const n = $app.rootCmd ? $app.rootCmd.commands() : []
+if (!$app.rootCmd) { console.log("none") } else { $app.rootCmd.addCommand(c) }
+const add = (c) => {
+  if (!$app.rootCmd) return
+  $app.rootCmd.addCommand(c)
+}
+try { $app.rootCmd.addCommand(c) } catch (e) {}
+$app.onServe().bindFunc((e) => {
+  if (e.installerFunc) {
+    e.installerFunc = null
+  }
+  if (e.installerFunc) e.installerFunc = () => {}
+  if (e.installerFunc === null) console.log("off")
+  return e.next()
+})
+`,
+	}), Options{From: "0.42.0"})
+	same(t, r,
+		"installer-func pb_hooks/bare.pb.js:10",
+		"root-cmd pb_hooks/bare.pb.js:2",
+		"root-cmd pb_hooks/bare.pb.js:4",
+		"installer-func pb_hooks/bare.pb.js:6",
+		"root-cmd pb_hooks/bare.pb.js:14",
+	)
+	if r.Findings[0].Severity != Blocks || r.Findings[1].Severity != Check || r.Findings[3].Severity != Check {
+		t.Errorf("only a function installer blocks: %+v", r.Findings)
 	}
 }

@@ -4743,13 +4743,51 @@ It exits with 1 when a finding blocks. A finding is one of:
 - **blocks**: the app won't start, or that part of it fails every time, until it's changed.
 - **check**: it might work differently. Look at it and test it.
 
-The checks look for known patterns in `pb_hooks`, `pb_migrations` and `pb_pages` (`node_modules` is skipped, apart
+Apart from `syntax-error`, which parses the files, the checks look for known patterns in `pb_hooks`, `pb_migrations` and `pb_pages` (`node_modules` is skipped, apart
 from the PocketPages version). Code that builds names or URLs at run time isn't seen, so test the app after the
 findings are fixed.
 
 **With an LLM.** The JSON report and this page are enough for a coding agent to make the changes: give it
 `pocketone check --json` from the app folder and this page's Markdown, have it fix one finding id at a time, and run
 `pocketone check` again until nothing blocks.
+
+<a id="syntax-error"></a>
+
+## syntax-error
+
+**Blocks.**
+
+A hook or migration file that isn't valid JavaScript or TypeScript stops the app from starting:
+
+```
+failed to execute main.pb.js:
+ - SyntaxError: unexpected token in expression: '=' at pb_hooks/main.pb.js:12:15
+```
+
+In dev mode, or with `--hooksWatch` on (`pocketone serve` has it on by default), the app logs the error and starts
+without that hook file. A broken migration stops it either way.
+
+The check parses the files with PocketOne's own JavaScript engine, without running them:
+
+- the files that load at start: `*.pb.js`, `.cjs`, `.mjs`, `.ts`, `.cts` and `.mts` directly in `pb_hooks`, and the
+  migrations directly in `pb_migrations`
+- the files their `import` statements name, and the ones those import. Files loaded with `require()` or `import()`
+  aren't checked.
+
+A migration that calls `migrate()` is parsed only when it runs, so an error in it is listed only with `--db`, and only
+if the database shows that it hasn't run yet.
+
+Hook files are read in strict mode, unless the app's `pocketone.yaml` has `quickjs: { strict: false }`
+([Hook files run in strict mode](https://pocketone.dev/docs/quickjs/goja#hook-files-run-in-strict-mode)).
+
+Go to the line in the finding and fix the error there or just before it. If the app doesn't need the file, remove it or
+rename it so that it no longer ends in `.pb.js`.
+
+**Rich text.** If the finding says the file is a rich text document, it was saved in the RTF format under a `.js`
+name. It begins with `{\rtf`, and the code is inside the document. Open it in the program that made it, copy the code,
+and save it as plain text. In TextEdit, choose Format > Make Plain Text before you save.
+
+**Confirm:** `pocketone check --db` (on a copy or a stopped app) shows no `syntax-error`, and the app starts.
 
 <a id="hooks-0.22-api"></a>
 
@@ -4961,6 +4999,60 @@ const file = `${$app.dataDir()}/exports/latest.csv`
 ```
 
 **Confirm:** the code that uses the path works when you test the app.
+
+<a id="root-cmd"></a>
+
+## root-cmd
+
+**Check.**
+
+`$app.rootCmd.addCommand(...)` adds a command to the app's command line. On a host that runs many apps side by side an
+app has none, so the command is ignored and the app's log says so. On PocketOne v0.0.1-alpha.18 and older `$app.rootCmd`
+is `undefined` there, and the app stops at that line:
+
+```
+TypeError: cannot read property 'addCommand' of undefined
+```
+
+This works everywhere:
+
+```js
+if ($app.rootCmd) {
+  $app.rootCmd.addCommand(new Command({ use: 'cleanup', run: () => { /* ... */ } }))
+}
+```
+
+If you ran the command by hand or from a scheduler, use a route or a `cronAdd` job instead.
+
+**Confirm:** `pocketone check` shows no `root-cmd`, and the app starts.
+
+<a id="installer-func"></a>
+
+## installer-func
+
+**Blocks for a function, Check for `null`.**
+
+`event.installerFunc = null` turns off the page PocketBase opens to create the first superuser. A host that runs many
+apps side by side never opens it. There, PocketOne v0.0.1-alpha.18 and older refuse the assignment, and the app doesn't
+start:
+
+```
+cannot set "installerFunc" on *core.ServeEvent
+```
+
+Newer versions accept `null`. No version accepts a function on such a host, because the installer is handed superuser
+access. This works everywhere:
+
+```js
+$app.onServe().bindFunc((event) => {
+  if (event.installerFunc) {
+    event.installerFunc = null
+  }
+  return event.next()
+})
+```
+
+**Confirm:** `pocketone check` shows no `installer-func`, and the app starts.
 
 <a id="egress-private"></a>
 
@@ -6172,7 +6264,7 @@ PocketOne's core: the app (`core`), its HTTP API (`apis`), the tools it's built 
 | [`tools/filesystem`](https://pocketone.dev/docs/reference/go/pocketbase/tools/filesystem) |  |
 | [`tools/filesystem/blob`](https://pocketone.dev/docs/reference/go/pocketbase/tools/filesystem/blob) | Package blob defines a lightweight abstration for interacting with various storage services (local filesystem, S3, etc.). |
 | [`tools/hook`](https://pocketone.dev/docs/reference/go/pocketbase/tools/hook) |  |
-| [`tools/inflector`](https://pocketone.dev/docs/reference/go/pocketbase/tools/inflector) |  |
+| [`tools/inflector`](https://pocketone.dev/docs/reference/go/pocketbase/tools/inflector) | Package inflector implements common strings transformation utils. |
 | [`tools/list`](https://pocketone.dev/docs/reference/go/pocketbase/tools/list) |  |
 | [`tools/logger`](https://pocketone.dev/docs/reference/go/pocketbase/tools/logger) |  |
 | [`tools/mailer`](https://pocketone.dev/docs/reference/go/pocketbase/tools/mailer) |  |
@@ -6552,7 +6644,7 @@ Checks an app folder for what won't work on PocketOne and the newest PocketBase
 pocketone check [folder]
 ```
 
-Reads the app's pb\_hooks, pb\_migrations and pb\_pages (and with --db, pb\_data/data.db, read-only) and lists what to change: code for PocketBase 0.22, PocketPages 0.x (retired; 0.9 and older don't start), calls a shared host turns off, requests to private addresses, JSON values over 1 MB, and the Authorization header change in 0.42. Each finding links how to fix it (https://pocketone.dev/docs/move-checks). Exits 1 when a finding blocks.
+Reads the app's pb\_hooks, pb\_migrations and pb\_pages (and with --db, pb\_data/data.db, read-only) and lists what to change: files with syntax errors, code for PocketBase 0.22, PocketPages 0.x (retired; 0.9 and older don't start), calls a shared host turns off, requests to private addresses, JSON values over 1 MB, and the Authorization header change in 0.42. Each finding links how to fix it (https://pocketone.dev/docs/move-checks). Exits 1 when a finding blocks.
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -31791,10 +31883,10 @@ Source: https://pocketone.dev/docs/extensions/check
 
 # Check
 
-Version 0.0.3 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 `pocketone check` reads an app folder and lists what won't work, or might not, once the app runs on PocketOne and the
-newest PocketBase: code written for PocketBase 0.22, the retired PocketPages 0.x (0.9 and older don't start), calls
+newest PocketBase: files with syntax errors, code written for PocketBase 0.22, the retired PocketPages 0.x (0.9 and older don't start), calls
 and requests that a shared host refuses, JSON values that become unsavable, and the Authorization header change in 0.42.
 Each finding names the file and line, says what to change, and links how to fix it: its section of the
 [move checks guide](https://pocketone.dev/docs/move-checks), or for PocketPages
@@ -31811,10 +31903,16 @@ Check is built into `pocketone`: the `check` command is always there. There's no
 In your own Go build, add the command to the root:
 
 ```go
-import "pocketone.dev/ext/check"
+import (
+	"pocketone.dev/ext/check"
+	"pocketone.dev/ext/jsvm"
+)
 
-app.RootCmd.AddCommand(check.NewCommand("myapp 1.2.3"))
+app.RootCmd.AddCommand(check.NewCommand("myapp 1.2.3", jsvm.Settings{}.CheckSyntax))
 ```
+
+The second argument is the parser `syntax-error` uses, here the one in `pocketone.dev/ext/jsvm`. With `nil` the command
+leaves that check out.
 
 ## Configure
 
@@ -31856,11 +31954,14 @@ The checks:
 
 | Id | Runs when the app is on | Severity | Finds |
 |---|---|---|---|
+| `syntax-error` | any | blocks | Hook files, migrations and the files they `import` that aren't valid JavaScript or TypeScript, and rich text (RTF) saved under a script's name. A migration that calls `migrate()` is listed only with `--db`, while the database shows it hasn't run |
 | `hooks-0.22-api` | 0.22 or older | blocks | 0.22 hook names (`onAfterBootstrap`, `onBeforeServe`, `on…Before…`/`on…After…` record hooks), `$app.dao()`, `new Dao(`, `migrate((db) => …)`, echo-style route handlers (`(next) => (c) =>`, `c.json(`, `c.request()`) |
 | `pocketpages-0.9` | any | blocks | `require('pocketpages/dist/hooks.pb')`, or PocketPages below 0.10 in `node_modules` |
 | `pocketpages-0.x` | any | check | PocketPages 0.10 or later (retired), from `node_modules`, `package.json` or `require('pocketpages')` |
 | `sandbox-api` | any | blocks | `$os.exec`, `$os.cmd`, `$os.exit`, `$filesystem.local` (turned off in isolates mode) |
 | `sandbox-path` | any | check | Absolute paths such as `/pb_data/…` or `/tmp/…` |
+| `root-cmd` | any | check | `$app.rootCmd.addCommand(…)` without a check that `$app.rootCmd` is there (ignored in isolates mode; stops the start on v0.0.1-alpha.18 and older) |
+| `installer-func` | any | blocks, or check for `null` | `event.installerFunc = …` without a check that it's there (in isolates mode a function stops the start, and on v0.0.1-alpha.18 and older so does `null`) |
 | `egress-private` | any | blocks | `$http.send` to this machine (other than the app's own API on port 8090) or to a private network address |
 | `json-1mb` | below 0.28, with `--db` | blocks | JSON fields with no Max size holding values over 1 MB (since 0.28 those records can't be saved) |
 | `auth-header-0.42` | below 0.42 | check | Code reading the `Authorization` header (since 0.42 an unknown or expired token gets 401) |
@@ -31871,7 +31972,11 @@ address is built at run time it gives the file and line, and the environment var
 read that. It never prints paths, query strings, user names, keys or a variable's value. The app's own address, this
 machine and private networks are left out.
 
-The checks look for known patterns in the code as written. URLs built at run time, and code that behaves differently
+`syntax-error` parses the files with the app's JavaScript engine and runs none of them. The command reads `quickjs.strict`
+from the checked folder's `pocketone.yaml`. It leaves the check out for an app with `app.jsvm: goja`, or one whose
+`hooks_dir` or `migrations_dir` is another folder.
+
+The other checks look for known patterns in the code as written. URLs built at run time, and code that behaves differently
 on PocketOne's JS engine, show up only when you run the app, so test it too.
 
 ### JSON for tools and LLMs
@@ -31896,7 +32001,9 @@ What it adds to the `pocketone` binary ([CLI reference](https://pocketone.dev/do
 
 Nothing integrates with it yet. Hosts can run the same checks in Go:
 
-- **Go API.** `check.Run(ctx, dir, check.Options{From, DB, Outgoing, OwnHosts, Checker})` returns a `check.Report`.
+- **Go API.** `check.Run(ctx, dir, check.Options{From, DB, Outgoing, OwnHosts, Syntax, Checker})` returns a `check.Report`.
+  `Syntax` is the parser `syntax-error` uses, and without one that check is left out. Pass `CheckSyntax` of the app's
+  `jsvm.Settings` (`pocketone.dev/ext/jsvm`), so its strict mode setting counts.
   `OwnHosts` are names `outgoing-calls` leaves out, with everything under them (a host's own domain). `Report.Blocking()`
   says whether any finding blocks, and `Report.Cap(n)` keeps the first n findings (blocking first) and counts the rest
   per check in `More`.
@@ -31906,7 +32013,8 @@ Nothing integrates with it yet. Hosts can run the same checks in Go:
 [`example/main.go`](https://github.com/pocketonehq/pocketone/blob/main/ext/check/example/main.go) is just the `check` command. Try it with `go run ./example check <folder>`.
 
 ```go
-// Command example is just the check command. Point it at an app folder:
+// Command example is just the check command, without the syntax check: that takes a JavaScript parser, such as
+// jsvm.Settings{}.CheckSyntax of ext/jsvm in place of nil. Point it at an app folder:
 //
 //	go run ./example check ../../examples/pocketone --from 0.22.10
 package main
@@ -31920,7 +32028,7 @@ import (
 
 func main() {
 	root := &cobra.Command{Use: "example"}
-	root.AddCommand(check.NewCommand("example"))
+	root.AddCommand(check.NewCommand("example", nil))
 	if err := root.Execute(); err != nil {
 		log.Fatal(err)
 	}
@@ -32883,7 +32991,7 @@ Source: https://pocketone.dev/docs/extensions/jsvm
 
 # JSVM
 
-Version 0.3.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.3.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 PocketOne's JS engine for `pb_hooks` and `pb_migrations`. It runs the same JS API as PocketBase (`$app`, `onX`,
 `routerAdd`, `cronAdd`, `$http`, `$security`, ...) on QuickJS, with one VM per app:
@@ -34654,7 +34762,7 @@ Source: https://pocketone.dev/docs/extensions/llm-search
 
 # LLM Search
 
-Version 0.2.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.2.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 LLM Search is retrieval-augmented generation (RAG) for PocketOne apps, part of [AI in your app](https://pocketone.dev/docs/extensions/llm). It
 keeps **buckets**, knowledge bases of your content, and runs the pipeline: **ingestion** (sources become documents,
@@ -35612,7 +35720,7 @@ Source: https://pocketone.dev/docs/extensions/oauth-server
 
 # OAuth Server
 
-Version 0.2.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.3.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [Sign in with OAuth](https://pocketone.dev/docs/oauth). This page is the technical reference.
 
@@ -36005,7 +36113,7 @@ Source: https://pocketone.dev/docs/extensions/pages
 
 # Pages
 
-Version 0.4.0 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.4.1 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [PocketOne apps](https://pocketone.dev/docs/pages/sites). This page is the technical reference.
 
@@ -40682,7 +40790,7 @@ route from one instance against another instance and the host; all of these are 
 | Files: `$os.*`, `$filepath.glob/walk*`, `$filesystem.fileFromPath`, `$template.loadFiles`, `$apis.static`, `require()` | Confined to the instance folder with an `os.Root`: the kernel resolves every path beneath it, refusing `..` and symlinks that leave it. Relative paths and absolute paths inside the folder (`__hooks + "/x"`) work as before. |
 | Host primitives: `$os.cmd`, `$os.exec`, `$os.exit`, `$os.args`, `$filesystem.local` | Disabled (`$os.args` is empty). |
 | Environment: `$os.getenv`, `process.env` | Only the instance's own `secrets`. |
-| Go internals: `$app.restart/bootstrap/runAllMigrations/onServe/onTerminate/onBootstrap/cron/unsafeWithoutHooks`, `hook.bindFunc/bind/trigger/unbind*`, `*sql.DB/Conn/Tx/Stmt` (e.g. `dbx.DB.DB()`), `database/sql/driver`, `os/exec`, `net`, `syscall`, `http.Server` controls | Hidden from JS (the sandbox's member filter: they read as `undefined`, including when promoted from an embedded app type). Top-level `onRecord*`, `routerAdd`, `cronAdd` and the rest of `$app` work as usual. |
+| Go internals: `$app.restart/bootstrap/runAllMigrations/onServe/onTerminate/onBootstrap/unsafeWithoutHooks`, `$app.cron()` except `setTimezone`, `hook.bindFunc/bind/trigger/unbind*`, `*sql.DB/Conn/Tx/Stmt` (e.g. `dbx.DB.DB()`), `database/sql/driver`, `os/exec`, `net`, `syscall`, `http.Server` controls | Hidden from JS (the sandbox's member filter: they read as `undefined`, including when promoted from an embedded app type). Top-level `onRecord*`, `routerAdd`, `cronAdd` and the rest of `$app` work as usual. |
 | Raw SQL (`$app.db().newQuery`) | Allowed. SQLite's authorizer refuses `ATTACH` (and `VACUUM INTO`) outside the instance's `pb_data`, `PRAGMA temp_store_directory/data_store_directory` and `load_extension`; the CLI-only `readfile`/`writefile`/`fsdir` don't exist in the library. Statements without a deadline get `max_query_duration`. |
 | CPU | Every JS call is interrupted after `max_js_execution`, Go calls included; `sleep()` is capped at 10 s. An instance runs one piece of JS at a time. |
 | Memory | Each instance has one QuickJS VM ([ext/jsvm](https://pocketone.dev/docs/extensions/jsvm)) with a hard cap (64 MiB by default): its JS heap plus the Go objects its JS holds. Growth past it, gradual or at once, is an out-of-memory error for that instance only. The JS stack is capped by size, so deep recursion is an error, never a crash. `$os.readFile`, `fileFromPath` and `readerToString`/`toBytes` are capped at `max_js_allocation`. |
@@ -40729,7 +40837,7 @@ Source: https://pocketone.dev/docs/extensions/sandbox
 
 # Sandbox
 
-Version 0.0.7 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.8 · Owners: [@benallfree](https://github.com/benallfree)
 
 Confines one PocketOne app's JS hooks and migrations, so apps from people you don't know can share one process.
 File access stays inside the app's folder, host primitives are gone, every JS call has a time limit, raw SQL can't
@@ -40792,6 +40900,9 @@ There's nothing to operate day to day. Hooks that stick to normal app code (`rou
 - `$os.cmd`, `$os.exec`, `$os.exit` and `$filesystem.local` fail with "not available on this host (sandboxed)";
   `$os.args` is empty; process-wide Go methods such as `$app.restart` read as `undefined`. The app's `types.d.ts`
   declares each of them `never`, so `tsc` and your editor refuse a call to one before you deploy it.
+- `$app.rootCmd.addCommand(new Command(...))` is accepted and ignored, with one line in the app's log: a sandboxed app has
+  no command line. A `Command` there is a plain JS object that can't be run.
+- `event.installerFunc` in a serve hook can only be set to `null`.
 - Files outside the app's folder can't be read or written, by any API, including through `..` or symlinks.
 - `$os.getenv` and `process.env` see only the app's own environment. `process.argv` is empty, and Node's `os` gives
   placeholder values for the host's name, user, home folder, CPUs and network. `fs.symlink` fails.
@@ -40814,7 +40925,7 @@ Under Pocker, `console.*` output and hook errors go to the instance's own `logs/
 ### Building on Sandbox
 
 - **`Sandbox`** is a jsvm extension (`OnInit`, `Modules`, `HTTPClient`, `FileSystem`, `HideField`/`HideMethod` to hide
-  process-reaching Go members, and `FilterTypes` to declare those members `never` in the app's `types.d.ts`); add it
+  process-reaching Go members, and `FilterTypes` to declare those members `never` in the app's `types.d.ts`, `NullableField` for one JS may only set to `null`); add it
   to `jsvm.Config.Extensions`.
 - **`GuardedDBConnect(maxQuery)`** is a `core.DBConnectFunc`: set it as the app's `DBConnect` to open the databases
   through SQLite's authorizer, with a deadline for statements that have none.
@@ -40930,10 +41041,12 @@ The following are gone from JS:
 - `$filesystem.local`;
 - PocketBase internals that reach the whole process: `$app.restart`, `bootstrap`, `$app.onTerminate` (use
   `onTerminate(...)`), binding or firing hooks from a running handler, `*sql.DB` handles;
-- Go's `os/exec`, `net`, `syscall` and `database/sql/driver`.
+- Go's `os/exec`, `net`, `syscall`, `database/sql/driver`, and its console commands (`$app.rootCmd` and `Command` are JS stand-ins that
+  run nothing).
 
 A field-name mapper hides them, so they read as `undefined`. Everything a normal app uses still works: `routerAdd`,
-`onRecord*`, `cronAdd`, `$app.findRecordById` and the rest. The app's own serve hook stays open:
+`onRecord*`, `cronAdd`, `$app.findRecordById` and the rest. `$app.cron()` has only `setTimezone`, which sets the time
+zone the app's cron expressions are read in; add and remove jobs with `cronAdd` and `cronRemove`. The app's own serve hook stays open:
 `$app.onServe().bindFunc(...)` fires once when the app starts serving, which is how a hook file registers a superuser
 UI extension (`e.uiExtensions.push({ name, fs: $os.dirFS(...) })`); the event's server and listener stay hidden.
 
@@ -41622,7 +41735,7 @@ Source: https://pocketone.dev/docs/extensions/billing
 
 # Billing
 
-Version 0.2.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.2.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 Billing lets an app sell. You list SKUs (each thing you sell, in each configuration), each with a price at your payment processor and what it grants (`instances: 1`,
 `seats: 5`). Signed-in users, or visitors when pay-first is on, check out. Billing keeps every subscription and order
@@ -42831,7 +42944,7 @@ Source: https://pocketone.dev/docs/extensions/superdash
 
 # Superdash
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 Superdash is a second dashboard at `/_/`, which superusers and your app's own users can both sign in to. This is an
 early version. PocketBase's dashboard opens there until a superuser [chooses Superdash](#switch-dashboards). Its pages

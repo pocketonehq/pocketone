@@ -802,6 +802,17 @@ func TestCollectionValidate(t *testing.T) {
 			expectedErrors: []string{"fields"},
 		},
 		{
+			name: "with reserved auth only field name (tokenKeyChanged)",
+			collection: func(app core.App) (*core.Collection, error) {
+				c := core.NewAuthCollection("new_auth")
+				c.Fields.Add(
+					&core.TextField{Name: "tokenKeyChanged"},
+				)
+				return c, nil
+			},
+			expectedErrors: []string{"fields"},
+		},
+		{
 			name: "with invalid password auth field options (1)",
 			collection: func(app core.App) (*core.Collection, error) {
 				c := core.NewAuthCollection("new_auth")

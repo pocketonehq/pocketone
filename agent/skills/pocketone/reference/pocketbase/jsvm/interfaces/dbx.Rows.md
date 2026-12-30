@@ -6,7 +6,7 @@ Rows enhances sql.Rows by providing additional data query methods. Rows can be o
 
 **Hierarchy**
 
-- [_saPkVRE](https://pocketbase.io/jsvm/types/dbx._saPkVRE.html)
+- [_sTBLsqH](https://pocketbase.io/jsvm/types/dbx._sTBLsqH.html)
 
   - Rows
 

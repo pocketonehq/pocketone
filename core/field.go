@@ -24,6 +24,7 @@ const (
 	FieldNameEmailVisibility = "emailVisibility"
 	FieldNameVerified        = "verified"
 	FieldNameTokenKey        = "tokenKey"
+	FieldNameTokenKeyChanged = "tokenKeyChanged"
 	FieldNamePassword        = "password"
 )
 

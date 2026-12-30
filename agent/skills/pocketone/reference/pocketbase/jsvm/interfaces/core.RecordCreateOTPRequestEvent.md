@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RecordCreateOTPRequestEvent.h
 
 **Hierarchy**
 
-- [_sGDswUG](https://pocketbase.io/jsvm/types/core._sGDswUG.html)
+- [_smpGeRX](https://pocketbase.io/jsvm/types/core._smpGeRX.html)
 
   - RecordCreateOTPRequestEvent
 

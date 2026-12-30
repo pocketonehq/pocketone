@@ -34,6 +34,15 @@ const (
 	tsESM
 )
 
+// tsError is a TypeScript file esbuild can't read.
+type tsError struct {
+	file string // its name, as given to transpile
+	line int    // of the first error, 0 when it has none
+	text string
+}
+
+func (e *tsError) Error() string { return "TypeScript: " + e.text }
+
 // transpile strips the types from a TypeScript file named name (as it shows in stack traces) and records its source
 // map. lineOffset is how many lines the engine adds above the code before running it.
 func (vm *VM) transpile(src, name string, format tsFormat, lineOffset int) (string, error) {
@@ -51,6 +60,10 @@ func (vm *VM) transpile(src, name string, format tsFormat, lineOffset int) (stri
 	}
 	res := api.Transform(src, opts)
 	if len(res.Errors) > 0 {
+		e := &tsError{file: name}
+		if at := res.Errors[0].Location; at != nil {
+			e.line = at.Line
+		}
 		var b strings.Builder
 		for i, m := range res.Errors {
 			if i > 0 {
@@ -61,7 +74,8 @@ func (vm *VM) transpile(src, name string, format tsFormat, lineOffset int) (stri
 			}
 			b.WriteString(m.Text)
 		}
-		return "", fmt.Errorf("TypeScript: %s", b.String())
+		e.text = b.String()
+		return "", e
 	}
 	sm, err := parseSourceMap(res.Map, lineOffset)
 	if err != nil {

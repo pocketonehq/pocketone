@@ -72,8 +72,8 @@ func (p *Patreon) FetchAuthUser(token *oauth2.Token) (*AuthUser, error) {
 
 	user := &AuthUser{
 		Id:           extracted.Data.Id,
-		Username:     extracted.Data.Attributes.Username,
 		Name:         extracted.Data.Attributes.Name,
+		Username:     extracted.Data.Attributes.Username,
 		AvatarURL:    extracted.Data.Attributes.AvatarURL,
 		RawUser:      rawUser,
 		AccessToken:  token.AccessToken,

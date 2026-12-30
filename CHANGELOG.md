@@ -48,10 +48,37 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+## v0.0.1-alpha.20 (2026-12-30)
+
+### Extensions
+
+- [JSVM](ext/jsvm/CHANGELOG.md#032-2026-12-30) 0.3.1 → 0.3.2
+
+### PocketBase
+
+- Built on PocketBase v0.44.0 ([CHANGELOG.pocketbase.md](CHANGELOG.pocketbase.md)):
+  - Saving an auth record with a new token key returns `tokenKeyChanged: true`, so a client knows its earlier tokens no longer work. Auth collections can't have a field with that name.
+  - Providers that have no username, such as Google and Microsoft, now give one made from the person's display name (`johndoe`) to a collection that maps the OAuth2 username field.
+  - An all-in-one OAuth2 sign-in asks for confirmation when the browser says it was started from another site.
+  - Hooks have the string helpers in `$inflector`, and Go has `inflector.Slugify`.
+
+## v0.0.1-alpha.19 (2026-12-29)
+
 ### Fixed
 
 - Concurrent requests to refresh a token or request an email change no longer race when the route first handles authenticated requests. Thanks to @xhmax1018 ([pull request 22](https://github.com/pocketonehq/pocketone/pull/22)).
 - The same race is fixed for custom routes that use `$apis.requireSuperuserOrOwnerAuth()` (`apis.RequireSuperuserOrOwnerAuth("")` in Go) with the default path parameter.
+
+### Extensions
+
+- [Billing](ext/billing/CHANGELOG.md#022-2026-12-29) 0.2.1 → 0.2.2
+- [Check](ext/check/CHANGELOG.md#010-2026-12-29) 0.0.3 → 0.1.0 (has upgrade steps)
+- [JSVM](ext/jsvm/CHANGELOG.md#031-2026-12-29) 0.3.0 → 0.3.1
+- [LLM Search](ext/llm-search/CHANGELOG.md#022-2026-12-29) 0.2.1 → 0.2.2
+- [OAuth Server](ext/oauth-server/CHANGELOG.md#030-2026-12-29) 0.2.0 → 0.3.0 (has upgrade steps)
+- [Pages](ext/pages/CHANGELOG.md#041-2026-12-29) 0.4.0 → 0.4.1
+- [Sandbox](ext/sandbox/CHANGELOG.md#008-2026-12-29) 0.0.7 → 0.0.8
+- [Superdash](ext/superdash/CHANGELOG.md#002-2026-12-29) 0.0.1 → 0.0.2
 
 ## v0.0.1-alpha.18 (2026-12-27)
 

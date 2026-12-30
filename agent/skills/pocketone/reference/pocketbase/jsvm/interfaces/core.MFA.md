@@ -6,7 +6,7 @@ MFA defines a Record proxy for working with the mfas collection.
 
 **Hierarchy**
 
-- [_sfldtPf](https://pocketbase.io/jsvm/types/core._sfldtPf.html)
+- [_sBjqPcs](https://pocketbase.io/jsvm/types/core._sBjqPcs.html)
 
   - MFA
 

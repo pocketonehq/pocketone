@@ -885,6 +885,46 @@ func TestBindMails(t *testing.T) {
 	}
 }
 
+func TestBindInflectorCount(t *testing.T) {
+	vm := goja.New()
+	BindInflector(vm)
+
+	testBindsCount(vm, "$inflector", 6, t)
+}
+
+func TestBindInflectorBinds(t *testing.T) {
+	vm := goja.New()
+	BindCore(vm)
+	BindInflector(vm)
+
+	sceneraios := []struct {
+		js       string
+		expected string
+	}{
+		{`$inflector.ucFirst("abc")`, "Abc"},
+		{`$inflector.sentenize(" hello world")`, "Hello world."},
+		{`$inflector.snakecase("myTestDB")`, "my_test_db"},
+		{`$inflector.camelize("send_email")`, "SendEmail"},
+		{`$inflector.slugify("Здравей свят!", ".")`, "zdravei.svqt"},
+		{`$inflector.singularize("people")`, "person"},
+	}
+
+	for _, s := range sceneraios {
+		t.Run(s.js, func(t *testing.T) {
+			result, err := vm.RunString(s.js)
+			if err != nil {
+				t.Fatalf("Failed to execute js script, got %v", err)
+			}
+
+			v := cast.ToString(result.Export())
+
+			if v != s.expected {
+				t.Fatalf("Expected %v \ngot \n%v", s.expected, v)
+			}
+		})
+	}
+}
+
 func TestBindSecurityCount(t *testing.T) {
 	vm := goja.New()
 	BindSecurity(vm)

@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/apis.rateLimiter.html
 
 **Hierarchy**
 
-- [_smQtMfd](https://pocketbase.io/jsvm/types/apis._smQtMfd.html)
+- [_seoroWb](https://pocketbase.io/jsvm/types/apis._seoroWb.html)
 
   - rateLimiter
 

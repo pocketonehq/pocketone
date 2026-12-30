@@ -29,6 +29,12 @@ import (
 
 const typesFileName = "types.d.ts"
 
+// The files that are hooks and migrations, unless Config says otherwise.
+const (
+	hooksPattern      = `^.*\.pb\.(js|cjs|mjs|ts|cts|mts)$`
+	migrationsPattern = `^.*\.(js|cjs|mjs|ts|cts|mts)$`
+)
+
 //go:generate go run ./internal/typegen
 //go:embed types.d.ts
 var typesFile []byte
@@ -50,10 +56,10 @@ func Register(app core.App, config Config) error {
 		p.config.MigrationsDir = filepath.Join(app.DataDir(), "../pb_migrations")
 	}
 	if p.config.HooksFilesPattern == "" {
-		p.config.HooksFilesPattern = `^.*\.pb\.(js|cjs|mjs|ts|cts|mts)$`
+		p.config.HooksFilesPattern = hooksPattern
 	}
 	if p.config.MigrationsFilesPattern == "" {
-		p.config.MigrationsFilesPattern = `^.*\.(js|cjs|mjs|ts|cts|mts)$`
+		p.config.MigrationsFilesPattern = migrationsPattern
 	}
 	if p.config.MigrationMemoryLimit == 0 {
 		p.config.MigrationMemoryLimit = 512 << 20
@@ -154,6 +160,7 @@ func (p *plugin) setup(vm *VM) error {
 	BindCore(vm)
 	BindDbx(vm)
 	BindSecurity(vm)
+	BindInflector(vm)
 	BindOS(vm)
 	BindFilepath(vm)
 	BindHTTP(vm)

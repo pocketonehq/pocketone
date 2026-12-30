@@ -7,6 +7,20 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.3.2 (2026-12-30)
+
+### Added
+
+- `$inflector`, PocketBase v0.44's string helpers: `ucFirst`, `sentenize`, `snakecase`, `camelize`, `singularize` and `slugify(str, delimiter)`.
+
+## 0.3.1 (2026-12-29)
+
+### Added
+
+- In Go, `jsvm.Settings.CheckSyntax` parses the hook and migration files an app loads at start, without running them, and reports the ones with a syntax error. `pocketone check` uses it.
+- In Go, an extension that hides fields from JS can let JS set one to `null` and nothing else (`js.Nuller` in `ext/extkit/js`).
+- In Go, an extension that hides a method from JS can give JS a narrower one in its place (`js.Replacer` in `ext/extkit/js`).
+
 ## 0.3.0 (2026-12-27)
 
 ### Upgrading

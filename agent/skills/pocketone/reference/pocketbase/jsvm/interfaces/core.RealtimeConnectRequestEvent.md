@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RealtimeConnectRequestEvent.h
 
 **Hierarchy**
 
-- [_sxBDRwV](https://pocketbase.io/jsvm/types/core._sxBDRwV.html)
+- [_svlHtcE](https://pocketbase.io/jsvm/types/core._svlHtcE.html)
 
   - RealtimeConnectRequestEvent
 

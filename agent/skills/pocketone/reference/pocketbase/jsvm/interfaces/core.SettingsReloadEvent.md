@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.SettingsReloadEvent.html
 
 **Hierarchy**
 
-- [_sVUTLuQ](https://pocketbase.io/jsvm/types/core._sVUTLuQ.html)
+- [_sPjCczG](https://pocketbase.io/jsvm/types/core._sPjCczG.html)
 
   - SettingsReloadEvent
 

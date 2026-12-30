@@ -36,7 +36,7 @@ PocketOne's core: the app (`core`), its HTTP API (`apis`), the tools it's built 
 | [`tools/filesystem`](https://pocketone.dev/docs/reference/go/pocketbase/tools/filesystem) |  |
 | [`tools/filesystem/blob`](https://pocketone.dev/docs/reference/go/pocketbase/tools/filesystem/blob) | Package blob defines a lightweight abstration for interacting with various storage services (local filesystem, S3, etc.). |
 | [`tools/hook`](https://pocketone.dev/docs/reference/go/pocketbase/tools/hook) |  |
-| [`tools/inflector`](https://pocketone.dev/docs/reference/go/pocketbase/tools/inflector) |  |
+| [`tools/inflector`](https://pocketone.dev/docs/reference/go/pocketbase/tools/inflector) | Package inflector implements common strings transformation utils. |
 | [`tools/list`](https://pocketone.dev/docs/reference/go/pocketbase/tools/list) |  |
 | [`tools/logger`](https://pocketone.dev/docs/reference/go/pocketbase/tools/logger) |  |
 | [`tools/mailer`](https://pocketone.dev/docs/reference/go/pocketbase/tools/mailer) |  |

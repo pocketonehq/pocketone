@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.FilesystemNewWriterEvent.html
 
 **Hierarchy**
 
-- [_sDXKpOn](https://pocketbase.io/jsvm/types/core._sDXKpOn.html)
+- [_slpAbHx](https://pocketbase.io/jsvm/types/core._slpAbHx.html)
 
   - FilesystemNewWriterEvent
 

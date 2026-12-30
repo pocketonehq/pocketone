@@ -1125,6 +1125,58 @@ console.log(claims.userId)
 
 Returns <code>{ [key: string]: any }</code>.
 
+## $inflector
+
+`$inflector` defines utils for common string transformations.
+
+### $inflector.ucFirst
+
+```ts
+$inflector.ucFirst: inflector.ucFirst
+```
+
+Returns <code>inflector.ucFirst</code>.
+
+### $inflector.sentenize
+
+```ts
+$inflector.sentenize: inflector.sentenize
+```
+
+Returns <code>inflector.sentenize</code>.
+
+### $inflector.snakecase
+
+```ts
+$inflector.snakecase: inflector.snakecase
+```
+
+Returns <code>inflector.snakecase</code>.
+
+### $inflector.camelize
+
+```ts
+$inflector.camelize: inflector.camelize
+```
+
+Returns <code>inflector.camelize</code>.
+
+### $inflector.slugify
+
+```ts
+$inflector.slugify: inflector.slugify
+```
+
+Returns <code>inflector.slugify</code>.
+
+### $inflector.singularize
+
+```ts
+$inflector.singularize: inflector.singularize
+```
+
+Returns <code>inflector.singularize</code>.
+
 ## $filesystem
 
 `$filesystem` defines common helpers for working

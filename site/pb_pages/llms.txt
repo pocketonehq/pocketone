@@ -289,7 +289,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [tools/filesystem](https://pocketone.dev/docs/reference/go/pocketbase/tools/filesystem): The exported functions and types of PocketBase's Go package filesystem.
 - [tools/filesystem/blob](https://pocketone.dev/docs/reference/go/pocketbase/tools/filesystem/blob): Package blob defines a lightweight abstration for interacting with various storage services (local filesystem, S3, etc.).
 - [tools/hook](https://pocketone.dev/docs/reference/go/pocketbase/tools/hook): The exported functions and types of PocketBase's Go package hook.
-- [tools/inflector](https://pocketone.dev/docs/reference/go/pocketbase/tools/inflector): The exported functions and types of PocketBase's Go package inflector.
+- [tools/inflector](https://pocketone.dev/docs/reference/go/pocketbase/tools/inflector): Package inflector implements common strings transformation utils.
 - [tools/list](https://pocketone.dev/docs/reference/go/pocketbase/tools/list): The exported functions and types of PocketBase's Go package list.
 - [tools/logger](https://pocketone.dev/docs/reference/go/pocketbase/tools/logger): The exported functions and types of PocketBase's Go package logger.
 - [tools/mailer](https://pocketone.dev/docs/reference/go/pocketbase/tools/mailer): The exported functions and types of PocketBase's Go package mailer.

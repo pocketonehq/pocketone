@@ -193,11 +193,12 @@ addEventListener('submit', async (e) => {
   if (!button?.matches('[data-stay]')) return
   e.preventDefault()
   const here = e.target.querySelector('[data-result]') ?? document.querySelector('[data-result]')
+  const data = new FormData(e.target, button) // before it's disabled, which would leave the button out
   button.disabled = true
   here.textContent = 'Working…'
   try {
-    const data = new FormData(e.target, button)
-    const res = await fetch(e.target.action, { method: 'POST', body: e.target.enctype === 'multipart/form-data' ? data : new URLSearchParams(data) })
+    // not e.target.action: with a button named action, that's the button
+    const res = await fetch(e.target.getAttribute('action') ?? '', { method: 'POST', body: e.target.enctype === 'multipart/form-data' ? data : new URLSearchParams(data) })
     const page = new DOMParser().parseFromString(await res.text(), 'text/html')
     const said = page.querySelector('[data-result]')
     here.replaceChildren(...(said?.childNodes.length ? said : page.querySelector('[role=alert]') ?? page.querySelector('main') ?? page.body).childNodes)

@@ -14,11 +14,14 @@ import (
 
 // Check ids, also the guide's anchors.
 const (
+	IDSyntaxError   = "syntax-error"
 	IDHooks022      = "hooks-0.22-api"
 	IDPocketPages09 = "pocketpages-0.9"
 	IDPocketPages0x = "pocketpages-0.x"
 	IDSandboxAPI    = "sandbox-api"
 	IDSandboxPath   = "sandbox-path"
+	IDRootCmd       = "root-cmd"
+	IDInstallerFunc = "installer-func"
 	IDEgressPrivate = "egress-private"
 	IDJSON1MB       = "json-1mb"
 	IDAuthHeader042 = "auth-header-0.42"

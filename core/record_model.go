@@ -1297,6 +1297,14 @@ func (record *Record) PublicExport() map[string]any {
 		if !record.ignoreEmailVisibility && !record.GetBool(FieldNameEmailVisibility) {
 			delete(export, FieldNameEmail)
 		}
+
+		originalTokenKey, _ := record.originalData[FieldNameTokenKey].(string)
+		if !record.IsNew() && originalTokenKey != "" && originalTokenKey != record.TokenKey() {
+			isVisible, hasCustomVisibility = customVisibility[FieldNameTokenKeyChanged]
+			if !hasCustomVisibility || isVisible {
+				export[FieldNameTokenKeyChanged] = true
+			}
+		}
 	}
 
 	// add helper collection reference fields

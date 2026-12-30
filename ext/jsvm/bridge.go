@@ -23,6 +23,9 @@ type members struct {
 	methods map[string]int   // js name -> method index on the type
 	fields  map[string][]int // js name -> field index path (on the struct type)
 	keys    []string         // enumerable: field names, promoted ones included, embedded structs not
+	nulls   map[string][]int // hidden fields JS may set to null (js.Nuller)
+
+	replaced map[string]func(recv any) any // hidden methods JS gets something else for (js.Replacer)
 }
 
 var memberCache sync.Map // memberKey -> *members
@@ -47,8 +50,18 @@ func membersFor(t reflect.Type, hider js.Hider) *members {
 	m := &members{methods: map[string]int{}, fields: map[string][]int{}}
 	for i := 0; i < t.NumMethod(); i++ {
 		meth := t.Method(i)
-		if meth.IsExported() && (hider == nil || !hider.HideMethod(t, meth)) {
+		if !meth.IsExported() {
+			continue
+		}
+		if hider == nil || !hider.HideMethod(t, meth) {
 			m.methods[jsName(meth.Name)] = i
+		} else if r, ok := hider.(js.Replacer); ok {
+			if f := r.ReplaceMethod(t, meth); f != nil {
+				if m.replaced == nil {
+					m.replaced = map[string]func(any) any{}
+				}
+				m.replaced[jsName(meth.Name)] = f
+			}
 		}
 	}
 	st := t
@@ -58,7 +71,16 @@ func membersFor(t reflect.Type, hider js.Hider) *members {
 	if st.Kind() == reflect.Struct {
 		var embedded []reflect.StructField
 		for _, f := range reflect.VisibleFields(st) {
-			if !f.IsExported() || (hider != nil && hider.HideField(st, f)) {
+			if !f.IsExported() {
+				continue
+			}
+			if hider != nil && hider.HideField(st, f) {
+				if n, ok := hider.(js.Nuller); ok && n.NullableField(st, f) {
+					if m.nulls == nil {
+						m.nulls = map[string][]int{}
+					}
+					m.nulls[jsName(f.Name)] = f.Index
+				}
 				continue
 			}
 			if f.Anonymous {
@@ -82,6 +104,17 @@ func membersFor(t reflect.Type, hider js.Hider) *members {
 	}
 	memberCache.Store(key, m)
 	return m
+}
+
+// method is v's method name as JS sees it: v's own, or what a js.Replacer gives for it.
+func (m *members) method(v reflect.Value, name string) (reflect.Value, bool) {
+	if i, ok := m.methods[name]; ok {
+		return v.Method(i), true
+	}
+	if f, ok := m.replaced[name]; ok {
+		return reflect.ValueOf(f(v.Interface())), true
+	}
+	return reflect.Value{}, false
 }
 
 // jsName is plugins/jsvm's convertGoToJSName (FindRecordById -> findRecordById, JSON -> json).
@@ -624,9 +657,8 @@ func (vm *VM) lookup(v reflect.Value, name string) (reflect.Value, bool) {
 	if !v.IsValid() {
 		return reflect.Value{}, false
 	}
-	m := vm.membersOf(v.Type())
-	if i, ok := m.methods[name]; ok {
-		return v.Method(i), true
+	if f, ok := vm.membersOf(v.Type()).method(v, name); ok {
+		return f, true
 	}
 	d := deref(v)
 	switch d.Kind() {
@@ -642,9 +674,8 @@ func (vm *VM) lookup(v reflect.Value, name string) (reflect.Value, bool) {
 			return f, true
 		}
 		if d.CanAddr() {
-			pm := vm.membersOf(d.Addr().Type())
-			if i, ok := pm.methods[name]; ok {
-				return d.Addr().Method(i), true
+			if f, ok := vm.membersOf(d.Addr().Type()).method(d.Addr(), name); ok {
+				return f, true
 			}
 		}
 	case reflect.Map:
@@ -771,6 +802,12 @@ func avmGoSet(ctx *JSContext, h uint32, key string, val JSValue) (rc int32) {
 			}
 			f.Set(gv)
 			return 1
+		}
+		if tag := C.avm_tag(val); tag == C.JS_TAG_NULL || tag == C.JS_TAG_UNDEFINED {
+			if idx, ok := vm.membersOf(d.Type()).nulls[key]; ok {
+				d.FieldByIndex(idx).SetZero()
+				return 1
+			}
 		}
 	case reflect.Map:
 		gv, err := vm.fromJS(val, d.Type().Elem())

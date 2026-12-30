@@ -114,7 +114,7 @@ const (
 )
 ```
 
-<a id="fieldnameid"></a><a id="fieldnamecollectionid"></a><a id="fieldnamecollectionname"></a><a id="fieldnameexpand"></a><a id="fieldnameemail"></a><a id="fieldnameemailvisibility"></a><a id="fieldnameverified"></a><a id="fieldnametokenkey"></a><a id="fieldnamepassword"></a>
+<a id="fieldnameid"></a><a id="fieldnamecollectionid"></a><a id="fieldnamecollectionname"></a><a id="fieldnameexpand"></a><a id="fieldnameemail"></a><a id="fieldnameemailvisibility"></a><a id="fieldnameverified"></a><a id="fieldnametokenkey"></a><a id="fieldnametokenkeychanged"></a><a id="fieldnamepassword"></a>
 
 ```go
 const (
@@ -126,6 +126,7 @@ const (
 	FieldNameEmailVisibility = "emailVisibility"
 	FieldNameVerified        = "verified"
 	FieldNameTokenKey        = "tokenKey"
+	FieldNameTokenKeyChanged = "tokenKeyChanged"
 	FieldNamePassword        = "password"
 )
 ```

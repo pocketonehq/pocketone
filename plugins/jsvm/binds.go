@@ -780,6 +780,21 @@ func BindSecurity(vm *goja.Runtime) {
 	})
 }
 
+// BindInflector registers $inflector.* namespaced object with common string helpers.
+//
+// See https://pocketbase.io/jsvm/modules/_inflector.html.
+func BindInflector(vm *goja.Runtime) {
+	obj := vm.NewObject()
+	vm.Set("$inflector", obj)
+
+	obj.Set("ucFirst", inflector.UcFirst)
+	obj.Set("sentenize", inflector.Sentenize)
+	obj.Set("snakecase", inflector.Snakecase)
+	obj.Set("camelize", inflector.Camelize)
+	obj.Set("slugify", inflector.Slugify)
+	obj.Set("singularize", inflector.Singularize)
+}
+
 // BindFilesystem registers $filesystem.* namespaced object with
 // common filesystem package related helpers.
 //
