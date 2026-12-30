@@ -20,6 +20,7 @@ const (
 	emailChangePath   = LoginPath + "/confirm-email-change"
 	setupPath         = LoginPath + "/pbinstall"
 	setupBackupPath   = setupPath + "/backup"
+	setupPartsPath    = setupPath + "/parts"
 )
 
 const badLink = "This link has expired or was already used."
@@ -181,7 +182,8 @@ func (d *dash) canSetUp(token string) bool {
 }
 
 // setupBackup starts the app from a backup. The file can be larger than memory, so it goes on to PocketBase as it comes
-// in, once the token before it in the form is checked.
+// in, once the token before it in the form is checked. pages/upload.js uploads it first (parts.go), and then the form has
+// its name instead.
 func (d *dash) setupBackup(e *core.RequestEvent) error {
 	form, err := e.Request.MultipartReader()
 	if err != nil {
@@ -203,20 +205,29 @@ func (d *dash) setupBackup(e *core.RequestEvent) error {
 		status, msg := linkProblem(res)
 		return d.render(e, "setup", status, PageData{Token: token, Error: cmp.Or(res.wrong("file"), res.Message, msg)})
 	}
+	name := ""
 	file, err := form.NextPart()
-	if err != nil || file.FormName() != "file" || file.FileName() == "" {
+	switch {
+	case err == nil && file.FormName() == "uploaded":
+		b, err := io.ReadAll(io.LimitReader(file, 4096))
+		if err != nil {
+			return e.BadRequestError("", err)
+		}
+		name = string(b)
+	case err == nil && file.FormName() == "file" && file.FileName() != "":
+		name = file.FileName()
+		res, err := d.uploadBackup(e, token, name, file)
+		if err != nil {
+			return e.InternalServerError("", err)
+		}
+		if !res.ok() {
+			return again(res)
+		}
+	}
+	if name == "" {
 		return again(answer{Message: "Choose a backup, a .zip file."})
 	}
-
-	name := file.FileName()
-	res, err := d.uploadBackup(e, token, name, file)
-	if err != nil {
-		return e.InternalServerError("", err)
-	}
-	if !res.ok() {
-		return again(res)
-	}
-	res, err = d.api.send(e, request{method: http.MethodPost, path: "/api/backups/" + url.PathEscape(name) + "/restore", token: token})
+	res, err := d.api.send(e, request{method: http.MethodPost, path: "/api/backups/" + url.PathEscape(name) + "/restore", token: token})
 	if err != nil {
 		return e.InternalServerError("", err)
 	}

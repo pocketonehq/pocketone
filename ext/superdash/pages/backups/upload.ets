@@ -6,4 +6,4 @@
 <div data-progress hidden><progress aria-label="Uploaded"></progress> <span></span></div>
 <%- ui.buttons(ui.button({ label: 'Upload', primary: true }), ui.button({ label: 'Cancel', href: '/_/backups/', 'data-back': true })) %>
 </form>
-<script src="<%= asset('/backups/backups.js') %>" defer></script>
+<script src="<%= asset('/upload.js') %>" defer></script>

@@ -25,7 +25,7 @@ import (
 )
 
 // A backup is uploaded in parts, because a request has limits: Cloudflare takes 100 MB on its Free and Pro plans, and the
-// server gives a request 5 minutes. pages/backups/backups.js sends them:
+// server gives a request 5 minutes. pages/upload.js sends them:
 //
 //	POST   {"name", "size"}   starts an upload: {"id", "part"}, part being the size to send at a time
 //	PUT    ?id=&offset=       the next part: {"received"}. A 409 says where to go on from instead
@@ -61,6 +61,8 @@ func (d *dash) partsRoutes(r *router.Router[*core.RequestEvent]) {
 		http.MethodPost: d.startUpload, http.MethodPut: d.takePart, http.MethodGet: d.uploadState, http.MethodDelete: d.dropUpload,
 	} {
 		r.Route(method, partsPath, handler).Bind(apis.BodyLimit(0), apis.RequireSuperuserAuth())
+		// the setup page's: nobody is signed in there, and the setup link's token is in the Authorization header
+		r.Route(method, setupPartsPath, handler).Bind(apis.BodyLimit(0), apis.RequireSuperuserAuth()).BindFunc(sameOrigin)
 	}
 }
 
@@ -216,8 +218,8 @@ func (d *dash) saveUpload(e *core.RequestEvent, u *upload) {
 	// the request ends before this does
 	as := &core.RequestEvent{App: e.App}
 	as.Request = e.Request.Clone(context.Background())
-	token := ""
-	if c, err := e.Request.Cookie(sessionCookie); err == nil {
+	token := e.Request.Header.Get("Authorization") // the setup page's; loadSession takes it out of a dashboard page's
+	if c, err := e.Request.Cookie(sessionCookie); err == nil && token == "" {
 		token = c.Value
 	}
 	extkit.Go(e.App, "superdash: saving an uploaded backup", func(ctx context.Context) {

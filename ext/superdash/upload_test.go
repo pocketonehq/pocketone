@@ -35,7 +35,12 @@ type partsAnswer struct {
 
 func askParts(s *superdashtest.Site, method, query string, body []byte, as func(*http.Request)) partsAnswer {
 	s.T.Helper()
-	req := httptest.NewRequest(method, parts+query, bytes.NewReader(body))
+	return askPartsAt(s, parts, method, query, body, as)
+}
+
+func askPartsAt(s *superdashtest.Site, path, method, query string, body []byte, as func(*http.Request)) partsAnswer {
+	s.T.Helper()
+	req := httptest.NewRequest(method, path+query, bytes.NewReader(body))
 	if as != nil {
 		as(req)
 	}
@@ -81,7 +86,7 @@ func TestUploadInParts(t *testing.T) {
 	t.Parallel()
 	s := superdashtest.New(t, nil)
 	super := s.SignedIn(devusers.SuperuserEmail)
-	s.Page("/_/backups/upload", super, 200, []string{` data-upload="` + parts + `">`, "<div data-progress hidden><progress", `src="/_/backups/backups.`}, nil)
+	s.Page("/_/backups/upload", super, 200, []string{` data-upload="` + parts + `">`, "<div data-progress hidden><progress", `src="/_/upload.`}, nil)
 
 	var file bytes.Buffer
 	w := zip.NewWriter(&file)
@@ -180,11 +185,11 @@ func TestUploadInParts(t *testing.T) {
 	}
 }
 
-// What backups.js sends when parts and answers get lost. The browser here is only what it needs.
+// What upload.js sends when parts and answers get lost. The browser here is only what it needs.
 func TestUploadSendsPartsAgain(t *testing.T) {
 	t.Parallel()
 	s := superdashtest.New(t, nil)
-	script, err := os.ReadFile("pages/backups/backups.js")
+	script, err := os.ReadFile("pages/upload.js")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,13 +198,14 @@ let document, answers, sent, went
 const location = { assign: (to) => { went = to } }, window = {}, sessionStorage = { setItem() {} }
 const addEventListener = () => {}, clearTimeout = () => {}
 const setTimeout = (fn, ms) => { if (ms < 60e3) Promise.resolve().then(fn) }
-const fetch = async (url, { method }) => { sent.push(method) }
+const fetch = async (url, { method, headers }) => { sent.push([method, headers.Authorization].filter(Boolean).join(' ')) }
 class XMLHttpRequest {
   upload = { addEventListener() {} }
   addEventListener(type, fn) { this.end = fn }
+  setRequestHeader(name, value) { this.what += ' ' + name + ':' + value }
   open(method, url) { this.what = method + ' ' + (/offset=(\d+)/.exec(url)?.[1] ?? '') }
   send(body) {
-    sent.push(this.what.trim() + (body?.size ? '+' + body.size : ''))
+    sent.push(this.what.replace('  ', ' ').trim() + (body?.size ? '+' + body.size : ''))
     const [status, text] = answers.shift()
     this.status = status
     this.responseText = typeof text === 'string' ? text : JSON.stringify(text ?? {})
@@ -207,12 +213,13 @@ class XMLHttpRequest {
   }
 }
 const node = () => ({ hidden: true, listeners: {}, addEventListener(type, fn) { this.listeners[type] = fn }, setAttribute() {}, removeAttribute() {}, remove() {}, querySelector: () => node() })
+let token // the setup page's
 const upload = async (...list) => {
   answers = [[200, { id: 'x', part: 32 }], ...list]; sent = []; went = ''
   let said = ''
   const file = { name: 'a.zip', size: 70, slice: (from, to) => ({ size: Math.min(to, 70) - from }) }
   const button = node(), input = Object.assign(node(), { files: [file] }), progress = node()
-  const form = Object.assign(node(), { dataset: { upload: '/parts' }, before: (box) => { said = box.textContent }, querySelector: (q) => (q.startsWith('button') ? button : q === '[type=file]' ? input : progress) })
+  const form = Object.assign(node(), { dataset: { upload: '/parts' }, before: (box) => { said = box.textContent }, querySelector: (q) => (q.startsWith('button') ? button : q === '[type=file]' ? input : q === '[name=token]' ? token : progress), append: (el) => { went += el.name + '=' + el.value }, submit: () => { went += input.disabled ? ' submitted' : ' submitted with the file' } })
   document = { createElement: node, querySelector: () => null, querySelectorAll: (q) => (q === '[data-upload]' ? [form] : []) }
   run()
   await form.listeners.submit({ preventDefault() {} })
@@ -230,8 +237,9 @@ got = [
   await upload([413, '<h1>']),
   await upload(ok(32), [404, { message: 'Gone. x' }]),
   await upload(ok(32), ok(64), ok(70), [200, { done: false, message: 'Not a zip.' }]),
+  await (token = { value: 't' }, upload(ok(70), done)),
 ].join('\n')
-})().catch((e) => { got = String(e) })`, "backups.js")
+})().catch((e) => { got = String(e) })`, "upload.js")
 		if err == nil {
 			v, err = rt.Eval("got", "got.js") // what awaits has run by the end of Eval
 		}
@@ -250,6 +258,7 @@ got = [
 		"POST PUT 0+32 DELETE | The server in front of the app refused a part of the file for its size | ",
 		"POST PUT 0+32 PUT 32+32 DELETE | Gone | ",
 		"POST PUT 0+32 PUT 32+32 PUT 64+6 GET DELETE | Not a zip | ",
+		"POST Authorization:t PUT 0 Authorization:t+32 GET Authorization:t DELETE t |  | uploaded=a.zip submitted",
 	}, "\n")
 	if got != want {
 		t.Errorf("sent\n%s\nwant\n%s", got, want)

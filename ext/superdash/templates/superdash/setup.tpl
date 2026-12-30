@@ -14,12 +14,14 @@
 <details>
 <summary>Start from a backup instead</summary>
 <p>Everything in the app is replaced with what's in the backup. What's in the file isn't checked. Upload only backups from a source you trust.</p>
-<form method="post" action="/_/login/pbinstall/backup" enctype="multipart/form-data">
+<form method="post" action="/_/login/pbinstall/backup" enctype="multipart/form-data" data-upload="/_/login/pbinstall/parts">
 <input type="hidden" name="token" value="{{.Token}}">
 <label for="file">Backup, a .zip file</label>
 <input id="file" name="file" type="file" accept="application/zip,.zip" required>
 <label class="check"><input type="checkbox" required> I trust this file</label>
+<div data-progress hidden><progress aria-label="Uploaded"></progress> <span></span></div>
 <button>Upload and restore</button>
 </form>
 </details>
+<script src="/_/upload.js" defer></script>
 {{template "foot" .}}

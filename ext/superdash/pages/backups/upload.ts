@@ -6,7 +6,7 @@ export const load = (ctx: pages.Context) => {
   return { parents, error: '' }
 }
 
-// backups.js sends the file in parts instead (parts.go). This is for a browser without JavaScript.
+// upload.js sends the file in parts instead (parts.go). This is for a browser without JavaScript.
 export const post = async (ctx: pages.Context) => {
   // Reads the form outside the VM: a large file can take minutes. What's over 32 MB goes to a temporary file, and from
   // there to the API; none of it is ever in JS.

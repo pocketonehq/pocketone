@@ -6,7 +6,9 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -654,19 +656,75 @@ func TestSetupFromBackup(t *testing.T) {
 		}
 		return s.Send(setup+"/backup", func(*http.Request) {}, f)
 	}
+	restores := func(want string) {
+		t.Helper()
+		select {
+		case name := <-restored:
+			if name != want {
+				t.Errorf("restored %q, want %q", name, want)
+			}
+		case <-time.After(10 * time.Second):
+			t.Error("nothing was restored")
+		}
+	}
 	v := visit(s)
 	v.sees(send("x", "mine.zip", b.Bytes()), 400, "setup link has expired")
 	v.sees(send(token, "", nil), 400, "Choose a backup")
 	v.sees(send(token, "mine.zip", []byte("not a zip")), 400, `role="alert"`)
 	v.sees(send(token, "mine.zip", b.Bytes()), 200, "Restoring mine.zip")
-	select {
-	case name := <-restored:
-		if name != "mine.zip" {
-			t.Errorf("restored %q", name)
-		}
-	case <-time.After(10 * time.Second):
-		t.Error("nothing was restored")
+	restores("mine.zip")
+	for s.App.Store().Has(core.StoreKeyActiveBackup) {
+		time.Sleep(10 * time.Millisecond)
 	}
+
+	// in parts, as upload.js sends it, and then the form with the file's name
+	v.sees(v.post(setup, "token", token), 200, `data-upload="`+setup+`/parts"`)
+	v.sees(v.post(setup, "token", token), 200, `src="/_/upload.js"`)
+	v.sees(v.do("GET", "/_/upload.js", nil), 200, "[data-upload]") // nobody is signed in
+	with := func(token string) func(*http.Request) {
+		return func(r *http.Request) { r.Header.Set("Authorization", token) }
+	}
+	start := fmt.Appendf(nil, `{"name":"parts.zip","size":%d}`, b.Len())
+	users, err := user(s).NewAuthToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{"", "x", users} {
+		if a := askPartsAt(s, setup+"/parts", "POST", "", start, with(bad)); a.status != 401 && a.status != 403 {
+			t.Errorf("started with the token %q: %+v", bad, a)
+		}
+	}
+	if a := askPartsAt(s, setup+"/parts", "POST", "", start, func(r *http.Request) { with(token)(r); r.Header.Set("Sec-Fetch-Site", "cross-site") }); a.status != 403 {
+		t.Errorf("started from another site: %+v", a)
+	}
+	up := askPartsAt(s, setup+"/parts", "POST", "", start, with(token))
+	if a := askPartsAt(s, setup+"/parts", "PUT", "?id="+up.ID+"&offset=0", b.Bytes(), with(token)); a.status != 200 || a.Received != b.Len() {
+		t.Fatalf("the part: %+v", a)
+	}
+	for range 300 {
+		if a := askPartsAt(s, setup+"/parts", "GET", "?id="+up.ID, nil, with(token)); a.Done {
+			break
+		} else if a.status != 200 || a.Message != "" {
+			t.Fatalf("saving: %+v", a)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	uploaded := func(token, name string) *http.Response {
+		var form bytes.Buffer
+		w := multipart.NewWriter(&form) // the token comes first
+		_ = w.WriteField("token", token)
+		_ = w.WriteField("uploaded", name)
+		w.Close()
+		req := httptest.NewRequest("POST", setup+"/backup", &form)
+		req.Header.Set("Content-Type", w.FormDataContentType())
+		rec := httptest.NewRecorder()
+		s.Handler.ServeHTTP(rec, req)
+		return rec.Result()
+	}
+	v.sees(uploaded("x", "parts.zip"), 400, "setup link has expired")
+	v.sees(uploaded(token, "none.zip"), 400, `role="alert"`)
+	v.sees(uploaded(token, "parts.zip"), 200, "Restoring parts.zip")
+	restores("parts.zip")
 }
 
 // Every form refuses another site's, and no page is kept or framed.
