@@ -48,6 +48,12 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+## v0.0.1-alpha.21 (2026-12-30)
+
+### Extensions
+
+- [Superdash](ext/superdash/CHANGELOG.md#003-2026-12-30) 0.0.2 → 0.0.3
+
 ## v0.0.1-alpha.20 (2026-12-30)
 
 ### Extensions
