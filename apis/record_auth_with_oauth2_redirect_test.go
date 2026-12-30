@@ -21,9 +21,9 @@ import (
 func TestRecordAuthWithOAuth2Redirect(t *testing.T) {
 	t.Parallel()
 
-	clientStubs := make([]map[string]subscriptions.Client, 0, 16)
+	clientStubs := make([]map[string]subscriptions.Client, 0, 17)
 
-	for range 16 {
+	for range 17 {
 		c1 := subscriptions.NewDefaultClient()
 
 		c2 := subscriptions.NewDefaultClient()
@@ -363,14 +363,11 @@ func TestRecordAuthWithOAuth2Redirect(t *testing.T) {
 		// -----------------------------------------------------------
 
 		{
-			Name:    "redirect confirmation - client with different IP",
-			Method:  http.MethodGet,
-			URL:     "/api/oauth2-redirect?code=123&state=" + clientStubs[10]["c3"].Id(),
-			Headers: map[string]string{"x-test-ip": "127.0.0.2"},
+			Name:   "redirect confirmation - require confirmation flag",
+			Method: http.MethodGet,
+			URL:    "/api/oauth2-redirect?code=123&state=" + clientStubs[10]["c3"].Id(),
 			BeforeTestFunc: func(t testing.TB, app *tests.TestApp, e *core.ServeEvent) {
-				app.Settings().TrustedProxy.Headers = []string{"x-test-ip"}
-
-				clientStubs[10]["c3"].Set(apis.RealtimeClientIPKey, "127.0.0.1")
+				clientStubs[10]["c3"].Set("@oauth2RequireConfirmation", true)
 
 				beforeTestFunc(clientStubs[10], map[string][]string{
 					"c3": {`"state":"` + clientStubs[10]["c3"].Id(), `"code":"123"`},
@@ -379,19 +376,19 @@ func TestRecordAuthWithOAuth2Redirect(t *testing.T) {
 			ExpectedStatus: 200,
 			ExpectedContent: []string{
 				"Confirm authentication",
+				"If you don't trust the origin of the request,",
 				`<form action="/api/oauth2-redirect/confirm" method="POST"`,
 				`<input type="hidden" name="state" value="` + clientStubs[10]["c3"].Id() + `">`,
-				`<button type="submit" class="btn lg block transparent danger">Cancel authentication</button>`,
+				`<button type="submit" class="btn lg block outline danger">Cancel authentication</button>`,
 				`<button type="submit" name="key" value="`,
 				`>Confirm authentication</button>`,
 			},
 			NotExpectedContent: []string{
+				"The client IP",
 				"<script>window.close()</script>",
 			},
 			ExpectedEvents: map[string]int{"*": 0},
 			AfterTestFunc: func(t testing.TB, app *tests.TestApp, res *http.Response) {
-				// app.Store().Get("cancelFunc").(context.CancelFunc)()
-
 				if !clientStubs[10]["c3"].HasSubscription("@oauth2") {
 					t.Fatalf("Expected oauth2 subscription to not be removed")
 				}
@@ -424,14 +421,74 @@ func TestRecordAuthWithOAuth2Redirect(t *testing.T) {
 			},
 		},
 		{
+			Name:    "redirect confirmation - client with different IP",
+			Method:  http.MethodGet,
+			URL:     "/api/oauth2-redirect?code=123&state=" + clientStubs[11]["c3"].Id(),
+			Headers: map[string]string{"x-test-ip": "127.0.0.2"},
+			BeforeTestFunc: func(t testing.TB, app *tests.TestApp, e *core.ServeEvent) {
+				app.Settings().TrustedProxy.Headers = []string{"x-test-ip"}
+
+				clientStubs[11]["c3"].Set(apis.RealtimeClientIPKey, "127.0.0.1")
+
+				beforeTestFunc(clientStubs[11], map[string][]string{
+					"c3": {`"state":"` + clientStubs[11]["c3"].Id(), `"code":"123"`},
+				})(t, app, e)
+			},
+			ExpectedStatus: 200,
+			ExpectedContent: []string{
+				"Confirm authentication",
+				"<p>The client IP (<strong>127.0.0.1</strong>) that started the authentication is different from the one that was just authorized (<strong>127.0.0.2</strong>).</p>",
+				`<form action="/api/oauth2-redirect/confirm" method="POST"`,
+				`<input type="hidden" name="state" value="` + clientStubs[11]["c3"].Id() + `">`,
+				`<button type="submit" class="btn lg block outline danger">Cancel authentication</button>`,
+				`<button type="submit" name="key" value="`,
+				`>Confirm authentication</button>`,
+			},
+			NotExpectedContent: []string{
+				"<script>window.close()</script>",
+			},
+			ExpectedEvents: map[string]int{"*": 0},
+			AfterTestFunc: func(t testing.TB, app *tests.TestApp, res *http.Response) {
+				if !clientStubs[11]["c3"].HasSubscription("@oauth2") {
+					t.Fatalf("Expected oauth2 subscription to not be removed")
+				}
+
+				body, err := io.ReadAll(res.Body)
+				if err != nil {
+					t.Fatal(err)
+				}
+				res.Body.Close()
+
+				// extract the random key from the html
+				matches := regexp.MustCompile(`name="key" value="(.*?)"`).FindStringSubmatch(string(body))
+				if len(matches) != 2 {
+					t.Fatal("Expected body to match key input regex")
+				}
+				key := matches[1]
+
+				dataRaw, _ := json.Marshal(clientStubs[11]["c3"].Get(key))
+				dataStr := string(dataRaw)
+
+				expectedParts := []string{
+					`"state":"` + clientStubs[11]["c3"].Id() + `"`,
+					`"code":"123"`,
+				}
+				for _, part := range expectedParts {
+					if !strings.Contains(dataStr, part) {
+						t.Fatalf("Expected to find %q in\n%s", part, dataStr)
+					}
+				}
+			},
+		},
+		{
 			Name:   "redirect confirmation - confirm",
 			Method: http.MethodPost,
 			URL:    "/api/oauth2-redirect/confirm",
-			Body:   strings.NewReader(`{"state":"` + clientStubs[11]["c3"].Id() + `","key":"abc"}`),
+			Body:   strings.NewReader(`{"state":"` + clientStubs[12]["c3"].Id() + `","key":"abc"}`),
 			BeforeTestFunc: func(t testing.TB, app *tests.TestApp, e *core.ServeEvent) {
-				clientStubs[11]["c3"].Set("abc", apis.OAuth2RedirectData{Code: "test"})
+				clientStubs[12]["c3"].Set("abc", apis.OAuth2RedirectData{Code: "test"})
 
-				beforeTestFunc(clientStubs[11], map[string][]string{
+				beforeTestFunc(clientStubs[12], map[string][]string{
 					"c3": {`"code":"test"`},
 				})(t, app, e)
 			},
@@ -444,7 +501,7 @@ func TestRecordAuthWithOAuth2Redirect(t *testing.T) {
 			AfterTestFunc: func(t testing.TB, app *tests.TestApp, res *http.Response) {
 				app.Store().Get("cancelFunc").(context.CancelFunc)()
 
-				if clientStubs[11]["c3"].HasSubscription("@oauth2") {
+				if clientStubs[12]["c3"].HasSubscription("@oauth2") {
 					t.Fatalf("Expected oauth2 subscription to be removed")
 				}
 			},
@@ -453,12 +510,12 @@ func TestRecordAuthWithOAuth2Redirect(t *testing.T) {
 			Name:   "redirect confirmation - cancel",
 			Method: http.MethodPost,
 			URL:    "/api/oauth2-redirect/confirm",
-			Body:   strings.NewReader(`{"state":"` + clientStubs[12]["c3"].Id() + `"}`),
+			Body:   strings.NewReader(`{"state":"` + clientStubs[13]["c3"].Id() + `"}`),
 			BeforeTestFunc: func(t testing.TB, app *tests.TestApp, e *core.ServeEvent) {
-				clientStubs[12]["c3"].Set("abc", apis.OAuth2RedirectData{Code: "test"})
+				clientStubs[13]["c3"].Set("abc", apis.OAuth2RedirectData{Code: "test"})
 
-				beforeTestFunc(clientStubs[12], map[string][]string{
-					"c3": {`"state":"` + clientStubs[12]["c3"].Id() + `"`, `"error":"Cancelled authentication.`},
+				beforeTestFunc(clientStubs[13], map[string][]string{
+					"c3": {`"state":"` + clientStubs[13]["c3"].Id() + `"`, `"error":"Cancelled authentication.`},
 				})(t, app, e)
 			},
 			ExpectedStatus: 400,
@@ -470,7 +527,7 @@ func TestRecordAuthWithOAuth2Redirect(t *testing.T) {
 			AfterTestFunc: func(t testing.TB, app *tests.TestApp, res *http.Response) {
 				app.Store().Get("cancelFunc").(context.CancelFunc)()
 
-				if clientStubs[12]["c3"].HasSubscription("@oauth2") {
+				if clientStubs[13]["c3"].HasSubscription("@oauth2") {
 					t.Fatalf("Expected oauth2 subscription to be removed")
 				}
 			},
@@ -479,8 +536,8 @@ func TestRecordAuthWithOAuth2Redirect(t *testing.T) {
 			Name:           "redirect confirmation - client with discarded @oauth2 subscription",
 			Method:         http.MethodPost,
 			URL:            "/api/oauth2-redirect/confirm",
-			Body:           strings.NewReader(`{"state":"` + clientStubs[13]["c5"].Id() + `"}`),
-			BeforeTestFunc: beforeTestFunc(clientStubs[13], nil),
+			Body:           strings.NewReader(`{"state":"` + clientStubs[14]["c5"].Id() + `"}`),
+			BeforeTestFunc: beforeTestFunc(clientStubs[14], nil),
 			ExpectedStatus: 400,
 			ExpectedContent: []string{
 				"Authentication failed",
@@ -496,7 +553,7 @@ func TestRecordAuthWithOAuth2Redirect(t *testing.T) {
 			Method:         http.MethodPost,
 			URL:            "/api/oauth2-redirect/confirm",
 			Body:           strings.NewReader(`{"state":"missing"}`),
-			BeforeTestFunc: beforeTestFunc(clientStubs[14], nil),
+			BeforeTestFunc: beforeTestFunc(clientStubs[15], nil),
 			ExpectedStatus: 400,
 			ExpectedContent: []string{
 				"Authentication failed",
@@ -508,12 +565,12 @@ func TestRecordAuthWithOAuth2Redirect(t *testing.T) {
 			Name:   "redirect confirmation - confirm (different key)",
 			Method: http.MethodPost,
 			URL:    "/api/oauth2-redirect/confirm",
-			Body:   strings.NewReader(`{"state":"` + clientStubs[15]["c3"].Id() + `","key":"invalid"}`),
+			Body:   strings.NewReader(`{"state":"` + clientStubs[16]["c3"].Id() + `","key":"invalid"}`),
 			BeforeTestFunc: func(t testing.TB, app *tests.TestApp, e *core.ServeEvent) {
-				clientStubs[15]["c3"].Set("abc", apis.OAuth2RedirectData{Code: "test"})
+				clientStubs[16]["c3"].Set("abc", apis.OAuth2RedirectData{Code: "test"})
 
-				beforeTestFunc(clientStubs[15], map[string][]string{
-					"c3": {`"state":"` + clientStubs[15]["c3"].Id() + `"`, `"error":"Missing or invalid OAuth2 client data."`},
+				beforeTestFunc(clientStubs[16], map[string][]string{
+					"c3": {`"state":"` + clientStubs[16]["c3"].Id() + `"`, `"error":"Missing or invalid OAuth2 client data."`},
 				})(t, app, e)
 			},
 			ExpectedStatus: 400,
@@ -525,7 +582,7 @@ func TestRecordAuthWithOAuth2Redirect(t *testing.T) {
 			AfterTestFunc: func(t testing.TB, app *tests.TestApp, res *http.Response) {
 				app.Store().Get("cancelFunc").(context.CancelFunc)()
 
-				if clientStubs[15]["c3"].HasSubscription("@oauth2") {
+				if clientStubs[16]["c3"].HasSubscription("@oauth2") {
 					t.Fatalf("Expected oauth2 subscription to be removed")
 				}
 			},

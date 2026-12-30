@@ -320,7 +320,7 @@ func (cv *collectionValidator) checkViewQuery(value any) error {
 	return nil
 }
 
-var reservedAuthKeys = []string{"passwordConfirm", "oldPassword"}
+var reservedAuthKeys = []string{"passwordConfirm", "oldPassword", FieldNameTokenKeyChanged}
 
 func (cv *collectionValidator) checkReservedAuthKeys(value any) error {
 	fields, ok := value.(FieldsList)
@@ -368,20 +368,20 @@ func (cv *collectionValidator) checkMinFields(value any) error {
 
 	switch cv.new.Type {
 	case CollectionTypeAuth:
-		passwordField, _ := fields.GetByName(FieldNamePassword).(*PasswordField)
-		if passwordField == nil {
-			return validation.NewError("validation_missing_password_field", `System "password" field is required.`)
-		}
-		if !passwordField.Hidden || !passwordField.System {
-			return validation.Errors{FieldNamePassword: ErrMustBeSystemAndHidden}
-		}
-
 		tokenKeyField, _ := fields.GetByName(FieldNameTokenKey).(*TextField)
 		if tokenKeyField == nil {
 			return validation.NewError("validation_missing_tokenKey_field", `System "tokenKey" field is required.`)
 		}
 		if !tokenKeyField.Hidden || !tokenKeyField.System {
 			return validation.Errors{FieldNameTokenKey: ErrMustBeSystemAndHidden}
+		}
+
+		passwordField, _ := fields.GetByName(FieldNamePassword).(*PasswordField)
+		if passwordField == nil {
+			return validation.NewError("validation_missing_password_field", `System "password" field is required.`)
+		}
+		if !passwordField.Hidden || !passwordField.System {
+			return validation.Errors{FieldNamePassword: ErrMustBeSystemAndHidden}
 		}
 
 		emailField, _ := fields.GetByName(FieldNameEmail).(*EmailField)

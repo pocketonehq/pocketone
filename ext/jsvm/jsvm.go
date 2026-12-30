@@ -160,6 +160,7 @@ func (p *plugin) setup(vm *VM) error {
 	BindCore(vm)
 	BindDbx(vm)
 	BindSecurity(vm)
+	BindInflector(vm)
 	BindOS(vm)
 	BindFilepath(vm)
 	BindHTTP(vm)

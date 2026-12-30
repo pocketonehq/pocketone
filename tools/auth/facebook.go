@@ -69,6 +69,7 @@ func (p *Facebook) FetchAuthUser(token *oauth2.Token) (*AuthUser, error) {
 	user := &AuthUser{
 		Id:           extracted.Id,
 		Name:         extracted.Name,
+		Username:     toUsername(extracted.Name),
 		Email:        extracted.Email,
 		AvatarURL:    extracted.Picture.Data.Url,
 		RawUser:      rawUser,

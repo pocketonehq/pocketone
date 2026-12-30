@@ -48,6 +48,14 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+### PocketBase
+
+- Built on PocketBase v0.44.0 ([CHANGELOG.pocketbase.md](CHANGELOG.pocketbase.md)):
+  - Saving an auth record with a new token key returns `tokenKeyChanged: true`, so a client knows its earlier tokens no longer work. Auth collections can't have a field with that name.
+  - Providers that have no username, such as Google and Microsoft, now give one made from the person's display name (`johndoe`) to a collection that maps the OAuth2 username field.
+  - An all-in-one OAuth2 sign-in asks for confirmation when the browser says it was started from another site.
+  - Hooks have the string helpers in `$inflector`, and Go has `inflector.Slugify`.
+
 ## v0.0.1-alpha.19 (2026-12-29)
 
 ### Fixed

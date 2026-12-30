@@ -2040,7 +2040,6 @@ func TestRecordSave(t *testing.T) {
 			record: func(app core.App) (*core.Record, error) {
 				record, _ := app.FindAuthRecordByEmail("nologin", "test@example.com")
 				record.Set("name", "test_new")
-				record.Set("email", "test_new@example.com")
 				return record, nil
 			},
 			expectError: false,
@@ -2107,6 +2106,62 @@ func TestRecordSave(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestRecordSaveTokenKeyChangedFlag(t *testing.T) {
+	t.Parallel()
+
+	app, _ := tests.NewTestApp()
+	defer app.Cleanup()
+
+	record, err := app.FindAuthRecordByEmail("nologin", "test@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("non tokenKey change", func(t *testing.T) {
+		record.Set("name", "test_new")
+
+		err = app.Save(record)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		export := record.PublicExport()
+		if _, ok := export[core.FieldNameTokenKeyChanged]; ok {
+			t.Fatalf("Unexpected %q key: %v", core.FieldNameTokenKeyChanged, export[core.FieldNameTokenKeyChanged])
+		}
+	})
+
+	t.Run("tokenKey change", func(t *testing.T) {
+		record.RefreshTokenKey()
+
+		err = app.Save(record)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		export := record.PublicExport()
+		if export[core.FieldNameTokenKeyChanged] != true {
+			t.Fatalf("Expected %q true, got %v", core.FieldNameTokenKeyChanged, export[core.FieldNameTokenKeyChanged])
+		}
+	})
+
+	t.Run("tokenKey change with explicitly hidden tokenKeyChanged flag", func(t *testing.T) {
+		record.RefreshTokenKey()
+
+		err = app.Save(record)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		record.Hide(core.FieldNameTokenKeyChanged)
+
+		export := record.PublicExport()
+		if _, ok := export[core.FieldNameTokenKeyChanged]; ok {
+			t.Fatalf("Unexpected %q key: %v", core.FieldNameTokenKeyChanged, export[core.FieldNameTokenKeyChanged])
+		}
+	})
 }
 
 func TestRecordSaveIdFromOtherCollection(t *testing.T) {

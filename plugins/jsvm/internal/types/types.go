@@ -852,7 +852,7 @@ declare class SubscriptionMessage implements subscriptions.Message {
 }
 
 // -------------------------------------------------------------------
-// dbxBinds
+// BindDbx
 // -------------------------------------------------------------------
 
 /**
@@ -886,7 +886,7 @@ declare namespace $dbx {
 }
 
 // -------------------------------------------------------------------
-// mailsBinds
+// BindMails
 // -------------------------------------------------------------------
 
 /**
@@ -904,7 +904,7 @@ declare namespace $mails {
 }
 
 // -------------------------------------------------------------------
-// securityBinds
+// BindSecurity
 // -------------------------------------------------------------------
 
 /**
@@ -945,7 +945,25 @@ declare namespace $security {
 }
 
 // -------------------------------------------------------------------
-// filesystemBinds
+// BindInflector
+// -------------------------------------------------------------------
+
+/**
+ * ` + "`" + `$inflector` + "`" + ` defines utils for common string transformations.
+ *
+ * @group PocketBase
+ */
+declare namespace $inflector {
+  let ucFirst: inflector.ucFirst
+  let sentenize: inflector.sentenize
+  let snakecase: inflector.snakecase
+  let camelize: inflector.camelize
+  let slugify: inflector.slugify
+  let singularize: inflector.singularize
+}
+
+// -------------------------------------------------------------------
+// BindFilesystem
 // -------------------------------------------------------------------
 
 /**
@@ -995,7 +1013,7 @@ declare namespace $filesystem {
 }
 
 // -------------------------------------------------------------------
-// filepathBinds
+// BindFilepath
 // -------------------------------------------------------------------
 
 /**
@@ -1023,7 +1041,7 @@ declare namespace $filepath {
 }
 
 // -------------------------------------------------------------------
-// osBinds
+// BindOS
 // -------------------------------------------------------------------
 
 /**
@@ -1078,7 +1096,7 @@ declare namespace $os {
 }
 
 // -------------------------------------------------------------------
-// formsBinds
+// BindForms
 // -------------------------------------------------------------------
 
 interface AppleClientSecretCreateForm extends forms.AppleClientSecretCreate{} // merge
@@ -1118,7 +1136,7 @@ declare class TestS3FilesystemForm implements forms.TestS3Filesystem {
 }
 
 // -------------------------------------------------------------------
-// apisBinds
+// BindApis
 // -------------------------------------------------------------------
 
 interface ApiError extends router.ApiError{} // merge
@@ -1247,7 +1265,7 @@ declare namespace $apis {
 }
 
 // -------------------------------------------------------------------
-// httpClientBinds
+// BindHTTP
 // -------------------------------------------------------------------
 
 // extra FormData overload to prevent TS warnings when used with non File/Blob value.

@@ -17,6 +17,7 @@ import (
 const (
 	oauth2SubscriptionTopic               string = "@oauth2"
 	oauth2RedirectAppleNameStoreKeyPrefix string = "@redirect_name_"
+	oauth2RequireConfirmationStoreKey     string = "@oauth2RequireConfirmation"
 )
 
 type OAuth2RedirectData struct {
@@ -74,7 +75,8 @@ func oauth2RedirectHandler(e *core.RequestEvent) error {
 		// note: custom registered clients (aka. those without RealtimeClientIPKey in the store)
 		// are excluded from the check for backward compatibility
 		connectionIP, _ := client.Get(RealtimeClientIPKey).(string)
-		if connectionIP != "" && e.RealIP() != connectionIP {
+		requireConfirmation, _ := client.Get(oauth2RequireConfirmationStoreKey).(bool)
+		if requireConfirmation || (connectionIP != "" && e.RealIP() != connectionIP) {
 			key := security.RandomString(50)
 			client.Set(key, data)
 			return oauth2ConfirmationRedirect(e, data.State, key, connectionIP)

@@ -66,6 +66,7 @@ func (p *Google) FetchAuthUser(token *oauth2.Token) (*AuthUser, error) {
 	user := &AuthUser{
 		Id:           extracted.Id,
 		Name:         extracted.Name,
+		Username:     toUsername(extracted.Name),
 		AvatarURL:    extracted.Picture,
 		RawUser:      rawUser,
 		AccessToken:  token.AccessToken,

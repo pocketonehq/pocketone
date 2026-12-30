@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Added
+
+- `$inflector`, PocketBase v0.44's string helpers: `ucFirst`, `sentenize`, `snakecase`, `camelize`, `singularize` and `slugify(str, delimiter)`.
+
 ## 0.3.1 (2026-12-29)
 
 ### Added

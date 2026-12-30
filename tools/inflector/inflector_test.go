@@ -17,10 +17,11 @@ func TestUcFirst(t *testing.T) {
 		{"Test", "Test"},
 		{"test", "Test"},
 		{"test test2", "Test test2"},
+		{"дата", "Дата"},
 	}
 
 	for i, s := range scenarios {
-		t.Run(fmt.Sprintf("%d_%#v", i, s.val), func(t *testing.T) {
+		t.Run(fmt.Sprintf("%d:%#v", i, s.val), func(t *testing.T) {
 			result := inflector.UcFirst(s.val)
 			if result != s.expected {
 				t.Fatalf("Expected %q, got %q", s.expected, result)
@@ -47,7 +48,7 @@ func TestColumnify(t *testing.T) {
 	}
 
 	for i, s := range scenarios {
-		t.Run(fmt.Sprintf("%d_%#v", i, s.val), func(t *testing.T) {
+		t.Run(fmt.Sprintf("%d:%#v", i, s.val), func(t *testing.T) {
 			result := inflector.Columnify(s.val)
 			if result != s.expected {
 				t.Fatalf("Expected %q, got %q", s.expected, result)
@@ -75,7 +76,7 @@ func TestSentenize(t *testing.T) {
 	}
 
 	for i, s := range scenarios {
-		t.Run(fmt.Sprintf("%d_%#v", i, s.val), func(t *testing.T) {
+		t.Run(fmt.Sprintf("%d:%#v", i, s.val), func(t *testing.T) {
 			result := inflector.Sentenize(s.val)
 			if result != s.expected {
 				t.Fatalf("Expected %q, got %q", s.expected, result)
@@ -100,7 +101,7 @@ func TestSanitize(t *testing.T) {
 	}
 
 	for i, s := range scenarios {
-		t.Run(fmt.Sprintf("%d_%#v", i, s.val), func(t *testing.T) {
+		t.Run(fmt.Sprintf("%d:%#v", i, s.val), func(t *testing.T) {
 			result, err := inflector.Sanitize(s.val, s.pattern)
 			hasErr := err != nil
 
@@ -135,7 +136,7 @@ func TestSnakecase(t *testing.T) {
 	}
 
 	for i, s := range scenarios {
-		t.Run(fmt.Sprintf("%d_%#v", i, s.val), func(t *testing.T) {
+		t.Run(fmt.Sprintf("%d:%#v", i, s.val), func(t *testing.T) {
 			result := inflector.Snakecase(s.val)
 			if result != s.expected {
 				t.Fatalf("Expected %q, got %q", s.expected, result)
@@ -165,8 +166,36 @@ func TestCamelize(t *testing.T) {
 	}
 
 	for i, s := range scenarios {
-		t.Run(fmt.Sprintf("%d_%#v", i, s.val), func(t *testing.T) {
+		t.Run(fmt.Sprintf("%d:%#v", i, s.val), func(t *testing.T) {
 			result := inflector.Camelize(s.val)
+			if result != s.expected {
+				t.Fatalf("Expected %q, got %q", s.expected, result)
+			}
+		})
+	}
+}
+
+func TestSlugify(t *testing.T) {
+	scenarios := []struct {
+		value     string
+		delimiter string
+		expected  string
+	}{
+		{"", "_", ""},
+		{"   ", "_", ""},
+		{"!@#$%^", "_", ""},
+		{"abc123", "_", "abc123"},
+		{"__a_B___C!@#d$%^", "_", "a_b_c_d"},
+		{"Hello, world!", "-", "hello-world"},
+		{"Здравей, свят!", "-", "zdravei-svqt"},
+		{"ЗДРАВЕЙ, СВЯТ 123", "", "zdraveisvqt123"},
+		{"Hola, ¿cómo estás?", "-", "hola-como-estas"},
+		{"Αχιλλέας Αικατερίνη", ".", "achilleas.aikaterini"},
+	}
+
+	for i, s := range scenarios {
+		t.Run(fmt.Sprintf("%d:%#v", i, s.value), func(t *testing.T) {
+			result := inflector.Slugify(s.value, s.delimiter)
 			if result != s.expected {
 				t.Fatalf("Expected %q, got %q", s.expected, result)
 			}

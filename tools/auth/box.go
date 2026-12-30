@@ -70,6 +70,7 @@ func (p *Box) FetchAuthUser(token *oauth2.Token) (*AuthUser, error) {
 	user := &AuthUser{
 		Id:           extracted.Id,
 		Name:         extracted.Name,
+		Username:     toUsername(extracted.Name),
 		AvatarURL:    extracted.AvatarURL,
 		Email:        extracted.Login, // Box requires verified email for OAuth authorization
 		RawUser:      rawUser,

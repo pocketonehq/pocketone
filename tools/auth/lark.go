@@ -70,6 +70,7 @@ func (p *Lark) FetchAuthUser(token *oauth2.Token) (*AuthUser, error) {
 	user := &AuthUser{
 		Id:           extracted.Data.UnionId,
 		Name:         extracted.Data.Name,
+		Username:     toUsername(extracted.Data.Name),
 		AvatarURL:    extracted.Data.AvatarURL,
 		RawUser:      rawUser,
 		AccessToken:  token.AccessToken,
