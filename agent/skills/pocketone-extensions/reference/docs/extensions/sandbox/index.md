@@ -209,7 +209,8 @@ The following are gone from JS:
   run nothing).
 
 A field-name mapper hides them, so they read as `undefined`. Everything a normal app uses still works: `routerAdd`,
-`onRecord*`, `cronAdd`, `$app.findRecordById` and the rest. The app's own serve hook stays open:
+`onRecord*`, `cronAdd`, `$app.findRecordById` and the rest. `$app.cron()` has only `setTimezone`, which sets the time
+zone the app's cron expressions are read in; add and remove jobs with `cronAdd` and `cronRemove`. The app's own serve hook stays open:
 `$app.onServe().bindFunc(...)` fires once when the app starts serving, which is how a hook file registers a superuser
 UI extension (`e.uiExtensions.push({ name, fs: $os.dirFS(...) })`); the event's server and listener stay hidden.
 
