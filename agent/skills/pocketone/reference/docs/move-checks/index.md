@@ -275,6 +275,60 @@ const file = `${$app.dataDir()}/exports/latest.csv`
 
 **Confirm:** the code that uses the path works when you test the app.
 
+<a id="root-cmd"></a>
+
+## root-cmd
+
+**Check.**
+
+`$app.rootCmd.addCommand(...)` adds a command to the app's command line. On a host that runs many apps side by side an
+app has none, so the command is ignored and the app's log says so. On PocketOne v0.0.1-alpha.18 and older `$app.rootCmd`
+is `undefined` there, and the app stops at that line:
+
+```
+TypeError: cannot read property 'addCommand' of undefined
+```
+
+This works everywhere:
+
+```js
+if ($app.rootCmd) {
+  $app.rootCmd.addCommand(new Command({ use: 'cleanup', run: () => { /* ... */ } }))
+}
+```
+
+If you ran the command by hand or from a scheduler, use a route or a `cronAdd` job instead.
+
+**Confirm:** `pocketone check` shows no `root-cmd`, and the app starts.
+
+<a id="installer-func"></a>
+
+## installer-func
+
+**Blocks for a function, Check for `null`.**
+
+`event.installerFunc = null` turns off the page PocketBase opens to create the first superuser. A host that runs many
+apps side by side never opens it. There, PocketOne v0.0.1-alpha.18 and older refuse the assignment, and the app doesn't
+start:
+
+```
+cannot set "installerFunc" on *core.ServeEvent
+```
+
+Newer versions accept `null`. No version accepts a function on such a host, because the installer is handed superuser
+access. This works everywhere:
+
+```js
+$app.onServe().bindFunc((event) => {
+  if (event.installerFunc) {
+    event.installerFunc = null
+  }
+  return event.next()
+})
+```
+
+**Confirm:** `pocketone check` shows no `installer-func`, and the app starts.
+
 <a id="egress-private"></a>
 
 ## egress-private

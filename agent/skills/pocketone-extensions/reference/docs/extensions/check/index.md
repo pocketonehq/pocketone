@@ -78,6 +78,8 @@ The checks:
 | `pocketpages-0.x` | any | check | PocketPages 0.10 or later (retired), from `node_modules`, `package.json` or `require('pocketpages')` |
 | `sandbox-api` | any | blocks | `$os.exec`, `$os.cmd`, `$os.exit`, `$filesystem.local` (turned off in isolates mode) |
 | `sandbox-path` | any | check | Absolute paths such as `/pb_data/…` or `/tmp/…` |
+| `root-cmd` | any | check | `$app.rootCmd.addCommand(…)` without a check that `$app.rootCmd` is there (ignored in isolates mode; stops the start on v0.0.1-alpha.18 and older) |
+| `installer-func` | any | blocks, or check for `null` | `event.installerFunc = …` without a check that it's there (in isolates mode a function stops the start, and on v0.0.1-alpha.18 and older so does `null`) |
 | `egress-private` | any | blocks | `$http.send` to this machine (other than the app's own API on port 8090) or to a private network address |
 | `json-1mb` | below 0.28, with `--db` | blocks | JSON fields with no Max size holding values over 1 MB (since 0.28 those records can't be saved) |
 | `auth-header-0.42` | below 0.42 | check | Code reading the `Authorization` header (since 0.42 an unknown or expired token gets 401) |

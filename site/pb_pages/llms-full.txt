@@ -5000,6 +5000,60 @@ const file = `${$app.dataDir()}/exports/latest.csv`
 
 **Confirm:** the code that uses the path works when you test the app.
 
+<a id="root-cmd"></a>
+
+## root-cmd
+
+**Check.**
+
+`$app.rootCmd.addCommand(...)` adds a command to the app's command line. On a host that runs many apps side by side an
+app has none, so the command is ignored and the app's log says so. On PocketOne v0.0.1-alpha.18 and older `$app.rootCmd`
+is `undefined` there, and the app stops at that line:
+
+```
+TypeError: cannot read property 'addCommand' of undefined
+```
+
+This works everywhere:
+
+```js
+if ($app.rootCmd) {
+  $app.rootCmd.addCommand(new Command({ use: 'cleanup', run: () => { /* ... */ } }))
+}
+```
+
+If you ran the command by hand or from a scheduler, use a route or a `cronAdd` job instead.
+
+**Confirm:** `pocketone check` shows no `root-cmd`, and the app starts.
+
+<a id="installer-func"></a>
+
+## installer-func
+
+**Blocks for a function, Check for `null`.**
+
+`event.installerFunc = null` turns off the page PocketBase opens to create the first superuser. A host that runs many
+apps side by side never opens it. There, PocketOne v0.0.1-alpha.18 and older refuse the assignment, and the app doesn't
+start:
+
+```
+cannot set "installerFunc" on *core.ServeEvent
+```
+
+Newer versions accept `null`. No version accepts a function on such a host, because the installer is handed superuser
+access. This works everywhere:
+
+```js
+$app.onServe().bindFunc((event) => {
+  if (event.installerFunc) {
+    event.installerFunc = null
+  }
+  return event.next()
+})
+```
+
+**Confirm:** `pocketone check` shows no `installer-func`, and the app starts.
+
 <a id="egress-private"></a>
 
 ## egress-private
@@ -31906,6 +31960,8 @@ The checks:
 | `pocketpages-0.x` | any | check | PocketPages 0.10 or later (retired), from `node_modules`, `package.json` or `require('pocketpages')` |
 | `sandbox-api` | any | blocks | `$os.exec`, `$os.cmd`, `$os.exit`, `$filesystem.local` (turned off in isolates mode) |
 | `sandbox-path` | any | check | Absolute paths such as `/pb_data/…` or `/tmp/…` |
+| `root-cmd` | any | check | `$app.rootCmd.addCommand(…)` without a check that `$app.rootCmd` is there (ignored in isolates mode; stops the start on v0.0.1-alpha.18 and older) |
+| `installer-func` | any | blocks, or check for `null` | `event.installerFunc = …` without a check that it's there (in isolates mode a function stops the start, and on v0.0.1-alpha.18 and older so does `null`) |
 | `egress-private` | any | blocks | `$http.send` to this machine (other than the app's own API on port 8090) or to a private network address |
 | `json-1mb` | below 0.28, with `--db` | blocks | JSON fields with no Max size holding values over 1 MB (since 0.28 those records can't be saved) |
 | `auth-header-0.42` | below 0.42 | check | Code reading the `Authorization` header (since 0.42 an unknown or expired token gets 401) |
@@ -40844,6 +40900,9 @@ There's nothing to operate day to day. Hooks that stick to normal app code (`rou
 - `$os.cmd`, `$os.exec`, `$os.exit` and `$filesystem.local` fail with "not available on this host (sandboxed)";
   `$os.args` is empty; process-wide Go methods such as `$app.restart` read as `undefined`. The app's `types.d.ts`
   declares each of them `never`, so `tsc` and your editor refuse a call to one before you deploy it.
+- `$app.rootCmd.addCommand(new Command(...))` is accepted and ignored, with one line in the app's log: a sandboxed app has
+  no command line. A `Command` there is a plain JS object that can't be run.
+- `event.installerFunc` in a serve hook can only be set to `null`.
 - Files outside the app's folder can't be read or written, by any API, including through `..` or symlinks.
 - `$os.getenv` and `process.env` see only the app's own environment. `process.argv` is empty, and Node's `os` gives
   placeholder values for the host's name, user, home folder, CPUs and network. `fs.symlink` fails.
@@ -40866,7 +40925,7 @@ Under Pocker, `console.*` output and hook errors go to the instance's own `logs/
 ### Building on Sandbox
 
 - **`Sandbox`** is a jsvm extension (`OnInit`, `Modules`, `HTTPClient`, `FileSystem`, `HideField`/`HideMethod` to hide
-  process-reaching Go members, and `FilterTypes` to declare those members `never` in the app's `types.d.ts`); add it
+  process-reaching Go members, and `FilterTypes` to declare those members `never` in the app's `types.d.ts`, `NullableField` for one JS may only set to `null`); add it
   to `jsvm.Config.Extensions`.
 - **`GuardedDBConnect(maxQuery)`** is a `core.DBConnectFunc`: set it as the app's `DBConnect` to open the databases
   through SQLite's authorizer, with a deadline for statements that have none.
@@ -40982,7 +41041,8 @@ The following are gone from JS:
 - `$filesystem.local`;
 - PocketBase internals that reach the whole process: `$app.restart`, `bootstrap`, `$app.onTerminate` (use
   `onTerminate(...)`), binding or firing hooks from a running handler, `*sql.DB` handles;
-- Go's `os/exec`, `net`, `syscall` and `database/sql/driver`.
+- Go's `os/exec`, `net`, `syscall`, `database/sql/driver`, and its console commands (`$app.rootCmd` and `Command` are JS stand-ins that
+  run nothing).
 
 A field-name mapper hides them, so they read as `undefined`. Everything a normal app uses still works: `routerAdd`,
 `onRecord*`, `cronAdd`, `$app.findRecordById` and the rest. The app's own serve hook stays open:
