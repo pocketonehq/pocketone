@@ -290,6 +290,39 @@ func TestCommand(t *testing.T) {
 	_ = app
 }
 
+// The command runs on an app that never serves, and still knows the scopes of the contracts it offers.
+func TestCommandTakesContractScopes(t *testing.T) {
+	app, tk := newApp(t, Config{})
+	run := func(args ...string) string {
+		t.Helper()
+		cmd := NewCommand(tk)
+		var out bytes.Buffer
+		cmd.SetOut(&out)
+		cmd.SetErr(&out)
+		cmd.SetArgs(args)
+		if err := cmd.Execute(); err != nil {
+			t.Fatal(err, out.String())
+		}
+		return out.String()
+	}
+	secret := strings.TrimSpace(run("create", "--superuser", "test@example.com", "--scope", "api_tokens_verify"))
+	if out := run("scopes"); !strings.Contains(out, "api_tokens_verify") {
+		t.Fatalf("scopes:\n%s", out)
+	}
+	factory := func(testing.TB) *tests.TestApp { return app }
+	for _, s := range []tests.ApiScenario{
+		{Name: "the served app takes the token", Method: http.MethodPost, URL: "/api/_c/api-tokens.verify/v1",
+			Body: strings.NewReader(`{"token":"` + secret + `"}`), Headers: authHeader(secret),
+			ExpectedStatus: 200, ExpectedContent: []string{`"valid":true`, `"scopes":["api_tokens_verify"]`}},
+		{Name: "only for its scope", Method: http.MethodGet, URL: "/api/collections", Headers: authHeader(secret),
+			ExpectedStatus: 403, ExpectedContent: []string{"scopes (api_tokens_verify)"}},
+	} {
+		s.TestAppFactory = factory
+		s.DisableTestAppCleanup = true
+		s.Test(t)
+	}
+}
+
 func TestAudienceBinding(t *testing.T) {
 	app, tk := newApp(t, Config{})
 	su := superuser(t, app)

@@ -119,7 +119,7 @@ func (x *Extension) Register(app core.App, cfg extkit.Config) error {
 	}
 	p.answerRules()
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
-		if err := scopesv1.Seal(app, extkit.ProvidedScopes(app)); err != nil {
+		if err := p.sealContracts(); err != nil {
 			return fmt.Errorf("scopes: %w", err)
 		}
 		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: ui})
@@ -159,6 +159,9 @@ type Policy struct {
 
 	registered atomic.Bool
 	saving     sync.Mutex // one change of what's stored at a time
+
+	sealOnce sync.Once
+	sealErr  error
 
 	mu      sync.Mutex
 	cache   map[extkit.Principal]cached
@@ -210,8 +213,17 @@ func (p *Policy) Rows(context.Context) ([]scopesv1.Row, error) {
 	return append(out, own...), nil
 }
 
-// List implements [scopesv1.Scopes].
+// sealContracts adds the scopes of the contracts the app offers, once. It looks contracts up, so it can't run in Register.
+func (p *Policy) sealContracts() error {
+	p.sealOnce.Do(func() { p.sealErr = scopesv1.Seal(p.app, extkit.ProvidedScopes(p.app)) })
+	return p.sealErr
+}
+
+// List implements [scopesv1.Scopes]. A command, such as `token create`, asks without the app ever serving.
 func (p *Policy) List(app core.App) []scopesv1.Scope {
+	if err := p.sealContracts(); err != nil { // serving refuses to start on it
+		p.app.Logger().Warn("scopes: " + err.Error())
+	}
 	list, _ := scopesv1.Declared(app)
 	return list
 }

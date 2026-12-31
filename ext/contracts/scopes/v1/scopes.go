@@ -39,8 +39,8 @@ type Scopes interface {
 	// Rows a superuser switched off are listed with Enabled false.
 	Rows(ctx context.Context) ([]Row, error)
 
-	// List is every scope, by name: the declared ones and those of the contracts the app offers, which are known once
-	// it serves.
+	// List is every scope, by name: the declared ones and those of the contracts the app offers. Call it after
+	// registration.
 	List(app core.App) []Scope
 
 	// Can reports whether the account may do what the scope names: false for nil, true for a superuser, else whether
@@ -337,7 +337,7 @@ type registry struct {
 	defaults  []defaultRow
 	scopes    []Scope // extensions'
 	app       []appScopes
-	contracts []Scope // of the contracts the app offers, once it serves
+	contracts []Scope // of the contracts the app offers, once the provider calls Seal
 	sources   []Source
 	err       error // the first bad declaration of an extension
 }
@@ -492,7 +492,7 @@ func taken(s Scope) error {
 	return fmt.Errorf("the scope %q in %s has the name of one of PocketOne's own: give it another", s.Name, place(s))
 }
 
-// Seal takes the scopes of the contracts the app offers, which are known once it serves, for a provider. The error is the
+// Seal takes the scopes of the contracts the app offers, which are known after registration, for a provider. The error is the
 // first declaration that can't be kept.
 func Seal(app core.App, offered []extkit.WireScope) error {
 	r := registryOf(app)

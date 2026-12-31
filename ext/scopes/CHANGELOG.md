@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Fixed
+
+- `pocketone token create --scope` takes the scopes of contracts, such as `files:read`, `litestream` and `settings`, and `pocketone token scopes` lists them. Before, the command refused them with `unknown scope`, and only the dashboard and the API could make such a token.
+
 ## 0.1.0 (2026-12-27)
 
 ### Upgrading

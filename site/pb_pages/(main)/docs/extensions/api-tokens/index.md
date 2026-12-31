@@ -57,10 +57,7 @@ code [declare the scopes](/docs/extensions/scopes). A token can have only those 
 | `deploy:read` | [Deploy](/docs/extensions/deploy) | Read deployed files and stream logs | superusers |
 | `<name>`, `<name>:read` | each [contract](/docs/contracts#all-contracts) the app provides | That contract's operations under `/api/_c/<id>/`, named for the contract (`remote`, `litestream`, `settings`, `mail_suppression`, `cache_clear`, ...); `<name>` covers its reads too, `<name>:read` only the reads ([Access and scopes](/docs/contracts/adding#access-and-scopes)) | per contract |
 
-Contract scopes are registered when the app serves, so **Settings > Extensions > API tokens** on the running app lists every
-scope. The `pocketone token` command works offline and doesn't see them: `token scopes` lists only `deploy` and
-`deploy:read`, and `token create --scope litestream` fails with `unknown scope "litestream"`. Create a token with a
-contract scope from the dashboard or the [REST API](#rest-api-api-tokensv1).
+**Settings > Extensions > API tokens** and `pocketone token scopes` list every scope your app has.
 
 ### Your own scopes
 

@@ -238,7 +238,7 @@ DeclareApp says which scopes the app's own code checks, in place of what the sam
 func Seal(app core.App, offered []extkit.WireScope) error
 ```
 
-Seal takes the scopes of the contracts the app offers, which are known once it serves, for a provider. The error is the first declaration that can't be kept.
+Seal takes the scopes of the contracts the app offers, which are known after registration, for a provider. The error is the first declaration that can't be kept.
 
 <a id="go-within"></a>
 
@@ -432,8 +432,8 @@ type Scopes interface {
 	// Rows a superuser switched off are listed with Enabled false.
 	Rows(ctx context.Context) ([]Row, error)
 
-	// List is every scope, by name: the declared ones and those of the contracts the app offers, which are known once
-	// it serves.
+	// List is every scope, by name: the declared ones and those of the contracts the app offers. Call it after
+	// registration.
 	List(app core.App) []Scope
 
 	// Can reports whether the account may do what the scope names: false for nil, true for a superuser, else whether
