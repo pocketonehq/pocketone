@@ -250,8 +250,8 @@ curl, the parameters from the collection's own fields, and example responses. Li
 
 - **Backups** makes, downloads, uploads, deletes and restores backups, and says when the next automatic one is.
   **Schedule and storage**, in its More menu, sets the schedule and S3 storage. A long backup goes on after you leave
-  the page. Restoring asks you to type the backup's name, replaces all data and restarts the app. An upload is
-  sent in parts of 32 MB, so it can be larger than Cloudflare's 100 MB limit for a request. What has arrived waits in
+  the page. Restoring asks you to type the backup's name, replaces all data and restarts the app. An upload, here
+  or on the page that sets up a new app, is sent in parts of 32 MB, so it can be larger than Cloudflare's 100 MB limit for a request. What has arrived waits in
   `pb_data/.pb_temp_to_delete` until the backup is saved. An unfinished upload is removed after 30 minutes without a new
   part, or when the app restarts.
 - **Scheduled jobs** lists every job with when it runs, in UTC, and where it's from: your app, an extension or
