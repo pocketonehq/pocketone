@@ -29,8 +29,7 @@ func main() {
 
 	// the same extension value a multisite host gives every instance (set.BulkMail = mail on its standard set)
 	mail := bulkmail.New(bulkmail.Config{
-		Rate:  5,    // messages per second
-		Daily: 5000, // messages per day; bulkmail.NoBulkMail forbids sending
+		Rate: 5, // messages per second
 	})
 	extkit.MustRegister(app, kv.New(), mail) // kv keeps its settings
 

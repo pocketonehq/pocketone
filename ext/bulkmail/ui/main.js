@@ -791,7 +791,7 @@
                     const s = data.settings;
                     if (!s) return null;
                     return s.allowed
-                        ? hint(`Sent today: ${num(s.sentToday)} of ${num(s.daily)}`)
+                        ? hint(`Sent today: ${num(s.sentToday)}${s.daily ? ` of ${num(s.daily)}` : ""}`)
                         : t.span({ className: "txt-danger" }, "Bulk mail isn't available for this app.");
                 }),
             table({
@@ -2150,7 +2150,7 @@
                 return t.form({ className: "grid", noValidate: true, inert: () => data.saving, onsubmit: save },
                     t.div({ className: "col-12" }, s.allowed
                         ? t.p({ className: "txt-hint" }, "Campaigns send through the app's mail server and sender, on ", t.a({ href: "#/settings/mail" }, "Mail settings"),
-                            `. This app may send ${num(s.rate)} messages a second and ${num(s.daily)} a day (UTC). Sent today: ${num(s.sentToday)}.`)
+                            `. This app may send ${num(s.rate)} messages a second${s.daily ? ` and ${num(s.daily)} a day (UTC)` : ", with no daily limit"}. Sent today: ${num(s.sentToday)}.`)
                         : t.div({ className: "alert danger" }, "Bulk mail isn't available for this app.")),
                     t.div({ className: "col-12" }, () => (data.reporting ? reportingLine(data.reporting, data.form.sendWithoutReporting) : null)),
                     t.div({ className: "col-12" }, field("Postal address", (id) => t.textarea({

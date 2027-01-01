@@ -159,8 +159,9 @@ campaigns.
 
 ## Limits
 
-- Your app sends at most **5 messages a second** and **5,000 a day** (UTC), across all campaigns. **Mail >
-  Settings** shows your app's limits and how many it sent today. A host may set other limits for your app.
+- Your app sends at most **5 messages a second**. With your own SMTP server on **Settings > Mail settings** there is no
+  daily limit; without one it's **5,000 a day** (UTC), across all campaigns and mail templates. **Mail > Settings**
+  shows your app's limits and how many it sent today. A host may set other limits for your app.
 - A message counts as sent only once the mail server accepts it, so a restart doesn't send twice or skip anyone.
 - A permanent error from the mail server fails that recipient. Other errors are retried, up to three attempts.
 - A campaign pauses itself when more than 5% of its sends fail after the first 100, or when spam complaints pass 0.3%

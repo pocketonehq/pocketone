@@ -67,6 +67,6 @@ declare var $bulkmail: {
     vars?: { [name: string]: any };
     hold?: string | number;
   }): { queued: number; skipped: number };
-  /** Sending limits: messages per second, per day, and sent today. */
+  /** Sending limits: messages per second, per day (0: no daily limit, -1: may not send), and sent today. */
   limits(): { rate: number; daily: number; sentToday: number };
 };

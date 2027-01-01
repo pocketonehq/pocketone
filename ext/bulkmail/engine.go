@@ -802,11 +802,11 @@ func (bm *BulkMail) Step() (time.Duration, error) {
 			return 0, err
 		}
 		if send != nil {
-			sentToday, err := bm.sentToday()
+			over, _, err := bm.overDaily()
 			if err != nil {
 				return 0, err
 			}
-			if sentToday >= bm.cfg.Daily {
+			if over {
 				tomorrow := now.Truncate(24 * time.Hour).Add(24 * time.Hour)
 				return min(tomorrow.Sub(now), idleTick*4), nil
 			}
@@ -878,15 +878,15 @@ func (bm *BulkMail) Step() (time.Duration, error) {
 	if bm.cfg.Daily == NoBulkMail {
 		return idleTick, nil
 	}
-	sentToday, err := bm.sentToday()
+	over, limit, err := bm.overDaily()
 	if err != nil {
 		return 0, err
 	}
-	if sentToday >= bm.cfg.Daily {
+	if over {
 		tomorrow := now.Truncate(24 * time.Hour).Add(24 * time.Hour)
 		for _, run := range sending {
 			if !strings.HasPrefix(run.GetString("status_reason"), "Daily limit") {
-				_ = bm.setStatus(run, StatusSending, fmt.Sprintf("Daily limit of %d reached; continues after midnight UTC.", bm.cfg.Daily), StatusSending)
+				_ = bm.setStatus(run, StatusSending, fmt.Sprintf("Daily limit of %d reached; continues after midnight UTC.", limit), StatusSending)
 			}
 		}
 		return min(tomorrow.Sub(now), idleTick*4), nil

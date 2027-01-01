@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Changed
+
+- **There is no daily limit when the app sends through its own SMTP server** (Settings > Mail settings). The default of 5,000 messages a day now applies only with SMTP off. The limit of 5 messages a second stays, and a `daily` that a host or a custom build sets still applies. `$bulkmail.limits()` returns `daily: 0` when there is no daily limit.
+
 ## 0.3.0 (2026-12-27)
 
 ### Upgrading

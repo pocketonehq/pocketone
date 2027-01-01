@@ -220,7 +220,7 @@ Returns `{ queued: number; skipped: number }`.
 $bulkmail.limits(): { rate: number; daily: number; sentToday: number }
 ```
 
-Sending limits: messages per second, per day, and sent today.
+Sending limits: messages per second, per day (0: no daily limit, -1: may not send), and sent today.
 
 Returns `{ rate: number; daily: number; sentToday: number }`.
 

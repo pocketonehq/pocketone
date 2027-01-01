@@ -407,7 +407,7 @@ type settingsSection struct{ bm *BulkMail }
 type settingsResponse struct {
 	Settings
 	Rate      float64 `json:"rate"`
-	Daily     int     `json:"daily"`
+	Daily     int     `json:"daily"` // 0: no daily limit
 	SentToday int     `json:"sentToday"`
 	Allowed   bool    `json:"allowed"`
 	// DefaultFooter is the footer used when Footer is empty: pocketone.yaml's, else the built-in one.

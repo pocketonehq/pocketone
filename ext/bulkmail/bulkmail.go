@@ -43,7 +43,9 @@ type Config struct {
 	// Rate caps messages per second for this app (default 5). A campaign's own rate_per_sec can only lower it.
 	Rate float64
 
-	// Daily caps messages per UTC day for this app across all campaigns (default 5000). [NoBulkMail] forbids sending.
+	// Daily caps messages per UTC day for this app across all campaigns and mail templates, whatever sends them.
+	// 0 is the default: no cap while the app sends through its own SMTP server (Settings → Mail settings), else 5000.
+	// [NoBulkMail] forbids sending.
 	Daily int
 
 	// Footer replaces [DefaultFooter] for this app (pocketone.yaml: bulkmail.footer). The Footer setting
@@ -146,9 +148,6 @@ func MustRegister(app core.App, cfg Config) *BulkMail {
 func Register(app core.App, cfg Config) (*BulkMail, error) {
 	if cfg.Rate <= 0 {
 		cfg.Rate = defaultRate
-	}
-	if cfg.Daily == 0 {
-		cfg.Daily = defaultDaily
 	}
 	if cfg.Now == nil {
 		cfg.Now = time.Now
@@ -257,10 +256,32 @@ func For(app core.App) *BulkMail {
 // App returns the app this service belongs to.
 func (bm *BulkMail) App() core.App { return bm.app }
 
-// Limits reports this app's caps and how many messages it sent today (UTC).
+// dailyLimit is the most messages the app may send per UTC day: 0 is no cap, [NoBulkMail] none at all. It reads the
+// mail settings each time, so turning SMTP on or off counts from the next message.
+func (bm *BulkMail) dailyLimit() int {
+	if bm.cfg.Daily != 0 {
+		return bm.cfg.Daily
+	}
+	if bm.cfg.Mailer == nil && bm.app.Settings().SMTP.Enabled {
+		return 0
+	}
+	return defaultDaily
+}
+
+// overDaily reports whether the app has sent its daily limit, and the limit.
+func (bm *BulkMail) overDaily() (over bool, limit int, err error) {
+	if limit = bm.dailyLimit(); limit == 0 {
+		return false, 0, nil
+	}
+	sent, err := bm.sentToday()
+	return sent >= limit, limit, err
+}
+
+// Limits reports this app's caps and how many messages it sent today (UTC). A daily of 0 is no cap, [NoBulkMail] that
+// it may not send.
 func (bm *BulkMail) Limits() (rate float64, daily int, sentToday int, err error) {
 	n, err := bm.sentToday()
-	return bm.cfg.Rate, bm.cfg.Daily, n, err
+	return bm.cfg.Rate, bm.dailyLimit(), n, err
 }
 
 // Settings returns a copy of the stored settings, generating the signing secret on first use.

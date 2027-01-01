@@ -483,10 +483,54 @@ func TestDailyLimitAndNoBulkMail(t *testing.T) {
 		t.Fatalf("daily: %s %q", c.GetString("status"), c.GetString("status_reason"))
 	}
 
+	// a limit that was set holds with the app's own SMTP server too
+	app.Settings().SMTP.Enabled = true
+	drain(t, bm)
+	if _, daily, _, _ := bm.Limits(); daily != 1 || app.TestMailer.TotalSend() != 1 {
+		t.Fatalf("daily 1 with SMTP: limit %d, sent %d", daily, app.TestMailer.TotalSend())
+	}
+
 	app2, bm2 := newApp(t, Config{Daily: NoBulkMail})
+	app2.Settings().SMTP.Enabled = true
 	c2 := newCampaign(t, app2, nil)
 	if _, err := bm2.Start(c2.Id); !errors.Is(err, errNotAllowed) {
 		t.Fatalf("NoBulkMail: %v", err)
+	}
+}
+
+func TestDefaultDailyLimitIsOffWithOwnSMTP(t *testing.T) {
+	app, bm := newApp(t, Config{Rate: 1000})
+	c := newCampaign(t, app, nil)
+	if _, err := bm.Start(c.Id); err != nil {
+		t.Fatal(err)
+	}
+	// the app already sent the default limit today
+	_, err := app.DB().NewQuery(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i < 5000)
+		INSERT INTO ` + TemplateSendsCollection + ` (id, status, sent_at) SELECT 'old' || i, 'sent', {:now} FROM n`).
+		Bind(dbx.Params{"now": time.Now().UTC().Format(types.DefaultDateLayout)}).Execute()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	drain(t, bm)
+	c, _ = bm.campaign(c.Id)
+	if _, daily, _, _ := bm.Limits(); daily != defaultDaily || app.TestMailer.TotalSend() != 0 || !strings.HasPrefix(c.GetString("status_reason"), "Daily limit of 5000") {
+		t.Fatalf("SMTP off: limit %d, sent %d, %q", daily, app.TestMailer.TotalSend(), c.GetString("status_reason"))
+	}
+
+	// turning SMTP on lets the same campaign go on
+	app.Settings().SMTP.Enabled = true
+	drain(t, bm)
+	c, _ = bm.campaign(c.Id)
+	if _, daily, _, _ := bm.Limits(); daily != 0 || app.TestMailer.TotalSend() == 0 || c.GetString("status") != StatusDone || c.GetString("status_reason") != "" {
+		t.Fatalf("SMTP on: limit %d, sent %d, %s %q", daily, app.TestMailer.TotalSend(), c.GetString("status"), c.GetString("status_reason"))
+	}
+
+	// a mailer the host supplies isn't the app's own SMTP server
+	app2, bm2 := newApp(t, Config{Mailer: func(a core.App) mailer.Mailer { return a.NewMailClient() }})
+	app2.Settings().SMTP.Enabled = true
+	if _, daily, _, _ := bm2.Limits(); daily != defaultDaily {
+		t.Fatalf("host mailer: limit %d", daily)
 	}
 }
 

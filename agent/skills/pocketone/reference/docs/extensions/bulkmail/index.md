@@ -19,7 +19,7 @@ In your own Go build, register the extension before the app starts. Bind it into
 `$bulkmail` in `pb_hooks`:
 
 ```go
-mail := bulkmail.New(bulkmail.Config{Rate: 5, Daily: 5000})
+mail := bulkmail.New(bulkmail.Config{})
 
 app := pocketbase.New()
 extkit.MustRegister(app, kv.New(), mail) // kv keeps its settings
@@ -52,10 +52,12 @@ The limits are fixed in the binary; `pocketone` uses the defaults:
 | Limit | Default | What it does |
 |---|---|---|
 | Per second | 5 | The most messages this app sends per second. A campaign can only lower it. |
-| Per day | 5,000 | The most messages this app sends per UTC day, across all campaigns. |
+| Per day | None with your own SMTP server, else 5,000 | The most messages this app sends per UTC day, across all campaigns and mail templates. |
 
-In a custom build, set them with `bulkmail.Config{Rate, Daily}`. `Daily: bulkmail.NoBulkMail` forbids sending; the
-pages then say so.
+Your own SMTP server is the one on **Settings > Mail settings**; the daily limit follows that switch right away.
+
+In a custom build, set them with `bulkmail.Config{Rate, Daily}`. A `Daily` you set also applies with SMTP on.
+`Daily: bulkmail.NoBulkMail` forbids sending; the pages then say so.
 
 ### Mail > Settings
 
@@ -371,7 +373,8 @@ What it adds to `pb_hooks` and page code: [Bulk Mail JavaScript API](https://poc
 
 ### Per-instance settings (Pocker)
 
-On Pocker, each instance's `extensions.bulkmail` settings apply over the `Config` given to `bulkmail.New`:
+On Pocker, each instance's `extensions.bulkmail` settings apply over the `Config` given to `bulkmail.New`. A `daily` set
+here also applies when the instance uses its own SMTP server:
 
 ```yaml
 instances:
@@ -412,7 +415,7 @@ $bulkmail.count({collection, filter, email_field} | {sql})   // {count, suppress
 $bulkmail.suppress(email, [reason]); $bulkmail.unsuppress(email); $bulkmail.isSuppressed(email)
 $bulkmail.unsubscribe(email, [campaignId]); $bulkmail.unsubscribeURL(email, [campaignId]); $bulkmail.settingsURL(email)
 $bulkmail.send(template, {to, key, vars, hold})   // send a mail template; returns {queued, skipped}
-$bulkmail.limits()               // {rate, daily, sentToday}
+$bulkmail.limits()               // {rate, daily, sentToday}; daily is 0 when there's no daily limit
 ```
 
 React to activity with record hooks on the collections below, for example
@@ -472,8 +475,7 @@ func main() {
 
 	// the same extension value a multisite host gives every instance (set.BulkMail = mail on its standard set)
 	mail := bulkmail.New(bulkmail.Config{
-		Rate:  5,    // messages per second
-		Daily: 5000, // messages per day; bulkmail.NoBulkMail forbids sending
+		Rate: 5, // messages per second
 	})
 	extkit.MustRegister(app, kv.New(), mail) // kv keeps its settings
 

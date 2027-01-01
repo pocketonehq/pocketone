@@ -4,7 +4,7 @@ const waits = !reporting.ok && !reporting.exempt && !values.sendWithoutReporting
 -%>
 <script src="<%= asset('/bulkmail/bulkmail.js') %>" defer></script>
 <%- include('problem') %>
-<% if (values.allowed) { %><p class="lead">Campaigns go out with the app's <a href="/_/mail/">sender and server</a>, up to <%= num(values.rate) %> messages a second and <%= num(values.daily) %> a day. Sent today: <%= num(values.sentToday) %>.</p>
+<% if (values.allowed) { %><p class="lead">Campaigns go out with the app's <a href="/_/mail/">sender and server</a>, up to <%= num(values.rate) %> messages a second<% if (values.daily) { %> and <%= num(values.daily) %> a day<% } else { %>, with no daily limit<% } %>. Sent today: <%= num(values.sentToday) %>.</p>
 <% } -%>
 <% if (!values.allowed) { %><%- ui.notice('bad', "Bulk mail isn't available for this app.") %>
 <% } else if (waits) { %><%- ui.notice('warn', 'Campaigns wait until bounce reporting works, so addresses that no longer exist stop getting mail.', reporting.setupUrl ? [' ', ui.link('Set it up', reporting.setupUrl)] : '') %><% } -%>
